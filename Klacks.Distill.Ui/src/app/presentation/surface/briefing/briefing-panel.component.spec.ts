@@ -209,6 +209,53 @@ describe('briefing banner and panel', () => {
     http.expectNone('/api/briefing/seen');
   });
 
+  it('closes on a double click on the free area without marking anything as seen, and clears the word the double click selected', async () => {
+    await open();
+    await openPanel();
+    const removeAllRanges = vi.fn();
+    const selection = vi.spyOn(document, 'getSelection').mockReturnValue({ removeAllRanges } as unknown as Selection);
+
+    panelHost().querySelector('#briefing-panel-title')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settleAll();
+
+    expect(panelHost().querySelector('#briefing-panel')).toBeNull();
+    expect(removeAllRanges).toHaveBeenCalledTimes(1);
+    http.expectNone('/api/briefing/seen');
+    selection.mockRestore();
+  });
+
+  it('closes on a double click on a group title and on the "more" line', async () => {
+    await open();
+    await openPanel();
+
+    panelHost().querySelector('#briefing-more')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settleAll();
+    expect(panelHost().querySelector('#briefing-panel')).toBeNull();
+
+    await openPanel();
+    panelHost().querySelector('#briefing-group-urgent')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settleAll();
+    expect(panelHost().querySelector('#briefing-panel')).toBeNull();
+  });
+
+  it('does not close on a double click on a point or on a command', async () => {
+    await open();
+    await openPanel();
+    const removeAllRanges = vi.fn();
+    const selection = vi.spyOn(document, 'getSelection').mockReturnValue({ removeAllRanges } as unknown as Selection);
+
+    for (const selector of ['.briefing-point', '.briefing-point .briefing-text', '#briefing-read', '#briefing-seen', '#briefing-close fa-icon']) {
+      const target = panelHost().querySelector(selector);
+      expect(target, selector).not.toBeNull();
+      target?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settleAll();
+      expect(panelHost().querySelector('#briefing-panel'), selector).not.toBeNull();
+    }
+    expect(removeAllRanges).not.toHaveBeenCalled();
+    http.expectNone('/api/briefing/seen');
+    selection.mockRestore();
+  });
+
   it('reads the briefing aloud in the click itself, and not while the voice is not ready', async () => {
     await open();
     await openPanel();

@@ -12,7 +12,8 @@
  * seen and without taking the focus back, so it stays on the card. Below
  * the points a line counts the new notes that are not shown. The icons: "Vorlesen" reads the briefing aloud through the local voice
  * (it needs a ready voice, like the speaker of an explanation, and is called in the click handler itself; while it reads it turns into
- * a stop icon), "Alle gesehen" marks the briefing as seen and closes it, and the close icon only closes it. Esc closes it too. When the
+ * a stop icon), "Alle gesehen" marks the briefing as seen and closes it, and the close icon only closes it. Esc closes it too, and so
+ * does a double click on the free area of the panel (not on a point, a command or a link; a text selection the double click made is cleared). When the
  * panel opens, the focus goes to its title; when it closes, the focus goes back to the command that opened it (when that command
  * was hidden and is shown again, as the open icon of the notes page is, to the element with its id), or to the banner command, or to
  * the open icon of the notes page.
@@ -64,6 +65,7 @@ const URGENT_GROUP = 'urgent';
 const OTHER_GROUP = 'other';
 const SPOKEN_SEPARATOR = ' ';
 const NOTES_URL_PREFIX = `/${AppPaths.NOTES}`;
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"]';
 
 @Component({
   selector: 'app-briefing-panel',
@@ -146,6 +148,12 @@ export class BriefingPanelComponent {
   protected close(): void {
     if (this.reading()) this.speech.stop();
     this.briefing.closePanel();
+  }
+
+  protected closeOnDoubleClick(event: MouseEvent): void {
+    if (event.target instanceof Element && event.target.closest(INTERACTIVE_SELECTOR) !== null) return;
+    this.document.getSelection()?.removeAllRanges();
+    this.close();
   }
 
   protected markSeen(): void {
