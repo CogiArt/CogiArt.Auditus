@@ -47,6 +47,44 @@ public class ImapMessageMapperTests
     }
 
     [Test]
+    public void A_plain_text_mail_loses_the_parameters_of_its_web_addresses()
+    {
+        var text = "Log in with one click: https://www.instagram.com/accounts/one_click_login/?uid=1&token=SECRET123#frag";
+        var message = NewMessage("Instagram", "security@mail.instagram.com", "Login", new TextPart("plain") { Text = text });
+
+        var mapped = ImapMessageMapper.Map(message, UidValidity, Uid);
+
+        mapped.BodyText.ShouldBe("Log in with one click: https://www.instagram.com/accounts/one_click_login/");
+    }
+
+    [Test]
+    public void An_html_only_mail_loses_the_parameters_of_web_addresses_in_its_visible_text()
+    {
+        var html = "<p>Open <a href=\"https://t.example/c?id=HREFSECRET\">https://t.example/c?id=SECRET123</a></p>";
+        var message = NewMessage("Shop", "shop@example.org", "News", new TextPart("html") { Text = html });
+
+        var mapped = ImapMessageMapper.Map(message, UidValidity, Uid);
+
+        mapped.BodyText.ShouldContain("https://t.example/c");
+        mapped.BodyText.ShouldNotContain("SECRET123");
+        mapped.BodyText.ShouldNotContain("HREFSECRET");
+    }
+
+    [Test]
+    public void An_address_at_the_length_limit_is_stripped_before_the_cut()
+    {
+        var filler = new string('x', ImapDefaults.MaxBodyChars - 25);
+        var text = filler + " https://example.org/p?token=SECRET123 tail";
+        var message = NewMessage("Shop", "shop@example.org", "News", new TextPart("plain") { Text = text });
+
+        var mapped = ImapMessageMapper.Map(message, UidValidity, Uid);
+
+        mapped.BodyText.Length.ShouldBe(ImapDefaults.MaxBodyChars);
+        mapped.BodyText.ShouldNotContain("?");
+        mapped.BodyText.ShouldEndWith("https://example.org/p ta");
+    }
+
+    [Test]
     public void A_stray_closing_style_tag_does_not_unhide_a_later_style_block()
     {
         var html = "</style><style>p{color:red}</style><p>Visible text</p>";

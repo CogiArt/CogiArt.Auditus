@@ -10,7 +10,7 @@ Distill stores only encrypted data and the service name; it cannot read a login,
 
 One button, no extra icon: the "Öffnen" link of a note carries the vault. On a click, if the vault is unlocked, a login for that service exists and the link's address is one of the sites stored with it, the extension opens the page in a new tab itself and fills user name and password once (within 60 seconds, only on the stored login address, two-step logins step by step). The owner presses "Anmelden" himself; Distill never does. It never fills on page load, in embedded frames, on another address (also not after a redirect to another site) or a second time. With no login, another address or a locked vault, the link opens as usual, unfilled; if the vault is locked and a login exists, the extension icon shows "!". Fallback: the extension icon ("Diesen Tab ausfüllen") or Alt+Shift+L fills the open tab. If a service logs in on another page than the stored login address, "Öffnen" does not fill.
 
-Service mails: when Distill verified a mail as really from the service, "Öffnen" opens the service's fixed entry page (not the mail) and the small envelope icon "Mail öffnen" next to it opens the mail. An unconfirmed or forged service mail opens the mail as before and never uses the vault.
+Service mails: only the entry page link of a mail verified as really from the service carries the vault (the envelope "Mail öffnen" opens the mail); an unconfirmed or forged service mail never uses the vault. All links of service mails: nugget service_mail_links.
 
 Locking: after 15 minutes without use, when the computer is locked or idle, or by hand with the lock icon in the extension. Five wrong vault passwords in a row start a pause (one minute, doubling, at most one hour).
 

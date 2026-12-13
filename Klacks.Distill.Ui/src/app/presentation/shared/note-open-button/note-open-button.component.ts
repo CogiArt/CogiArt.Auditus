@@ -16,6 +16,10 @@
  * Outlook button, with its pending state, its fallback link and the focus) moves into a small envelope icon beside it. The direct
  * https link of a chat note with a vault service key, and the service link of a mail, carry that key in data-distill-vault-service for the browser
  * extension; the Telegram program link, the Outlook button, its fallback link and the envelope never do.
+ * A mailbox mail that only claims a recognised service by its sender domain, without a verdict (unconfirmed), keeps the mail as its
+ * primary control and gets the service's fixed entry page as a small second link after it, labelled as the service's start page
+ * with an unconfirmed sender. That link never carries the vault key, never becomes primary and is never offered for a verified or a
+ * forged mail; in the compact form it widens the control like the envelope pair.
  * A Microsoft mail whose open links in Outlook are not set up, or need a new setup, shows the same icon with a small gear; its
  * tooltip names the account. A click opens the setup prompt of that mailbox (set up now, later, do not ask again). When the setup
  * succeeds, the closing click of the dialog opens this note's mail like the Outlook button (completing what the owner wanted) and
@@ -26,7 +30,8 @@
  * browser extension of the vault can hold back a vault link and sign in. A disabled control (a request is running) takes no focus.
  * Opening the original (the direct link of a mail or chat note, also the fallback link, the Outlook button, or the Telegram program
  * link) tells the NoteRecheckService that the note was opened, so its message is checked when the owner comes back (the service
- * decides which notes it remembers: mail, Telegram and Slack); the gear of the setup and the service link do not.
+ * decides which notes it remembers: mail, Telegram and Slack); the gear of the setup, the service link and the neutral link of an
+ * unconfirmed service mail do not (they open the service, not the message).
  * @param note - The note the command belongs to
  * @param instanceHost - The instance host of the note's account, needed to check the link of a Mastodon note; null when it is not known
  * @param compact - True for a small icon in a dense row, false for the round primary button of a card
@@ -60,6 +65,7 @@ import { NoteRecheckService } from '../../../application/notes/note-recheck.serv
 import { VAULT_CHAT_SERVICE_KEYS } from '../../../domain/constants/vault.constants';
 import { directOpenLink, noteOpenAction } from '../../../domain/helpers/note-open-link.helper';
 import { serviceEntryLink } from '../../../domain/helpers/service-entry-link.helper';
+import { unconfirmedServiceLink } from '../../../domain/helpers/unconfirmed-service-link.helper';
 import { vaultServiceKeyOf } from '../../../domain/helpers/vault-service-key.helper';
 import { NoteListItem } from '../../../domain/models/notes/note-list-item.interface';
 import { OpenedTab } from '../../../domain/models/notes/opened-tab.interface';
@@ -92,7 +98,7 @@ const ENVELOPE_SELECTOR = '.open-mail-link';
   templateUrl: './note-open-button.component.html',
   styleUrl: './note-open-button.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.note-open-compact]': 'compact()', '[class.note-open-pair]': 'envelope()' },
+  host: { '[class.note-open-compact]': 'compact()', '[class.note-open-pair]': 'pair()' },
 })
 export class NoteOpenButtonComponent {
   private readonly links = inject(NoteOpenLinkService);
@@ -132,11 +138,14 @@ export class NoteOpenButtonComponent {
   });
   protected readonly serviceLink = computed(() => serviceEntryLink(this.note()));
   protected readonly envelope = computed(() => this.serviceLink() !== null);
+  protected readonly unconfirmedLink = computed(() => unconfirmedServiceLink(this.note()));
+  protected readonly pair = computed(() => this.envelope() || this.unconfirmedLink() !== null);
   protected readonly primaryLook = computed(() => !this.compact() && !this.envelope());
   protected readonly serviceVaultKey = computed(() => vaultServiceKeyOf(this.note()));
   protected readonly directVaultKey = computed(() => (this.readyUrl() === null ? (VAULT_CHAT_SERVICE_KEYS.get(this.note().platform) ?? null) : null));
   protected readonly envelopeIcon = faEnvelope;
   protected readonly keys = computed(() => noteOpenKeys(this.note()));
+  protected readonly compactIconSize = NOTE_OPEN_COMPACT_ICON_SIZE;
   protected readonly iconSize = computed(() => (this.compact() ? NOTE_OPEN_COMPACT_ICON_SIZE : NOTE_OPEN_CARD_ICON_SIZE));
 
   constructor() {

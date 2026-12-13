@@ -195,7 +195,11 @@ der Notiz, nur `https`; die Oberfläche prüft den Host zusätzlich pro Dienst g
 dem Dienstschlüssel. Sein Text sagt es ehrlich: «{Dienst} öffnen (die Seite des Dienstes, nicht die Mail)». Die Mail selbst öffnet
 das kleine Briefumschlag-Symbol daneben, mit dem Text, den die Mail sonst hat («Im Original öffnen (Outlook markiert die Mail dann als
 gelesen)», «In Gmail suchen (Gmail zeigt die Mail als Suchtreffer)» oder «Postfach öffnen (nur die Startseite, nicht die Mail)»).
-Eine unbestätigte oder als Fälschung erkannte Dienst-Mail öffnet wie bisher die Mail und trägt das Attribut nie. Bei Chat-Notizen
+Eine unbestätigte Dienst-Mail (die Absender-Domain nennt einen Dienst, kein Urteil hat es bestätigt oder widerlegt) öffnet mit dem
+Hauptlink die Mail; seit 2026-12-13 bietet sie daneben einen kleinen zweiten Link auf die feste Startseite des Dienstes aus der
+Tabelle (`unconfirmedServiceEntryUrl`, Host gegen `SERVICE_ENTRY_HOSTS` geprüft), Text «{Dienst} öffnen (Startseite; Absender nicht
+bestätigt)». Dieser Link trägt das Attribut nie, wird also nie ausgefüllt. Eine als Fälschung erkannte Dienst-Mail (`Failed`) hat gar
+keinen Öffnen-Link, nur die Warnung. Bei Chat-Notizen
 trägt der direkte Link den Schlüssel der Plattform (`slack`, `mastodon`, `misskey`, `hackernews`, `discourse`). Dass Server,
 Erweiterung und Oberfläche dieselben Schlüssel, Zahlen und Hosts führen, sichern die Spiegel-Tests `VaultMirrorTests`.
 

@@ -41,6 +41,9 @@ export interface NoteListItem {
   readonly serviceAuthenticity?: ServiceAuthenticity | null;
   readonly fromMailbox?: boolean;
   readonly knownServiceDomain?: boolean;
+  readonly unconfirmedServiceKey?: string | null;
+  readonly unconfirmedServiceName?: string | null;
+  readonly unconfirmedServiceEntryUrl?: string | null;
   readonly state: NoteState;
   readonly stateReason: NoteStateReason | null;
   readonly doneUtc: string | null;

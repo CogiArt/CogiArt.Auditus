@@ -7,8 +7,8 @@ using Klacks.Distill.Api.Domain.Services;
 namespace Klacks.Distill.Api.Application.Resources;
 
 /// <summary>
-/// One note of the note list as the API returns it. The string form shows every member except <see cref="OpenUrl"/> and
-/// <see cref="ServiceEntryUrl"/>, which are URLs: a Gmail search URL carries the mailbox address and the Message-ID.
+/// One note of the note list as the API returns it. The string form shows every member except <see cref="OpenUrl"/>,
+/// <see cref="ServiceEntryUrl"/> and <see cref="UnconfirmedServiceEntryUrl"/>, which are URLs: a Gmail search URL carries the mailbox address and the Message-ID.
 /// <see cref="ServiceKey"/>, <see cref="ServiceName"/> and <see cref="ServiceAuthenticity"/> are the service verdict stored at capture
 /// (null for an ordinary mail); a client shows the service as a label only for Verified and shows the warning for Failed.
 /// <see cref="ServiceEntryUrl"/> is the fixed https entry page of the service, given only for Verified (like the name): a verified
@@ -16,7 +16,10 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// notice of a linked-device note (None otherwise). <see cref="FromMailbox"/> says that the note's account is a mailbox (also for
 /// a LinkedIn or Reddit notification mail, whose platform is the service): only such a note offers a sender block rule.
 /// <see cref="KnownServiceDomain"/> says that the sender's domain (or a parent domain) belongs to a recognised service, whatever the
-/// verdict: such a domain is never hidden as a whole.
+/// verdict: such a domain is never hidden as a whole. <see cref="UnconfirmedServiceKey"/>, <see cref="UnconfirmedServiceName"/> and
+/// <see cref="UnconfirmedServiceEntryUrl"/> name the service a mailbox mail only claims by its sender domain while no verdict proved
+/// or refuted it (<see cref="ServiceAuthenticity"/> null): a client may offer that fixed entry page as a second, plainly labelled
+/// command next to the mail, never as a label, never with a vault login; null for a Verified, a Failed, a chat or an ordinary note.
 /// </summary>
 public sealed record NoteListItem(
     Guid MessageRefId,
@@ -52,7 +55,10 @@ public sealed record NoteListItem(
     ServiceAuthenticity? ServiceAuthenticity = null,
     NoteNotice Notice = NoteNotice.None,
     string? ServiceEntryUrl = null,
-    bool FromMailbox = false)
+    bool FromMailbox = false,
+    string? UnconfirmedServiceKey = null,
+    string? UnconfirmedServiceName = null,
+    string? UnconfirmedServiceEntryUrl = null)
 {
     public bool KnownServiceDomain => SenderBlockMatcher.IsKnownServiceDomain(SenderAddress);
 
@@ -94,6 +100,8 @@ public sealed record NoteListItem(
         Append(builder, nameof(Notice), Notice);
         Append(builder, nameof(FromMailbox), FromMailbox);
         Append(builder, nameof(KnownServiceDomain), KnownServiceDomain);
+        Append(builder, nameof(UnconfirmedServiceKey), UnconfirmedServiceKey);
+        Append(builder, nameof(UnconfirmedServiceName), UnconfirmedServiceName);
         return true;
     }
 

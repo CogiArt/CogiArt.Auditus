@@ -93,3 +93,15 @@
     <app-icon-open-external [size]="iconSize()" />
   </a>
 }
+@if (unconfirmedLink(); as homeUrl) {
+  <a
+    class="open-service-home-link"
+    [href]="homeUrl"
+    target="_blank"
+    rel="noopener noreferrer"
+    [attr.title]="'notes.open-service-unconfirmed' | translate: { service: note().unconfirmedServiceName }"
+    [attr.aria-label]="'notes.open-service-unconfirmed-label' | translate: { service: note().unconfirmedServiceName, topic: note().topic }"
+  >
+    <app-icon-open-external [size]="compactIconSize" />
+  </a>
+}

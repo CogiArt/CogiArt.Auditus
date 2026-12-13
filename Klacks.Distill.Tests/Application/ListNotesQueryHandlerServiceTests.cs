@@ -18,6 +18,8 @@ namespace Klacks.Distill.Tests.Application;
 /// <summary>
 /// The note list names the service from the table at read time only for a Verified mail (the name is the service label); a forged
 /// mail, an ordinary mail and a key the table no longer has get none (the warning note carries the name in its own fixed text).
+/// A mailbox mail whose sender domain only claims a service, with no stored verdict, gets that service as the unconfirmed service
+/// (key, name and fixed entry page from the table); a Verified, a Failed, a chat or a non-mailbox note never does.
 /// </summary>
 [TestFixture]
 public class ListNotesQueryHandlerServiceTests
@@ -82,6 +84,68 @@ public class ListNotesQueryHandlerServiceTests
         item.ToString().ShouldNotContain(item.ServiceEntryUrl);
     }
 
+    [TestCase("security@mail.instagram.com", KnownServices.InstagramKey, "Instagram", KnownServices.InstagramEntryUrl)]
+    [TestCase("noreply@GitHub.com", KnownServices.GitHubKey, "GitHub", KnownServices.GitHubEntryUrl)]
+    [TestCase("anna@example.org", null, null, null)]
+    [TestCase("security@mail.instagram.com.evil.example", null, null, null)]
+    [TestCase("", null, null, null)]
+    public async Task An_unverifiable_mailbox_mail_names_the_service_its_sender_domain_claims(
+        string sender, string? key, string? name, string? entryUrl)
+    {
+        var item = await ListAsync(MailboxNote(sender, null, null), new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.UnconfirmedServiceKey.ShouldBe(key);
+        item.UnconfirmedServiceName.ShouldBe(name);
+        item.UnconfirmedServiceEntryUrl.ShouldBe(entryUrl);
+        item.ServiceName.ShouldBeNull();
+        item.ServiceEntryUrl.ShouldBeNull();
+        item.ServiceKey.ShouldBeNull();
+    }
+
+    [TestCase(KnownServices.InstagramKey, ServiceAuthenticity.Failed)]
+    [TestCase(KnownServices.InstagramKey, ServiceAuthenticity.Verified)]
+    public async Task A_verified_or_forged_mail_gets_no_unconfirmed_service(string key, ServiceAuthenticity authenticity)
+    {
+        var note = MailboxNote("security@mail.instagram.com", key, authenticity);
+
+        var item = await ListAsync(note, new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.UnconfirmedServiceKey.ShouldBeNull();
+        item.UnconfirmedServiceName.ShouldBeNull();
+        item.UnconfirmedServiceEntryUrl.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_note_that_is_not_from_a_mailbox_gets_no_unconfirmed_service()
+    {
+        var note = MailboxNote("security@mail.instagram.com", null, null) with { FromMailbox = false };
+
+        var item = await ListAsync(note, new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.UnconfirmedServiceEntryUrl.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_chat_note_gets_no_unconfirmed_service()
+    {
+        var note = MailboxNote("security@mail.instagram.com", null, null) with { ChatContext = ChatContext.DirectMessage };
+
+        var item = await ListAsync(note, new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.UnconfirmedServiceEntryUrl.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task The_string_form_names_the_unconfirmed_service_but_not_its_entry_url()
+    {
+        var item = await ListAsync(
+            MailboxNote("security@mail.instagram.com", null, null), new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.UnconfirmedServiceEntryUrl.ShouldNotBeNull();
+        item.ToString().ShouldContain(KnownServices.InstagramKey);
+        item.ToString().ShouldNotContain(item.UnconfirmedServiceEntryUrl);
+    }
+
     private static Task<NoteListItem> ListOneAsync(
         string? key, ServiceAuthenticity? authenticity, NoteLinkResolver resolver, Dictionary<Guid, NoteLinkSource> sources) =>
         ListAsync(Note(key, authenticity), resolver, sources);
@@ -105,4 +169,7 @@ public class ListNotesQueryHandlerServiceTests
     private static NoteListItem Note(string? key, ServiceAuthenticity? authenticity) => new(
         Guid.NewGuid(), Guid.NewGuid(), "Mail", MessagePlatform.Mail, "Sender", "sender@example.org", "Subject", Now, "Topic", "Gist",
         null, null, 3, NoteKind.Notification, "Reason", NoteGistKind.Summary, ServiceKey: key, ServiceAuthenticity: authenticity);
+
+    private static NoteListItem MailboxNote(string sender, string? key, ServiceAuthenticity? authenticity) =>
+        Note(key, authenticity) with { SenderAddress = sender, FromMailbox = true };
 }

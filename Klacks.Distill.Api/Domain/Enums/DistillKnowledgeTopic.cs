@@ -59,4 +59,5 @@ public enum DistillKnowledgeTopic
     SpeechCleanup,
     SignInLocks,
     CommandIcons,
+    ServiceMailLinks,
 }

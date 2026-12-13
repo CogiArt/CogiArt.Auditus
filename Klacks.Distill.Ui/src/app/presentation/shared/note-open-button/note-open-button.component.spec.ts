@@ -689,6 +689,78 @@ describe('NoteOpenButtonComponent', () => {
     });
   });
 
+  describe('the neutral link of an unconfirmed service mail', () => {
+    const INSTAGRAM_HOME = 'https://www.instagram.com/';
+    const VAULT = 'data-distill-vault-service';
+    const home = (): HTMLAnchorElement | null => host.querySelector('.open-service-home-link');
+    const unconfirmed = (change: Partial<NoteListItem>): NoteListItem =>
+      noteOf({
+        unconfirmedServiceKey: 'instagram',
+        unconfirmedServiceName: 'Instagram',
+        unconfirmedServiceEntryUrl: INSTAGRAM_HOME,
+        openUrl: GMAIL_SEARCH,
+        openLinkKind: 'Search',
+        openVia: 'Direct',
+        ...change,
+      });
+
+    it('keeps the mail as the primary control and offers the start page of the service as a small second link without the vault key', async () => {
+      await create(unconfirmed({}));
+
+      const mail = control() as HTMLAnchorElement;
+      expect(mail.getAttribute('href')).toBe(GMAIL_SEARCH);
+      expect(mail.classList.contains('btn-primary')).toBe(true);
+      const link = home() as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe(INSTAGRAM_HOME);
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(link.hasAttribute(VAULT)).toBe(false);
+      expect(link.classList.contains('open-original-link')).toBe(false);
+      expect(link.classList.contains('btn-primary')).toBe(false);
+      expect(link.getAttribute('title')).toBe('Open Instagram (start page; sender not confirmed)');
+      expect(link.getAttribute('aria-label')).toBe('Open Instagram, start page, not the mail about "Topic" (new tab; sender not confirmed)');
+      expect(textOf(link)).toBe('');
+      expect(host.querySelector('.open-mail-link')).toBeNull();
+    });
+
+    it('moves the keyboard focus to the mail, not to the start page', async () => {
+      await create(unconfirmed({}));
+
+      expect(fixture.componentInstance.focusControl()).toBe(true);
+      expect(document.activeElement).toBe(control());
+    });
+
+    it.each([
+      ['a verified mail', { serviceKey: 'instagram', serviceName: 'Instagram', serviceAuthenticity: 'Verified' as const }],
+      ['a forged mail', { serviceKey: 'instagram', serviceAuthenticity: 'Failed' as const }],
+      ['no service name', { unconfirmedServiceName: null }],
+      ['an unknown key', { unconfirmedServiceKey: 'myspace' }],
+      ['an entry page on a foreign host', { unconfirmedServiceEntryUrl: 'https://evil.example/' }],
+      ['an entry page over http', { unconfirmedServiceEntryUrl: 'http://www.instagram.com/' }],
+    ])('offers no neutral link for %s', async (_name, change) => {
+      await create(unconfirmed(change));
+
+      expect(home()).toBeNull();
+    });
+
+    it('widens the compact form for the pair', async () => {
+      await create(unconfirmed({}), true);
+
+      expect(home()?.getAttribute('href')).toBe(INSTAGRAM_HOME);
+      expect(control()?.classList.contains('compact')).toBe(true);
+      expect(host.classList.contains('note-open-pair')).toBe(true);
+    });
+
+    it('does not tell the recheck service that the note was opened', async () => {
+      await create(unconfirmed({}));
+      const noteOpened = vi.spyOn(TestBed.inject(NoteRecheckService), 'noteOpened');
+
+      (home() as HTMLAnchorElement).dispatchEvent(new MouseEvent('click', { cancelable: true }));
+
+      expect(noteOpened).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the compact form', () => {
     it('is a small icon without the primary button look', async () => {
       await create(noteOf({ openUrl: GMX, openLinkKind: 'Mailbox', openVia: 'Direct' }), true);

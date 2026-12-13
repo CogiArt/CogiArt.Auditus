@@ -24,6 +24,11 @@ $compact-button-size: 30px;
   margin-inline-end: var(--spaceMd);
 }
 
+:host(:not(.note-open-compact)) .open-service-home-link {
+  align-self: center;
+  margin-inline-start: var(--spaceMd);
+}
+
 .open-original-link {
   display: inline-flex;
   align-items: center;
@@ -35,7 +40,8 @@ $compact-button-size: 30px;
 }
 
 .open-original-link.compact,
-.open-mail-link {
+.open-mail-link,
+.open-service-home-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;

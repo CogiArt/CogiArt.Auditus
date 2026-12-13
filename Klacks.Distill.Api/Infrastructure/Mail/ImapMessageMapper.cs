@@ -12,7 +12,9 @@ namespace Klacks.Distill.Api.Infrastructure.Mail;
 /// <summary>
 /// Turns a parsed MIME message into the uniform source message. The body exists only in memory. The Message-ID comes from the
 /// message already fetched, normalised by <see cref="InternetMessageIdRule"/>; a mail with no or with several Message-ID headers has
-/// none, so no id is ever guessed.
+/// none, so no id is ever guessed. The body text, first cut to twice its limit, loses the query strings and fragments of its web
+/// addresses (<see cref="UrlParameterStripper"/>, best effort) before the final cut, so the usual tracking and sign-in parameters do
+/// not reach the distiller or a preview.
 /// </summary>
 internal static class ImapMessageMapper
 {
@@ -45,10 +47,11 @@ internal static class ImapMessageMapper
 
     private static string ExtractText(MimeMessage message)
     {
-        var text = message.TextBody ?? HtmlToText(message.HtmlBody ?? string.Empty);
-        text = text.Trim();
-        return text.Length > ImapDefaults.MaxBodyChars ? text[..ImapDefaults.MaxBodyChars] : text;
+        var text = UrlParameterStripper.Strip(Cut(message.TextBody ?? HtmlToText(message.HtmlBody ?? string.Empty), ImapDefaults.MaxRawBodyChars)).Trim();
+        return Cut(text, ImapDefaults.MaxBodyChars);
     }
+
+    private static string Cut(string text, int maxLength) => text.Length > maxLength ? text[..maxLength] : text;
 
     private static string HtmlToText(string html)
     {

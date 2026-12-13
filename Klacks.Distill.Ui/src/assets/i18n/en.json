@@ -1665,6 +1665,8 @@
   "notes.open-search-label": "Search \"{{topic}}\" in Gmail (new tab)",
   "notes.open-service": "Open {{service}} (the page of the service, not the mail)",
   "notes.open-service-label": "Open {{service}} for \"{{topic}}\" (new tab, not the mail)",
+  "notes.open-service-unconfirmed": "Open {{service}} (start page; sender not confirmed)",
+  "notes.open-service-unconfirmed-label": "Open {{service}}, start page, not the mail about \"{{topic}}\" (new tab; sender not confirmed)",
   "notes.open-set-up": "Set up \"Open in Outlook\" for \"{{name}}\"",
   "notes.open-set-up-label": "Set up \"Open in Outlook\" for \"{{name}}\", then open \"{{topic}}\"",
   "notes.open-telegram-app": "Open Telegram (only the program, not the message)",
