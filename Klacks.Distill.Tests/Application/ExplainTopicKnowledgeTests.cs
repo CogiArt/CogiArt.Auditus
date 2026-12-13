@@ -12,7 +12,8 @@ namespace Klacks.Distill.Tests.Application;
 
 /// <summary>
 /// The explain icons of the web interface: every topic of the interface names a knowledge nugget the assistant really has, and the
-/// nuggets that answer the icons say what the owner decided (the own application ids, the explain icon itself, the passes).
+/// nuggets that answer the icons say what the owner decided (the own application ids, the explain icon itself, the passes, the sign-in
+/// locks).
 /// </summary>
 [TestFixture]
 public class ExplainTopicKnowledgeTests
@@ -20,6 +21,7 @@ public class ExplainTopicKnowledgeTests
     private const string German = "de";
     private const string AskLabelKey = "common.explanation.ask-assistant";
     private const string MicrosoftQuestionKey = "assistant.explain.microsoft-app-id";
+    private const string LiftButtonKey = "profile.passkeys.lift";
     private const int MinimumTopics = 30;
     private static readonly Regex KnowledgeName = new(@"knowledge:\s*'([a-z_]+)'", RegexOptions.CultureInvariant);
 
@@ -98,6 +100,27 @@ public class ExplainTopicKnowledgeTests
         var source = File.ReadAllText(RepositoryPaths.UiAppFile("domain", "constants", "app-paths.constants.ts"));
 
         source.ShouldContain($"CANCEL_CHANGES: '{OwnerNotificationRules.CancelChangesPath.TrimStart(OwnerNotificationRules.UrlPathSeparator)}'");
+    }
+
+    [Test]
+    public void The_sign_in_locks_nugget_quotes_the_button_and_names_what_lifting_does_and_what_it_keeps()
+    {
+        using var german = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.UiI18nFile(German)));
+        var button = german.RootElement.GetProperty(LiftButtonKey).GetString()!;
+        _knowledge.TryParse("sign_in_locks", out var topic).ShouldBeTrue();
+        var text = _knowledge.Read(topic);
+
+        text.ShouldContain($"«{button}»", Case.Sensitive);
+        text.ShouldContain("5 wrong passwords within 15 minutes from one address");
+        text.ShouldContain("10 wrong passwords within 24 hours");
+        text.ShouldContain("at most 24 hours");
+        text.ShouldContain("A lock of the password way never blocks a passkey");
+        text.ShouldContain("Every lock ends by itself");
+        text.ShouldContain("the doubling level included");
+        text.ShouldContain("the app code, the password or a recovery code are not accepted");
+        text.ShouldContain("It does not stop the guesser");
+        text.ShouldContain("lifting does not touch it");
+        text.ShouldContain("Nothing is lost by lifting");
     }
 
     [Test]

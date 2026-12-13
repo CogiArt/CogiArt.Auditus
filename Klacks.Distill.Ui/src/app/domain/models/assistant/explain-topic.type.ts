@@ -38,4 +38,5 @@ export type ExplainTopic =
   | 'channel-guide'
   | 'passkeys'
   | 'two-factor'
-  | 'sign-in-security';
+  | 'sign-in-security'
+  | 'sign-in-locks';

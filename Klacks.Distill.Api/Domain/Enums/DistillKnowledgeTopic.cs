@@ -57,4 +57,5 @@ public enum DistillKnowledgeTopic
     AnnouncedChanges,
     ApprovedPrivateDestinations,
     SpeechCleanup,
+    SignInLocks,
 }

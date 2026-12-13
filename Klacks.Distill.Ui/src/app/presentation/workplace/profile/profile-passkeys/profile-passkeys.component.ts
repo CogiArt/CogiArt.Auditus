@@ -5,7 +5,7 @@
  * the owner's passkeys with name, creation and last use, adding one with a
  * name (fresh sign-in; the browser asks for the fingerprint, face or device PIN), renaming one in place, removing one after a
  * confirmation (the last one with a warning; refused for an owner without the authenticator app; the API then ends every other session) and lifting every lock of the sign-in brake (only
- * after a passkey confirmed this session; the step-up dialog asks for it on the way). The list is read again after every change.
+ * after a passkey confirmed this session; the step-up dialog asks for it on the way), with a collapsible explanation of what the locks are. The list is read again after every change.
  * @param passkeys - The passkeys as the API listed them; null before the first answer
  * @param editingId - The passkey whose name is being changed; null when none is
  */
@@ -33,6 +33,7 @@ import { openGuardedDialog } from '../../../shared/dialog/open-guarded-dialog.he
 import { ToastService } from '../../../toast/toast.service';
 import { RecoveryWayHandledError } from '../../../../domain/errors/recovery-way-handled.error';
 import { ExplainButtonComponent } from '../../../shared/explain-button/explain-button.component';
+import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
 
 const REMOVE_KEY = 'profile.passkeys.remove';
 const REMOVE_QUESTION_KEY = 'profile.passkeys.remove-question';
@@ -45,7 +46,7 @@ const LABEL_MISSING_KEY = 'passkey.error.label';
 
 @Component({
   selector: 'app-profile-passkeys',
-  imports: [ExplainButtonComponent, TranslateModule],
+  imports: [ExplainButtonComponent, ExplanationComponent, TranslateModule],
   templateUrl: './profile-passkeys.component.html',
   styleUrl: './profile-passkeys.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
