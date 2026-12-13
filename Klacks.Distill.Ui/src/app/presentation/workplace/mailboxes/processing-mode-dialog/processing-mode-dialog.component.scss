@@ -1,17 +1,17 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .hint {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   color: var(--colorLabel);
 }
 
 .warning {
-  margin: 12px 0 0;
+  margin: var(--spaceLg) 0 0;
   color: var(--alertWarningText);
 }
 
 .telegram-confirm {
-  margin: 12px 0;
+  margin: var(--spaceLg) 0;
 }
 
 .field-status {
@@ -19,7 +19,7 @@
   color: var(--colorLabel);
 
   .status-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }
 
@@ -28,6 +28,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

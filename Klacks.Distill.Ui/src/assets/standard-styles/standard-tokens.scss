@@ -25,6 +25,7 @@
 
   --borderWidthThin: 1px;
   --borderWidthThick: 2px;
+  --borderWidthHeavy: 4px;
 
   --focusRingWidth: 2px;
   --focusRingOffset: 2px;
@@ -33,4 +34,5 @@
   --shadowRaised: 0 2px 10px rgb(0 0 0 / 14%);
   --shadowFloating: 0 4px 12px rgb(0 0 0 / 15%);
   --shadowOverlay: 0 6px 16px rgb(0 0 0 / 40%);
+  --shadowScrim: 0 0 0 9999px rgb(0 0 0 / 50%);
 }

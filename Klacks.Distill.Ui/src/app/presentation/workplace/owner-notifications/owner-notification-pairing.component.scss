@@ -3,16 +3,16 @@
 }
 
 .pairing {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .pairing-text {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spaceXs);
   color: var(--colorLabel);
 }
 
 .pairing-hint {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   font-size: var(--fontSizeLabel);
   color: var(--colorInactive);
 }
@@ -20,7 +20,7 @@
 .pairing-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .pairing-link {
@@ -32,6 +32,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

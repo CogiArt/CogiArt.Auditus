@@ -1,7 +1,7 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .choice {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .choice-button {
@@ -10,7 +10,7 @@
 }
 
 .choice-hint {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
@@ -25,5 +25,5 @@
 .choice-state-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--spaceMd);
 }

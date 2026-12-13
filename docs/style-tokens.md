@@ -25,6 +25,10 @@ not hold a literal length or colour either (`--pad: 13px` counts). A `var()` of 
 size or letter spacing token must name a token that `standard-tokens.scss` or `typography.scss` defines (a misspelt name is
 dropped silently by the browser).
 
+**`calc()` of tokens is an exception, not a second scale** (owner decision of 2026-12-13, permanent): spacing uses the steps; a
+`calc()` is written only for a rare odd size that no step meets within 2px (a layout offset such as 80px or 140px, the page padding
+plus the assistant bar height, a padding that compensates a thicker border). Every such case is listed in the calc table below.
+
 `stroke-width` written as an SVG presentation attribute (`stroke-width="2"` in an icon template) is icon geometry in viewBox
 units and is not scanned; a unitless `stroke-width` in a stylesheet is allowed as well.
 
@@ -55,6 +59,10 @@ Since 2026-12-13 every file in `standard-styles` is Distill's own (derived from 
 |---|---|---|---|
 | `.surface-panel` | `standard-styles/standard-surface.scss` | thin card border, `--radiusLg`, card background | assistant action card, assistant transcript, briefing banner, briefing panel |
 | `.floating-bubble` | `standard-styles/standard-surface.scss` | thin card border, `--radius2xl`, card background, `--shadowRaised` | assistant greeting bubble, channel setup bubble |
+| `.modal-header` (with `.modal-title`), `.modal-body`, `.modal-footer` | `standard-styles/standard-modal.scss` | dialog frame: header and footer padding and divider lines, title size, footer wrap and gap (P3) | every dialog (31 templates) |
+| `.container-header`, `.container-line` | `standard-styles/standard-card-interior.scss` | card header (padding, `--fontSizeCardHeader`, 50px height) and divider line (P3) | the workplace cards (24 templates) |
+| `input.code-input` | `standard-styles/standard-code.scss` | monospace, `--fontSizeCodeInput`, `--letterSpacingCode` (P3) | the shared code input (sign-in, setup, cancel changes, step-up, second factor dialogs) and the Telegram login code |
+| `.user-code` | `standard-styles/standard-code.scss` | a code shown to be typed elsewhere: thin frame, `--radiusMd`, bold, `--fontSizeDisplay`, `--letterSpacingCode`, selected with one click (P3) | device code dialog, Discourse dialog, linked-device dialog |
 | icon commands | `standard-styles/standard-icon-command.scss` | round icon buttons (P1) | all icon commands |
 
 The five nav icons (user, notes, tray, setting, refresh) share the component stylesheet `presentation/icons/nav-icon.scss`
@@ -114,11 +122,13 @@ Histogram: 1px 73 declarations, 2px 49 (mostly focus outlines `2px solid var(--c
 |---|---|
 | `--borderWidthThin` | 1px |
 | `--borderWidthThick` | 2px |
+| `--borderWidthHeavy` | 4px (new in P3): emphasised frame, the round profile picture frame and the drop target while a picture is dragged over it |
 | `--focusRingWidth` | 2px (outline width of the focus ring) |
 | `--focusRingOffset` | 2px (outline offset of the focus ring) |
 | `--focusHaloWidth` | 4px: spread of the soft focus shadow around a control or button (Bootstrap's 0.25rem) |
 
-3px and 4px accent bars are decided in the package that meets them (none was in P2).
+4px borders became `--borderWidthHeavy` in P3 (two uses, both in `profile-picture`); 3px accent bars are decided in P4 if it meets
+them (none was in P2 or P3).
 
 ### Shadow
 
@@ -130,11 +140,13 @@ Histogram: `0 2px 10px rgb(0 0 0 / 14%)` 4, single uses of `0 4px 8px 15%`, `0 4
 | `--shadowRaised` | `0 2px 10px rgb(0 0 0 / 14%)` |
 | `--shadowFloating` | `0 4px 12px rgb(0 0 0 / 15%)` |
 | `--shadowOverlay` | `0 6px 16px rgb(0 0 0 / 40%)` |
+| `--shadowScrim` | `0 0 0 9999px rgb(0 0 0 / 50%)` (new in P3): darkens everything around a cut-out, the round mask of the profile picture crop dialog (was `rgba(0, 0, 0, 0.5)`, same colour) |
 
 ### Font size (`typography.scss`)
 
 `--fontSizeDisplay` 32px (new in P2: one-time codes to read off the screen and type elsewhere; the device code dialog now, the
-Discourse and linked-device dialogs in P3), `--fontSizeHeadline` 23px, `--fontSizeTitle` 18px, `--fontSizeCardHeader` 16px,
+Discourse and linked-device dialogs in P3), `--fontSizeCodeInput` 24px (new in P3, owner decision of 2026-12-13: one size for every
+input that takes a one-time code, see the global class `input.code-input`), `--fontSizeHeadline` 23px, `--fontSizeTitle` 18px, `--fontSizeCardHeader` 16px,
 `--fontSizeBase` 14px, `--fontSizeLabel` 13px, `--fontSizeSmall` 12px, `--fontSizeXSmall` 11px, `--fontSizeTiny` 10px,
 `--fontSizeMicro` 9px. `rem` is lossless only at the 16px browser root; `em` depends on the parent and is never lossless: every
 `em` font size is a snap, worked out at the inherited size (14px body unless noted).
@@ -180,6 +192,7 @@ Lossless (exactly on a step, zero visual change):
 | 40px | `--space5xl` |
 | 1px border | `--borderWidthThin` |
 | 2px border | `--borderWidthThick` |
+| 4px border | `--borderWidthHeavy` |
 | 2px outline / outline-offset | `--focusRingWidth` / `--focusRingOffset` |
 | 0.25rem focus shadow spread | `--focusHaloWidth` |
 | 23/18/16/14/13/12/11/10/9px font size | `--fontSizeHeadline` ... `--fontSizeMicro` |
@@ -201,6 +214,12 @@ by at most 2px when that lands on a step; none needed a new spacing step. The ca
 | `surface/shell` | `.shell-main` padding-bottom | 84px (page padding plus assistant bar height) | `calc(var(--spaceXl) + var(--controlHeight) + 2 * (var(--spaceSm) + var(--borderWidthThin) + var(--spaceMd)))` |
 | `surface/assistant-bar` | `.bar-row` border-radius | 24px | `calc(2 * var(--radiusXl))` |
 | `standard-styles/guide-highlight.scss` | halo spread / outline-offset | 6px / 4px | `calc(var(--focusHaloWidth) + var(--focusRingWidth))` / `calc(2 * var(--focusRingOffset))` |
+| `workplace/profile/profile-home` (P3, >= 1370px) | `.profile-home-row` padding-inline-start, `.profile-home-section-heading` margin-inline-start (and its max-width) | 80px (was the Sass variable `$offset-wide`; `$offset-medium` 30px became `--cardInset`) | `calc(2 * var(--space5xl))`, as in `standard-home-page.scss` |
+| `workplace/profile/profile-home` (P3) | `.profile-home-section-heading` margin-top | 48px | `calc(var(--space5xl) + var(--spaceMd))` |
+| `auth/_auth-card.scss` (P2) | `.first` padding-inline (wide screens) | 50px, snapped to 48px | `calc(var(--space5xl) + var(--spaceMd))` |
+| `workplace/profile/profile-home` (P3) | `.container-profile-login-margin` margin-inline-end | 140px | `calc(3 * var(--space5xl) + var(--space2xl))` |
+| `workplace/profile/profile-picture` (P3) | `.fileupload` padding-inline | 50px, snapped to 48px | `calc(var(--space5xl) + var(--spaceMd))` |
+| `workplace/mailboxes/account-appearance-dialog` (P3) | `.icon-option.selected` padding | 7px 3px: the base padding 8px 4px minus the extra 1px of the thicker selected border, so the option does not grow when selected | `calc(var(--spaceMd) + var(--borderWidthThin) - var(--borderWidthThick))` and the same with `--spaceXs` |
 
 The overlay gap of the assistant bar is the local custom property `--assistantOverlayGap` on its host (used by the
 transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the assistant bar: block padding `--spaceMd`, row padding `--spaceSm`, row border `--borderWidthThin`,
@@ -227,7 +246,7 @@ itself included; a partial `@use`d by several components appears once per compon
 | `auth/_auth-card.scss` (8 users: login, setup, cancel, legal pages) | `.container` | 5px | 6px |
 | `standard-styles/modal-buttons.scss` (39 users) | `.save-btn`, `.save-btn-ok`, `.new-btn`, `.delete-btn`, `.edit-btn`, `.normal-btn` | 4px | 6px |
 | `standard-styles/standard-button.scss` (global) | all `.btn` variants | 4px | 6px |
-| `standard-styles/standard-modal.scss` (32 users) | `.modal-body .form-group .form-control`, `.error-message` | 4px | 6px |
+| `standard-styles/standard-modal.scss` (32 users) | `.modal-body .form-group .form-control`, `.error-message` (never on screen: no template uses the class, see P3) | 4px | 6px |
 | `standard-styles/standard-controls.scss` | `.btn-selector`, `.selector-dropdown-menu` | 4px | 6px |
 | `standard-styles/standard-tabs.scss` (3 users) | `.nav-link` top corners | `4px 4px 0 0` | `6px 6px 0 0` |
 | `standard-styles/required-field.scss` | `.validation-summary` | 0.25rem | 6px |
@@ -249,16 +268,16 @@ itself included; a partial `@use`d by several components appears once per compon
 | `auth/_auth-card.scss` (8 users) | `.first` padding-inline (wide screens) | 50px | 48px = `calc(var(--space5xl) + var(--spaceMd))` (-2) |
 | `legal/third-party-licences` | `h2` margin-bottom / `h3` margin-top | 10px / 22px | 12px / 24px |
 | `standard-styles/standard-modal.scss` (32 users) | `.modal-header`, `.modal-footer` padding-block | 15px | 16px |
-| `standard-styles/standard-modal.scss` | `.error-message` padding | `10px 14px` | `12px 16px` |
-| `standard-styles/standard-modal.scss` | `.red-font`, `.blue-font`, `.darkgrey-font` margin-top | 10px | 12px |
-| `standard-styles/standard-modal.scss` | `.row-line-modal`, `-inline`, `-inline1` margin-top | 5px | 6px |
-| `standard-styles/standard-modal.scss` | `.gap-modal` padding-inline-end | 10px | 12px |
+| `standard-styles/standard-modal.scss` | `.error-message` padding (never on screen: no template uses the class, see P3) | `10px 14px` | `12px 16px` |
+| `standard-styles/standard-modal.scss` | `.red-font`, `.blue-font`, `.darkgrey-font` margin-top (never on screen: no template uses the class, see P3) | 10px | 12px |
+| `standard-styles/standard-modal.scss` | `.row-line-modal`, `-inline`, `-inline1` margin-top (never on screen: no template uses the class, see P3) | 5px | 6px |
+| `standard-styles/standard-modal.scss` | `.gap-modal` padding-inline-end (never on screen: no template uses the class, see P3) | 10px | 12px |
 | `standard-styles/standard-button.scss` | `.btn` variants padding-inline | 18px | 20px |
 | `standard-styles/standard-controls.scss` | `.checkbox-label` padding-inline-end | 25px | 24px |
 | `standard-styles/pagination.scss` | `.maxSize-selection` margin-inline-end / margin-top | 10px / 3px | 12px / 4px |
 | `standard-styles/pagination.scss` | `.entry-row` padding-inline-end | 1px | 2px |
 | `standard-styles/standard-card-interior.scss` (26 workplace cards) | `.container-header` padding-top, `.container-line` margin-top | 25px | 24px |
-| `standard-styles/standard-card-interior.scss` (26 workplace cards) | `.first` padding-top | 10px | 12px |
+| `standard-styles/standard-card-interior.scss` (26 workplace cards) | `.first` padding-top (never on screen: no template uses the class, see P3) | 10px | 12px |
 | `standard-styles/standard-dashboard.scss` (no user yet) | header padding-top, line margin-top / card header padding-bottom / button padding-inline | 25px / 15px / 14px | 24px / 16px / 16px |
 | `standard-styles/standard-home-page.scss` (<= 1320px) | `.container-headline` padding-top | 14px | 16px |
 | `shared/simple-pagination` | `.pagination` gap | 15px | 16px |
@@ -284,7 +303,7 @@ itself included; a partial `@use`d by several components appears once per compon
 | `shared/status-dot` | `.status-dot` | 0.55rem (8.8px) | 9px |
 | `surface/assistant-bar` | `.bar-bubble` icon | 1.25rem (20px) | 18px |
 | `surface/briefing/briefing-panel` | `.briefing-panel-title` / `.briefing-group` | 1.15rem (18.4px) / 0.95rem (15.2px) | 18px / 16px |
-| `standard-styles/standard-modal.scss` (32 users) | `.modal-header .close` | 24px | 23px |
+| `standard-styles/standard-modal.scss` (32 users) | `.modal-header .close` (never on screen: no template uses the class, see P3) | 24px | 23px |
 | `shared/code-input` | `.code-input` letter-spacing | 0.1em | 0.15em |
 
 ### P2 radius, rings and shadows
@@ -303,7 +322,49 @@ itself included; a partial `@use`d by several components appears once per compon
 | File | Rule | Old | New |
 |---|---|---|---|
 | `standard-styles/required-field.scss` | `.validation-summary` background, border, text | fixed `#f8d7da`, `#f5c6cb`, `#721c24` | `--alertDanger*`: differs in dark, high-contrast, oled and dimmed |
-| `standard-styles/standard-modal.scss` (32 users) | `.error-message` background and text | fixed `red` (10% background) | `--standartRedColor`: differs in dark, high-contrast, blue, warm, oled and dimmed |
+| `standard-styles/standard-modal.scss` (32 users) | `.error-message` background and text (never on screen: no template uses the class, see P3) | fixed `red` (10% background) | `--standartRedColor`: differs in dark, high-contrast, blue, warm, oled and dimmed |
+
+### P3 code inputs (owner decision of 2026-12-13: one size for every code input)
+
+| Where | Old | New |
+|---|---|---|
+| shared `code-input` (sign-in, first-start setup, cancel changes, step-up dialog, disable second factor, recovery codes dialog, authenticator enrolment) | 14px (`input.form-control` of `standard-controls.scss`) | 24px `--fontSizeCodeInput` (+10px), still in the 38px control height |
+| `mailboxes/telegram-sign-in-dialog` login code | 1.5rem (24px) in the default font | 24px, now monospace like the shared code input |
+
+Both now come from the global class `input.code-input` (`standard-code.scss`); the component rule of the shared code input
+and the font size and letter spacing of the Telegram rule were removed. Displayed codes keep `--fontSizeDisplay`: their three
+identical `.user-code` rules became one global class; the linked-device code is now selected with one click like the other two
+(`user-select: all`); it keeps its local `display: inline-block`.
+
+### P3 spacing, radius and font size
+
+| File | Rule and property | Old | New |
+|---|---|---|---|
+| `workplace/ai-settings/models-card/model-sync-result-dialog` | `.switched-off` padding-left | 1.2em (16.8px) | 16px |
+| `workplace/ai-settings/providers-card/provider-discover-dialog` | `.warning` border-radius | 5px | 6px |
+| `workplace/ai-settings/sync-log-card` | `.detail` padding-left | 26px | 24px |
+| `workplace/mailboxes/account-appearance-dialog` | `.icon-option` border-radius | 5px | 6px |
+| `workplace/mailboxes/accounts-card` | `.account-row` padding-block | 10px | 12px |
+| `workplace/mailboxes/mail-provider-hint` | `.provider-hint` border-radius | 5px | 6px |
+| `workplace/mailboxes/mailbox-add-dialog` | `.server-summary` border-radius | 5px | 6px |
+| `workplace/mailboxes/misskey-add-dialog` | `.done-user` font-size | 1.15em (16.1px) | 16px |
+| `workplace/mcp/mcp-key-dialog` | `.warning` border-radius | 5px | 6px |
+| `workplace/profile/profile-custom-setting` | `.lang-select` margin-inline-start | 10px | 12px |
+| `workplace/profile/profile-home` | `.container-profile`, `.container-profile-small` border-radius | 5px | 6px |
+| `workplace/profile/profile-picture` | `.fileupload` padding-inline | 50px | 48px |
+| `workplace/profile/profile-picture-crop-dialog` | `.viewport` border-radius | 4px | 6px |
+| `workplace/profile/totp-enrolment-dialog` | `.manual-key` font-size | 1.05em (14.7px) | 14px |
+
+The snap list of P3 was produced mechanically: every stylesheet compiled before and after, tokens resolved to px, and every
+declaration whose value changed listed. All other P3 replacements are exactly on a step.
+
+### P3: the dead colour variable (owner decision 6)
+
+`standard-home-page.scss` and `profile-home` wrote `var(-colorWorkplaceHeadlineDecoration)` (one dash), which made the whole
+`text-decoration` declaration invalid. It now reads `var(--colorWorkplaceHeadlineDecoration)`, but the declaration is
+`text-decoration: none solid ...`: the line is `none`, so the colour is still not painted, and the element is an `h1` without a
+decoration of its own. Nothing changes on screen (profile, settings, AI settings headline). Showing the colour would need a line
+(for example `underline`), which is a design decision.
 
 ### Removed without a visible change
 
@@ -317,6 +378,30 @@ itself included; a partial `@use`d by several components appears once per compon
   them, so `.surface-panel` with the card tokens paints the same colours.
 - `colors.scss`: `` deleted (no use left); `--dangerActionColor` interpolates ``.
 - `surface/_layout.scss`: the assistant bar spacing variables and the Sass height sum (replaced by tokens and the shell calc).
+- P3, `standard-styles/standard-modal.scss` and `standard-card-interior.scss`: now global, and only the rules a template uses are
+  left (dialog frame; card header and divider line). Removed because no template in the app uses the class: `.error-message`,
+  `.red-font`, `.blue-font`, `.darkgrey-font`, `.radio-group`, `.row-line-modal*`, `.gap-modal`, `.first-modal`,
+  `.container-header-modal`, `.font-underline`, `.color-red`, `.color-blue`, `.ownStyle-*`, the `.modal-body .form-group` block
+  (no dialog uses `.form-group`), `.header-container`, `.container-subline*`, `.settings-hint`, `.hint-text`, `.status-text-*`,
+  `.container-card` and the card `.first`. So the P2 snap rows for `.error-message` (radius, padding, theme colour), the
+  `-font` margins, `.row-line-modal*`, `.gap-modal`, the form-control radius and the card `.first` padding never reached the screen.
+  `.modal-header .close` and `.modal-header .filler` went too: no dialog has a `.close` element, and the one `.filler` in a dialog
+  header (`provider-discover-dialog`) is an empty span that the global `.filler` of `src/styles.scss` already stretches. As a
+  global, the card `.first` would have hit the sign-in, setup, legal, profile and settings pages, and the `.form-group` block the
+  inputs of child components inside dialogs; removing them avoids that. The P2 snap rows of these rules are marked "never on
+  screen".
+- P3, `::ng-deep .modal-content` in `standard-modal.scss`: the same three declarations as `.modal-content` in `src/styles.scss`.
+- P3, the bare `button` and `span[type="button"]` rules (`appearance: none`) of `standard-card-interior.scss`: a global bare
+  element rule would reach every button and loses to Bootstrap's `[type=button]` anyway; every card button is styled (`.btn`,
+  icon command), and a styled background or border already turns the native look off. Expected without effect; not checked in
+  a browser.
+- P3, `modal-buttons.scss` is no longer pulled in by `standard-modal.scss`: each dialog or card that uses a footer button class
+  `@use`s it directly (as the profile cards already did). Components that never had it keep not having it: the sign-in pages,
+  `recovery-codes-list`, `sign-in-halt-release`, the assistant and channel bubbles, `run`, `notes`, `messages`, `sync-log-card`,
+  `accounts-card` and `speech-microphone-test-card` use `normal-btn` or `save-btn` with the global `.btn` look only. Kept per
+  component on purpose: as a global class `.save-btn` would lose to `.btn.btn-primary` of `standard-button.scss` (fixed 40px
+  height, `nowrap`) and would reach all those buttons. `profile-pending-changes`,
+  `model-sync-result-dialog` and `mcp-key-dialog` use no such class and lost the import.
 
 ## Packages and status
 
@@ -326,8 +411,8 @@ Allowlist counts are declarations (scss), style attributes or bindings (html, in
 |---|---|---|---|
 | P1 | Tokens, guard with exact shrink-only allowlist, pilots: `security-banner.scss`, `_page.scss`, `owner-notification-settings-card`, plus `standard-icon-command.scss` and `src/styles.scss` | 138 / 1138 before, 133 / 1101 after | done |
 | P2 | `presentation/surface`, `presentation/shared`, `presentation/icons` (inline `styles:` and `[style.color]` of 10 icon components), `presentation/toast`, `presentation/auth`, `presentation/legal`; all of `assets/standard-styles`; radius merge; guard extended by `letter-spacing`, `text-shadow`, `stroke-width` | 46 / 265 (app) + 13 / 238 (standard-styles); 74 / 603 after | done |
-| P3 | Workplace part A: `ai-settings`, `mailboxes`, `mcp`, `owner-notifications` (pairing), `profile` | 54 / 367 | open |
-| P4 | Workplace rest: `dashboard`, `notes`, `run`, `vault`, `messages`, `settings`, `sender-block`, `speech`, `private-destinations` | 20 / 236 | open |
+| P3 | Workplace part A: `ai-settings`, `mailboxes`, `mcp`, `owner-notifications` (pairing), `profile` without `profile-passkeys`; `standard-modal.scss` and `standard-card-interior.scss` made global; global `input.code-input` | 54 / 355 (plus `profile-passkeys` 12, moved to P4); 21 / 248 after | done |
+| P4 | Workplace rest: `dashboard`, `notes`, `run`, `vault`, `messages`, `settings`, `sender-block`, `speech`, `private-destinations`, and `profile/profile-passkeys` (moved from P3: it was being changed in parallel) | 21 / 248 | open |
 
 The guard extension raised five workplace entries by one each (one `letter-spacing` literal each: `discourse-add-dialog`,
 `linked-device-link-dialog`, `telegram-sign-in-dialog`, `profile-home`, `vault-settings-card`). That is the only time the
@@ -336,17 +421,25 @@ allowlist grew: the rule widened, the files did not get worse. The tokens they n
 
 Notes for the next packages:
 
-- **Card interior and modal partials:** `standard-card-interior.scss` (26 users) and `standard-modal.scss` (32 users) are migrated
-  but still `@use`d by each component and so emitted once per component. Turning them into global classes means touching every
-  workplace user and checking selectors like the bare `button` rule against Bootstrap; do it in P3/P4 together with those files.
+- **Card interior and modal partials:** global since P3. `profile-passkeys` still `@use`s `standard-card-interior.scss` (a
+  harmless duplicate of the global rules); drop the `@use` when P4 migrates it. A global rule has no attribute selector: a
+  component rule with one class still wins, but a template class of the same name in any component now gets the global look, so
+  check new class names against `.modal-*`, `.container-header` and `.container-line`.
+- **Modal buttons:** still `@use`d per component (see "Removed without a visible change", P3). Making them global needs a
+  scoping that keeps `.save-btn` ahead of `.btn.btn-primary` and away from the sign-in pages and child components.
 - **Security banner:** kept as the one stylesheet shared by the three banner components (it is the only place of that look). It
   `@use`s `modal-buttons.scss`, which `src/styles.scss` does not load; moving the banner to a global class would have to bring
   the button rules along.
 - **Sass layout variables:** `_page.scss` still defines `$main-padding-block` (16px) and `$main-padding-inline` (24px); only
   `notes` (P4) uses them now. When it migrates, use `--spaceXl` / `--space3xl` (`calc()` for sums and negations) and delete them.
-- **Codes in P3/P4:** `discourse-add-dialog` and `linked-device-link-dialog` show codes at 2rem (`--fontSizeDisplay`), `vault`
-  at 1.75rem (28px, no step: snap to 32 is +4, so either a calc or an owner decision), `telegram-sign-in-dialog` types them at
-  1.5rem (24px, no font step).
+- **Repeated calc values (open owner decision):** 48px `calc(var(--space5xl) + var(--spaceMd))` now stands five times in four
+  files (`_auth-card` twice, `settings-section-header`, `profile-home`, `profile-picture`) and 80px `calc(2 * var(--space5xl))`
+  four times in two (`standard-home-page`, `profile-home`). That is no longer a rare odd size. Options: a `--space6xl` 48px step
+  and a page-offset token for 80px, or keep the calc as decided and accept the repetition.
+- **Codes:** `discourse-add-dialog` and `linked-device-link-dialog` show codes at `--fontSizeDisplay` (P3, lossless), the code
+  inputs use `--fontSizeCodeInput`. Open for P4: the vault pairing code (`.pairing-code`, 1.75rem = 28px) is a displayed code
+  (`<code>`, to read and copy), not an input, although decision 2 grouped it with the inputs. `--fontSizeDisplay` is +4px,
+  `--fontSizeCodeInput` -4px; both exceed the 2px snap, so the owner has to choose.
 - **Guard limits:** the allowlist counts per file, so in a not yet migrated file one literal can be swapped for another without
   the count changing; reviews have to catch that until the file is migrated. A Sass variable is counted where a guarded property
   uses it, not where it is defined; literals passed as mixin arguments, static `host: { style: ... }` attributes, SVG presentation

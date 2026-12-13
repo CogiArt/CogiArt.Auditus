@@ -1,11 +1,11 @@
-@use "../../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../../assets/standard-styles/modal-buttons.scss";
 
 .no-provider {
   color: var(--bs-danger);
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .field-error {

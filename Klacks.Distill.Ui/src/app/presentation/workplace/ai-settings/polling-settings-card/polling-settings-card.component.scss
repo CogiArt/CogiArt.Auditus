@@ -1,4 +1,3 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../../page";
 
 :host {
@@ -23,7 +22,7 @@
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .interval-input {
@@ -31,7 +30,7 @@
 }
 
 .server-off {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .load-error {
@@ -39,7 +38,7 @@
 }
 
 .pass-line {
-  margin: 0 0 16px;
+  margin: 0 0 var(--spaceXl);
   color: var(--colorLabel);
 }
 
@@ -48,6 +47,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

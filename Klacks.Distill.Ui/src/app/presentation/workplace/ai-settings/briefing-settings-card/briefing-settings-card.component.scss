@@ -1,4 +1,3 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../../page";
 
 :host {
@@ -19,7 +18,7 @@
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .pause-input {
@@ -35,6 +34,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

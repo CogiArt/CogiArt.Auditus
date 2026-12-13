@@ -1,24 +1,22 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
-
 .container-header {
   margin: 0;
 }
 
 .custom-container {
-  margin-top: 30px;
-  margin-inline-start: 30px;
-  margin-inline-end: 30px;
+  margin-top: var(--cardInset);
+  margin-inline-start: var(--cardInset);
+  margin-inline-end: var(--cardInset);
 }
 
 .sign-ins-hint,
 .sign-ins-empty {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .alerts-missing {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
   color: var(--alertWarningText);
 }
 
@@ -27,7 +25,7 @@
 }
 
 .sign-in-list {
-  margin: 0 0 16px;
+  margin: 0 0 var(--spaceXl);
   padding: 0;
   list-style: none;
 }
@@ -36,7 +34,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 6px 0;
+  padding: var(--spaceSm) 0;
 }
 
 .sign-in-name {
@@ -49,7 +47,7 @@
 }
 
 .this-device {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--spaceSm);
   font-weight: 400;
   color: var(--colorLabel);
 }

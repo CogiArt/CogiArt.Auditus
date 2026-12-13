@@ -1,4 +1,3 @@
-@use "../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../page";
 
 :host {
@@ -16,11 +15,11 @@
 .head-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .card-body {
-  padding: 12px 30px 24px;
+  padding: var(--spaceLg) var(--cardInset) var(--space3xl);
 }
 
 .intro {
@@ -48,18 +47,18 @@
   @include page.settings-list;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr));
-  column-gap: 40px;
+  column-gap: var(--space5xl);
 }
 
 .account-row {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--cardBorderColor);
+  padding: var(--spaceLg) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
 }
 
 .row-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--spaceLg);
 }
 
 .logo {
@@ -70,7 +69,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space2xs);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -79,7 +78,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: var(--spaceXs) var(--spaceLg);
 }
 
 .name {
@@ -93,7 +92,7 @@
 .row-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 var(--spaceXl);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
@@ -109,8 +108,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  margin-top: 2px;
+  gap: var(--spaceXs) var(--spaceMd);
+  margin-top: var(--space2xs);
 }
 
 .state.attention,
@@ -128,10 +127,10 @@
 }
 
 .row-status {
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
 
   .result {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 
   .result-working {
@@ -156,6 +155,6 @@
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 2px;
+  gap: var(--space2xs);
   max-width: 50%;
 }

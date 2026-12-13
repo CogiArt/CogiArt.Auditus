@@ -1,7 +1,7 @@
-@use "../../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../../assets/standard-styles/modal-buttons.scss";
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .field-error {
@@ -9,6 +9,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

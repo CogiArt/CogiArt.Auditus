@@ -1,22 +1,22 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .step-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   font-weight: 600;
 }
 
 .hint {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 p.hint {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .result-ok {
@@ -25,16 +25,16 @@ p.hint {
 
 .field-status {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--colorLabel);
 }
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

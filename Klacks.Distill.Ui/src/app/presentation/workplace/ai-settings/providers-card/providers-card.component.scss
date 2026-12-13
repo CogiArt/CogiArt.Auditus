@@ -1,4 +1,3 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../../page";
 
 :host {
@@ -17,7 +16,7 @@
 .head-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .card-body {

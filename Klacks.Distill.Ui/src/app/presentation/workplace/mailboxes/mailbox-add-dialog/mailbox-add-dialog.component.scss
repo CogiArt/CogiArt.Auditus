@@ -1,18 +1,18 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .intro,
 .hint {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 .intro {
-  margin: 0 0 16px;
+  margin: 0 0 var(--spaceXl);
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 legend.form-label {
@@ -28,24 +28,24 @@ legend.form-label {
 
 .proposal-source,
 .proposal-domain {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
 }
 
 .domain-warning,
 .microsoft-note,
 .unsupported-note {
-  margin: 4px 0 12px;
+  margin: var(--spaceXs) 0 var(--spaceLg);
   color: var(--alertWarningText);
 }
 
 .server-summary {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  gap: var(--spaceXs) var(--spaceXl);
+  margin: 0 0 var(--spaceLg);
+  padding: var(--spaceMd) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
 
   dt {
     font-weight: 600;
@@ -87,10 +87,10 @@ legend.form-label {
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

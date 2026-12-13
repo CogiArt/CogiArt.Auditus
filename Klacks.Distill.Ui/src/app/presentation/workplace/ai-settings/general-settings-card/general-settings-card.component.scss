@@ -1,4 +1,3 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../../page";
 
 :host {
@@ -25,7 +24,7 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 40px;
+  gap: var(--spaceXl) var(--space5xl);
 }
 
 .field {
@@ -41,11 +40,11 @@
 }
 
 .zero-warning {
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
 }
 
 .used-today {
-  margin: 16px 0;
+  margin: var(--spaceXl) 0;
   color: var(--colorLabel);
 }
 
@@ -54,6 +53,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

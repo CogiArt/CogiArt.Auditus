@@ -1,4 +1,4 @@
-@use "../../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../../assets/standard-styles/modal-buttons.scss";
 
 .status:empty {
   display: none;
@@ -7,7 +7,7 @@
 .status,
 .note,
 .empty {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   color: var(--colorLabel);
 }
 
@@ -31,9 +31,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--cardBorderColor);
+  gap: var(--spaceMd) var(--spaceLg);
+  padding: var(--spaceMd) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
 }
 
 .candidate-text {
@@ -76,10 +76,10 @@
 .warning {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 8px 0 12px;
-  padding: 8px 12px;
-  border-radius: 5px;
+  gap: var(--spaceMd);
+  margin: var(--spaceMd) 0 var(--spaceLg);
+  padding: var(--spaceMd) var(--spaceLg);
+  border-radius: var(--radiusMd);
   background-color: var(--alertWarningBackground);
   color: var(--alertWarningText);
 }
@@ -87,6 +87,6 @@
 .web-marker {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
   color: var(--alertWarningText);
 }

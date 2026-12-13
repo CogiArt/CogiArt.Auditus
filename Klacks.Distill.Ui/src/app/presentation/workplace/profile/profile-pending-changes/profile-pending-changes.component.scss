@@ -1,18 +1,15 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
-@use "../../../../../assets/standard-styles/modal-buttons.scss";
-
 .container-header {
   margin: 0;
 }
 
 .custom-container {
-  margin-top: 30px;
-  margin-inline-start: 30px;
-  margin-inline-end: 30px;
+  margin-top: var(--cardInset);
+  margin-inline-start: var(--cardInset);
+  margin-inline-end: var(--cardInset);
 }
 
 .pending-hint {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }

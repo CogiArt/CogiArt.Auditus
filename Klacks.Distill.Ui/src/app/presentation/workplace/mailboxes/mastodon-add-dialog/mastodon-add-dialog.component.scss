@@ -1,39 +1,39 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .step-count {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spaceXs);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .step-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   font-weight: 600;
 }
 
 .instructions {
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--space2xl);
 
   li {
-    margin-bottom: 12px;
+    margin-bottom: var(--spaceLg);
   }
 }
 
 .hint {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 .note,
 .warning {
-  margin: 12px 0 0;
+  margin: var(--spaceLg) 0 0;
   color: var(--alertWarningText);
 }
 
 .scope-list {
-  margin: 8px 0 0;
-  padding-inline-start: 1.25rem;
+  margin: var(--spaceMd) 0 0;
+  padding-inline-start: var(--space2xl);
 }
 
 .scope-name {
@@ -41,7 +41,7 @@
 }
 
 .copy-row {
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
 }
 
 .copy-status {
@@ -49,7 +49,7 @@
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .result-ok {
@@ -58,16 +58,16 @@
 
 .field-status {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--colorLabel);
 }
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

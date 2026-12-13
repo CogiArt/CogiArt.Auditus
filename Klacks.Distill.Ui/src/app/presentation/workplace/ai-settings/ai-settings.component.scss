@@ -7,7 +7,7 @@
 
 .intro {
   max-width: 940px;
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   font-size: var(--fontSizeLabel);
   line-height: 1.5;
   color: var(--colorLabel);
@@ -24,8 +24,8 @@
 
 .container-profilline {
   flex-wrap: wrap;
-  gap: 20px;
-  padding-top: 20px;
+  gap: var(--space2xl);
+  padding-top: var(--space2xl);
 }
 
 .container-setting-small {

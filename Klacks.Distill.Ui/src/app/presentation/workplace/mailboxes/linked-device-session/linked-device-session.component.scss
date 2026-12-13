@@ -5,7 +5,7 @@
 .session-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: var(--space2xs) var(--spaceLg);
   color: var(--colorLabel);
 }
 

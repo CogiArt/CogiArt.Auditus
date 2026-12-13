@@ -1,8 +1,5 @@
-
-.header-container {
-  display: flex;
-  flex-flow: row;
-}
+/// Card header and divider line shared by the workplace cards, loaded once by src/styles.scss. A card stylesheet only adds what
+/// is special to it.
 
 .container-header {
   padding-top: var(--space3xl);
@@ -13,73 +10,7 @@
   height: 50px;
 }
 
-.container-subline {
-  margin-top: var(--spaceXs);
-  margin-bottom: calc(-1 * var(--spaceMd));
-  margin-inline-start: var(--cardInset);
-  font-size: var(--fontSizeSmall);
-  font-weight: 600;
-  color: var(--colorSubHeadline);
-}
-
-.container-subline-borderless {
-  font-size: var(--fontSizeSmall);
-  font-weight: 600;
-  color: var(--colorSubHeadline);
-}
-
-.settings-hint {
-  font-size: var(--fontSizeLabel);
-  font-weight: 500;
-  color: var(--colorLabel);
-  line-height: 1.5;
-}
-
-.hint-text {
-  &:is(p) {
-    margin-inline-start: var(--cardInset);
-    padding-inline-end: var(--space5xl);
-    max-width: 880px;
-    font-style: italic;
-    opacity: 0.85;
-  }
-
-  &:is(small) {
-    display: block;
-    margin-top: var(--spaceXs);
-  }
-}
-
-.status-text-success {
-  color: var(--standartGreenColor);
-}
-
-.status-text-error {
-  color: var(--standartRedColor);
-}
-
 .container-line {
   margin-top: var(--space3xl);
   border-top: var(--borderWidthThin) solid var(--colorLine);
-}
-
-.container-card {
-  display: inline;
-  flex-direction: column;
-}
-
-.first {
-  padding-top: var(--spaceLg);
-  margin-inline-start: var(--cardInset);
-  padding-inline-end: var(--space5xl);
-}
-
-button {
-  -moz-appearance: none;
-  -webkit-appearance: none;
-}
-
-span[type="button"] {
-  -moz-appearance: none;
-  -webkit-appearance: none;
 }

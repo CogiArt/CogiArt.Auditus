@@ -1,24 +1,22 @@
-@use "../../../../../../assets/standard-styles/standard-modal.scss";
-
 .summary {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spaceXs);
   font-weight: 600;
 }
 
 .time,
 .empty {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   color: var(--colorLabel);
 }
 
 .default-model {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   font-weight: 600;
 }
 
 .switched-off {
-  margin: 0 0 12px;
-  padding-left: 1.2em;
+  margin: 0 0 var(--spaceLg);
+  padding-left: var(--spaceXl);
 }
 
 .providers {
@@ -30,9 +28,9 @@
 .provider {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--cardBorderColor);
+  gap: var(--space2xs);
+  padding: var(--spaceMd) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
 
   &:last-child {
     border-bottom: none;

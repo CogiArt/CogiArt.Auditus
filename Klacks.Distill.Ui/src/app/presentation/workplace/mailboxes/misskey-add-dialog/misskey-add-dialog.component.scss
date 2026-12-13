@@ -1,52 +1,52 @@
-@use "../../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .step-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   font-weight: 600;
 }
 
 .steps {
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--space2xl);
 
   li {
-    margin-bottom: 12px;
+    margin-bottom: var(--spaceLg);
   }
 }
 
 .consent-link {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--spaceMd);
   vertical-align: middle;
   text-decoration: none;
 }
 
 .hint {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 p.hint {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .result-ok {
-  margin-bottom: 4px;
+  margin-bottom: var(--spaceXs);
   color: var(--alertSuccessText);
 }
 
 .done-user {
-  margin: 0 0 8px;
-  font-size: 1.15em;
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeCardHeader);
   overflow-wrap: anywhere;
 }
 
 .field-status {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--colorLabel);
 }
 
@@ -56,16 +56,16 @@ p.hint {
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }
 
 .commands {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceMd);
 }

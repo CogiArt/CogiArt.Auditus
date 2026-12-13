@@ -1,4 +1,4 @@
-@use "../../../../assets/standard-styles/standard-modal.scss";
+@use "../../../../assets/standard-styles/modal-buttons.scss";
 
 .copy-and-open {
   margin-block-end: var(--spaceLg);
@@ -18,17 +18,6 @@
   align-items: center;
   gap: var(--spaceLg);
   margin: var(--spaceMd) 0;
-}
-
-.user-code {
-  padding: var(--spaceMd) var(--spaceXl);
-  border: var(--borderWidthThin) solid var(--standartBorderColor);
-  border-radius: var(--radiusMd);
-  color: var(--standartTextColor);
-  font-size: var(--fontSizeDisplay);
-  font-weight: 700;
-  letter-spacing: var(--letterSpacingCode);
-  user-select: all;
 }
 
 .uri-text {

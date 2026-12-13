@@ -3,20 +3,20 @@
 }
 
 .provider-hint {
-  margin: 8px 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  margin: var(--spaceMd) 0 var(--spaceLg);
+  padding: var(--spaceMd) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   color: var(--colorLabel);
 }
 
 .provider-hint-text {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spaceXs);
 }
 
 .provider-hint-links {
   margin: 0;
-  padding-inline-start: 20px;
+  padding-inline-start: var(--space2xl);
 
   a {
     color: var(--colorInfo);

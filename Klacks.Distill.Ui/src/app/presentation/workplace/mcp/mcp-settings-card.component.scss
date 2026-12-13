@@ -1,4 +1,3 @@
-@use "../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../page";
 
 :host {
@@ -16,7 +15,7 @@
 .head-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .card-body {
@@ -28,16 +27,16 @@
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .forbidden {
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   color: var(--alertWarningText);
 }
 
 .part-title {
-  margin: 16px 0 8px;
+  margin: var(--spaceXl) 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   color: var(--colorLabel);
@@ -69,7 +68,7 @@
 }
 
 .state {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--spaceMd);
   color: var(--colorInactive);
   font-size: var(--fontSizeLabel);
 }
@@ -84,6 +83,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }
