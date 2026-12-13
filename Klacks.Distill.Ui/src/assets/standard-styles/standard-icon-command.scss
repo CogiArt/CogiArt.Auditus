@@ -10,6 +10,9 @@
 ///   .tone-attention warning colours, the command is the next thing to do
 ///   .tone-active    accent colour, a state is on
 ///   .tone-danger    red on hover, for a real deletion
+///
+/// The symbol of a pass (app-icon-refresh) takes the colour of the command; a spinning icon stands still when the user asks
+/// for reduced motion.
 
 .icon-command {
   display: inline-flex;
@@ -52,5 +55,15 @@
 
   &.tone-danger:hover:not(:disabled):not([aria-disabled='true']) {
     color: var(--standartRedColor);
+  }
+}
+
+.icon-command app-icon-refresh {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-command .fa-spin {
+    animation: none;
   }
 }

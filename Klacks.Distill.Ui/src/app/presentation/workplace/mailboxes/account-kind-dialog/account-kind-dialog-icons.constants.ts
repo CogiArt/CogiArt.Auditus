@@ -3,8 +3,8 @@
 /**
  * Icons of the account-kind dialog: check the helper programs again.
  */
-import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../../shared/icon-command/command-icons.constants';
 
 export const ACCOUNT_KIND_DIALOG_ICONS = {
-  check: faArrowsRotate,
+  check: COMMAND_ICONS.lookUp,
 } as const;

@@ -17,10 +17,10 @@
 import { ChangeDetectionStrategy, Component, inject, Input, input, OnDestroy, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faSearch } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { WAIT } from '../../../application/polling/wait.token';
+import { COMMAND_ICONS } from '../icon-command/command-icons.constants';
 
 const DEFAULT_PLACEHOLDER_KEY = 'search.placeholder';
 const DEFAULT_DEBOUNCE_MS = 300;
@@ -51,7 +51,7 @@ export class SearchInputComponent implements OnDestroy {
   readonly valueChange = output<string>();
   readonly searchSubmit = output<string>();
 
-  faSearch = faSearch;
+  protected readonly searchIcon = COMMAND_ICONS.lookUp;
 
   private pendingValue: string | null = null;
   private debounceSub: Subscription | null = null;

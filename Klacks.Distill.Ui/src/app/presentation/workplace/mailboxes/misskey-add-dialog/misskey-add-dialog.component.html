@@ -153,7 +153,7 @@
     <div class="commands">
       @if (auth.phase() === 'connection-problem') {
         <button appIconCommand type="button" id="misskey-add-retry" tone="attention" [label]="'misskey-add.retry' | translate" (click)="auth.retryAfterConnectionProblem()">
-          <fa-icon [icon]="icons.retry" aria-hidden="true" />
+          <fa-icon [icon]="icons.checkAgain" aria-hidden="true" />
         </button>
       }
       @if (canRestart()) {

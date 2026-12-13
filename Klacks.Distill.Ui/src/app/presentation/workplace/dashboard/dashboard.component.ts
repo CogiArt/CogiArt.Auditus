@@ -7,7 +7,8 @@
  * or overdue, a red pill for the overdue), "Warteschlange" (waiting, a red pill for the given up), "KI heute" (a ring of
  * today's token use) and "Abruf" (a ring that turns and says "läuft" only while a pass runs, with since when beside it, and
  * otherwise stands still and says "bereit", with the time of the next pass and the outcome of the last beside it); the icon "Jetzt
- * abrufen" in the page head starts a pass. Below: a bar chart of the notes written in the last 14 days (every state, done ones too;
+ * abrufen" in the page head starts a pass; it carries the symbol of a pass like the start on the page "Abruf" (a spinner while the start
+ * request is open or a pass runs). Below: a bar chart of the notes written in the last 14 days (every state, done ones too;
  * its link opens the tab "All"), the importance of the new
  * notes as a stacked bar with the most important ones, and the accounts as large icons with a count of their new notes and
  * a status dot. Each of the most important notes carries the small shared open command (NoteOpenButtonComponent), which keeps its
@@ -51,6 +52,8 @@ import { DASHBOARD_LINKS, DEADLINE_NOTES_QUERY, NEW_NOTES_QUERY, WRITTEN_NOTES_Q
 import { ACCOUNT_LABEL_KEY, ACCOUNT_LABEL_NEW_KEY, IMPORTANCE_LEVELS, UNKNOWN_OUTCOME_KEY } from './dashboard-text-keys.constants';
 import { DayBarChartComponent } from './day-bar-chart/day-bar-chart.component';
 import { TileErrorComponent } from './tile-error/tile-error.component';
+import { COMMAND_ICON_COMPONENTS } from '../../shared/icon-command/command-icons.constants';
+import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 
 const DOT_CLASS_PREFIX = 'dot dot-';
 
@@ -69,6 +72,8 @@ const DOT_CLASS_PREFIX = 'dot dot-';
     RingGaugeComponent,
     DayBarChartComponent,
     TileErrorComponent,
+    IconCommandDirective,
+    COMMAND_ICON_COMPONENTS.fetchNow,
   ],
   providers: [DashboardPageService, NoteWritingReadinessService],
   templateUrl: './dashboard.component.html',
@@ -93,7 +98,7 @@ export class DashboardComponent implements OnInit {
   protected readonly markUtc = computed(() => new Date(this.page.seenMark().sinceMs).toISOString());
   protected readonly lastPass = computed<PipelineLastPass | null>(() => this.page.status()?.lastPass ?? null);
   protected readonly todayKey = computed(() => localDayKey(this.page.now()));
-  protected readonly runDisabled = computed(() => this.page.starting() || this.page.status()?.running === true);
+  protected readonly passBusy = computed(() => this.page.starting() || this.page.status()?.running === true);
   protected readonly aiRing = computed(() => {
     const settings = this.page.settings.value();
     return settings === null ? null : aiRingOf(settings);

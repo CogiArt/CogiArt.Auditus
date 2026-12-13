@@ -9,9 +9,10 @@ import {
   faEye,
   faFileLines,
   faInbox,
-  faRotate,
+  faSpinner,
   faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const DASHBOARD_ICONS = {
   notes: faFileLines,
@@ -24,7 +25,8 @@ export const DASHBOARD_ICONS = {
   view: faEye,
   seen: faCheck,
   open: faChevronRight,
-  refresh: faRotate,
+  reload: COMMAND_ICONS.lookUp,
+  running: faSpinner,
 } as const;
 
 export const DASHBOARD_ICON_SIZES = {

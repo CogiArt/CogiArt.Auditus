@@ -436,17 +436,26 @@ describe('DashboardComponent', () => {
       await open();
       const runNow = button('.run-now');
       expect(runNow.getAttribute('title')).toBe('Read now');
+      expect(runNow.getAttribute('aria-label')).toBe('Read now');
+      expect(runNow.classList).toContain('icon-command');
+      expect(runNow.querySelector('app-icon-refresh')).not.toBeNull();
+      expect(runNow.getAttribute('aria-busy')).toBe('false');
       expect(runNow.disabled).toBe(false);
 
       runNow.click();
       await settle(fixture);
       expect(button('.run-now').disabled).toBe(true);
+      expect(button('.run-now').getAttribute('aria-busy')).toBe('true');
+      expect(button('.run-now').classList).toContain('tone-active');
+      expect(button('.run-now').querySelector('app-icon-refresh')).toBeNull();
+      expect(button('.run-now').querySelector('fa-icon')).not.toBeNull();
       http.expectOne({ method: 'POST', url: START_URL }).flush(null, { status: 202, statusText: 'Accepted' });
       http.expectOne(STATUS_URL).flush(dashboardStatus({ running: true }));
       await settle(fixture);
 
       expect(textOf(tile('run').querySelector('.ring-value'))).toBe('running');
       expect(button('.run-now').disabled).toBe(true);
+      expect(button('.run-now').querySelector('app-icon-refresh')).toBeNull();
     });
 
     it('shows the error of a failed start in the pass tile', async () => {

@@ -33,7 +33,7 @@ import { NoteWritingHintComponent } from '../../shared/note-writing-hint/note-wr
 import { ShownAccountNamePipe } from '../../shared/pipes/shown-account-name.pipe';
 import { TimeOfDayPipe } from '../../shared/pipes/time-of-day.pipe';
 import { TimestampPipe } from '../../shared/pipes/timestamp.pipe';
-import { IconRefreshComponent } from '../../icons/icon-refresh.component';
+import { COMMAND_ICON_COMPONENTS } from '../../shared/icon-command/command-icons.constants';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { RUN_ICONS } from './run-icons.constants';
 import { ExplanationComponent } from '../../shared/explanation/explanation.component';
@@ -45,7 +45,7 @@ import { ExplanationComponent } from '../../shared/explanation/explanation.compo
     TranslateModule,
     FaIconComponent,
     IconCommandDirective,
-    IconRefreshComponent,
+    COMMAND_ICON_COMPONENTS.fetchNow,
     TimestampPipe,
     TimeOfDayPipe,
     NoteWritingHintComponent,

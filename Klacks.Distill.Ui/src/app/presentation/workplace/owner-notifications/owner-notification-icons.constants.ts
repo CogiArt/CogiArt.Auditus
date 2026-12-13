@@ -8,11 +8,11 @@ import {
   faLink,
   faLinkSlash,
   faPaperPlane,
-  faRotateRight,
   faSpinner,
   faTrash,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const OWNER_NOTIFICATION_ICONS = {
   save: faCheck,
@@ -22,7 +22,7 @@ export const OWNER_NOTIFICATION_ICONS = {
   disconnect: faLinkSlash,
   remove: faTrash,
   test: faPaperPlane,
-  refresh: faRotateRight,
+  reload: COMMAND_ICONS.lookUp,
   ready: faCircleCheck,
   problem: faCircleExclamation,
   loading: faSpinner,

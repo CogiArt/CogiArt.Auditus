@@ -2,14 +2,20 @@
   <div class="dashboard-head">
     <h1 class="dashboard-title" id="dashboard-title">{{ 'dashboard.title' | translate }}</h1>
     <button
+      appIconCommand
       type="button"
-      class="icon-btn run-now"
-      [disabled]="runDisabled()"
-      [attr.title]="'dashboard.run.now' | translate"
-      [attr.aria-label]="'dashboard.run.now' | translate"
+      class="run-now"
+      [label]="'dashboard.run.now' | translate"
+      [tone]="passBusy() ? 'active' : 'default'"
+      [disabled]="passBusy()"
+      [attr.aria-busy]="passBusy()"
       (click)="page.runNow()"
     >
-      <fa-icon [icon]="icons.refresh" />
+      @if (passBusy()) {
+        <fa-icon [icon]="icons.running" animation="spin" aria-hidden="true" />
+      } @else {
+        <app-icon-refresh />
+      }
     </button>
   </div>
 

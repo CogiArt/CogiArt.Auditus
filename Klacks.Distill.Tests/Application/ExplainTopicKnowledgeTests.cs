@@ -133,4 +133,15 @@ public class ExplainTopicKnowledgeTests
         text.ShouldContain("failed in three passes in a row");
         text.ShouldContain("UID");
     }
+
+    [Test]
+    public void The_passes_nugget_names_the_command_symbols()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.ReadingPasses);
+
+        text.ShouldContain("the circling arrows only start a pass");
+        text.ShouldContain("the magnifying glass looks something up and changes nothing");
+        text.ShouldContain("the step back to the start");
+        text.ShouldContain("the cloud with an arrow down");
+    }
 }

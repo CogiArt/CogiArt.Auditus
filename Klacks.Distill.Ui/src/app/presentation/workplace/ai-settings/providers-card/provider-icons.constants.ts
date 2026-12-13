@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { faKey, faMagnifyingGlass, faMinus, faPen, faPlus, faToggleOff, faToggleOn, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faKey, faMinus, faPen, faPlus, faToggleOff, faToggleOn, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../../shared/icon-command/command-icons.constants';
 
 export const PROVIDER_ICONS = {
   keyStored: faKey,
@@ -10,6 +11,6 @@ export const PROVIDER_ICONS = {
   off: faToggleOff,
   edit: faPen,
   add: faPlus,
-  discover: faMagnifyingGlass,
+  discover: COMMAND_ICONS.lookUp,
   remove: faTrash,
 } as const;

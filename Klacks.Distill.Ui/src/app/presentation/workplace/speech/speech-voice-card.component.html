@@ -22,7 +22,7 @@
       <div class="alert alert-danger load-error" id="voice-load-error" role="alert">
         <p class="error-text">{{ key | translate }}</p>
         <button appIconCommand type="button" id="voice-reload" [label]="'settings.speech.voice-reload' | translate" (click)="page.reload()">
-          <fa-icon [icon]="icons.refresh" aria-hidden="true" />
+          <fa-icon [icon]="icons.reload" aria-hidden="true" />
         </button>
       </div>
     }
@@ -104,7 +104,7 @@
         }
       </p>
       <button appIconCommand type="button" id="voice-status-refresh" [label]="'settings.speech.voice-refresh' | translate" (click)="page.reload()">
-        <fa-icon [icon]="icons.refresh" aria-hidden="true" />
+        <fa-icon [icon]="icons.reload" aria-hidden="true" />
       </button>
       @if (page.speaking()) {
         <button appIconCommand type="button" id="voice-sample-stop" tone="attention" [label]="'settings.speech.voice-sample-stop' | translate" (click)="stopSample()">

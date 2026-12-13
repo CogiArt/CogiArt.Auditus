@@ -1,7 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import {
-  faArrowsRotate,
   faEnvelopeOpenText,
   faKey,
   faLink,
@@ -15,6 +14,7 @@ import {
   faSliders,
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const ACCOUNT_COMMAND_ICONS = {
   add: faPlus,
@@ -24,7 +24,7 @@ export const ACCOUNT_COMMAND_ICONS = {
   openLinks: faEnvelopeOpenText,
   renewToken: faKey,
   relink: faLink,
-  restartHelper: faArrowsRotate,
+  restartHelper: COMMAND_ICONS.restart,
   password: faLock,
   connection: faServer,
   mode: faSliders,

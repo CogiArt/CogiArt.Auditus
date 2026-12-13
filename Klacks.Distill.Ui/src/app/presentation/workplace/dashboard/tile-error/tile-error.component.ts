@@ -23,7 +23,7 @@ import { DASHBOARD_ICONS } from '../dashboard-icons.constants';
       [attr.aria-label]="'dashboard.reload' | translate"
       (click)="retry.emit()"
     >
-      <fa-icon [icon]="refreshIcon" />
+      <fa-icon [icon]="reloadIcon" />
     </button>
   </div>`,
   styleUrl: './tile-error.component.scss',
@@ -33,5 +33,5 @@ export class TileErrorComponent {
   readonly errorKey = input.required<string>();
   readonly retry = output<void>();
 
-  protected readonly refreshIcon = DASHBOARD_ICONS.refresh;
+  protected readonly reloadIcon = DASHBOARD_ICONS.reload;
 }

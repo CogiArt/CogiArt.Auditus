@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { faCheck, faPen, faPlus, faRotateRight, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faPen, faPlus, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const SPEECH_GLOSSARY_ICONS = {
   add: faPlus,
@@ -8,5 +9,5 @@ export const SPEECH_GLOSSARY_ICONS = {
   remove: faTrash,
   save: faCheck,
   cancel: faXmark,
-  refresh: faRotateRight,
+  reload: COMMAND_ICONS.lookUp,
 } as const;

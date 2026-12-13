@@ -174,7 +174,7 @@
     <div class="commands">
       @if (auth.phase() === 'connection-problem') {
         <button appIconCommand type="button" id="discourse-add-retry" tone="attention" [label]="'discourse-add.retry' | translate" (click)="auth.retryAfterConnectionProblem()">
-          <fa-icon [icon]="icons.retry" aria-hidden="true" />
+          <fa-icon [icon]="icons.checkAgain" aria-hidden="true" />
         </button>
       }
       @if (canRestart()) {

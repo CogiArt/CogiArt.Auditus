@@ -20,6 +20,24 @@ Templates have no `style=`, `[ngStyle]` or `[style.*]` (except the named runtime
 The guard `src/app/style-tokens-only.guard.spec.ts` enforces it with an exact allowlist that may only shrink; the token scale,
 the snap list and the migration packages are in [`../docs/style-tokens.md`](../docs/style-tokens.md).
 
+## Command icons
+
+A command is an icon with a tooltip (`appIconCommand`). A symbol that carries a meaning across the app comes from the one
+vocabulary `src/app/presentation/shared/icon-command/command-icons.constants.ts`, never straight from FontAwesome: one meaning, one
+symbol, and a symbol never stands for two meanings.
+
+| Meaning | Symbol | Used for |
+| --- | --- | --- |
+| `fetchNow` (`COMMAND_ICON_COMPONENTS`) | the circling arrows of the nav item "Abruf" (`IconRefreshComponent`) | only a command that starts a pass (page "Abruf", "Jetzt abrufen" on the dashboard); a spinner replaces it while the pass runs |
+| `lookUp` | magnifying glass | looks something up, changes nothing: search, reload a view or card, "Erneut prüfen", ask again after a connection problem, check an entry, discover providers |
+| `restart` | step back to the start | begins a thing again from the beginning: a sign-in or link dialog, a stopped helper program |
+| `updateList` | cloud with an arrow down | fetches a current list from a provider ("Modelle aktualisieren") |
+| `undo` | arrow turning left | puts an earlier or original value back (undo on an action card, the original text, "Standard verwenden") |
+
+Per-feature `*-icons.constants.ts` files point at the vocabulary for these meanings and keep their other icons. The guard
+`src/app/command-icons-vocabulary.guard.spec.ts` allows turning arrows (rotate, sync, redo, undo, repeat, history), the symbols above (also under their FontAwesome alias names) and
+`IconRefreshComponent` only in the vocabulary (and the symbol of a pass in its own file and the nav items).
+
 ## Manual checks
 
 Real browser behaviour cannot be proven by the unit specs (they check the attributes and the separate hidden identity of the secret fields, not what Chrome or Edge do with them).

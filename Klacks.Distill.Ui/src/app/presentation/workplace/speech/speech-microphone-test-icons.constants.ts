@@ -8,14 +8,14 @@ import {
   faMicrophone,
   faMinus,
   faPlay,
-  faRotateRight,
   faSpinner,
   faStop,
 } from '@fortawesome/free-solid-svg-icons';
 import { DiagnosticState } from '../../../domain/models/speech/diagnostic-state.type';
+import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const SPEECH_MICROPHONE_TEST_ICONS = {
-  refresh: faRotateRight,
+  reload: COMMAND_ICONS.lookUp,
   record: faMicrophone,
   stopRecording: faStop,
   play: faPlay,

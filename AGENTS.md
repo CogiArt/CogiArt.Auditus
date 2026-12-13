@@ -10,3 +10,6 @@
   global class there, and templates carry no inline styles. Spacing uses the steps; a `calc()` of tokens is only the
   exception for a rare odd size. Rule, token scale and migration status:
   [`docs/style-tokens.md`](docs/style-tokens.md), enforced by `style-tokens-only.guard.spec.ts`.
+- **Command icons?** A symbol with a meaning (start a pass, look up, restart, update a list, undo) comes from the one
+  vocabulary `Klacks.Distill.Ui/src/app/presentation/shared/icon-command/command-icons.constants.ts`; circling arrows only start a pass.
+  Table: `Klacks.Distill.Ui/README.md`, section "Command icons", enforced by `command-icons-vocabulary.guard.spec.ts`.
