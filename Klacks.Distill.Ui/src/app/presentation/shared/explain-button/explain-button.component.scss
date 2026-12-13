@@ -1,7 +1,7 @@
 :host {
   display: inline-block;
   vertical-align: middle;
-  margin-inline-start: 2px;
+  margin-inline-start: var(--space2xs);
 }
 
 :host(.explain-unavailable) {
@@ -11,5 +11,5 @@
 .icon-command {
   width: 28px;
   height: 28px;
-  margin-block: -6px;
+  margin-block: calc(-1 * var(--spaceSm));
 }

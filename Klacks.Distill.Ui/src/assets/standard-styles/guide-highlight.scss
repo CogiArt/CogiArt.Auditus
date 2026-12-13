@@ -8,13 +8,13 @@
   }
 
   50% {
-    box-shadow: 0 0 0 6px var(--colorFocus);
+    box-shadow: 0 0 0 calc(var(--focusHaloWidth) + var(--focusRingWidth)) var(--colorFocus);
   }
 }
 
 .guide-highlight {
-  outline: 2px solid var(--accentColor);
-  outline-offset: 4px;
+  outline: var(--focusRingWidth) solid var(--accentColor);
+  outline-offset: calc(2 * var(--focusRingOffset));
   animation: guide-highlight-pulse calc(var(--guide-highlight-ms) / 3) ease-in-out 3;
 }
 

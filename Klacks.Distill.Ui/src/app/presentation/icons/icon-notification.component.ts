@@ -24,11 +24,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       <rect opacity="0.3" fill="currentColor" x="10" y="16" width="4" height="4" rx="2" />
     </g>
   </svg>`,
-  styles: `
-    :host {
-      display: inline-flex;
-    }
-  `,
+  styleUrl: './icon-notification.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconNotificationComponent {}

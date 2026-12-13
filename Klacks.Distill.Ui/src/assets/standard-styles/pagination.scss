@@ -1,11 +1,10 @@
-@use '../../assets/standard-styles/colors.scss';
 
 .pagination {
-  margin-top: 30px;
+  margin-top: var(--cardInset);
 }
 
 ngb-pagination {
-  padding-inline-end: 30px;
+  padding-inline-end: var(--cardInset);
 }
 
 ngb-pagination ::ng-deep a {
@@ -21,18 +20,18 @@ ngb-pagination ::ng-deep .page-item.active .page-link {
 }
 
 ngb-pagination ::ng-deep .page-link:first-child {
-  border:1px solid var(--paginationBorderColor);
+  border:var(--borderWidthThin) solid var(--paginationBorderColor);
   color: var(--colorLabel) !important;
   background-color: var(--backgroundColoPagination);
 }
 
 ngb-pagination ::ng-deep .page-item.active .page-link:focus,
 .page-link:not(:disabled):not(.disabled):active:focus {
-  box-shadow: 0 0 0 0.1rem dimgrey;
+  box-shadow: 0 0 0 var(--borderWidthThick) var(--paginationFocusColor);
 }
 
 ngb-pagination ::ng-deep .page-link:not(:disabled):not(.disabled):active:focus {
-  box-shadow: 0 0 0 0.1rem dimgrey;
+  box-shadow: 0 0 0 var(--borderWidthThick) var(--paginationFocusColor);
 }
 
 ngb-pagination ::ng-deep .page-item:first-child .page-link {
@@ -51,14 +50,14 @@ ngb-pagination ::ng-deep .page-item:last-child .page-link {
 
 
 .maxSize-selection {
-  margin-inline-end: 10px;
-  margin-top: 3px;
+  margin-inline-end: var(--spaceLg);
+  margin-top: var(--spaceXs);
   width: auto;
   height: var(--controlHeight);
   font-weight: 500;
   color:var(--colorLabel);
-  border: 0px;
-  outline: 0px;
+  border: 0;
+  outline: 0;
   border-color: transparent !important;
   outline-color: transparent !important;
   background-color: transparent;
@@ -66,8 +65,8 @@ ngb-pagination ::ng-deep .page-item:last-child .page-link {
 }
 
 .entry-info {
-  padding-inline-end: 20px;
-  margin-top: 8px;
+  padding-inline-end: var(--space2xl);
+  margin-top: var(--spaceMd);
   font-size: var(--fontSizeLabel);
   font-weight: 500;
   color:var(--colorLabel);
@@ -75,8 +74,8 @@ ngb-pagination ::ng-deep .page-item:last-child .page-link {
 }
 
 .entry-row{
-  padding-inline-end: 1px;
-  margin-top: 8px;
+  padding-inline-end: var(--space2xs);
+  margin-top: var(--spaceMd);
   font-size: var(--fontSizeLabel);
   font-weight: 500;
   color:var(--colorLabel);

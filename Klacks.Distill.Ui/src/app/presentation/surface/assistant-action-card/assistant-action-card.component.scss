@@ -3,11 +3,8 @@
 }
 
 .action-card {
-  margin: 4px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 8px;
-  background-color: var(--backgroundColorCard);
+  margin: var(--spaceXs) 0;
+  padding: var(--spaceMd) var(--spaceLg);
 }
 
 .action-card-pending {
@@ -20,15 +17,15 @@
 }
 
 .action-notes {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--spaceXs) 0 0;
+  padding-left: var(--space2xl);
 }
 
 .action-foot {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--spaceXs);
+  margin-top: var(--spaceXs);
 }
 
 .action-state {

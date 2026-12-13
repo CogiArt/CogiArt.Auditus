@@ -10,15 +10,15 @@
 .pagination {
   position: relative;
   display: flex;
-  gap: 15px;
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--spaceXl);
+  margin-top: var(--space3xl);
+  margin-bottom: var(--spaceMd);
 
   .entry-info {
-    border-radius: 4px;
-    padding-inline-end: 20px;
-    margin-top: 8px;
-    font-size: 13px;
+    border-radius: var(--radiusMd);
+    padding-inline-end: var(--space2xl);
+    margin-top: var(--spaceMd);
+    font-size: var(--fontSizeLabel);
     font-weight: 500;
     color: var(--colorLabel);
     white-space: nowrap;

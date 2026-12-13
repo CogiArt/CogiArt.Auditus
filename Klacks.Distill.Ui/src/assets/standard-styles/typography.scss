@@ -1,8 +1,8 @@
-// Zentrale Schriftgroessen-Skala fuer die gesamte App.
-// Werte entsprechen den bisherigen Standard-Styles:
-// 23px container-headline, 18px grid-icons, 16px card-header, 14px inputs/table-header,
-// 13px labels/cells/buttons, 12px sublines, 11px/10px/9px badges, hints, counter.
+/// Font size scale of the app, the letter spacings and the control height: 32px one-time codes to read off the screen,
+/// 23px container headline, 18px titles, 16px card header, 14px inputs and table header, 13px labels, cells and buttons,
+/// 12px sublines, 11px/10px/9px badges, hints and counters. The rule and the other tokens are in docs/style-tokens.md.
 :root {
+  --fontSizeDisplay: 32px;
   --fontSizeHeadline: 23px;
   --fontSizeTitle: 18px;
   --fontSizeCardHeader: 16px;
@@ -12,6 +12,8 @@
   --fontSizeXSmall: 11px;
   --fontSizeTiny: 10px;
   --fontSizeMicro: 9px;
+  --letterSpacingCaps: 0.5px;
+  --letterSpacingCode: 0.15em;
   --controlHeight: 38px;
   --fontFamilyMono: ui-monospace, 'Courier New', monospace;
 }

@@ -1,21 +1,18 @@
 .briefing-panel {
-  margin: 0 0 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 8px;
-  background-color: var(--bs-body-bg);
+  margin: 0 0 var(--spaceXl);
+  padding: var(--spaceLg) var(--spaceXl);
 }
 
 .briefing-panel-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .briefing-panel-title {
   flex: 1 1 auto;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fontSizeTitle);
 
   &:focus {
     outline: none;
@@ -24,12 +21,12 @@
 
 .briefing-panel-commands {
   display: flex;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .briefing-group {
-  margin: 12px 0 4px;
-  font-size: 0.95rem;
+  margin: var(--spaceLg) 0 var(--spaceXs);
+  font-size: var(--fontSizeCardHeader);
   color: var(--colorLabel);
 }
 
@@ -41,11 +38,11 @@
 
 .briefing-point {
   display: flex;
-  gap: 8px;
+  gap: var(--spaceMd);
   width: 100%;
-  padding: 4px 6px;
+  padding: var(--spaceXs) var(--spaceSm);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radiusMd);
   background: none;
   color: inherit;
   text-align: start;
@@ -79,10 +76,10 @@
 .briefing-nothing,
 .briefing-more,
 .briefing-loading {
-  margin: 12px 0 0;
+  margin: var(--spaceLg) 0 0;
 }
 
 .briefing-error {
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   color: var(--bs-danger);
 }

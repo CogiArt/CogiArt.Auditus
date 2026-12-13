@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Guard: look values (spacing, corner radius, border width, outline, shadow, font size, colour) come only from the global tokens,
- * and no template or component carries inline styles. Layout (grid, flex, width, height, position) may stay in a component.
+ * Guard: look values (spacing, corner radius, border width, outline, shadow, font size, letter spacing, stroke width, colour) come
+ * only from the global tokens, and no template or component carries inline styles. Layout (grid, flex, width, height, position) may stay in a component.
  * Files not yet migrated are listed with their exact count in an allowlist that may only shrink; docs/style-tokens.md has the
  * rule, the token scale and the migration packages.
  */
@@ -32,14 +32,15 @@ const MIGRATED_FILES: readonly string[] = [
   'src/app/presentation/workplace/owner-notifications/owner-notification-settings-card.component.scss',
 ];
 const RULE =
-  'Values of margin, padding, gap, border-radius, border width, outline, box-shadow, font-size and colours come only from the ' +
+  'Values of margin, padding, gap, border-radius, border width, outline, box-shadow, text-shadow, font-size, letter-spacing, ' +
+  'stroke-width and colours come only from the ' +
   'custom properties in src/assets/standard-styles (standard-tokens.scss, typography.scss, color-themes.scss); a look used by ' +
   'several components is a global class there. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
   'styles in components. See docs/style-tokens.md. After migrating a file, lower or remove its entry in ' +
   'src/app/testing/style-tokens-allowlist.testing.ts; never add one.';
 
-const TOKEN_FILE = 'src/assets/standard-styles/standard-tokens.scss';
-const TOKEN_REFERENCE = /var\(\s*(--(?:space|radius|borderWidth|focusRing|shadow|cardInset)[\w-]*)/g;
+const TOKEN_FILES: readonly string[] = ['src/assets/standard-styles/standard-tokens.scss', 'src/assets/standard-styles/typography.scss'];
+const TOKEN_REFERENCE = /var\(\s*(--(?:space|radius|borderWidth|focus|shadow|cardInset|fontSize|letterSpacing)[\w-]*)/g;
 
 const count = (css: string): number => scssViolations(css).length;
 const source = (file: string): string => readFileSync(join(UI_ROOT, file), 'utf8');
@@ -64,6 +65,9 @@ describe('look values come only from the global style tokens', () => {
       '.a { border-color: var(--x, #ced4da); }',
       '.a { --pad: 13px; padding: var(--pad); }',
       '.a { --tint: #ff0000; }',
+      '.a { letter-spacing: 0.15em; }',
+      '.a { text-shadow: 0 1px 2px var(--x); }',
+      '.a { stroke-width: 2px; }',
     ])('flags one literal look value in %s', (css) => {
       expect(count(css)).toBe(1);
     });
@@ -86,6 +90,7 @@ describe('look values come only from the global style tokens', () => {
       expect(count('.a { border: var(--borderWidthThin) solid var(--cardBorderColor); border-radius: 50%; }')).toBe(0);
       expect(count('.a { border: none; outline: var(--focusRingWidth) solid var(--colorFocus); }')).toBe(0);
       expect(count('.a { color: currentColor; background: transparent; fill: inherit; }')).toBe(0);
+      expect(count('.a { letter-spacing: var(--letterSpacingCode); stroke-width: 2; text-shadow: none; }')).toBe(0);
       expect(count('.a { box-shadow: 0 0 0 var(--borderWidthThick) color-mix(in srgb, var(--colorFocus) 30%, transparent); }')).toBe(0);
     });
 
@@ -147,8 +152,8 @@ describe('look values come only from the global style tokens', () => {
     }
   });
 
-  it('refers only to spacing, radius, border, focus and shadow tokens that standard-tokens.scss defines', () => {
-    const defined = new Set(scssDeclarations(source(TOKEN_FILE)).map((declaration) => declaration.property));
+  it('refers only to spacing, radius, border, focus, shadow, font size and letter spacing tokens that the token files define', () => {
+    const defined = new Set(TOKEN_FILES.flatMap((file) => scssDeclarations(source(file)).map((declaration) => declaration.property)));
     const unknown = files
       .filter((file) => file.endsWith('.scss'))
       .flatMap((file) => [...source(file).matchAll(TOKEN_REFERENCE)].map((match) => `${file}: ${match[1]}`))

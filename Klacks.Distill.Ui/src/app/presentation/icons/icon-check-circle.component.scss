@@ -1,0 +1,7 @@
+.check {
+  stroke: currentColor;
+}
+
+.check.cut-out {
+  stroke: var(--backgroundColorCard);
+}

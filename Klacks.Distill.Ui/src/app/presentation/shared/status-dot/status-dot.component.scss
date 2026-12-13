@@ -11,9 +11,9 @@ $dot-size: 18px;
   justify-content: center;
   width: $dot-size;
   height: $dot-size;
-  border: 2px solid;
+  border: var(--borderWidthThick) solid;
   border-radius: 50%;
-  font-size: 0.55rem;
+  font-size: var(--fontSizeMicro);
 }
 
 .dot-ok {

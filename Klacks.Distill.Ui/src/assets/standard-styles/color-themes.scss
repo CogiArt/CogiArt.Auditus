@@ -156,6 +156,12 @@
   --highlightBadgeBackground: #{colors.$standartGreenColor};
   --highlightBadgeColor: #ffffff;
   --accentHeaderTitleColor: var(--standartTextColor);
+  --dangerActionColor: #{colors.$standartRedLiteColor};
+  --colorInvalid: #dc3545;
+  --paginationFocusColor: dimgrey;
+  --standartHoverBackground: #e9ecef;
+  --standartActiveBackground: #0d6efd;
+  --standartActiveColor: #fff;
 }
 
 body {

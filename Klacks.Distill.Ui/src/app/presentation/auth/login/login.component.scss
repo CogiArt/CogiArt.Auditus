@@ -3,36 +3,36 @@
 .auth-form {
   display: flex;
   flex-direction: column;
-  padding-bottom: 8px;
+  padding-bottom: var(--spaceMd);
 }
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
   color: var(--bs-danger);
 }
 
 .forgot-hint {
-  margin: 24px 0 12px;
+  margin: var(--space3xl) 0 var(--spaceLg);
   font-size: var(--fontSizeLabel);
 }
 
 .licence-hint {
-  margin: 0 0 32px;
+  margin: 0 0 var(--space4xl);
   font-size: var(--fontSizeLabel);
 }
 
 .separator {
-  margin: 0 8px;
+  margin: 0 var(--spaceMd);
 }
 
 .code-hint {
-  margin: 0 0 8px;
-  font-size: 0.875em;
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeSmall);
 }
 
 .switch-code {
   align-self: flex-start;
   padding-inline: 0;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
 }

@@ -6,9 +6,9 @@ $slot-width: 260px;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, $search-width) minmax(max-content, 1fr);
   grid-template-areas: "name search actions";
   align-items: center;
-  column-gap: 12px;
+  column-gap: var(--spaceLg);
   height: 100%;
-  padding-inline: 16px;
+  padding-inline: var(--spaceXl);
   box-sizing: border-box;
 }
 
@@ -18,16 +18,16 @@ $slot-width: 260px;
   align-items: center;
   justify-content: center;
   width: 100px;
-  margin-inline-start: -16px;
-  border-radius: 4px;
+  margin-inline-start: calc(-1 * var(--spaceXl));
+  border-radius: var(--radiusMd);
 
   &:hover {
     opacity: 0.8;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 }
 
@@ -35,7 +35,7 @@ $slot-width: 260px;
   grid-area: search;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
   min-width: 0;
 }
 
@@ -57,9 +57,9 @@ $slot-width: 260px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: var(--spaceSm);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radiusMd);
   background: none;
   cursor: pointer;
 
@@ -68,8 +68,8 @@ $slot-width: 260px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 
   &:disabled {
@@ -83,7 +83,7 @@ $slot-width: 260px;
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spaceLg);
 }
 
 @media (max-width: 639px) {
@@ -103,8 +103,8 @@ $slot-width: 260px;
     grid-template-areas:
       "name actions"
       "search search";
-    row-gap: 8px;
-    padding-block: 12px;
+    row-gap: var(--spaceMd);
+    padding-block: var(--spaceLg);
   }
 
   .app-header:not(.app-header-with-search) .header-search {
@@ -130,12 +130,12 @@ $slot-width: 260px;
 
 @media (max-width: 479px) {
   .app-header {
-    column-gap: 8px;
-    padding-inline: 8px;
+    column-gap: var(--spaceMd);
+    padding-inline: var(--spaceMd);
   }
 
   .header-actions {
-    gap: 8px;
+    gap: var(--spaceMd);
   }
 
 }

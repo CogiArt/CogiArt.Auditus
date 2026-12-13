@@ -3,11 +3,11 @@
 }
 
 .release {
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
 }
 
 .message {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorInactive);
   font-size: var(--fontSizeSmall);
   overflow-wrap: anywhere;

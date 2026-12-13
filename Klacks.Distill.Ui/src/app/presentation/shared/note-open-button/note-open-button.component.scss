@@ -1,7 +1,5 @@
 $card-button-size: 44px;
 $compact-button-size: 30px;
-$pair-gap-compact: 4px;
-$pair-gap-card: 8px;
 
 :host {
   display: contents;
@@ -18,12 +16,12 @@ $pair-gap-card: 8px;
 
 :host(.note-open-compact.note-open-pair) {
   width: auto;
-  gap: $pair-gap-compact;
+  gap: var(--spaceXs);
 }
 
 :host(:not(.note-open-compact)) .open-mail-link {
   align-self: center;
-  margin-inline-end: $pair-gap-card;
+  margin-inline-end: var(--spaceMd);
 }
 
 .open-original-link {
@@ -57,8 +55,8 @@ $pair-gap-card: 8px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 }
 
@@ -77,9 +75,9 @@ $pair-gap-card: 8px;
   position: absolute;
   right: -6px;
   bottom: -6px;
-  font-size: 0.6em;
+  font-size: var(--fontSizeMicro);
   line-height: 1;
-  padding: 1px;
+  padding: var(--space2xs);
   border-radius: 50%;
   background-color: var(--backgroundColorCard);
   color: var(--colorInactive);

@@ -6,12 +6,12 @@
 }
 
 .cancel-hint {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
 }
 
 .cancel-message {
   min-height: 1.5em;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
 }
 
 .cancel-error {
@@ -23,6 +23,6 @@
 }
 
 .back-hint {
-  margin: 24px 0 32px;
+  margin: var(--space3xl) 0 var(--space4xl);
   font-size: var(--fontSizeLabel);
 }

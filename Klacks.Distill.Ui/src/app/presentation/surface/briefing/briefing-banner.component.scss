@@ -2,12 +2,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 8px;
-  background-color: var(--bs-body-bg);
+  gap: var(--spaceMd);
+  margin: 0 0 var(--spaceLg);
+  padding: var(--spaceMd) var(--spaceLg);
 }
 
 .briefing-banner-text {

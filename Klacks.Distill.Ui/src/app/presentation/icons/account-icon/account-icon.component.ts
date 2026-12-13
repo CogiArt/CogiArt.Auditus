@@ -36,13 +36,7 @@ const DEFAULT_SIZE = 20;
       }
     }
   </svg>`,
-  styles: `
-    :host {
-      display: inline-flex;
-      flex: none;
-      color: var(--iconStandartColor);
-    }
-  `,
+  styleUrl: './account-icon.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountIconComponent {

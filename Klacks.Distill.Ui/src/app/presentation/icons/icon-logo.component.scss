@@ -1,0 +1,11 @@
+:host {
+  display: inline-flex;
+}
+
+.logo-ring {
+  stroke: var(--iconSelectedColor);
+}
+
+.logo-mark {
+  fill: var(--iconStandartColor);
+}

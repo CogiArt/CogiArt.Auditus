@@ -2,9 +2,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--spaceMd);
   height: 100%;
-  padding-inline: 24px;
+  padding-inline: var(--space3xl);
   box-sizing: border-box;
   font-size: var(--fontSizeSmall);
   color: var(--colorLabel);
@@ -20,6 +20,6 @@
 }
 
 .app-footer a:focus-visible {
-  outline: 2px solid var(--colorFocus);
-  outline-offset: 2px;
+  outline: var(--focusRingWidth) solid var(--colorFocus);
+  outline-offset: var(--focusRingOffset);
 }

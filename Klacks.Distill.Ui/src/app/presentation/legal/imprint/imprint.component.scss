@@ -5,11 +5,11 @@
 }
 
 .legal-links {
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--space2xl);
 }
 
 .legal-back {
-  margin: 16px 0 32px;
+  margin: var(--spaceXl) 0 var(--space4xl);
 }
 
 a {

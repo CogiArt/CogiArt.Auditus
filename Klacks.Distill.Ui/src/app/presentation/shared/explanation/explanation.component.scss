@@ -3,20 +3,20 @@
 }
 
 .explanation {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
 }
 
 .explanation-head {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .explanation-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  gap: var(--spaceMd);
+  padding: var(--spaceXs) 0;
   border: none;
   background: transparent;
   color: var(--colorLabel);
@@ -35,7 +35,7 @@
 }
 
 .explanation-text {
-  margin: 4px 0 0;
-  margin-inline-start: 20px;
+  margin: var(--spaceXs) 0 0;
+  margin-inline-start: var(--space2xl);
   color: var(--colorLabel);
 }

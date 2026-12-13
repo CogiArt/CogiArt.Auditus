@@ -135,9 +135,9 @@ option {
 .checkbox-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
   cursor: pointer;
-  padding-inline-end: 25px;
+  padding-inline-end: var(--space3xl);
   white-space: nowrap;
   color: var(--colorLabel);
 }
@@ -162,9 +162,9 @@ span[type="button"] {
   font-size: var(--fontSizeBase);
   color: var(--standartTextColor);
   background-color: var(--standartTextBackground);
-  border: 1px solid var(--standartBorderColor, #ced4da);
-  border-radius: 4px;
-  padding: 6px 12px;
+  border: var(--borderWidthThin) solid var(--standartBorderColor);
+  border-radius: var(--radiusMd);
+  padding: var(--spaceSm) var(--spaceLg);
   height: 38px;
   text-align: start;
   display: flex;
@@ -176,7 +176,7 @@ span[type="button"] {
     color: var(--standartTextColor);
     background-color: var(--standartTextBackground);
     border-color: var(--controlFocusBorderColor);
-    box-shadow: 0 0 0 0.25rem var(--controlFocusRingColor);
+    box-shadow: 0 0 0 var(--focusHaloWidth) var(--controlFocusRingColor);
   }
 
   &:disabled {
@@ -188,7 +188,7 @@ span[type="button"] {
 
   /* Dropdown arrow styling */
   &::after {
-    margin-inline-start: 8px;
+    margin-inline-start: var(--spaceMd);
   }
 }
 
@@ -204,25 +204,25 @@ span[type="button"] {
   font-size: var(--fontSizeBase);
   color: var(--standartTextColor);
   background-color: var(--standartTextBackground);
-  border: 1px solid var(--standartBorderColor, #ced4da);
-  border-radius: 4px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  border: var(--borderWidthThin) solid var(--standartBorderColor);
+  border-radius: var(--radiusMd);
+  box-shadow: var(--shadowFloating);
   z-index: 1050;
 
   .dropdown-item {
     font-weight: 500;
     font-size: var(--fontSizeBase);
     color: var(--standartTextColor);
-    padding: 8px 16px;
+    padding: var(--spaceMd) var(--spaceXl);
 
     &:hover,
     &:focus {
-      background-color: var(--standartHoverBackground, #e9ecef);
+      background-color: var(--standartHoverBackground);
     }
 
     &.active {
-      background-color: var(--standartActiveBackground, #0d6efd);
-      color: var(--standartActiveColor, #fff);
+      background-color: var(--standartActiveBackground);
+      color: var(--standartActiveColor);
     }
   }
 }
@@ -232,14 +232,14 @@ span[type="button"] {
   font-weight: 500;
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
-  margin-bottom: 4px;
+  margin-bottom: var(--spaceXs);
   display: block;
 }
 
 /* Group selections layout */
 .group-selections {
   display: flex;
-  gap: 20px;
+  gap: var(--space2xl);
 
   .form-group,
   .selection-section {
@@ -255,7 +255,7 @@ span[type="button"] {
 }
 
 .text-muted {
-  margin: 12px 0 8px;
+  margin: var(--spaceLg) 0 var(--spaceMd);
   font-weight: 500;
   font-size: var(--fontSizeLabel);
   font-style: italic;

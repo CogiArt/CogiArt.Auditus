@@ -5,15 +5,15 @@
 }
 
 h2 {
-  margin: 28px 0 10px;
-  font-size: 1.35rem;
+  margin: calc(var(--space3xl) + var(--spaceXs)) 0 var(--spaceLg);
+  font-size: var(--fontSizeHeadline);
   font-weight: 500;
   color: var(--colorHeadline);
 }
 
 h3 {
-  margin: 22px 0 4px;
-  font-size: 1.1rem;
+  margin: var(--space3xl) 0 var(--spaceXs);
+  font-size: var(--fontSizeTitle);
   font-weight: 500;
   color: var(--colorHeadline);
 }
@@ -30,11 +30,11 @@ h3 {
 
   th,
   td {
-    padding: 6px 8px;
+    padding: var(--spaceSm) var(--spaceMd);
     text-align: start;
     vertical-align: top;
     overflow-wrap: anywhere;
-    border-bottom: 1px solid var(--cardBorderColor);
+    border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
   }
 
   th {
@@ -50,5 +50,5 @@ h3 {
 }
 
 .licence-back {
-  margin: 24px 0 32px;
+  margin: var(--space3xl) 0 var(--space4xl);
 }

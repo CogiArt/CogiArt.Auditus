@@ -1,6 +1,6 @@
 <div class="channel-live" role="status">
   @if (guide.view() !== 'closed') {
-    <div class="channel-bubble" id="channel-setup-bubble">
+    <div class="channel-bubble floating-bubble" id="channel-setup-bubble">
       @if (closable()) {
         <button
           appIconCommand
@@ -101,7 +101,7 @@
       }
     </div>
   } @else if (guide.errorKey(); as key) {
-    <div class="channel-bubble" id="channel-setup-bubble">
+    <div class="channel-bubble floating-bubble" id="channel-setup-bubble">
       <p class="channel-error">{{ key | translate }}</p>
       <div class="channel-buttons">
         <button type="button" class="btn btn-sm normal-btn channel-close" (click)="guide.close()">{{ 'channel-setup.close' | translate }}</button>

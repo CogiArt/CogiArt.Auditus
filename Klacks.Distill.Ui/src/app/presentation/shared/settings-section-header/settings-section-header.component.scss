@@ -1,6 +1,6 @@
 :host {
   display: block;
-  padding-top: 48px;
+  padding-top: calc(var(--space5xl) + var(--spaceMd));
 }
 
 .section-heading {
@@ -12,13 +12,13 @@
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 0 0 4px;
+  padding: 0 0 var(--spaceXs);
   border: none;
-  border-bottom: 1px solid var(--cardBorderColor);
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
   background: transparent;
   font-size: var(--fontSizeCardHeader);
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--letterSpacingCaps);
   text-align: start;
   text-transform: uppercase;
   color: var(--colorWorkplaceHeadline);
@@ -32,8 +32,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 }
 

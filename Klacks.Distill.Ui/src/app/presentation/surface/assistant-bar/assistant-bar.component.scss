@@ -1,13 +1,13 @@
-@use "../../workplace/page";
 @use "../layout";
 
 :host {
+  --assistantOverlayGap: var(--spaceMd);
   position: fixed;
   inset-inline: layout.$rail-width 0;
   bottom: layout.$footer-height;
   z-index: 100;
   display: block;
-  padding: layout.$assistant-bar-padding-block page.$main-padding-inline;
+  padding: var(--spaceMd) var(--space3xl);
   pointer-events: none;
 }
 
@@ -36,64 +36,64 @@
   pointer-events: auto;
   position: absolute;
   inset-inline: 0;
-  bottom: calc(100% + layout.$assistant-overlay-gap);
+  bottom: calc(100% + var(--assistantOverlayGap));
 }
 
 .bar-transcript-below {
   bottom: auto;
-  top: calc(100% + layout.$assistant-overlay-gap);
+  top: calc(100% + var(--assistantOverlayGap));
 }
 
 .bar-greeting {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(100% + layout.$assistant-overlay-gap);
+  bottom: calc(100% + var(--assistantOverlayGap));
   display: flex;
   flex-direction: column;
-  gap: layout.$assistant-overlay-gap;
+  gap: var(--assistantOverlayGap);
 }
 
 .bar-greeting-below {
   bottom: auto;
-  top: calc(100% + layout.$assistant-overlay-gap);
+  top: calc(100% + var(--assistantOverlayGap));
 }
 
 .bar-row {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: layout.$assistant-bar-row-padding-block 10px;
-  border: layout.$assistant-bar-row-border solid var(--cardBorderColor);
-  border-radius: 24px;
+  gap: var(--spaceXs);
+  padding: var(--spaceSm) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: calc(2 * var(--radiusXl));
   background-color: var(--backgroundColorCard);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
+  box-shadow: var(--shadowRaised);
 }
 
 .bar-hint {
   pointer-events: auto;
   width: fit-content;
   max-width: 100%;
-  margin: 0 0 6px;
-  padding: 4px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 12px;
+  margin: 0 0 var(--spaceSm);
+  padding: var(--spaceXs) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusXl);
   background-color: var(--backgroundColorCard);
   color: var(--colorInactive);
-  font-size: 0.875rem;
+  font-size: var(--fontSizeBase);
 }
 
 .meter {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space2xs);
   height: 20px;
 }
 
 .meter-bar {
   width: 4px;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radiusXs);
   background-color: var(--cardBorderColor);
 }
 
@@ -103,7 +103,7 @@
 
 .bar-input {
   flex: 1;
-  height: layout.$assistant-bar-input-height;
+  height: var(--controlHeight);
   min-width: 0;
   border: none;
   background: transparent;
@@ -114,10 +114,10 @@
   pointer-events: auto;
   width: layout.$assistant-bubble-size;
   height: layout.$assistant-bubble-size;
-  border: layout.$assistant-bar-row-border solid var(--cardBorderColor);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
   background-color: var(--backgroundColorCard);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
-  font-size: 1.25rem;
+  box-shadow: var(--shadowRaised);
+  font-size: var(--fontSizeTitle);
 }
 
 .bar-grip {

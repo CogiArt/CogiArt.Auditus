@@ -4,8 +4,7 @@
  * Refresh arrows icon (the run page) of the sister product's nav rail, painted in the icon colours of the active theme.
  * @param selected - True paints it in the selection colour of the theme (its page is open), false in the standard colour
  */
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { NavIconColorService } from './nav-icon-color.service';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NavIcon } from './nav-icon.interface';
 
 @Component({
@@ -17,7 +16,6 @@ import { NavIcon } from './nav-icon.interface';
     height="24"
     aria-hidden="true"
     focusable="false"
-    [style.color]="color()"
   >
     <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="23 4 23 10 17 10" />
@@ -26,12 +24,10 @@ import { NavIcon } from './nav-icon.interface';
       <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14" />
     </g>
   </svg>`,
+  styleUrl: './nav-icon.scss',
+  host: { '[class.nav-icon-selected]': 'selected()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconRefreshComponent implements NavIcon {
   readonly selected = input(false);
-
-  private readonly colors = inject(NavIconColorService);
-
-  readonly color = computed(() => (this.selected() ? this.colors.selectedColor() : this.colors.standardColor()));
 }

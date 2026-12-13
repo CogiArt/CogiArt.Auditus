@@ -49,7 +49,7 @@ $main-padding-inline: 24px;
 @mixin empty-state {
   padding: var(--space3xl);
   border: var(--borderWidthThin) dashed var(--cardBorderColor);
-  border-radius: var(--radiusCard);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--colorLabel);
 }
@@ -65,7 +65,7 @@ $main-padding-inline: 24px;
 @mixin table-wrap {
   overflow-x: auto;
   border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusCard);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
 }
 

@@ -1,0 +1,7 @@
+:host {
+  color: var(--iconStandartColor);
+}
+
+:host(.nav-icon-selected) {
+  color: var(--iconSelectedColor);
+}

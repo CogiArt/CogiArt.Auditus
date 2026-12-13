@@ -53,19 +53,19 @@ $ring-size: 96px;
 }
 
 .ring-value {
-  font-size: 1.25rem;
+  font-size: var(--fontSizeTitle);
   font-weight: 700;
   color: var(--colorHeadline);
 }
 
 .tone-off .ring-value {
-  font-size: 0.95rem;
+  font-size: var(--fontSizeCardHeader);
   color: var(--colorInactive);
 }
 
 .ring-label {
   max-width: 70px;
-  font-size: 0.7rem;
+  font-size: var(--fontSizeXSmall);
   color: var(--colorLabel);
 }
 

@@ -2,7 +2,8 @@
 
 /**
  * Scanner behind the style-tokens guard: finds every place where a look value (spacing, corner radius, border width, outline,
- * shadow, font size, colour) is written as a literal instead of a token, and every inline style in a template or component.
+ * shadow, font size, letter spacing, stroke width, colour) is written as a literal instead of a token, and every inline style
+ * in a template or component.
  * Counting unit is one declaration (scss), one style attribute or binding (html and inline templates) and one inline styles
  * block or host style binding (ts). Used by style-tokens-only.guard.spec.ts; the rule and the token scale are in docs/style-tokens.md.
  * A local custom property that holds a literal length or colour counts too, so a token cannot be bypassed through it.
@@ -78,12 +79,13 @@ const GUARDED_PROPERTY = new RegExp(
       'border(?:-[a-z]+)*-radius',
       `border${SIDE}(?:-width|-color)?`,
       'outline(?:-(?:width|offset|color))?',
-      'box-shadow',
+      '(?:box|text)-shadow',
       'font(?:-size)?',
       '(?:caret-|accent-|text-decoration-)?color',
       'background(?:-color)?',
       'fill',
-      'stroke',
+      'stroke(?:-width)?',
+      'letter-spacing',
     ].join('|') +
     ')$',
 );

@@ -1,5 +1,3 @@
-@use "../layout";
-
 :host {
   display: block;
 }
@@ -7,18 +5,15 @@
 .transcript {
   display: flex;
   flex-direction: column;
-  max-height: min(60vh, 520px, calc(var(--assistant-overlay-space, 100vh) - #{layout.$assistant-overlay-gap}));
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 8px;
-  background-color: var(--backgroundColorCard);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  max-height: min(60vh, 520px, calc(var(--assistant-overlay-space, 100vh) - var(--assistantOverlayGap, var(--spaceMd))));
+  box-shadow: var(--shadowFloating);
 }
 
 .transcript-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 12px 4px 16px;
+  gap: var(--spaceXs);
+  padding: var(--spaceMd) var(--spaceLg) var(--spaceXs) var(--spaceXl);
 }
 
 .transcript-title {
@@ -32,20 +27,18 @@
 .transcript-body {
   flex: 1;
   min-height: 0;
-  padding: 4px 16px 12px;
+  padding: var(--spaceXs) var(--spaceXl) var(--spaceLg);
   overflow-y: auto;
 }
 
 $avatar-size: 32px;
-$bubble-radius: 16px;
-$bubble-tail-radius: 4px;
 $hint-size: 28px;
 
 .line {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-block-end: 12px;
+  gap: var(--spaceMd);
+  margin-block-end: var(--spaceLg);
 }
 
 .line-user {
@@ -59,7 +52,7 @@ $hint-size: 28px;
   justify-content: center;
   width: $avatar-size;
   height: $avatar-size;
-  border: 1px solid var(--cardBorderColor);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
   border-radius: 50%;
   background-color: var(--backgroundColorCard);
   color: var(--colorLabel);
@@ -76,7 +69,7 @@ $hint-size: 28px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--spaceXs);
   min-width: 0;
   max-width: 85%;
 }
@@ -91,18 +84,18 @@ $hint-size: 28px;
 
 .line-bubble {
   max-width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: $bubble-radius;
-  border-start-start-radius: $bubble-tail-radius;
+  padding: var(--spaceMd) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radius2xl);
+  border-start-start-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
 }
 
 .line-user .line-bubble {
   border-color: var(--assistantOwnBubbleBackground);
-  border-radius: $bubble-radius;
-  border-start-end-radius: $bubble-tail-radius;
+  border-radius: var(--radius2xl);
+  border-start-end-radius: var(--radiusMd);
   background-color: var(--assistantOwnBubbleBackground);
   color: var(--assistantOwnBubbleText);
 }
@@ -115,7 +108,7 @@ $hint-size: 28px;
 
 .line-time {
   display: block;
-  margin-block-start: 4px;
+  margin-block-start: var(--spaceXs);
   font-size: var(--fontSizeXSmall);
   color: var(--colorLabel);
   text-align: end;
@@ -132,7 +125,7 @@ $hint-size: 28px;
 .line-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .without-lookup {
@@ -141,15 +134,15 @@ $hint-size: 28px;
   justify-content: center;
   width: $hint-size;
   height: $hint-size;
-  border: 1px solid var(--cardBorderColor);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
   border-radius: 50%;
   font-size: var(--fontSizeSmall);
   color: var(--colorLabel);
   cursor: help;
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 }
 
@@ -160,6 +153,6 @@ $hint-size: 28px;
 }
 
 .error-text {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--bs-danger);
 }

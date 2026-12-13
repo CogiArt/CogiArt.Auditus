@@ -1,10 +1,9 @@
-$controlFocusRingWidth: 0.25rem;
 
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
   border-color: var(--controlFocusBorderColor);
-  box-shadow: 0 0 0 $controlFocusRingWidth var(--controlFocusRingColor);
+  box-shadow: 0 0 0 var(--focusHaloWidth) var(--controlFocusRingColor);
 }
 
 .form-check-input:checked,

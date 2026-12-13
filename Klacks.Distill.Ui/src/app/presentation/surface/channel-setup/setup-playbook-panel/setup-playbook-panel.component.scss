@@ -5,9 +5,9 @@
 .playbook {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--cardBorderColor);
+  gap: var(--spaceXs);
+  padding-top: var(--spaceSm);
+  border-top: var(--borderWidthThin) solid var(--cardBorderColor);
 
   p {
     margin: 0;
@@ -23,13 +23,13 @@
 
 .prepare {
   margin: 0;
-  padding-inline-start: 18px;
+  padding-inline-start: var(--space2xl);
 }
 
 .step-count {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space2xs);
 }
 
 .step-count-label {
@@ -42,23 +42,23 @@
   inline-size: 100%;
   block-size: 4px;
   border: none;
-  border-radius: 2px;
+  border-radius: var(--radiusXs);
   appearance: none;
   background-color: var(--cardBorderColor);
   color: var(--iconSelectedColor);
 
   &::-webkit-progress-bar {
-    border-radius: 2px;
+    border-radius: var(--radiusXs);
     background-color: var(--cardBorderColor);
   }
 
   &::-webkit-progress-value {
-    border-radius: 2px;
+    border-radius: var(--radiusXs);
     background-color: var(--iconSelectedColor);
   }
 
   &::-moz-progress-bar {
-    border-radius: 2px;
+    border-radius: var(--radiusXs);
     background-color: var(--iconSelectedColor);
   }
 }
@@ -81,7 +81,7 @@
 .problem {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--cardBorderColor);
+  gap: var(--spaceXs);
+  padding-top: var(--spaceSm);
+  border-top: var(--borderWidthThin) solid var(--cardBorderColor);
 }

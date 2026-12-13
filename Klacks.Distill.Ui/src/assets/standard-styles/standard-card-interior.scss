@@ -1,4 +1,3 @@
-@use "../../assets/standard-styles/colors.scss";
 
 .header-container {
   display: flex;
@@ -6,8 +5,8 @@
 }
 
 .container-header {
-  padding-top: 25px;
-  padding-inline-start: 30px;
+  padding-top: var(--space3xl);
+  padding-inline-start: var(--cardInset);
   font-size: var(--fontSizeCardHeader);
   font-weight: 600;
   color: var(--colorHeadline);
@@ -15,9 +14,9 @@
 }
 
 .container-subline {
-  margin-top: 4px;
-  margin-bottom: -8px;
-  margin-inline-start: 30px;
+  margin-top: var(--spaceXs);
+  margin-bottom: calc(-1 * var(--spaceMd));
+  margin-inline-start: var(--cardInset);
   font-size: var(--fontSizeSmall);
   font-weight: 600;
   color: var(--colorSubHeadline);
@@ -38,8 +37,8 @@
 
 .hint-text {
   &:is(p) {
-    margin-inline-start: 30px;
-    padding-inline-end: 40px;
+    margin-inline-start: var(--cardInset);
+    padding-inline-end: var(--space5xl);
     max-width: 880px;
     font-style: italic;
     opacity: 0.85;
@@ -47,7 +46,7 @@
 
   &:is(small) {
     display: block;
-    margin-top: 4px;
+    margin-top: var(--spaceXs);
   }
 }
 
@@ -60,8 +59,8 @@
 }
 
 .container-line {
-  margin-top: 25px;
-  border-top: 1px solid var(--colorLine);
+  margin-top: var(--space3xl);
+  border-top: var(--borderWidthThin) solid var(--colorLine);
 }
 
 .container-card {
@@ -70,9 +69,9 @@
 }
 
 .first {
-  padding-top: 10px;
-  margin-inline-start: 30px;
-  padding-inline-end: 40px;
+  padding-top: var(--spaceLg);
+  margin-inline-start: var(--cardInset);
+  padding-inline-end: var(--space5xl);
 }
 
 button {

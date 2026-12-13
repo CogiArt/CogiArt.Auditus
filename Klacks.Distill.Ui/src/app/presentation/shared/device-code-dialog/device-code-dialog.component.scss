@@ -1,14 +1,14 @@
 @use "../../../../assets/standard-styles/standard-modal.scss";
 
 .copy-and-open {
-  margin-block-end: 12px;
+  margin-block-end: var(--spaceLg);
 }
 
 .steps {
-  padding-inline-start: 1.25rem;
+  padding-inline-start: var(--space2xl);
 
   li {
-    margin-block-end: 12px;
+    margin-block-end: var(--spaceLg);
   }
 }
 
@@ -16,18 +16,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin: 8px 0;
+  gap: var(--spaceLg);
+  margin: var(--spaceMd) 0;
 }
 
 .user-code {
-  padding: 8px 16px;
-  border: 1px solid var(--standartBorderColor);
-  border-radius: 6px;
+  padding: var(--spaceMd) var(--spaceXl);
+  border: var(--borderWidthThin) solid var(--standartBorderColor);
+  border-radius: var(--radiusMd);
   color: var(--standartTextColor);
-  font-size: 2rem;
+  font-size: var(--fontSizeDisplay);
   font-weight: 700;
-  letter-spacing: 0.15em;
+  letter-spacing: var(--letterSpacingCode);
   user-select: all;
 }
 
@@ -37,19 +37,19 @@
 }
 
 .link-warning {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--alertWarningText);
 }
 
 
 .hint {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 .status {
   min-height: 1.5em;
-  margin-top: 12px;
+  margin-top: var(--spaceLg);
 }
 
 .status-done {
@@ -61,10 +61,10 @@
 }
 
 .open-links-offer {
-  margin-bottom: 8px;
+  margin-bottom: var(--spaceMd);
 }
 
 .decline-error {
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   color: var(--bs-danger);
 }

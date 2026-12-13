@@ -1,7 +1,7 @@
 <div class="greeting-live" role="status">
   @if (greeting.bubbleOpen() && greeting.text(); as text) {
     <div
-      class="greeting"
+      class="greeting floating-bubble"
       id="assistant-greeting"
       (pointerenter)="greeting.pointerOver(true)"
       (pointerleave)="greeting.pointerOver(false)"

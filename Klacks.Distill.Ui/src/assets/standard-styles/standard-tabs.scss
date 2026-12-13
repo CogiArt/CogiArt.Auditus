@@ -1,28 +1,27 @@
-@use "../../assets/standard-styles/colors.scss";
 
 .standard-tabs-header {
   flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   background-color: var(--backgroundColorCard);
-  border-bottom: 1px solid var(--colorLine);
-  padding: 0.5rem 1rem 0;
+  border-bottom: var(--borderWidthThin) solid var(--colorLine);
+  padding: var(--spaceMd) var(--spaceXl) 0;
 
   .nav-tabs {
     border-bottom: none;
     display: flex;
-    gap: 0.25rem;
+    gap: var(--spaceXs);
     flex: 1;
 
     .nav-item {
       .nav-link {
-        padding: 0.5rem 1rem;
-        font-size: 13px;
+        padding: var(--spaceMd) var(--spaceXl);
+        font-size: var(--fontSizeLabel);
         font-weight: 500;
         color: var(--colorLabel);
-        border: 1px solid var(--paginationBorderColor);
+        border: var(--borderWidthThin) solid var(--paginationBorderColor);
         border-bottom: none;
-        border-radius: 4px 4px 0 0;
+        border-radius: var(--radiusMd) var(--radiusMd) 0 0;
         background-color: var(--backgroundColoPagination);
         cursor: pointer;
         position: relative;
@@ -37,7 +36,7 @@
           color: var(--coloPaginationSelected);
           background-color: var(--backgroundColoPaginationSelected);
           border-color: var(--paginationBorderColorSelected);
-          border-bottom: 1px solid var(--backgroundColoPaginationSelected);
+          border-bottom: var(--borderWidthThin) solid var(--backgroundColoPaginationSelected);
           cursor: default;
         }
       }
@@ -51,5 +50,5 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding-bottom: 20px;
+  padding-bottom: var(--space2xl);
 }

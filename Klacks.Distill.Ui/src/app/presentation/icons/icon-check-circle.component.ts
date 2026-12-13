@@ -31,15 +31,7 @@ const DEFAULT_SIZE = 22;
       stroke-linejoin="round"
     />
   </svg>`,
-  styles: `
-    .check {
-      stroke: currentColor;
-    }
-
-    .check.cut-out {
-      stroke: var(--backgroundColorCard);
-    }
-  `,
+  styleUrl: './icon-check-circle.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconCheckCircleComponent {

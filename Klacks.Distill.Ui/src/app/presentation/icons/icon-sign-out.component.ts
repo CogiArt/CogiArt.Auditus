@@ -42,12 +42,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       />
     </g>
   </svg>`,
-  styles: `
-    :host {
-      display: inline-flex;
-      color: var(--iconStandartColor);
-    }
-  `,
+  styleUrl: './icon-sign-out.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconSignOutComponent {}

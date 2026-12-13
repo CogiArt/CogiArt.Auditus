@@ -3,7 +3,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ProfilePictureService } from '../../../application/profile/profile-picture.service';
-import { NavIconColorService } from '../../icons/nav-icon-color.service';
 import { ProfileAvatarComponent } from './profile-avatar.component';
 
 const FIRST = '/api/profile/picture?v=1';
@@ -14,10 +13,7 @@ describe('ProfileAvatarComponent', () => {
     const url = signal<string | null>(initial);
     TestBed.configureTestingModule({
       imports: [ProfileAvatarComponent],
-      providers: [
-        { provide: ProfilePictureService, useValue: { url } },
-        { provide: NavIconColorService, useValue: { standardColor: signal('rgb(1, 1, 1)'), selectedColor: signal('rgb(2, 2, 2)') } },
-      ],
+      providers: [{ provide: ProfilePictureService, useValue: { url } }],
     });
     const fixture = TestBed.createComponent(ProfileAvatarComponent);
     fixture.detectChanges();

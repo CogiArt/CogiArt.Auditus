@@ -20,11 +20,11 @@
   top: -2px;
   inset-inline-end: -2px;
   min-width: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
+  padding: 0 var(--spaceXs);
+  border-radius: var(--radiusPill);
   background-color: var(--accentColor);
   color: var(--backgroundColorCard);
-  font-size: 11px;
+  font-size: var(--fontSizeXSmall);
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -41,23 +41,23 @@
   z-index: 1050;
   width: 320px;
   max-width: calc(100vw - 16px);
-  padding: 12px 16px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  padding: var(--spaceLg) var(--spaceXl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  box-shadow: var(--shadowFloating);
 }
 
 .bell-list {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   padding: 0;
   list-style: none;
 }
 
 .bell-line {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--cardBorderColor);
+  padding: var(--spaceSm) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
 
   &:last-child {
     border-bottom: none;
@@ -74,12 +74,12 @@
 }
 
 .bell-empty {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   color: var(--colorLabel);
 }
 
 .bell-channel {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
