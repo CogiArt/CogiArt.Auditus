@@ -12,11 +12,26 @@
     <h2 class="card-title" id="run-now-title">{{ 'run.now.title' | translate }}</h2>
 
     <div class="start-row">
-      <button type="button" class="btn save-btn start-button" [disabled]="run.startDisabled()" (click)="run.start()">
-        {{ 'run.start' | translate }}
+      <button
+        appIconCommand
+        type="button"
+        class="start-button"
+        [label]="'run.start' | translate"
+        [tone]="run.passBusy() ? 'active' : 'default'"
+        [disabled]="run.startDisabled()"
+        [attr.aria-busy]="run.passBusy()"
+        (click)="run.start()"
+      >
+        @if (run.passBusy()) {
+          <fa-icon [icon]="icons.running" animation="spin" aria-hidden="true" />
+        } @else {
+          <app-icon-refresh />
+        }
       </button>
       @if (run.phase() === 'unknown') {
-        <button type="button" class="btn btn-sm normal-btn check-again" (click)="run.refresh()">{{ 'run.check-again' | translate }}</button>
+        <button appIconCommand type="button" class="check-again" tone="attention" [label]="'run.check-again' | translate" (click)="run.refresh()">
+          <fa-icon [icon]="icons.readAgain" aria-hidden="true" />
+        </button>
       }
     </div>
 
@@ -76,7 +91,17 @@
   <section class="card-section last-pass" aria-labelledby="run-last-title">
     <div class="card-head">
       <h2 class="card-title" id="run-last-title">{{ 'run.last.title' | translate }}</h2>
-      <app-refresh-button [isLoading]="run.reading()" [ariaLabel]="'run.refresh' | translate" (clicked)="run.refresh()" />
+      <button
+        appIconCommand
+        type="button"
+        class="refresh-last-pass"
+        [label]="'run.refresh' | translate"
+        [disabled]="run.reading()"
+        [attr.aria-busy]="run.reading()"
+        (click)="run.refresh()"
+      >
+        <fa-icon [icon]="icons.readAgain" aria-hidden="true" />
+      </button>
     </div>
 
     @if (run.status() !== null) {
@@ -141,8 +166,8 @@
     @if (run.accounts.errorKey(); as key) {
       <div class="alert alert-danger mailboxes-error" role="alert">
         <p class="error-text">{{ key | translate }}</p>
-        <button type="button" class="btn btn-sm normal-btn reload-mailboxes" (click)="run.reloadAccounts()">
-          {{ 'run.mailboxes.reload' | translate }}
+        <button appIconCommand type="button" class="reload-mailboxes" [label]="'run.mailboxes.reload' | translate" (click)="run.reloadAccounts()">
+          <fa-icon [icon]="icons.readAgain" aria-hidden="true" />
         </button>
       </div>
     }

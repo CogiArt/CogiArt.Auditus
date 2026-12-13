@@ -4,6 +4,8 @@
 
 A pass ("Abruf") reads every enabled mailbox and chat account, read-only, and writes a note for every new message. Advertising, newsletters and other automatic mails are put aside without a note. Passes run by themselves (see automatic reading); the page "Abruf" and "Jetzt abrufen" on the dashboard start one by hand. Only one pass runs at a time; the page shows how far a running pass is and the outcome of the last one. When a pass read or processed no message, the page says so; an account that reports an error below could not be read.
 
+On the page "Abruf" every command is an icon with a tooltip. The start ("Abruf jetzt starten") in the card "Abruf jetzt" shows the same circling arrows as the menu item "Abruf"; while a pass runs it turns into a spinner and cannot be pressed. The magnifying glass only reads the display again and never starts a pass: at "Letzter Abruf" ("Stand neu laden") it fetches the latest status, which the owner needs when an automatic pass ran while the page stood open (the page follows a pass by itself only while one runs); next to the status ("Erneut prüfen", shown only when Distill did not answer) it asks again; at the accounts ("Konten neu laden", shown only when the list could not be read) it reads the account list again.
+
 ## The first read of a new account
 
 When an account is connected, Distill fetches only a little of the time before:

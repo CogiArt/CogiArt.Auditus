@@ -6,11 +6,14 @@
  * example because the token usage could not be stored) and, per account (mailbox or chat account), its name,
  * its kind, the last sync and the last error; a warning is not shown as a failed attempt. An account is named by the rule of
  * accountName, so a raw Slack team id is never shown.
+ * Every command is an icon with a tooltip: the start carries the icon of the nav item "Abruf" (a spinner from the click until the pass has ended),
+ * reading the status or the accounts again carries a magnifying glass, so it is never mistaken for a start.
  * The status text is a live region; real errors are in an alert region. The state and the polling live in the page
  * service, which ends with the page. The page reads the AI settings once and says in one line, with a link, when the
  * default model cannot write notes.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { NoteWritingReadinessService } from '../../../application/ai-settings/note-writing-readiness.service';
 import { MailboxRow } from '../../../application/mailboxes/mailbox-row.interface';
@@ -30,13 +33,25 @@ import { NoteWritingHintComponent } from '../../shared/note-writing-hint/note-wr
 import { ShownAccountNamePipe } from '../../shared/pipes/shown-account-name.pipe';
 import { TimeOfDayPipe } from '../../shared/pipes/time-of-day.pipe';
 import { TimestampPipe } from '../../shared/pipes/timestamp.pipe';
-import { RefreshButtonComponent } from '../../shared/refresh-button/refresh-button.component';
+import { IconRefreshComponent } from '../../icons/icon-refresh.component';
+import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { RUN_ICONS } from './run-icons.constants';
 import { ExplanationComponent } from '../../shared/explanation/explanation.component';
 
 
 @Component({
   selector: 'app-run',
-  imports: [TranslateModule, RefreshButtonComponent, TimestampPipe, TimeOfDayPipe, NoteWritingHintComponent, ShownAccountNamePipe, ExplanationComponent],
+  imports: [
+    TranslateModule,
+    FaIconComponent,
+    IconCommandDirective,
+    IconRefreshComponent,
+    TimestampPipe,
+    TimeOfDayPipe,
+    NoteWritingHintComponent,
+    ShownAccountNamePipe,
+    ExplanationComponent,
+  ],
   providers: [RunPageService, NoteWritingReadinessService],
   templateUrl: './run.component.html',
   styleUrl: './run.component.scss',
@@ -47,6 +62,7 @@ export class RunComponent implements OnInit {
   private readonly readiness = inject(NoteWritingReadinessService);
   protected readonly language = inject(LanguageService).language;
 
+  protected readonly icons = RUN_ICONS;
   protected readonly outcomeKeys = OUTCOME_KEYS;
   protected readonly resultKeys = RESULT_KEYS;
   protected readonly counterKeys = COUNTER_KEYS;

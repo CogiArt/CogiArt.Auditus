@@ -212,6 +212,25 @@ describe('RunComponent', () => {
       expect(startButton().disabled).toBe(false);
     });
 
+    it('starts with an icon command that carries the icon of the nav item "Pass" and names the command in its tooltip', async () => {
+      await open(IDLE);
+
+      expect(startButton().classList).toContain('icon-command');
+      expect(startButton().getAttribute('title')).toBe('Start a pass now');
+      expect(startButton().getAttribute('aria-label')).toBe('Start a pass now');
+      expect(startButton().querySelector('app-icon-refresh')).not.toBeNull();
+      expect(text(startButton())).toBe('');
+    });
+
+    it('turns the start icon into a spinner while a pass runs', async () => {
+      await open(RUNNING);
+
+      expect(startButton().querySelector('app-icon-refresh')).toBeNull();
+      expect(startButton().querySelector('fa-icon')).not.toBeNull();
+      expect(startButton().getAttribute('aria-busy')).toBe('true');
+      expect(startButton().classList).toContain('tone-active');
+    });
+
     it('says since when a pass runs, in local time, and keeps the start button off', async () => {
       await open(RUNNING);
 
@@ -251,7 +270,10 @@ describe('RunComponent', () => {
       expect(text(statusRegion())).not.toContain('has been running');
       expect(text(statusRegion())).not.toContain('No pass is running');
       const retry = host.querySelector('button.check-again') as HTMLButtonElement;
-      expect(text(retry)).toBe('Check again');
+      expect(retry.getAttribute('title')).toBe('Check again');
+      expect(retry.getAttribute('aria-label')).toBe('Check again');
+      expect(retry.classList).toContain('tone-attention');
+      expect(retry.querySelector('app-icon-refresh')).toBeNull();
 
       retry.click();
       http.expectOne(STATUS_URL).flush(IDLE);
@@ -303,6 +325,23 @@ describe('RunComponent', () => {
       await settle();
       expect(startButton().disabled).toBe(true);
       expect(text(statusRegion())).toContain('A pass has been running since');
+    });
+
+    it('shows the spinner from the click until the pass has ended and the icon of the nav item again afterwards', async () => {
+      await open(IDLE);
+      const spinning = (): boolean => startButton().querySelector('fa-icon') !== null && startButton().querySelector('app-icon-refresh') === null;
+
+      await clickStart();
+      expect(spinning()).toBe(true);
+      http.expectOne({ method: 'POST', url: START_URL }).flush(null, { status: 202, statusText: 'Accepted' });
+      await settle();
+      expect(spinning()).toBe(true);
+
+      http.expectOne(STATUS_URL).flush(IDLE);
+      http.expectOne(ACCOUNTS_URL).flush([]);
+      await settle();
+      expect(spinning()).toBe(false);
+      expect(startButton().getAttribute('aria-busy')).toBe('false');
     });
 
     it('sends only one start when the button is clicked twice', async () => {
@@ -512,13 +551,20 @@ describe('RunComponent', () => {
       expect(host.querySelector('.counter-list')).toBeNull();
     });
 
-    it('has a refresh button with an accessible name that reads the status again', async () => {
+    it('has a reload command with a tooltip that reads the status again and does not look like the start', async () => {
       await open(IDLE);
 
-      const button = host.querySelector('app-refresh-button button') as HTMLButtonElement;
+      const button = host.querySelector('button.refresh-last-pass') as HTMLButtonElement;
+      expect(button.classList).toContain('icon-command');
+      expect(button.getAttribute('title')).toBe('Reload the status');
       expect(button.getAttribute('aria-label')).toBe('Reload the status');
+      expect(button.querySelector('app-icon-refresh')).toBeNull();
       button.click();
+      await settle();
+      expect(button.disabled).toBe(true);
       http.expectOne(STATUS_URL).flush(IDLE);
+      await settle();
+      expect(button.disabled).toBe(false);
     });
   });
 
@@ -610,7 +656,9 @@ describe('RunComponent', () => {
       expect(host.querySelector('.mailboxes-error')?.getAttribute('role')).toBe('alert');
       expect(text(host.querySelector('.mailboxes'))).not.toContain('No account is set up yet');
 
-      (host.querySelector('button.reload-mailboxes') as HTMLButtonElement).click();
+      const reload = host.querySelector('button.reload-mailboxes') as HTMLButtonElement;
+      expect(reload.getAttribute('title')).toBe(translate.instant('run.mailboxes.reload'));
+      reload.click();
       http.expectOne(ACCOUNTS_URL).flush([account()]);
       await settle();
       expect(mailboxRows()).toHaveLength(1);

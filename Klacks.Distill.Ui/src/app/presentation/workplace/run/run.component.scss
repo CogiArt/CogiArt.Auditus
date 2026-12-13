@@ -40,6 +40,16 @@
   gap: 12px;
 }
 
+.start-button app-icon-refresh {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .start-button .fa-spin {
+    animation: none;
+  }
+}
+
 .status-region {
   min-height: 1.5em;
   margin-top: 12px;

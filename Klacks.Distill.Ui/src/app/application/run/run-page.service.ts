@@ -19,6 +19,7 @@
  * @param phase - What the status text says: checking, running, idle or unknown
  * @param passResult - Whether the pass this page started has a result, none (not started here), result or no-result
  * @param startDisabled - True while a start must not be sent
+ * @param passBusy - True from the click on start until the pass this page follows has ended (start open, first read, running)
  */
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -78,6 +79,7 @@ export class RunPageService {
   readonly passResult = computed<PassResult>(() =>
     this.phase() === 'idle' ? passResultFor(this.startMarkerMs(), this.status()?.lastPass ?? null) : 'none',
   );
+  readonly passBusy = computed(() => this.starting() || this.awaitingStart() || this.running());
   readonly startDisabled = computed(() => this.starting() || this.awaitingStart() || this.phase() === 'checking' || this.running());
 
   constructor() {

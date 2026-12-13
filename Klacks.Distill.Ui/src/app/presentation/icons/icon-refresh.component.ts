@@ -1,7 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Refresh arrows icon (the run page) of the sister product's nav rail, painted in the icon colours of the active theme.
+ * Refresh arrows icon of the sister product's nav rail, painted in the icon colours of the active theme. It is the one symbol
+ * of a pass, so a command that starts a pass shows it too; there the host colour can be overridden to inherit the command's.
  * @param selected - True paints it in the selection colour of the theme (its page is open), false in the standard colour
  */
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
