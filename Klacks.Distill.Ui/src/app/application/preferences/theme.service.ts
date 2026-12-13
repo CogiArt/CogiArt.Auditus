@@ -1,8 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Applies the colour theme: the stored choice, else the system preference (dark or light); an unknown stored value counts
- * as no choice and nothing is written at start. Sets data-theme on the html element, which color-themes.scss reads. The
+ * Applies the colour theme: the browser's copy of the owner's choice, else the system preference (dark or light); an unknown
+ * stored value counts as no choice and nothing is written at start. The choice itself is stored on the server
+ * (PreferenceSyncService), which refreshes the copy after the sign-in; the copy lets the sign-in page show the theme. Sets data-theme on the html element, which color-themes.scss reads. The
  * eight themes and their order are those of the sister product (THEME_OPTIONS).
  * @param theme - The theme in use
  * @param mode - The theme to switch to with setTheme; it is stored as the owner's choice

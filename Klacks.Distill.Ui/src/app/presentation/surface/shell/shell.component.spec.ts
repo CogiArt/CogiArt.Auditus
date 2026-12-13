@@ -7,6 +7,8 @@ import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '
 import { provideRouter } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '../../../application/preferences/language.service';
+import { PreferenceSyncService } from '../../../application/preferences/preference-sync.service';
+import { ThemeService } from '../../../application/preferences/theme.service';
 import { UiLanguage } from '../../../domain/models/preferences/ui-language.type';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { ToastService } from '../../toast/toast.service';
@@ -16,9 +18,14 @@ const NO_BRIEFING = { offered: false, sinceUtc: '2026-12-11T08:00:00Z', untilUtc
 
 describe('ShellComponent', () => {
   const SETTINGS_URL = '/api/settings';
-  const FOLLOW_URL = '/api/settings/note-language/ui-language';
+  const PREFERENCES_URL = '/api/preferences';
+  const THEME_URL = '/api/preferences/theme';
+  const LANGUAGE_URL = '/api/preferences/language';
+  const STORED = { theme: 'light', language: 'en' };
   const WELCOME_URL = '/api/assistant/welcome';
-  const NOTE_LANGUAGE_ERROR_START = 'The interface language is changed, but the language for new notes could not be saved.';
+  const SAVE_ERROR =
+    'Your choice applies in this browser but could not be saved on the server. Distill tries again at the next sign-in in this window; otherwise choose it again later.';
+  const LOAD_ERROR = 'Theme and language could not be loaded from the server. Until then, what this browser showed last applies.';
   let shown: ComponentFixture<ShellComponent> | undefined;
 
   const configure = (): void => {
@@ -40,7 +47,7 @@ describe('ShellComponent', () => {
     for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
   };
 
-  const open = async (answerNoteLanguage = true, briefing: object = NO_BRIEFING): Promise<HTMLElement> => {
+  const open = async (answerPreferences = true, briefing: object = NO_BRIEFING): Promise<HTMLElement> => {
     shown?.destroy();
     const fixture = TestBed.createComponent(ShellComponent);
     shown = fixture;
@@ -50,7 +57,7 @@ describe('ShellComponent', () => {
     http.match({ method: 'POST', url: WELCOME_URL }).forEach((request) => request.flush(null, { status: 204, statusText: 'No Content' }));
     http.expectOne('/api/owner-notifications/open').flush({ groups: [], channelState: 'NotConfigured', telegramConfigured: false, securityAlertsReady: false, quietNow: false, nextAllowedUtc: null });
     http.match('/api/briefing').forEach((request) => request.flush(briefing));
-    if (answerNoteLanguage) http.expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 204, statusText: 'No Content' });
+    if (answerPreferences) http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush(STORED);
     return fixture.nativeElement as HTMLElement;
   };
 
@@ -140,58 +147,74 @@ describe('ShellComponent', () => {
     expect(host.querySelector('app-nav .nav-main a[href="/settings"]')).toBeNull();
   });
 
-  describe('note language', () => {
-    const noteLanguageTexts = (): string[] => TestBed.inject(ToastService).toasts().map((toast) => toast.textOrTpl as string);
+  describe('preferences', () => {
+    const toastTexts = (): string[] => TestBed.inject(ToastService).toasts().map((toast) => toast.textOrTpl as string);
 
-    it('reports the UI language to the server when the frame opens, and reads or writes no general settings', async () => {
+    it('loads theme and language from the server when the frame opens and takes the stored values over', async () => {
       configure();
       TestBed.inject(LanguageService).language.set('fr' satisfies UiLanguage);
 
       await open(false);
-
       const http = TestBed.inject(HttpTestingController);
-      const put = http.expectOne({ method: 'PUT', url: FOLLOW_URL });
-      expect(put.request.body).toEqual({ language: 'fr' });
-      put.flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'oled', language: 'it' });
+
+      expect(TestBed.inject(ThemeService).theme()).toBe('oled');
+      expect(TestBed.inject(LanguageService).language()).toBe('it');
+      expect(globalThis.localStorage.getItem('distill.theme')).toBe('oled');
+      expect(globalThis.localStorage.getItem('distill.language')).toBe('it');
+      http.expectNone(THEME_URL);
+      http.expectNone(LANGUAGE_URL);
       http.expectNone(SETTINGS_URL);
-      expect(noteLanguageTexts()).toEqual([]);
+      expect(toastTexts()).toEqual([]);
     });
 
-    it('reports again at every frame and after a new page load, with nothing kept in the browser', async () => {
+    it('sends the values of this browser at the first sign-in, when the server holds none yet', async () => {
       configure();
-      TestBed.inject(LanguageService).language.set('it' satisfies UiLanguage);
-      await open();
-
-      await open(false);
-      TestBed.inject(HttpTestingController).expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 204, statusText: 'No Content' });
-
-      TestBed.resetTestingModule();
-      configure();
+      TestBed.inject(ThemeService).setTheme('blue');
       TestBed.inject(LanguageService).language.set('fr' satisfies UiLanguage);
-      await open(false);
 
-      const put = TestBed.inject(HttpTestingController).expectOne({ method: 'PUT', url: FOLLOW_URL });
-      expect(put.request.body).toEqual({ language: 'fr' });
-      put.flush(null, { status: 204, statusText: 'No Content' });
+      await open(false);
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: null, language: null });
+
+      const theme = http.expectOne({ method: 'PUT', url: THEME_URL });
+      const language = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
+      expect(theme.request.body).toEqual({ theme: 'blue' });
+      expect(language.request.body).toEqual({ language: 'fr' });
+      theme.flush(null, { status: 204, statusText: 'No Content' });
+      language.flush(null, { status: 204, statusText: 'No Content' });
+      expect(TestBed.inject(ThemeService).theme()).toBe('blue');
+      expect(toastTexts()).toEqual([]);
     });
 
-    it('shows an error toast when the report fails, and reports again at the next frame', async () => {
+    it('keeps the values of this browser and shows an error toast when the server cannot be read', async () => {
       configure();
-      TestBed.inject(LanguageService).language.set('fr' satisfies UiLanguage);
+      TestBed.inject(ThemeService).setTheme('warm');
+
       await open(false);
-      TestBed.inject(HttpTestingController).expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 500, statusText: 'Error' });
+      TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: PREFERENCES_URL }).flush(null, { status: 500, statusText: 'Error' });
 
-      expect(noteLanguageTexts().map((text) => text.slice(0, NOTE_LANGUAGE_ERROR_START.length))).toEqual([NOTE_LANGUAGE_ERROR_START]);
+      expect(TestBed.inject(ThemeService).theme()).toBe('warm');
+      expect(toastTexts()).toEqual([LOAD_ERROR]);
+    });
 
+    it('shows an error toast when a change of the profile cannot be stored', async () => {
+      configure();
       await open();
+
+      TestBed.inject(PreferenceSyncService).changeTheme('dimmed');
+      TestBed.inject(HttpTestingController).expectOne({ method: 'PUT', url: THEME_URL }).flush(null, { status: 500, statusText: 'Error' });
+
+      expect(TestBed.inject(ThemeService).theme()).toBe('dimmed');
+      expect(toastTexts()).toEqual([SAVE_ERROR]);
     });
 
     it('says nothing when the session has ended (401)', async () => {
       configure();
       await open(false);
-      TestBed.inject(HttpTestingController).expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 401, statusText: 'Unauthorized' });
+      TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: PREFERENCES_URL }).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-      expect(noteLanguageTexts()).toEqual([]);
+      expect(toastTexts()).toEqual([]);
     });
   });
 });

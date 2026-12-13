@@ -40,6 +40,8 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
 
     public DbSet<OwnerPasskey> OwnerPasskeys => Set<OwnerPasskey>();
 
+    public DbSet<OwnerPreference> OwnerPreferences => Set<OwnerPreference>();
+
     public DbSet<PendingSecurityChange> PendingSecurityChanges => Set<PendingSecurityChange>();
 
     public DbSet<SignInCancelNotice> SignInCancelNotices => Set<SignInCancelNotice>();
@@ -276,6 +278,21 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
             entity.HasOne<OwnerAccount>()
                 .WithMany()
                 .HasForeignKey(passkey => passkey.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OwnerPreference>(entity =>
+        {
+            entity.ToTable(OwnerPreferenceTables.Table, table =>
+            {
+                table.HasCheckConstraint(OwnerPreferenceTables.ThemeName, OwnerPreferenceTables.Theme);
+                table.HasCheckConstraint(OwnerPreferenceTables.UiLanguageName, OwnerPreferenceTables.UiLanguage);
+            });
+            entity.HasKey(preference => preference.OwnerId);
+            entity.Property(preference => preference.OwnerId).ValueGeneratedNever();
+            entity.HasOne<OwnerAccount>()
+                .WithOne()
+                .HasForeignKey<OwnerPreference>(preference => preference.OwnerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

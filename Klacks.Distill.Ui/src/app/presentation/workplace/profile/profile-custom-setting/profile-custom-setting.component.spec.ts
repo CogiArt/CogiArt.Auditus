@@ -14,7 +14,8 @@ import { ProfileCustomSettingComponent } from './profile-custom-setting.componen
 const THEME_SELECT = 'profile-custom-setting-theme-select';
 const LANGUAGE_SELECT = 'profile-custom-setting-language-select';
 const NOTIFICATION_LANGUAGE_URL = '/api/owner-notifications/language';
-const FOLLOW_URL = '/api/settings/note-language/ui-language';
+const LANGUAGE_URL = '/api/preferences/language';
+const THEME_URL = '/api/preferences/theme';
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 describe('ProfileCustomSettingComponent', () => {
@@ -66,10 +67,13 @@ describe('ProfileCustomSettingComponent', () => {
     expect(themes.filter((option) => option.selected).map((option) => option.value)).toEqual([TestBed.inject(ThemeService).theme()]);
   });
 
-  it('applies and stores the chosen theme at once', () => {
-    const { fixture, storage } = create();
+  it('applies the chosen theme at once, keeps the copy in the browser and stores it on the server', () => {
+    const { fixture, storage, http } = create();
 
     choose(fixture, THEME_SELECT, 'klacks');
+    const put = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(put.request.body).toEqual({ theme: 'klacks' });
+    put.flush(null, NO_CONTENT);
 
     expect(TestBed.inject(ThemeService).theme()).toBe('klacks');
     expect(document.documentElement.getAttribute('data-theme')).toBe('klacks');
@@ -77,13 +81,47 @@ describe('ProfileCustomSettingComponent', () => {
   });
 
   it('ignores a value that is not one of the themes', () => {
-    const { fixture, storage } = create();
+    const { fixture, storage, http } = create();
     const before = TestBed.inject(ThemeService).theme();
 
     choose(fixture, THEME_SELECT, 'sepia');
 
     expect(TestBed.inject(ThemeService).theme()).toBe(before);
     expect(storage.write).not.toHaveBeenCalled();
+    http.expectNone(THEME_URL);
+  });
+
+  it('keeps a theme write running when the page is left at once', () => {
+    const { fixture, http } = create();
+
+    choose(fixture, THEME_SELECT, 'dimmed');
+    fixture.destroy();
+
+    const put = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(put.cancelled).toBe(false);
+    put.flush(null, NO_CONTENT);
+  });
+
+  it('stores quick theme changes one after the other, so the last choice is the one that stays', () => {
+    const { fixture, http } = create();
+
+    choose(fixture, THEME_SELECT, 'dark');
+    choose(fixture, THEME_SELECT, 'warm');
+    const first = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(first.request.body).toEqual({ theme: 'dark' });
+    first.flush(null, NO_CONTENT);
+
+    const second = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(second.request.body).toEqual({ theme: 'warm' });
+    second.flush(null, NO_CONTENT);
+  });
+
+  it('says that theme and language are stored on the server for every device', () => {
+    const { host } = create();
+
+    expect(textOf(host.querySelector('#profile-custom-setting-server-hint'))).toBe(
+      'Theme and language are stored on the server and apply on every device you sign in on.',
+    );
   });
 
   it('names every language in its own language and selects the current one', () => {
@@ -99,7 +137,7 @@ describe('ProfileCustomSettingComponent', () => {
     const { fixture, host, storage, http } = create();
 
     choose(fixture, LANGUAGE_SELECT, 'de');
-    http.expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, NO_CONTENT);
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
 
     expect(TestBed.inject(LanguageService).language()).toBe('de');
     expect(document.documentElement.lang).toBe('de');
@@ -116,16 +154,15 @@ describe('ProfileCustomSettingComponent', () => {
     expect(host.querySelector(`#${LANGUAGE_SELECT}`)?.getAttribute('aria-describedby')).toBe('profile-custom-setting-language-hint');
   });
 
-  it('reports the chosen language to the server, which decides about the note language, and reads no general settings', () => {
+  it('stores the chosen language on the server, which decides about the note language, and reads no general settings', () => {
     const { fixture, http } = create();
 
     choose(fixture, LANGUAGE_SELECT, 'fr');
-    const put = http.expectOne({ method: 'PUT', url: FOLLOW_URL });
+    const put = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
 
     expect(put.request.body).toEqual({ language: 'fr' });
     put.flush(null, NO_CONTENT);
     http.expectNone('/api/settings');
-    expect(TestBed.inject(ToastService).toasts()).toEqual([]);
   });
 
   it('sends nothing for a value that is not one of the languages', () => {
@@ -133,40 +170,19 @@ describe('ProfileCustomSettingComponent', () => {
 
     choose(fixture, LANGUAGE_SELECT, 'es');
 
-    http.expectNone(FOLLOW_URL);
+    http.expectNone(LANGUAGE_URL);
   });
 
-  it('keeps the language of the interface and shows an error toast, in the new language, when the note language cannot be saved', () => {
-    const { fixture, http } = create();
-
-    choose(fixture, LANGUAGE_SELECT, 'de');
-    http.expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 500, statusText: 'Server Error' });
-
-    expect(TestBed.inject(LanguageService).language()).toBe('de');
-    expect(TestBed.inject(ToastService).toasts().map((toast) => toast.textOrTpl)).toEqual([
-      'Die Oberfläche ist umgestellt, aber die Sprache für neue Notizen konnte nicht gespeichert werden. Wähle die Sprache später noch einmal.',
-    ]);
-  });
-
-  it('says nothing when the session has ended (the sign-in page takes over)', () => {
-    const { fixture, http } = create();
-
-    choose(fixture, LANGUAGE_SELECT, 'de');
-    http.expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, { status: 401, statusText: 'Unauthorized' });
-
-    expect(TestBed.inject(ToastService).toasts()).toEqual([]);
-  });
-
-  it('reports quick changes one after the other, so the last choice is the one that stays', () => {
+  it('stores quick language changes one after the other, so the last choice is the one that stays', () => {
     const { fixture, http } = create();
 
     choose(fixture, LANGUAGE_SELECT, 'fr');
     choose(fixture, LANGUAGE_SELECT, 'it');
-    const first = http.expectOne({ method: 'PUT', url: FOLLOW_URL });
+    const first = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
     expect(first.request.body).toEqual({ language: 'fr' });
 
     first.flush(null, NO_CONTENT);
-    const second = http.expectOne({ method: 'PUT', url: FOLLOW_URL });
+    const second = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
 
     expect(second.request.body).toEqual({ language: 'it' });
     second.flush(null, NO_CONTENT);
@@ -184,7 +200,7 @@ describe('ProfileCustomSettingComponent', () => {
 
     expect(second.request.body).toEqual({ language: 'it' });
     second.flush(null, { status: 204, statusText: 'No Content' });
-    http.match(FOLLOW_URL);
+    http.match(LANGUAGE_URL);
   });
 
   it('says nothing when the language of the notifications cannot be saved', () => {
@@ -192,7 +208,7 @@ describe('ProfileCustomSettingComponent', () => {
 
     choose(fixture, LANGUAGE_SELECT, 'fr');
     http.expectOne({ method: 'PUT', url: NOTIFICATION_LANGUAGE_URL }).flush(null, { status: 500, statusText: 'Server Error' });
-    http.expectOne({ method: 'PUT', url: FOLLOW_URL }).flush(null, NO_CONTENT);
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
 
     expect(TestBed.inject(ToastService).toasts()).toEqual([]);
     expect(TestBed.inject(LanguageService).language()).toBe('fr');

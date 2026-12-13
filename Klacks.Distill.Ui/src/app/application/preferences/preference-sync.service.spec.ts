@@ -1,0 +1,238 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { importProvidersFrom } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
+import { PreferenceStorageService } from '../../infrastructure/storage/preference-storage.service';
+import { BundledTranslateLoader } from '../../testing/bundled-translate-loader.testing';
+import { LanguageService } from './language.service';
+import { PreferenceSyncService } from './preference-sync.service';
+import { ThemeService } from './theme.service';
+
+const PREFERENCES_URL = '/api/preferences';
+const THEME_URL = '/api/preferences/theme';
+const LANGUAGE_URL = '/api/preferences/language';
+const LOAD_ERROR_KEY = 'profile.settings.preferences-load-error';
+const SAVE_ERROR_KEY = 'profile.settings.preferences-save-error';
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
+const SERVER_ERROR = { status: 500, statusText: 'Server Error' };
+
+describe('PreferenceSyncService', () => {
+  let http: HttpTestingController;
+  let storage: { read: ReturnType<typeof vi.fn>; write: ReturnType<typeof vi.fn> };
+  let service: PreferenceSyncService;
+  let theme: ThemeService;
+  let language: LanguageService;
+  let failures: string[];
+
+  const setup = (cachedTheme: string | null, cachedLanguage: string | null): void => {
+    storage = {
+      read: vi.fn((key: string) => (key === 'distill.theme' ? cachedTheme : key === 'distill.language' ? cachedLanguage : null)),
+      write: vi.fn(),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PreferenceStorageService, useValue: storage },
+        importProvidersFrom(TranslateModule.forRoot({ loader: { provide: TranslateLoader, useClass: BundledTranslateLoader } })),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(PreferenceSyncService);
+    theme = TestBed.inject(ThemeService);
+    language = TestBed.inject(LanguageService);
+    failures = [];
+    service.failures.subscribe((key) => failures.push(key));
+  };
+
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('lang');
+    TestBed.resetTestingModule();
+  });
+
+  it('shows the copy of the browser before the sign-in and asks the server for nothing until load', () => {
+    setup('dimmed', 'fr');
+
+    expect(theme.theme()).toBe('dimmed');
+    expect(language.language()).toBe('fr');
+    http.expectNone(PREFERENCES_URL);
+  });
+
+  it('takes the stored values over after the sign-in and refreshes the copy, without writing back', () => {
+    setup('light', 'en');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'oled', language: 'de' });
+
+    expect(theme.theme()).toBe('oled');
+    expect(language.language()).toBe('de');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('oled');
+    expect(storage.write).toHaveBeenCalledWith('distill.theme', 'oled');
+    expect(storage.write).toHaveBeenCalledWith('distill.language', 'de');
+    http.expectNone(THEME_URL);
+    http.expectNone(LANGUAGE_URL);
+    expect(failures).toEqual([]);
+  });
+
+  it('sends the values of the browser at the first sign-in, so nothing visible changes', () => {
+    setup('warm', 'it');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: null, language: null });
+    const themePut = http.expectOne({ method: 'PUT', url: THEME_URL });
+    const languagePut = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
+
+    expect(themePut.request.body).toEqual({ theme: 'warm' });
+    expect(languagePut.request.body).toEqual({ language: 'it' });
+    themePut.flush(null, NO_CONTENT);
+    languagePut.flush(null, NO_CONTENT);
+    expect(theme.theme()).toBe('warm');
+    expect(language.language()).toBe('it');
+    expect(failures).toEqual([]);
+  });
+
+  it('sends only the value the server does not hold, and replaces a value it does not know', () => {
+    setup('blue', 'fr');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'sepia', language: 'de' });
+
+    expect(http.expectOne({ method: 'PUT', url: THEME_URL }).request.body).toEqual({ theme: 'blue' });
+    http.expectNone(LANGUAGE_URL);
+    expect(language.language()).toBe('de');
+  });
+
+  it('applies a theme at once and stores it on the server', () => {
+    setup('light', 'en');
+
+    service.changeTheme('high-contrast');
+
+    expect(theme.theme()).toBe('high-contrast');
+    expect(storage.write).toHaveBeenCalledWith('distill.theme', 'high-contrast');
+    const put = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(put.request.body).toEqual({ theme: 'high-contrast' });
+    put.flush(null, NO_CONTENT);
+    expect(failures).toEqual([]);
+  });
+
+  it('applies a language at once and stores it on the server', () => {
+    setup('light', 'en');
+
+    service.changeLanguage('fr');
+
+    expect(language.language()).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    const put = http.expectOne({ method: 'PUT', url: LANGUAGE_URL });
+    expect(put.request.body).toEqual({ language: 'fr' });
+    put.flush(null, NO_CONTENT);
+    expect(failures).toEqual([]);
+  });
+
+  it('keeps a choice whose write is still under way when a load answers meanwhile', () => {
+    setup('light', 'en');
+    service.changeTheme('dark');
+    service.load();
+
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'light', language: 'en' });
+
+    expect(theme.theme()).toBe('dark');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, NO_CONTENT);
+  });
+
+  it('keeps a choice whose write failed and reports the error key; the next load sends it again', () => {
+    setup('light', 'en');
+    service.changeTheme('oled');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, SERVER_ERROR);
+
+    expect(failures).toEqual([SAVE_ERROR_KEY]);
+    expect(theme.theme()).toBe('oled');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'light', language: 'en' });
+
+    expect(theme.theme()).toBe('oled');
+    const retry = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(retry.request.body).toEqual({ theme: 'oled' });
+    retry.flush(null, NO_CONTENT);
+  });
+
+  it('takes the server value over again once a failed write was sent successfully', () => {
+    setup('light', 'en');
+    service.changeLanguage('it');
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).error(new ProgressEvent('error'));
+    service.changeLanguage('it');
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'light', language: 'de' });
+
+    expect(language.language()).toBe('de');
+    http.expectNone(LANGUAGE_URL);
+  });
+
+  it('reports the error key and keeps the copy when the server cannot be read', () => {
+    setup('warm', 'it');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush(null, SERVER_ERROR);
+
+    expect(failures).toEqual([LOAD_ERROR_KEY]);
+    expect(theme.theme()).toBe('warm');
+    expect(language.language()).toBe('it');
+  });
+
+  it('reports the error key when a first-sign-in write fails', () => {
+    setup('warm', 'it');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'warm', language: null });
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, SERVER_ERROR);
+
+    expect(failures).toEqual([SAVE_ERROR_KEY]);
+  });
+
+  it('reports nothing when the session has ended (401), because the sign-in page takes over', () => {
+    setup('light', 'en');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush(null, { status: 401, statusText: 'Unauthorized' });
+    service.changeTheme('dark');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(failures).toEqual([]);
+  });
+
+  it('runs quick changes of one value one after the other, so the last choice is the one that stays', () => {
+    setup('light', 'en');
+
+    service.changeTheme('dark');
+    service.changeTheme('warm');
+    const first = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(first.request.body).toEqual({ theme: 'dark' });
+    first.flush(null, NO_CONTENT);
+
+    const second = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(second.request.body).toEqual({ theme: 'warm' });
+    second.flush(null, NO_CONTENT);
+    expect(theme.theme()).toBe('warm');
+  });
+
+  it('does not take a server value over while a queued write of that value still waits', () => {
+    setup('light', 'en');
+    service.changeLanguage('fr');
+    service.changeLanguage('it');
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'light', language: 'fr' });
+
+    expect(language.language()).toBe('it');
+    expect(http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).request.body).toEqual({ language: 'it' });
+  });
+});

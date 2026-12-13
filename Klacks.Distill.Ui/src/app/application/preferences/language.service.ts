@@ -1,9 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Chooses and applies the UI language like the sister product: the stored choice, else the browser language when it is
- * one of the core languages, else English. The choice is kept as a preference and mirrored into the lang attribute of
- * the page; the translation loader fetches its language file.
+ * Chooses and applies the UI language like the sister product: the browser's copy of the owner's choice, else the browser
+ * language when it is one of the core languages, else English. The choice is kept as a copy in the browser and mirrored into
+ * the lang attribute of the page; the translation loader fetches its language file. The choice itself is stored on the
+ * server (PreferenceSyncService), which refreshes the copy after the sign-in; the copy lets the sign-in page show the language.
  * @param language - The language in use
  * @param start - Applies the initial language and returns the load of its language file, which the app start waits for
  */

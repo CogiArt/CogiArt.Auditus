@@ -342,6 +342,7 @@ builder.Services.AddHostedService<McpCallLogSweeper>();
 builder.Services.AddScoped<IChatCursorRepository, ChatCursorRepository>();
 builder.Services.AddScoped<ILlmUsageRepository, LlmUsageRepository>();
 builder.Services.AddScoped<IDistillSettingsRepository, DistillSettingsRepository>();
+builder.Services.AddScoped<IOwnerPreferenceRepository, OwnerPreferenceRepository>();
 builder.Services.AddScoped<IDistillSettingsProvider, DistillSettingsProvider>();
 builder.Services.AddScoped<IPollingScheduleProvider, PollingScheduleProvider>();
 builder.Services.AddScoped<IProfilePictureRepository, ProfilePictureRepository>();

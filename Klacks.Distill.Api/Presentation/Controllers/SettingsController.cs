@@ -14,8 +14,9 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 /// Note language and daily token budget, and the schedule of the automatic reading, as the owner changes them in the web UI; the
 /// stored values win over the configuration (language and budget from the next pass on, the schedule at the next check of the timer).
 /// A session restricted to the recovery way may change the language and keep or lower the budget, never raise it (403 with the
-/// restricted mark, like a route of the unrestricted policy). The web UI reports its UI language with PUT …/note-language/ui-language:
-/// the note language follows it until the owner chose a note language himself (204; 400 for a value that is not a short language code).
+/// restricted mark, like a route of the unrestricted policy). PUT …/note-language/ui-language reports a UI language:
+/// the note language follows it until the owner chose a note language himself (204; 400 for a value that is not a short language code). The
+/// web UI no longer calls it: it stores its language with PUT api/preferences/language, which runs the same follow.
 /// The briefing settings (GET/PUT …/briefing) hold the switch of the briefing sentence and the pause after which the briefing is offered.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>

@@ -739,6 +739,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("owner's language");
         text.ShouldContain("follows the language of the web interface");
         text.ShouldContain("right after the setup");
+        text.ShouldContain("stored on the server");
+        text.ShouldContain("every device");
         text.ShouldContain("no longer changes it");
         text.ShouldContain("never rewrites them");
     }
