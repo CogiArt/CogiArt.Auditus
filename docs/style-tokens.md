@@ -389,7 +389,8 @@ and every declaration whose value changed listed. All other P4 replacements are 
 | `workplace/dashboard` | `.top-note` padding-inline-start | 10px | 12px |
 | `workplace/dashboard` | `.pill` padding-block | 1px | 2px |
 | `workplace/dashboard` | `.account-count` padding-inline | 5px | 6px |
-| `workplace/dashboard` | `.tile` / `.stack`, `.top-note` border-radius | 5px / 4px | 6px |
+| `workplace/dashboard` | `.tile` border-radius | 5px | 6px |
+| `workplace/dashboard` | `.stack`, `.top-note` border-radius | 4px | 6px |
 | `workplace/dashboard` | `.pill` border-radius | 10px | `--radiusPill`: fully rounded; the pill is about 22px high, so the ends round by about 1px more |
 | `workplace/dashboard` | `.account-count` border-radius | 10px | `--radiusPill` (unchanged on the 20px badge) |
 | `workplace/dashboard` | `.hero-icon` font-size | 1.6rem (25.6px) | 24px `--fontSizeKeyFigureIcon` |
@@ -494,6 +495,9 @@ table above.
 - **`profile-passkeys` row divider:** `.passkey-row` draws its bottom border in `var(--colorBorder, transparent)`; `--colorBorder`
   is defined nowhere, so the line is invisible (unchanged by P4). Probably `--colorLine` was meant; that would add a visible line,
   a design decision.
+- **Sticky head of `notes` and the shell padding:** the sticky offset, margin and padding of `.notes-sticky` repeat the shell
+  padding (`--spaceXl` by `--space3xl`, `shell.component.scss`). The notes specs check the token names in the stylesheet, not
+  computed pixels (the test DOM does not resolve custom properties), so a change of the shell padding alone fails no test.
 - **Not checked in a browser:** P4 was verified by compiling and diffing the stylesheets, not on screen; in particular the 32px
   pairing code on a narrow vault card and the dashboard tiles with the 20px padding.
 - **Guard limits:** a Sass variable is counted where a guarded property uses it, not where it is defined; literals passed as
