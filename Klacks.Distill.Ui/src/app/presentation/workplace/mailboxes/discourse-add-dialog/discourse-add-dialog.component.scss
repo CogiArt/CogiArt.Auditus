@@ -62,13 +62,13 @@ p.hint {
 }
 
 .status-failed {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .field-error {
   min-height: 1.5em;
   margin-top: var(--spaceMd);
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 
   .error-text {
     margin: 0 0 var(--spaceXs);

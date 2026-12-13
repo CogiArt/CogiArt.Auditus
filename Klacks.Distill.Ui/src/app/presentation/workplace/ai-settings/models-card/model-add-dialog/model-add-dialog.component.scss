@@ -1,7 +1,7 @@
 @use "../../../../../../assets/standard-styles/modal-buttons.scss";
 
 .no-provider {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .field {
@@ -10,5 +10,5 @@
 
 .field-error {
   min-height: 1.5em;
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }

@@ -58,4 +58,5 @@ public enum DistillKnowledgeTopic
     ApprovedPrivateDestinations,
     SpeechCleanup,
     SignInLocks,
+    CommandIcons,
 }

@@ -132,21 +132,21 @@
                   />
                 </div>
                 <div class="note-badges">
-                  <span [class]="'importance ' + importanceClass(note.importance)">
+                  <span [class]="'chip importance ' + importanceClass(note.importance)">
                     {{ 'notes.importance' | translate: { value: note.importance } }}
                   </span>
-                  <span class="kind">{{ kindKey(note) | translate }}</span>
+                  <span class="chip kind">{{ kindKey(note) | translate }}</span>
                   @if (note.withoutAi) {
-                    <span class="without-ai" [title]="'notes.without-ai-hint' | translate">{{ 'notes.without-ai' | translate }}</span>
+                    <span class="chip without-ai" [title]="'notes.without-ai-hint' | translate">{{ 'notes.without-ai' | translate }}</span>
                   }
                   @if (note.deadline) {
                     @let state = deadlineState(note.deadline);
-                    <span class="deadline" [class.deadline-overdue]="state === 'overdue'" [class.deadline-today]="state === 'today'">
+                    <span class="chip deadline" [class.deadline-overdue]="state === 'overdue'" [class.deadline-today]="state === 'today'">
                       {{ deadlineKeys[state] | translate: { date: (note.deadline | calendarDate: language()) } }}
                     </span>
                   }
                   @if (reasonKey(note); as key) {
-                    <span class="state-reason">{{ key | translate }}</span>
+                    <span class="chip state-reason">{{ key | translate }}</span>
                   }
                 </div>
               </header>
@@ -183,7 +183,7 @@
                 @if (isChat(note)) {
                   <span class="from">{{ note.senderName ? ('notes.from' | translate: { name: note.senderName }) : ((note.senderIsBot ? 'notes.from-app' : 'notes.from-someone') | translate) }}</span>
                   @if (note.senderIsBot) {
-                    <span class="app-badge" [title]="'notes.app-hint' | translate">{{ 'notes.app' | translate }}</span>
+                    <span class="chip app-badge" [title]="'notes.app-hint' | translate">{{ 'notes.app' | translate }}</span>
                   }
                   <span class="conversation"><app-chat-origin [chatContext]="note.chatContext" [label]="note.subject" /></span>
                 } @else {

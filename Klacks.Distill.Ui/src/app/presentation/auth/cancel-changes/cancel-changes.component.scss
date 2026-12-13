@@ -15,11 +15,11 @@
 }
 
 .cancel-error {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .cancel-done {
-  color: var(--bs-success);
+  color: var(--alertSuccessText);
 }
 
 .back-hint {

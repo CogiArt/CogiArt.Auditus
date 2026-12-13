@@ -37,14 +37,14 @@
 .domain-warning {
   margin: 0 0 var(--spaceLg);
   padding: var(--spaceMd) var(--spaceLg);
-  border-inline-start: var(--borderWidthAccent) solid var(--bs-warning);
+  border-inline-start: var(--borderWidthAccent) solid var(--colorWarning);
   color: var(--colorHeadline);
 }
 
 .field-error {
   min-height: 1.5em;
   margin-top: var(--spaceXs);
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 
   .error-text {
     margin: 0 0 var(--spaceXs);

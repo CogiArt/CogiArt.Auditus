@@ -53,12 +53,6 @@
 
 .state {
   display: inline-block;
-  padding: var(--space2xs) var(--spaceLg);
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusXl);
-  font-size: var(--fontSizeLabel);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .state-waiting {

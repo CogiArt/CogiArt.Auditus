@@ -30,7 +30,6 @@
   color: var(--alertWarningText);
 }
 
-
 .hint {
   margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
@@ -46,7 +45,13 @@
 }
 
 .status-failed {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
+}
+
+.commands {
+  display: flex;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceMd);
 }
 
 .open-links-offer {
@@ -55,5 +60,5 @@
 
 .decline-error {
   margin: var(--spaceMd) 0 0;
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }

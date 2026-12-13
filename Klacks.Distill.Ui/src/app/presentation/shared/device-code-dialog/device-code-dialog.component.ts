@@ -15,6 +15,8 @@
  * mailbox, also one whose mail server could not be checked right then (that one keeps its "test now" beside the prompt): set up now
  * closes with the follow-up 'set-up-open-links', so the opener starts the second sign-in. With openMailAfter the closing button of a finished setup says that it opens the mail. The page service of the card
  * "Konten" is optional: opened from a note there is none, and then the dialog only closes with its opener.
+ * "Erneut prüfen" after a connection problem and "Neu starten" after a refusal that a new attempt can help are icon commands
+ * (magnifying glass and step back to the start, from the command vocabulary) in the body, not footer buttons.
  * Closing while waiting abandons the sign-in (the code simply runs out); while a question to the API is open, closing waits
  * for its answer, so a mailbox that was just created is not lost; when that answer adds the new mailbox, the dialog stays open with
  * the "Open in Outlook" offer instead of closing (the close was asked before the result was known), unless the page behind it ended. When the session ends (401) it closes by itself. Open it
@@ -30,6 +32,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { DeviceCodeSignInService } from '../../../application/mailboxes/device-code-sign-in.service';
@@ -46,6 +49,8 @@ import { DeviceCodeDialogRequest } from './device-code-dialog-request.type';
 import { DeviceCodeDialogResult } from './device-code-dialog-result.interface';
 import { DeviceCodeFollowUp } from './device-code-follow-up.type';
 import { ExplanationComponent } from '../explanation/explanation.component';
+import { IconCommandDirective } from '../icon-command/icon-command.directive';
+import { DEVICE_CODE_ICONS } from './device-code-icons.constants';
 
 const STARTING_KEY = 'device-code.status.starting';
 const WAITING_KEY = 'device-code.status.waiting';
@@ -54,7 +59,7 @@ const CLOSING_KEY = 'device-code.status.closing';
 
 @Component({
   selector: 'app-device-code-dialog',
-  imports: [TranslateModule, TimeOfDayPipe, ExplanationComponent],
+  imports: [TranslateModule, FontAwesomeModule, TimeOfDayPipe, ExplanationComponent, IconCommandDirective],
   providers: [DeviceCodeSignInService],
   templateUrl: './device-code-dialog.component.html',
   styleUrl: './device-code-dialog.component.scss',
@@ -63,6 +68,7 @@ const CLOSING_KEY = 'device-code.status.closing';
 export class DeviceCodeDialogComponent {
   readonly signIn = inject(DeviceCodeSignInService);
   readonly language = inject(LanguageService).language;
+  protected readonly icons = DEVICE_CODE_ICONS;
   private readonly activeModal = inject(NgbActiveModal);
   private readonly page = inject(MailboxesPageService, { optional: true });
   private readonly preference = inject(OpenLinksPreferenceService);

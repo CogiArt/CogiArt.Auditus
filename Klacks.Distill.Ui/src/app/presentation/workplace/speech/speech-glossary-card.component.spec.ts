@@ -138,7 +138,7 @@ describe('SpeechGlossaryCardComponent', () => {
       host = fixture.nativeElement as HTMLElement;
       await settle(fixture);
 
-      const state = host.querySelector('.load-state');
+      const state = host.querySelector('.list-load-state');
       expect(state?.getAttribute('role')).toBe('status');
       expect(textOf(state)).toBe('Loading …');
       http.expectOne(URL).flush(LIST);

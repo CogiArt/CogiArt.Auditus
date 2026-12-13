@@ -22,9 +22,19 @@ Allowed values in a guarded property: `0` (with or without unit), `auto`, `none`
 `max()`/`clamp()`/`color-mix()` built only from those. Not allowed: any non-zero number with a unit (`px`, `rem`, `em`, `vh`, `ch`, ...), hex colours,
 `rgb()`/`hsl()`, colour names, Sass variables or functions (`$x`, `colors.$x`, `#{...}`, `rgba($x, ...)`), and a literal hidden in
 a `var()` fallback (`var(--x, #ced4da)` counts as a literal). A local custom property outside the token files may
-not hold a literal length or colour either (`--pad: 13px` counts). A `var()` of a spacing, radius, border, focus, shadow, font
-size or letter spacing token must name a token that `standard-tokens.scss` or `typography.scss` defines (a misspelt name is
-dropped silently by the browser).
+not hold a literal length or colour either (`--pad: 13px` counts).
+
+**Every `var(--name)` in a stylesheet must name a defined custom property** (since 2026-12-13; a misspelt or missing name makes
+the browser fall back or drop the declaration silently, a fallback does not excuse it). Defined are: the properties of the token
+files (`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); the Bootstrap variables the app sets itself in
+`src/styles.scss` (`--bs-body-color`, `--bs-body-bg`, `--bs-emphasis-color`, `--bs-secondary-color`, `--bs-border-color`) and in
+`standard-bootstrap-accents.scss`; a custom property defined in the same stylesheet; and the named list
+`FOREIGN_CUSTOM_PROPERTIES` in `src/app/testing/style-tokens.testing.ts` (properties written at runtime by TypeScript or inherited
+from an ancestor component, each with the file that defines it and its reason). Any other `--bs-*` (for example `--bs-danger`,
+`--bs-tertiary-bg`) is Bootstrap's own constant and does not follow the Distill theme, so it is not allowed. A name built by Sass
+interpolation (`var(#{$name})`, `var(--#{$name})`, `var(--x-#{$name})`) cannot be checked and counts as a finding. A property
+counts as defined when any theme or rule of those files defines it (the guard does not check that a theme or a selector scope
+covers every use).
 
 **`calc()` of tokens is an exception, not a second scale** (owner decision of 2026-12-13, permanent): spacing uses the steps; a
 `calc()` is written only for a rare odd size that no step meets within 2px (a layout offset such as 140px, the page padding
@@ -473,51 +483,89 @@ the first literal anywhere under `src`. A new literal is migrated, never exempte
 `NAMED_STYLE_EXCEPTIONS` or `PERMITTED_STYLE_BINDINGS` in `src/app/testing/style-tokens.testing.ts` with its reason, and to the
 table above.
 
+## Done after P4 (2026-12-13, owner: finish everything that is still open)
+
+- **`profile-passkeys` row divider:** `.passkey-row` draws its bottom border in `var(--colorLine)` (it was
+  `var(--colorBorder, transparent)`, and `--colorBorder` is defined nowhere). **Visible:** a thin line in the theme's line colour
+  now separates the passkeys (owner decision 2026-12-13); `--colorLine` exists in all eight themes.
+- **Guard for undefined custom properties:** see the rule above. Its first run found 81 references in 61 stylesheets (besides the runtime properties now named in the list), all fixed:
+
+  | Was | Now | Visible change |
+  |---|---|---|
+  | `--colorBorder` (passkey divider) | `--colorLine` | yes, the divider appears |
+  | `--bs-danger` (field errors, dialog errors, 61 places) | `--colorInvalid` | none (`#dc3545` both, constant in every theme) |
+  | `--bs-border-radius` (password input), `--bs-pagination-border-radius` (pagination) | `--radiusMd` | none (0.375rem = 6px; the pagination has no size class) |
+  | `--bs-font-monospace` (code input, manual keys, recovery codes, chat code) | `--fontFamilyMono`, now Bootstrap's monospace stack | none (`--fontFamilyMono` had no user and took over the same stack) |
+  | `--bs-success` (sign-in cancel done, channel connected, playbook step done) | `--alertSuccessText` | light theme `#198754` to `#155724` (darker green, as the "done" status of the Microsoft sign-in already was); dark themes get their readable light green instead of the dark Bootstrap green |
+  | `--bs-warning` (stripe of the domain warning in "hide sender") | `--colorWarning` | `#ffc107` to `#f59e0b` (amber), follows the theme |
+  | `--bs-danger-text-emphasis` (briefing banner error) | `--alertDangerText` | light theme `#58151c` to `#721c24`; dark themes no longer show dark red on the dark banner |
+  | `var(#{$sticky-height-variable}, 0px)` (notes) | `var(--notes-sticky-height, 0px)` | none |
+
+- **Repeated looks made global:** `standard-chip.scss` (`.chip`: the bordered label of the notes importance, kind, without-AI,
+  app, state reason and deadline labels and of the message state) and `standard-list-editor.scss` (`.list-load-state`,
+  `.list-editor`, `.list-editor-commands`, `.list-field-error`, `.list-error-text`) used by `sender-block`,
+  `private-destinations` and `speech-glossary`. The per-component copies are gone; the components keep only their variant colours
+  (`.importance-high`, `.state-waiting`, ...) and `messages` its `display: inline-block`. In the compiled CSS `.chip` is (0,1,0) and
+  a variant such as `.importance-high[_ngcontent-…]` (0,2,0), so the variant colours win as before. The editor field errors used to
+  take their top margin from the global `.field-error` of `styles.scss`; `.list-field-error` carries the same margin. **Visible:**
+  only the speech glossary editor, which now wraps an overlong unbroken word (`overflow-wrap: anywhere`, as the other two editors
+  already did).
+- **Notes sticky head and the shell padding:** the shell's scrolling main area and `.notes-sticky` both use the tokens
+  `--shellPaddingBlock` (`--spaceXl`) and `--shellPaddingInline` (`--space3xl`) in `standard-tokens.scss`; the guard
+  `src/app/shell-padding-shared.guard.spec.ts` reads both stylesheets and fails when one of them stops using the tokens. No
+  visible change.
+- **Old icon button forms:** the dashboard tile retry ("Erneut laden"), "Neue Notizen ansehen" and "Als gesehen markieren" are
+  `appIconCommand` buttons now (same 34px round look and 16px icon); the Microsoft sign-in dialog shows "Erneut prüfen" (magnifying
+  glass) and "Neu starten" (step back to the start) as icon commands with the attention tone in the dialog body, like the link
+  dialogs. **Visible:** the two sign-in commands were text buttons ("Neu starten" sat in the footer next to "Schliessen", and
+  stayed there while the dialog was closing; the icon commands are hidden while it closes); the
+  link to the notes at the end of a row of "Wichtigste Notizen" stays a link with the round look (the directive is for buttons).
+
 ## Open points
 
 - **Global classes and partials:** a global rule has no attribute selector: a component rule with one class still wins, but a
   template class of the same name in any component gets the global look, so check new class names against `.modal-*`,
-  `.container-header`, `.container-line`, `.surface-panel`, `.floating-bubble`, `.user-code` and `input.code-input`.
-- **Modal buttons:** still `@use`d per component (owner decision P4-3, see "Removed without a visible change", P3). Making them
-  global needs a scoping that keeps `.save-btn` ahead of `.btn.btn-primary` and away from the sign-in pages and child components.
+  `.container-header`, `.container-line`, `.surface-panel`, `.floating-bubble`, `.user-code`, `input.code-input`, `.chip` and
+  `.list-*`.
+- **Modal buttons (owner decision needed):** still `@use`d per component (owner decision P4-3, see "Removed without a visible
+  change", P3). Making them global needs a scoping that keeps `.save-btn` ahead of `.btn.btn-primary` and away from the sign-in
+  pages and child components.
 - **Security banner:** kept as the one stylesheet shared by the three banner components (it is the only place of that look). It
   `@use`s `modal-buttons.scss`, which `src/styles.scss` does not load; moving the banner to a global class would have to bring
-  the button rules along.
-- **Repeated looks not yet global (found in P4, not changed):** the bordered chip (thin card border, `--radiusXl`,
-  `--space2xs` by `--spaceLg`) stands in `notes` (six chip classes) and `messages` (`.state`); the list editor rules
-  (`.editor`, `.field-error`, `.load-state`) repeat in `sender-block`, `private-destinations` and `speech-glossary` (the card,
-  list and row already come from the `_page.scss` mixins). Making them global classes touches templates; left for a later
-  package.
-- **New tokens of P4 without an explicit owner look:** `--fontSizeKeyFigure` (40px, lossless) and `--fontSizeKeyFigureIcon`
-  (24px, -1.6px) on the dashboard key figure tiles, and `--focusRingWidthStrong` (3px, lossless) on note cards; no font step was
-  within 2px of 40px, 24px under the code input name would have tied the dashboard to the code input size, and snapping the note
-  ring to 2px would have undone a deliberate, tested look.
-- **`profile-passkeys` row divider:** `.passkey-row` draws its bottom border in `var(--colorBorder, transparent)`; `--colorBorder`
-  is defined nowhere, so the line is invisible (unchanged by P4). Probably `--colorLine` was meant; that would add a visible line,
-  a design decision.
-- **Sticky head of `notes` and the shell padding:** the sticky offset, margin and padding of `.notes-sticky` repeat the shell
-  padding (`--spaceXl` by `--space3xl`, `shell.component.scss`). The notes specs check the token names in the stylesheet, not
-  computed pixels (the test DOM does not resolve custom properties), so a change of the shell padding alone fails no test.
-- **Not checked in a browser:** P4 was verified by compiling and diffing the stylesheets, not on screen; in particular the 32px
-  pairing code on a narrow vault card and the dashboard tiles with the 20px padding.
+  the button rules along (depends on the modal buttons decision).
+- **New tokens of P4 without an explicit owner look (owner decision needed):** `--fontSizeKeyFigure` (40px, lossless) and
+  `--fontSizeKeyFigureIcon` (24px, -1.6px) on the dashboard key figure tiles, and `--focusRingWidthStrong` (3px, lossless) on note
+  cards; no font step was within 2px of 40px, 24px under the code input name would have tied the dashboard to the code input size,
+  and snapping the note ring to 2px would have undone a deliberate, tested look.
+- **Field error and load state copies elsewhere (found 2026-12-13, not changed):** the same `.field-error` block (min height,
+  `--colorInvalid`, `.error-text` margin) stands in about 36 dialogs and cards, and `.load-state` in five more cards (`mcp`,
+  `owner-notifications`, `speech-settings`, `speech-voice`, `vault`). They could use `.list-field-error`/`.list-load-state` (then
+  better merged into the global `.field-error` of `src/styles.scss`, which still colours with `--standartRedColor` instead of
+  `--colorInvalid`; `.list-field-error` should then be replaced by that one class); a separate package, no owner decision needed,
+  but each dialog's own nesting has to be checked.
+- **Still not guarded (owner decision needed):** `border-spacing`, `scroll-margin*`, `background-image`, `font-family` (owner
+  decided only on `letter-spacing`, `text-shadow` and `stroke-width`). Four stylesheets still write `font-family: monospace`
+  (device-code URI, Discourse, Mastodon and Slack add dialogs) instead of `--fontFamilyMono`.
+- **Not checked in a browser:** P4 and the changes above were verified by compiling the stylesheets and the specs, not on screen;
+  in particular the 32px pairing code on a narrow vault card, the dashboard tiles with the 20px padding, the passkey divider in
+  the dark themes and the icon commands of the Microsoft sign-in dialog.
 - **Guard limits:** a Sass variable is counted where a guarded property uses it, not where it is defined; literals passed as
   mixin arguments, static `host: { style: ... }` attributes, SVG presentation attributes (`fill="#f00"`, `stroke-width="2"`) and
-  runtime style writes in TypeScript (today only `transform` and custom properties) are not seen. The guard does not check that a
-  colour custom property is defined (see the passkey divider above).
-- **Still not guarded:** `border-spacing`, `scroll-margin*`, `background-image` (owner decided only on `letter-spacing`,
-  `text-shadow` and `stroke-width`).
+  runtime style writes in TypeScript (today only `transform` and custom properties) are not seen. The custom property check reads
+  stylesheets only: a `var()` in a template or a TypeScript string is not checked, and a property of `FOREIGN_CUSTOM_PROPERTIES`
+  counts as defined in every stylesheet, not only below the component that defines it.
 
-## Final token list (2026-12-13, after P4)
+## Final token list (2026-12-13, after P4 and the follow-ups)
 
 | Family | File | Tokens |
 |---|---|---|
 | Spacing | `standard-tokens.scss` | `--space2xs` 2px, `--spaceXs` 4px, `--spaceSm` 6px, `--spaceMd` 8px, `--spaceLg` 12px, `--spaceXl` 16px, `--space2xl` 20px, `--space3xl` 24px, `--space4xl` 32px, `--space5xl` 40px, `--space6xl` 48px |
-| Insets | `standard-tokens.scss` | `--cardInset` 30px, `--pageInsetWide` 80px |
+| Insets | `standard-tokens.scss` | `--cardInset` 30px, `--pageInsetWide` 80px, `--shellPaddingBlock` (= `--spaceXl`), `--shellPaddingInline` (= `--space3xl`) |
 | Corner radius | `standard-tokens.scss` | `--radiusXs` 2px, `--radiusMd` 6px, `--radiusLg` 8px, `--radiusXl` 12px, `--radius2xl` 16px, `--radiusPill` 999px |
 | Border width | `standard-tokens.scss` | `--borderWidthThin` 1px, `--borderWidthThick` 2px, `--borderWidthAccent` 3px, `--borderWidthHeavy` 4px |
 | Focus | `standard-tokens.scss` | `--focusRingWidth` 2px, `--focusRingWidthStrong` 3px, `--focusRingOffset` 2px, `--focusHaloWidth` 4px |
 | Shadow | `standard-tokens.scss` | `--shadowRaised`, `--shadowFloating`, `--shadowOverlay`, `--shadowScrim` |
 | Font size | `typography.scss` | `--fontSizeKeyFigure` 40px, `--fontSizeDisplay` 32px, `--fontSizeCodeInput` 24px, `--fontSizeKeyFigureIcon` 24px, `--fontSizeHeadline` 23px, `--fontSizeTitle` 18px, `--fontSizeCardHeader` 16px, `--fontSizeBase` 14px, `--fontSizeLabel` 13px, `--fontSizeSmall` 12px, `--fontSizeXSmall` 11px, `--fontSizeTiny` 10px, `--fontSizeMicro` 9px |
 | Letter spacing | `typography.scss` | `--letterSpacingCaps` 0.5px, `--letterSpacingCode` 0.15em |
-| Other | `typography.scss` | `--controlHeight` 38px, `--fontFamilyMono` |
+| Other | `typography.scss` | `--controlHeight` 38px, `--fontFamilyMono` (Bootstrap's monospace stack) |
 | Colour | `color-themes.scss` | per theme; constant colours in the base `:root` (see "Colour tokens added in P2") |

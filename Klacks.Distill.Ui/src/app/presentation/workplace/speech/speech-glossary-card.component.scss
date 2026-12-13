@@ -26,11 +26,6 @@
   margin-bottom: var(--spaceMd);
 }
 
-.load-state {
-  min-height: 1.5em;
-  color: var(--colorInactive);
-}
-
 .load-error {
   @include page.inline-error;
 }
@@ -66,23 +61,8 @@
   color: var(--colorInactive);
 }
 
-.entry-commands,
-.editor-commands {
+.entry-commands {
   display: flex;
   align-items: center;
   gap: var(--spaceXs);
-}
-
-.editor {
-  flex: 1 1 100%;
-  padding: var(--spaceMd) 0;
-}
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--bs-danger);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
 }

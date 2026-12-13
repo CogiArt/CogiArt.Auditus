@@ -7,7 +7,7 @@
 .field-error {
   min-height: 1.5em;
   margin-top: var(--spaceXs);
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .qr {
@@ -17,7 +17,7 @@
 }
 
 .manual-key {
-  font-family: var(--bs-font-monospace);
+  font-family: var(--fontFamilyMono);
   font-size: var(--fontSizeBase);
   overflow-wrap: anywhere;
 }

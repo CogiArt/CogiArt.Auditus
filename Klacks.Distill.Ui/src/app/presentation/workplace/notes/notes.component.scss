@@ -1,17 +1,16 @@
 @use "../page";
 
 $sticky-z-index: 2;
-$sticky-height-variable: --notes-sticky-height;
 
-// The padding of the shell's scrolling main area is --spaceXl by --space3xl (shell.component.scss). The sticky block takes it as a
-// negative margin and as its own padding, so it neither moves at rest nor leaves a strip through which the content scrolls; its
-// offset is the negative block padding, because a sticky block measures from the content box of its scroll container.
+// The shell's scrolling main area is padded by --shellPaddingBlock and --shellPaddingInline (shell.component.scss). The sticky
+// block takes them as a negative margin and as its own padding, so it neither moves at rest nor leaves a strip through which the
+// content scrolls; its offset is the negative block padding, because a sticky block measures from the content box of its scroll container.
 .notes-sticky {
   position: sticky;
-  top: calc(-1 * var(--spaceXl));
+  top: calc(-1 * var(--shellPaddingBlock));
   z-index: $sticky-z-index;
-  margin: calc(-1 * var(--spaceXl)) calc(-1 * var(--space3xl)) 0;
-  padding: var(--spaceXl) var(--space3xl);
+  margin: calc(-1 * var(--shellPaddingBlock)) calc(-1 * var(--shellPaddingInline)) 0;
+  padding: var(--shellPaddingBlock) var(--shellPaddingInline);
   background-color: var(--backgroundColorWorkplace);
 }
 
@@ -78,7 +77,7 @@ $bulk-button-size: 34px;
 }
 
 .note-card {
-  scroll-margin-top: calc(var(#{$sticky-height-variable}, 0px) + var(--spaceMd));
+  scroll-margin-top: calc(var(--notes-sticky-height, 0px) + var(--spaceMd));
   display: flex;
   flex-direction: column;
   padding: var(--space2xl);
@@ -171,20 +170,6 @@ $bulk-button-size: 34px;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spaceMd);
-}
-
-.importance,
-.kind,
-.without-ai,
-.app-badge,
-.state-reason,
-.deadline {
-  padding: var(--space2xs) var(--spaceLg);
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusXl);
-  font-size: var(--fontSizeLabel);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .importance-high {

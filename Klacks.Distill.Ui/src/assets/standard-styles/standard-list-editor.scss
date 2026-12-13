@@ -1,0 +1,30 @@
+/// The inline editor of a settings list, loaded once by src/styles.scss: used by the sender block rules, the approved private
+/// destinations and the speech glossary. .list-load-state is the loading line above the list, .list-editor the editor row under
+/// an entry with its .list-editor-commands, .list-field-error the error region of a field or of the card with one
+/// .list-error-text per message. The card, the list and the rows come from the mixins of presentation/workplace/_page.scss.
+.list-load-state {
+  min-height: 1.5em;
+  color: var(--colorInactive);
+}
+
+.list-editor {
+  flex: 1 1 100%;
+  padding: var(--spaceMd) 0;
+  overflow-wrap: anywhere;
+}
+
+.list-editor-commands {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+}
+
+.list-field-error {
+  min-height: 1.5em;
+  margin-top: var(--spaceXs);
+  color: var(--colorInvalid);
+}
+
+.list-error-text {
+  margin: 0 0 var(--spaceXs);
+}

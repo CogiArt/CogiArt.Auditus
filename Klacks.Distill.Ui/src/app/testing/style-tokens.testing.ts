@@ -9,10 +9,13 @@
  * A local custom property that holds a literal length or colour counts too, so a token cannot be bypassed through it.
  * Known limits: a Sass variable is counted where a guarded property uses it, not where it is defined; literals passed as mixin
  * arguments, static host style attributes and SVG presentation attributes are not seen.
+ * It also lists every var(--name) in a stylesheet whose custom property is defined nowhere the browser could find it (a typo or a
+ * missing token makes the declaration fall back or drop silently, whatever fallback is written).
  */
 import { readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { BUILD_OUTPUT_FOLDERS, collectFiles } from './source-files.testing';
+import { ForeignCustomProperty } from './foreign-custom-property.interface';
 
 const STYLE_SCANNED_ROOT = 'src';
 const TEST_SUPPORT_FOLDER = 'src/app/testing/';
@@ -25,6 +28,35 @@ export const TOKEN_DEFINITION_FILES: readonly string[] = [
   'src/assets/standard-styles/typography.scss',
   'src/assets/standard-styles/color-themes.scss',
   'src/assets/standard-styles/colors.scss',
+];
+
+export const GLOBAL_CUSTOM_PROPERTY_FILES: readonly string[] = [
+  ...TOKEN_DEFINITION_FILES,
+  'src/styles.scss',
+  'src/assets/standard-styles/standard-bootstrap-accents.scss',
+];
+
+export const FOREIGN_CUSTOM_PROPERTIES: readonly ForeignCustomProperty[] = [
+  {
+    name: '--assistant-overlay-space',
+    definedIn: 'src/app/domain/constants/assistant-bar-position.constants.ts',
+    reason: 'the assistant bar writes the free space beside it at runtime; the transcript limits its height by it',
+  },
+  {
+    name: '--guide-highlight-ms',
+    definedIn: 'src/app/presentation/workplace/settings/settings-guide.constants.ts',
+    reason: 'the settings page writes the highlight duration at runtime, so the pulse and the timer cannot drift apart',
+  },
+  {
+    name: '--notes-sticky-height',
+    definedIn: 'src/app/presentation/workplace/notes/notes.component.ts',
+    reason: 'the notes page writes the measured height of its sticky head at runtime',
+  },
+  {
+    name: '--assistantOverlayGap',
+    definedIn: 'src/app/presentation/surface/assistant-bar/assistant-bar.component.scss',
+    reason: 'defined on the host of the assistant bar and inherited by the transcript inside it',
+  },
 ];
 
 export interface NamedStyleException {
@@ -120,6 +152,8 @@ const ZERO_LENGTH = /^-?0+(?:\.0+)?[a-z]+$/i;
 const HEX_COLOUR = /#[0-9a-f]{3,8}\b/i;
 const SASS_VALUE = /\$|#\{/;
 const CUSTOM_PROPERTY_NAME = /var\(\s*--[\w-]+/g;
+const CUSTOM_PROPERTY_REFERENCE = /var\(\s*(--[\w-]+)(?![\w-]*#\{)/gi;
+const INTERPOLATED_REFERENCE = /var\(\s*(?:--)?[\w-]*#\{[^}]*\}/gi;
 const WORD = /[a-z][a-z-]*/gi;
 const NUMBER_WITH_UNIT = /(?<![\w-])-?(?:\d+\.?\d*|\.\d+)[a-z%]*/gi;
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
@@ -193,6 +227,25 @@ export function tsStyleViolations(source: string): string[] {
   return [...inlineStyles, ...(source.match(HOST_STYLE_BINDING) ?? []), ...templates];
 }
 
+/**
+ * Lists the custom property references of one stylesheet that are not defined: neither in the given set nor in the stylesheet
+ * itself. A fallback does not excuse a reference, and a name built by Sass interpolation is listed because it cannot be checked.
+ * @param source - The stylesheet text
+ * @param defined - Custom properties defined elsewhere (global token and theme files, runtime and inherited properties)
+ */
+export function undefinedCustomPropertyReferences(source: string, defined: ReadonlySet<string>): string[] {
+  const cleaned = source.replace(BLOCK_COMMENT, '').replace(LINE_COMMENT, '$1');
+  const local = new Set(
+    scssDeclarations(source)
+      .map((declaration) => declaration.property)
+      .filter((property) => property.startsWith(CUSTOM_PROPERTY_PREFIX)),
+  );
+  const unknown = [...cleaned.matchAll(CUSTOM_PROPERTY_REFERENCE)]
+    .map((match) => match[1])
+    .filter((name) => !defined.has(name) && !local.has(name));
+  return [...unknown, ...(cleaned.match(INTERPOLATED_REFERENCE) ?? [])];
+}
+
 const isScannedFile = (path: string): boolean => {
   const lower = path.toLowerCase();
   if (lower.endsWith(STYLESHEET_EXTENSION) || lower.endsWith(TEMPLATE_EXTENSION)) return true;
@@ -233,4 +286,25 @@ export function scanStyleTokenViolations(uiRoot: string): Record<string, number>
     if (count > 0) counts[file] = count;
   }
   return counts;
+}
+
+/**
+ * Lists every reference to an undefined custom property in the scanned stylesheets and the token files, as "file: name".
+ * Defined are the custom properties of GLOBAL_CUSTOM_PROPERTY_FILES (tokens, themes and the Bootstrap variables the app sets), the
+ * ones of the same stylesheet and FOREIGN_CUSTOM_PROPERTIES.
+ * @param uiRoot - Absolute path of the Klacks.Distill.Ui project root; returned paths are relative to it in posix form
+ */
+export function scanUndefinedCustomProperties(uiRoot: string): string[] {
+  const read = (file: string): string => readFileSync(join(uiRoot, file), 'utf8');
+  const defined = new Set([
+    ...GLOBAL_CUSTOM_PROPERTY_FILES.flatMap((file) =>
+      scssDeclarations(read(file))
+        .map((declaration) => declaration.property)
+        .filter((property) => property.startsWith(CUSTOM_PROPERTY_PREFIX)),
+    ),
+    ...FOREIGN_CUSTOM_PROPERTIES.map((property) => property.name),
+  ]);
+  return [...scanStyleTokenFiles(uiRoot), ...TOKEN_DEFINITION_FILES]
+    .filter((file) => file.endsWith(STYLESHEET_EXTENSION))
+    .flatMap((file) => undefinedCustomPropertyReferences(read(file), defined).map((name) => `${file}: ${name}`));
 }

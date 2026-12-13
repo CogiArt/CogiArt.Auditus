@@ -198,7 +198,7 @@ describe('PrivateDestinationsCardComponent', () => {
     it('shows the loading state in a live region', async () => {
       await render();
 
-      const state = host.querySelector('.load-state');
+      const state = host.querySelector('.list-load-state');
       expect(state?.getAttribute('role')).toBe('status');
       expect(textOf(state)).toBe('Loading …');
       http.expectOne(URL).flush(LIST);

@@ -266,8 +266,8 @@ describe('NotesComponent: note state', () => {
       await open(pageOf([note('a')]));
 
       expect(style(sticky()).position).toBe('sticky');
-      expect(rulesOf('.notes-sticky')).toMatch(/top:\s*calc\(-1 \* var\(--spaceXl\)\);/);
-      expect(rulesOf('.notes-sticky')).toMatch(/padding:\s*var\(--spaceXl\) var\(--space3xl\);/);
+      expect(rulesOf('.notes-sticky')).toMatch(/top:\s*calc\(-1 \* var\(--shellPaddingBlock\)\);/);
+      expect(rulesOf('.notes-sticky')).toMatch(/padding:\s*var\(--shellPaddingBlock\) var\(--shellPaddingInline\);/);
       expect(style(sticky()).backgroundColor).toBe('var(--backgroundColorWorkplace)');
       expect(Number(style(sticky()).zIndex)).toBeGreaterThan(0);
     });
@@ -276,9 +276,9 @@ describe('NotesComponent: note state', () => {
       await open(pageOf([note('a')]));
 
       const rule = rulesOf('.notes-sticky');
-      expect(rule).toMatch(/top:\s*calc\(-1 \* var\(--spaceXl\)\);/);
-      expect(rule).toMatch(/margin:\s*calc\(-1 \* var\(--spaceXl\)\) calc\(-1 \* var\(--space3xl\)\) 0;/);
-      expect(rule).toMatch(/padding:\s*var\(--spaceXl\) var\(--space3xl\);/);
+      expect(rule).toMatch(/top:\s*calc\(-1 \* var\(--shellPaddingBlock\)\);/);
+      expect(rule).toMatch(/margin:\s*calc\(-1 \* var\(--shellPaddingBlock\)\) calc\(-1 \* var\(--shellPaddingInline\)\) 0;/);
+      expect(rule).toMatch(/padding:\s*var\(--shellPaddingBlock\) var\(--shellPaddingInline\);/);
     });
 
     it('draws no colour of its own behind the tab band and the tabs that are not chosen', async () => {

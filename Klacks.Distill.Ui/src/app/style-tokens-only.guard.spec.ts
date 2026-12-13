@@ -10,6 +10,8 @@ import { existsSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import {
+  FOREIGN_CUSTOM_PROPERTIES,
+  GLOBAL_CUSTOM_PROPERTY_FILES,
   NAMED_STYLE_EXCEPTIONS,
   PERMITTED_STYLE_BINDINGS,
   TOKEN_DEFINITION_FILES,
@@ -17,8 +19,10 @@ import {
   scanStyleTokenFiles,
   scssDeclarations,
   scanStyleTokenViolations,
+  scanUndefinedCustomProperties,
   scssViolations,
   tsStyleViolations,
+  undefinedCustomPropertyReferences,
 } from './testing/style-tokens.testing';
 
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
@@ -29,9 +33,6 @@ const RULE =
   'custom properties in src/assets/standard-styles (standard-tokens.scss, typography.scss, color-themes.scss); a look used by ' +
   'several components is a global class there. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
   'styles in components. See docs/style-tokens.md.';
-
-const TOKEN_FILES: readonly string[] = ['src/assets/standard-styles/standard-tokens.scss', 'src/assets/standard-styles/typography.scss'];
-const TOKEN_REFERENCE = /var\(\s*(--(?:space|radius|borderWidth|focus|shadow|cardInset|pageInset|fontSize|letterSpacing)[\w-]*)/g;
 
 const count = (css: string): number => scssViolations(css).length;
 const source = (file: string): string => readFileSync(join(UI_ROOT, file), 'utf8');
@@ -63,9 +64,23 @@ describe('look values come only from the global style tokens', () => {
       expect(count(css)).toBe(1);
     });
 
-    it('finds token references case-sensitively, as the browser resolves them', () => {
-      expect([...'.a { gap: var(--spaceMD); }'.matchAll(TOKEN_REFERENCE)].map((match) => match[1])).toEqual(['--spaceMD']);
+    it('finds custom property references case-sensitively, as the browser resolves them', () => {
+      expect(undefinedCustomPropertyReferences('.a { gap: var(--spaceMD); }', new Set(['--spaceMd']))).toEqual(['--spaceMD']);
       expect(scssDeclarations(':root { --spaceMd: 8px; }').map((declaration) => declaration.property)).toEqual(['--spaceMd']);
+    });
+
+    it('flags a reference to an undefined custom property even with a fallback, and a name it cannot read', () => {
+      const defined = new Set(['--colorLine']);
+
+      expect(undefinedCustomPropertyReferences('.a { border-bottom-color: var(--colorBorder, transparent); }', defined)).toEqual(['--colorBorder']);
+      expect(undefinedCustomPropertyReferences('.a { color: var(--bs-danger); }', defined)).toEqual(['--bs-danger']);
+      expect(undefinedCustomPropertyReferences('.a { top: var(#{$name}, 0px); }', defined)).toHaveLength(1);
+      expect(undefinedCustomPropertyReferences('.a { top: var(--#{$name}); }', defined)).toHaveLength(1);
+      expect(undefinedCustomPropertyReferences('.a { top: var(--notes-#{$name}); }', defined)).toHaveLength(1);
+      expect(undefinedCustomPropertyReferences('.a { color: VAR(--nowhere); }', defined)).toEqual(['--nowhere']);
+      expect(undefinedCustomPropertyReferences('.a { color: var(--colorLine); }', defined)).toEqual([]);
+      expect(undefinedCustomPropertyReferences(':host { --gap: var(--colorLine); }\n.a { gap: var(--gap); }', defined)).toEqual([]);
+      expect(undefinedCustomPropertyReferences('// color: var(--nowhere);\n/* var(--nowhere) */ .a { display: block; }', defined)).toEqual([]);
     });
 
     it('flags Sass variables, interpolation and Sass functions in guarded properties', () => {
@@ -143,14 +158,29 @@ describe('look values come only from the global style tokens', () => {
     }
   });
 
-  it('refers only to spacing, inset, radius, border, focus, shadow, font size and letter spacing tokens that the token files define', () => {
-    const defined = new Set(TOKEN_FILES.flatMap((file) => scssDeclarations(source(file)).map((declaration) => declaration.property)));
-    const unknown = files
-      .filter((file) => file.endsWith('.scss'))
-      .flatMap((file) => [...source(file).matchAll(TOKEN_REFERENCE)].map((match) => `${file}: ${match[1]}`))
-      .filter((reference) => !defined.has(reference.slice(reference.indexOf(': ') + 2)));
+  it('refers only to custom properties that the token, theme and global files, the same stylesheet or the named foreign list define', () => {
+    expect(
+      scanUndefinedCustomProperties(UI_ROOT),
+      'A misspelt or missing custom property makes the declaration fall back or drop silently. Bootstrap variables (--bs-*) count ' +
+        'only where src/styles.scss or standard-bootstrap-accents.scss set them, since the others do not follow the theme.',
+    ).toEqual([]);
+  });
 
-    expect(unknown, 'A misspelt token makes the declaration invalid and the browser drops it silently.').toEqual([]);
+  it('keeps every global definition file and every foreign custom property where the list says', () => {
+    for (const file of GLOBAL_CUSTOM_PROPERTY_FILES) {
+      expect(existsSync(join(UI_ROOT, file)), file).toBe(true);
+    }
+    const stylesheets = files.filter((file) => file.endsWith('.scss')).map(source);
+    for (const property of FOREIGN_CUSTOM_PROPERTIES) {
+      const definition = property.definedIn.endsWith('.scss')
+        ? scssDeclarations(source(property.definedIn)).some((declaration) => declaration.property === property.name)
+        : source(property.definedIn).includes(`'${property.name}'`);
+      expect(definition, `${property.definedIn}: ${property.name}`).toBe(true);
+      expect(
+        stylesheets.some((sheet) => sheet.includes(`var(${property.name}`)),
+        `${property.name} is used by no stylesheet`,
+      ).toBe(true);
+    }
   });
 
   it('finds no literal look value and no inline style in any scanned file', () => {

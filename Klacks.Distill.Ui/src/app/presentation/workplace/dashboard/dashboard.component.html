@@ -51,23 +51,11 @@
           <p class="tile-empty">{{ 'dashboard.new.none' | translate }}</p>
         } @else {
           <div class="tile-actions">
-            <button
-              type="button"
-              class="icon-btn open-new"
-              [attr.title]="'dashboard.new.open' | translate"
-              [attr.aria-label]="'dashboard.new.open' | translate"
-              (click)="openNewNotes()"
-            >
-              <fa-icon [icon]="icons.view" />
+            <button appIconCommand type="button" class="open-new" [label]="'dashboard.new.open' | translate" (click)="openNewNotes()">
+              <fa-icon [icon]="icons.view" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              class="icon-btn mark-seen"
-              [attr.title]="'dashboard.new.mark-seen' | translate"
-              [attr.aria-label]="'dashboard.new.mark-seen' | translate"
-              (click)="page.markSeen()"
-            >
-              <fa-icon [icon]="icons.seen" />
+            <button appIconCommand type="button" class="mark-seen" [label]="'dashboard.new.mark-seen' | translate" (click)="page.markSeen()">
+              <fa-icon [icon]="icons.seen" aria-hidden="true" />
             </button>
           </div>
         }

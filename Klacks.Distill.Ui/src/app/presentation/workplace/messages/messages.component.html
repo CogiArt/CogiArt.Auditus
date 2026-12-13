@@ -33,7 +33,7 @@
             <h2 class="legend-title" id="messages-legend-title">{{ 'messages.bulk.legend.title' | translate }}</h2>
             <dl class="legend-list">
               @for (state of legendStates; track state) {
-                <dt><span [class]="'state state-' + state">{{ stateKeys[state] | translate }}</span></dt>
+                <dt><span [class]="'chip state state-' + state">{{ stateKeys[state] | translate }}</span></dt>
                 <dd>{{ legendKeys[state] | translate }}</dd>
               }
             </dl>
@@ -100,7 +100,7 @@
                             {{ item.subject || ('messages.no-subject' | translate) }}
                           }
                         </td>
-                        <td><span [class]="'state state-' + stateOf(item)">{{ stateKeys[stateOf(item)] | translate }}</span></td>
+                        <td><span [class]="'chip state state-' + stateOf(item)">{{ stateKeys[stateOf(item)] | translate }}</span></td>
                       </tr>
                     }
                   </tbody>

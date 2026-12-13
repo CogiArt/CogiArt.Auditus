@@ -12,7 +12,7 @@
       [text]="'settings.sender-block.intro' | translate"
     />
 
-    <div class="load-state" role="status" aria-live="polite">
+    <div class="list-load-state" role="status" aria-live="polite">
       @if (page.loading() && page.rules() === null) {
         {{ 'common.loading' | translate }}
       }
@@ -35,7 +35,7 @@
           @for (rule of rules; track rule.id) {
             <li class="rule-row">
               @if (editingId() === rule.id) {
-                <div class="editor" id="sender-block-editor" role="group" [attr.aria-label]="'settings.sender-block.edit' | translate: { sender: rule.sender }">
+                <div class="list-editor" id="sender-block-editor" role="group" [attr.aria-label]="'settings.sender-block.edit' | translate: { sender: rule.sender }">
                   <strong class="rule-sender">{{ rule.sender }}</strong>
                   <div class="field">
                     <label class="form-label" for="sender-block-subject">{{ 'settings.sender-block.subject-label' | translate }}</label>
@@ -56,13 +56,13 @@
                       (keydown.escape)="cancel()"
                     />
                     <div class="form-text" id="sender-block-subject-hint">{{ 'settings.sender-block.subject-hint' | translate }}</div>
-                    <div class="field-error" id="sender-block-subject-error" role="alert" aria-live="assertive">
+                    <div class="list-field-error" id="sender-block-subject-error" role="alert" aria-live="assertive">
                       @if (subjectErrorKey(); as key) {
-                        <p class="error-text">{{ key | translate }}</p>
+                        <p class="list-error-text">{{ key | translate }}</p>
                       }
                     </div>
                   </div>
-                  <div class="editor-commands">
+                  <div class="list-editor-commands">
                     <button
                       appIconCommand
                       type="button"
@@ -129,9 +129,9 @@
       }
     }
 
-    <div class="field-error" id="sender-block-error" role="alert" aria-live="assertive">
+    <div class="list-field-error" id="sender-block-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        <p class="error-text">{{ key | translate }}</p>
+        <p class="list-error-text">{{ key | translate }}</p>
       }
     </div>
   </div>

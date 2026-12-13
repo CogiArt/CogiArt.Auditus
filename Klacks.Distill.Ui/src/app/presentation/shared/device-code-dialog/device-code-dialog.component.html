@@ -78,10 +78,19 @@
     }
   </div>
 
-  @if (signIn.phase() === 'connection-problem' && !closing()) {
-    <button type="button" class="btn normal-btn mt-2" id="device-code-retry" (click)="signIn.retryAfterConnectionProblem()">
-      {{ 'device-code.retry' | translate }}
-    </button>
+  @if (!closing() && (signIn.phase() === 'connection-problem' || canRestart())) {
+    <div class="commands">
+      @if (signIn.phase() === 'connection-problem') {
+        <button appIconCommand type="button" id="device-code-retry" tone="attention" [label]="'device-code.retry' | translate" (click)="signIn.retryAfterConnectionProblem()">
+          <fa-icon [icon]="icons.checkAgain" aria-hidden="true" />
+        </button>
+      }
+      @if (canRestart()) {
+        <button appIconCommand type="button" id="device-code-restart" tone="attention" [label]="'device-code.restart' | translate" (click)="restart()">
+          <fa-icon [icon]="icons.restart" aria-hidden="true" />
+        </button>
+      }
+    </div>
   }
   @if (declineErrorKey(); as key) {
     <p class="decline-error" id="device-code-decline-error" role="alert">{{ key | translate }}</p>
@@ -110,9 +119,6 @@
       {{ (opensMail() ? 'device-code.open-links.open-mail' : 'common.close') | translate }}
     </button>
   } @else if (signIn.phase() === 'failed') {
-    @if (canRestart()) {
-      <button type="button" class="btn normal-btn" id="device-code-restart" (click)="restart()">{{ 'device-code.restart' | translate }}</button>
-    }
     <button type="button" class="btn cancel-btn" id="device-code-close" (click)="close()">{{ 'common.close' | translate }}</button>
   } @else {
     <button type="button" class="btn cancel-btn" id="device-code-close" ngbAutofocus [disabled]="closing()" (click)="close()">{{ 'common.cancel' | translate }}</button>

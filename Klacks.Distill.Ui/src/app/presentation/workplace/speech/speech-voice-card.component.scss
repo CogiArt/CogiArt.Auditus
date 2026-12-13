@@ -51,12 +51,12 @@
 
 .barge-in-denied {
   margin: var(--spaceXs) 0 0;
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .field-error {
   min-height: 1.5em;
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 
   .error-text {
     margin: 0 0 var(--spaceXs);

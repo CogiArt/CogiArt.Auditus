@@ -135,13 +135,21 @@ public class ExplainTopicKnowledgeTests
     }
 
     [Test]
-    public void The_passes_nugget_names_the_command_symbols()
+    public void The_passes_nugget_points_to_the_command_icons()
     {
-        var text = _knowledge.Read(DistillKnowledgeTopic.ReadingPasses);
+        _knowledge.Read(DistillKnowledgeTopic.ReadingPasses).ShouldContain(_knowledge.NameOf(DistillKnowledgeTopic.CommandIcons));
+    }
 
-        text.ShouldContain("the circling arrows only start a pass");
-        text.ShouldContain("the magnifying glass looks something up and changes nothing");
-        text.ShouldContain("the step back to the start");
-        text.ShouldContain("the cloud with an arrow down");
+    [Test]
+    public void The_command_icons_nugget_names_every_symbol_of_the_vocabulary_with_its_one_meaning()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.CommandIcons);
+
+        text.ShouldContain("The circling arrows (the symbol of the menu item \"Abruf\") only start a pass");
+        text.ShouldContain("The magnifying glass looks something up and changes nothing");
+        text.ShouldContain("The step back to the start begins a thing again from the beginning");
+        text.ShouldContain("The cloud with an arrow down fetches a current list from a provider");
+        text.ShouldContain("The arrow turning left puts an earlier or original value back");
+        text.ShouldContain("a symbol never stands for two meanings");
     }
 }

@@ -15,7 +15,9 @@ Layout (grid, flex, width, height, position) may stay in a component stylesheet.
 border width, outline, box-shadow, text-shadow, font-size, letter-spacing, stroke-width and colours come only from the custom
 properties in `src/assets/standard-styles/` (`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); a look used by
 several components becomes a global class there. Spacing uses the steps of the scale; a `calc()` of tokens is allowed only as
-the exception for a rare odd size (owner decision of 2026-12-13).
+the exception for a rare odd size (owner decision of 2026-12-13). Every `var(--name)` must name a defined custom property: a
+token, a Bootstrap variable that `src/styles.scss` or `standard-bootstrap-accents.scss` sets (never another `--bs-*`, those do not
+follow the theme), one of the same stylesheet, or one of `FOREIGN_CUSTOM_PROPERTIES` in `src/app/testing/style-tokens.testing.ts`.
 Templates have no `style=`, `[ngStyle]` or `[style.*]` (except the named runtime bindings) and components no inline `styles:`.
 The guard `src/app/style-tokens-only.guard.spec.ts` enforces it for every file under `src` (the migration ended with package P4
 on 2026-12-13, there is no allowlist; only the named exceptions in `src/app/testing/style-tokens.testing.ts`); the final token

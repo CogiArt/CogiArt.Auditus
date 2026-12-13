@@ -24,7 +24,7 @@
       [text]="'settings.speech.glossary.intro' | translate"
     />
 
-    <div class="load-state" role="status" aria-live="polite">
+    <div class="list-load-state" role="status" aria-live="polite">
       @if (page.loading() && page.glossary() === null) {
         {{ 'common.loading' | translate }}
       }
@@ -95,16 +95,16 @@
       }
     }
 
-    <div class="field-error" id="glossary-error" role="alert" aria-live="assertive">
+    <div class="list-field-error" id="glossary-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        <p class="error-text">{{ key | translate }}</p>
+        <p class="list-error-text">{{ key | translate }}</p>
       }
     </div>
   </div>
 </section>
 
 <ng-template #editor>
-  <div class="editor" id="glossary-editor" role="group" [attr.aria-label]="(adding() ? 'settings.speech.glossary.add' : 'settings.speech.glossary.edit') | translate">
+  <div class="list-editor" id="glossary-editor" role="group" [attr.aria-label]="(adding() ? 'settings.speech.glossary.add' : 'settings.speech.glossary.edit') | translate">
     <div class="field">
       <label class="form-label" for="glossary-term">{{ 'settings.speech.glossary.term' | translate }}</label>
       <input
@@ -123,9 +123,9 @@
         (keydown.enter)="save()"
         (keydown.escape)="cancel()"
       />
-      <div class="field-error" id="glossary-term-error" role="alert" aria-live="assertive">
+      <div class="list-field-error" id="glossary-term-error" role="alert" aria-live="assertive">
         @if (termErrorKey(); as key) {
-          <p class="error-text">{{ key | translate }}</p>
+          <p class="list-error-text">{{ key | translate }}</p>
         }
       </div>
     </div>
@@ -147,13 +147,13 @@
         (keydown.escape)="cancel()"
       />
       <div class="form-text" id="glossary-mishearings-hint">{{ 'settings.speech.glossary.mishearings-hint' | translate }}</div>
-      <div class="field-error" id="glossary-mishearings-error" role="alert" aria-live="assertive">
+      <div class="list-field-error" id="glossary-mishearings-error" role="alert" aria-live="assertive">
         @if (mishearingsErrorKey(); as key) {
-          <p class="error-text">{{ key | translate }}</p>
+          <p class="list-error-text">{{ key | translate }}</p>
         }
       </div>
     </div>
-    <div class="editor-commands">
+    <div class="list-editor-commands">
       <button appIconCommand type="button" id="glossary-save" tone="attention" [label]="'settings.speech.glossary.save' | translate" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="save()">
         <fa-icon [icon]="icons.save" aria-hidden="true" />
       </button>

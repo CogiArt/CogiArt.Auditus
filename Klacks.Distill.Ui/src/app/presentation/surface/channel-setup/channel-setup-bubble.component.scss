@@ -49,7 +49,7 @@
 }
 
 .channel-connected {
-  color: var(--bs-success);
+  color: var(--alertSuccessText);
 }
 
 .channel-need,
@@ -60,7 +60,7 @@
 
 .channel-reason,
 .channel-error {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .channel-error {
@@ -81,7 +81,7 @@
 }
 
 .channel-install-failed {
-  color: var(--bs-danger);
+  color: var(--colorInvalid);
 }
 
 .channel-close-icon {

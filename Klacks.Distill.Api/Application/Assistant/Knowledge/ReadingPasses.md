@@ -6,7 +6,7 @@ A pass ("Abruf") reads every enabled mailbox and chat account, read-only, and wr
 
 On the page "Abruf" every command is an icon with a tooltip. The start ("Abruf jetzt starten") in the card "Abruf jetzt" shows the same circling arrows as the menu item "Abruf"; while a pass runs it turns into a spinner and cannot be pressed. The magnifying glass only reads the display again and never starts a pass: at "Letzter Abruf" ("Stand neu laden") it fetches the latest status, which the owner needs when an automatic pass ran while the page stood open (the page follows a pass by itself only while one runs); next to the status ("Erneut prüfen", shown only when Distill did not answer) it asks again; at the accounts ("Konten neu laden", shown only when the list could not be read) it reads the account list again. "Jetzt abrufen" on the dashboard is the same start, with the same symbol and spinner.
 
-A symbol means the same everywhere in Distill: the circling arrows only start a pass; the magnifying glass looks something up and changes nothing (search, reload a settings card, "Erneut prüfen" in a sign-in dialog); the step back to the start ("Neu starten") begins a sign-in, a link or a stopped helper program again; the cloud with an arrow down ("Modelle aktualisieren") asks the providers for their models; the arrow turning left puts an earlier value back (undo, "Standard verwenden").
+What each command symbol means everywhere in Distill (circling arrows, magnifying glass, step back, cloud, arrow left): command_icons.
 
 ## The first read of a new account
 

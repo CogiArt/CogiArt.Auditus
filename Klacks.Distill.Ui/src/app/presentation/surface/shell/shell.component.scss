@@ -28,8 +28,8 @@
   position: relative;
   overflow: auto;
   background-color: var(--backgroundColorWorkplace);
-  padding: var(--spaceXl) var(--space3xl);
-  padding-bottom: calc(var(--spaceXl) + var(--controlHeight) + 2 * (var(--spaceSm) + var(--borderWidthThin) + var(--spaceMd)));
+  padding: var(--shellPaddingBlock) var(--shellPaddingInline);
+  padding-bottom: calc(var(--shellPaddingBlock) + var(--controlHeight) + 2 * (var(--spaceSm) + var(--borderWidthThin) + var(--spaceMd)));
 }
 
 .shell-footer {

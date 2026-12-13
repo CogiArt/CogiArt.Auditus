@@ -129,7 +129,7 @@ describe('DashboardComponent', () => {
   it('gives every command icon a tooltip and an accessible name', async () => {
     await open({ newest: pagedOf([dashboardNote('a', new Date(NOW - HOUR).toISOString())]) });
 
-    const commands = Array.from(host.querySelectorAll('.icon-btn'));
+    const commands = Array.from(host.querySelectorAll('.icon-btn, .icon-command'));
     expect(commands.length).toBeGreaterThan(0);
     expect(commands.every((command) => !!command.getAttribute('title') && command.getAttribute('title') === command.getAttribute('aria-label'))).toBe(true);
     expect(commands.every((command) => textOf(command) === '')).toBe(true);

@@ -26,6 +26,11 @@ $stack-height: 22px;
   @include controls.icon-button;
 }
 
+.open-new,
+.mark-seen {
+  font-size: var(--fontSizeCardHeader);
+}
+
 .run-now {
   margin-inline-start: auto;
 }
