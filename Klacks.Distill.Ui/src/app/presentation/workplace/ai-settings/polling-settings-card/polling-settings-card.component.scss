@@ -41,12 +41,3 @@
   margin: 0 0 var(--spaceXl);
   color: var(--colorLabel);
 }
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
-}

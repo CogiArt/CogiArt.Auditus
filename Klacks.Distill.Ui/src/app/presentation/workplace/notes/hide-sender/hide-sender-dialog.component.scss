@@ -40,13 +40,3 @@
   border-inline-start: var(--borderWidthAccent) solid var(--colorWarning);
   color: var(--colorHeadline);
 }
-
-.field-error {
-  min-height: 1.5em;
-  margin-top: var(--spaceXs);
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
-}

@@ -11,10 +11,12 @@ Angular web UI of Klacks Distill, served by the API on its own origin (`http://1
 
 ## Styling rule
 
-Layout (grid, flex, width, height, position) may stay in a component stylesheet. Values of margin, padding, gap, border-radius,
-border width, outline, box-shadow, text-shadow, font-size, letter-spacing, stroke-width and colours come only from the custom
-properties in `src/assets/standard-styles/` (`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); a look used by
-several components becomes a global class there. Spacing uses the steps of the scale; a `calc()` of tokens is allowed only as
+Layout (grid, flex, width, height, position) may stay in a component stylesheet. Values of margin, padding, scroll-margin,
+scroll-padding, gap, border-spacing, border-radius, border width, outline, box-shadow, text-shadow, font-family, font-size,
+letter-spacing, stroke-width, background-image and colours come only from the custom properties in `src/assets/standard-styles/`
+(`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); a look used by several components becomes a global class there
+(a field error is the global `.field-error` with one `.error-text` per message, a loading line the global `.load-state`, both in
+`standard-field-feedback.scss`). Spacing uses the steps of the scale; a `calc()` of tokens is allowed only as
 the exception for a rare odd size (owner decision of 2026-12-13). Every `var(--name)` must name a defined custom property: a
 token, a Bootstrap variable that `src/styles.scss` or `standard-bootstrap-accents.scss` sets (never another `--bs-*`, those do not
 follow the theme), one of the same stylesheet, or one of `FOREIGN_CUSTOM_PROPERTIES` in `src/app/testing/style-tokens.testing.ts`.

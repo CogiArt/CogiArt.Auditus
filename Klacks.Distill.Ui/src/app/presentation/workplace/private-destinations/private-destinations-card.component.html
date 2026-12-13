@@ -12,7 +12,7 @@
       [text]="'settings.private-destinations.intro' | translate"
     />
 
-    <div class="list-load-state" role="status" aria-live="polite">
+    <div class="load-state" role="status" aria-live="polite">
       @if (page.loading() && page.destinations() === null) {
         {{ 'common.loading' | translate }}
       }
@@ -53,9 +53,9 @@
                 (keydown.enter)="check()"
               />
               <div class="form-text" id="private-destinations-destination-hint">{{ 'settings.private-destinations.destination-hint' | translate }}</div>
-              <div class="list-field-error" id="private-destinations-destination-error" role="alert" aria-live="assertive">
+              <div class="field-error" id="private-destinations-destination-error" role="alert" aria-live="assertive">
                 @if (destinationErrorKey(); as key) {
-                  <p class="list-error-text">{{ key | translate }}</p>
+                  <p class="error-text">{{ key | translate }}</p>
                 }
               </div>
             </div>
@@ -77,10 +77,10 @@
                 (input)="draftPort.set(portInput.value)"
               />
               <div class="form-text" id="private-destinations-port-hint">{{ 'settings.private-destinations.port-hint' | translate }}</div>
-              <div class="list-field-error" id="private-destinations-port-error" role="alert" aria-live="assertive">
+              <div class="field-error" id="private-destinations-port-error" role="alert" aria-live="assertive">
                 @if (editingId() === null) {
                   @if (portErrorKey(); as key) {
-                    <p class="list-error-text">{{ key | translate }}</p>
+                    <p class="error-text">{{ key | translate }}</p>
                   }
                 }
               </div>
@@ -102,10 +102,10 @@
                 (input)="draftNote.set(noteInput.value)"
               />
               <div class="form-text" id="private-destinations-note-hint">{{ 'settings.private-destinations.note-hint' | translate }}</div>
-              <div class="list-field-error" id="private-destinations-note-error" role="alert" aria-live="assertive">
+              <div class="field-error" id="private-destinations-note-error" role="alert" aria-live="assertive">
                 @if (editingId() === null) {
                   @if (noteErrorKey(); as key) {
-                    <p class="list-error-text">{{ key | translate }}</p>
+                    <p class="error-text">{{ key | translate }}</p>
                   }
                 }
               </div>
@@ -157,9 +157,9 @@
           </div>
         }
 
-        <div class="list-field-error" id="private-destinations-error" role="alert" aria-live="assertive">
+        <div class="field-error" id="private-destinations-error" role="alert" aria-live="assertive">
           @if (errorKey(); as key) {
-            <p class="list-error-text">{{ key | translate: errorParams() }}</p>
+            <p class="error-text">{{ key | translate: errorParams() }}</p>
           }
         </div>
 
@@ -191,9 +191,9 @@
                         (keydown.enter)="save()"
                         (keydown.escape)="cancel()"
                       />
-                      <div class="list-field-error" id="private-destinations-edit-port-error" role="alert" aria-live="assertive">
+                      <div class="field-error" id="private-destinations-edit-port-error" role="alert" aria-live="assertive">
                         @if (portErrorKey(); as key) {
-                          <p class="list-error-text">{{ key | translate }}</p>
+                          <p class="error-text">{{ key | translate }}</p>
                         }
                       </div>
                     </div>
@@ -215,9 +215,9 @@
                         (keydown.enter)="save()"
                         (keydown.escape)="cancel()"
                       />
-                      <div class="list-field-error" id="private-destinations-edit-note-error" role="alert" aria-live="assertive">
+                      <div class="field-error" id="private-destinations-edit-note-error" role="alert" aria-live="assertive">
                         @if (noteErrorKey(); as key) {
-                          <p class="list-error-text">{{ key | translate }}</p>
+                          <p class="error-text">{{ key | translate }}</p>
                         }
                       </div>
                     </div>

@@ -1,9 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Scanner behind the style-tokens guard: finds every place where a look value (spacing, corner radius, border width, outline,
- * shadow, font size, letter spacing, stroke width, colour) is written as a literal instead of a token, and every inline style
- * in a template or component.
+ * Scanner behind the style-tokens guard: finds every place where a look value (spacing, scroll margin and padding, border
+ * spacing, corner radius, border width, outline, shadow, font family, font size, letter spacing, stroke width, colour, background
+ * image) is written as a literal instead of a token, and every inline style in a template or component.
  * Counting unit is one declaration (scss), one style attribute or binding (html and inline templates) and one inline styles
  * block or host style binding (ts). Used by style-tokens-only.guard.spec.ts; the rule and the token scale are in docs/style-tokens.md.
  * A local custom property that holds a literal length or colour counts too, so a token cannot be bypassed through it.
@@ -67,6 +67,9 @@ export interface NamedStyleException {
 
 const QR_REASON = 'a QR code must be black on white in every theme, or phones cannot read it';
 const CROP_REASON = 'the crop viewport is sized at runtime from the picture';
+const SIGN_IN_PHOTO_REASON =
+  'the one background photo of the sign-in pages is an asset, not a value of the scale; its url() is relative to this partial, ' +
+  'which the Sass importer rebases for each component stylesheet';
 
 export const NAMED_STYLE_EXCEPTIONS: readonly NamedStyleException[] = [
   { file: 'src/app/presentation/shared/qr-code/qr-code.component.scss', declaration: 'fill: #ffffff', reason: QR_REASON },
@@ -75,6 +78,11 @@ export const NAMED_STYLE_EXCEPTIONS: readonly NamedStyleException[] = [
     file: 'src/styles.scss',
     declaration: 'margin: -1px',
     reason: 'the visually hidden .sr-only pattern; it hides an element, it is not a look',
+  },
+  {
+    file: 'src/app/presentation/auth/_auth-card.scss',
+    declaration: 'background-image: url("../../../assets/images/login-background.jpg")',
+    reason: SIGN_IN_PHOTO_REASON,
   },
 ];
 
@@ -106,15 +114,16 @@ const SIDE = '(?:-(?:top|right|bottom|left|inline|block)(?:-(?:start|end))?)?';
 const GUARDED_PROPERTY = new RegExp(
   '^(?:' +
     [
-      '(?:margin|padding)(?:-[a-z-]+)?',
+      '(?:scroll-)?(?:margin|padding)(?:-[a-z-]+)?',
       '(?:row-|column-)?gap',
+      'border-spacing',
       'border(?:-[a-z]+)*-radius',
       `border${SIDE}(?:-width|-color)?`,
       'outline(?:-(?:width|offset|color))?',
       '(?:box|text)-shadow',
-      'font(?:-size)?',
+      'font(?:-size|-family)?',
       '(?:caret-|accent-|text-decoration-)?color',
-      'background(?:-color)?',
+      'background(?:-color|-image)?',
       'fill',
       'stroke(?:-width)?',
       'letter-spacing',

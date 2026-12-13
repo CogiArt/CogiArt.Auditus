@@ -45,11 +45,6 @@
   color: var(--colorLabel);
 }
 
-.load-state {
-  min-height: 1.5em;
-  color: var(--colorInactive);
-}
-
 .load-error {
   @include page.inline-error;
 }
@@ -133,14 +128,5 @@
 
   .meta {
     color: var(--colorInactive);
-  }
-}
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
   }
 }

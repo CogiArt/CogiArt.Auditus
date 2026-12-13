@@ -28,11 +28,6 @@
   max-width: 320px;
 }
 
-.load-state {
-  min-height: 1.5em;
-  color: var(--colorInactive);
-}
-
 .load-error {
   @include page.inline-error;
 }
@@ -52,13 +47,4 @@
 .barge-in-denied {
   margin: var(--spaceXs) 0 0;
   color: var(--colorInvalid);
-}
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
 }

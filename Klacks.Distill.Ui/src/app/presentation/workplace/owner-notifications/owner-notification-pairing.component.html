@@ -73,7 +73,7 @@
       }
     }
 
-    <div class="pairing-error" id="notifications-pairing-error" role="alert" aria-live="assertive">
+    <div class="field-error" id="notifications-pairing-error" role="alert" aria-live="assertive">
       @if (pairing.errorKey() ?? error(); as key) {
         <p class="error-text">{{ key | translate }}</p>
       }

@@ -24,7 +24,7 @@
       [text]="'settings.speech.glossary.intro' | translate"
     />
 
-    <div class="list-load-state" role="status" aria-live="polite">
+    <div class="load-state" role="status" aria-live="polite">
       @if (page.loading() && page.glossary() === null) {
         {{ 'common.loading' | translate }}
       }
@@ -95,9 +95,9 @@
       }
     }
 
-    <div class="list-field-error" id="glossary-error" role="alert" aria-live="assertive">
+    <div class="field-error" id="glossary-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        <p class="list-error-text">{{ key | translate }}</p>
+        <p class="error-text">{{ key | translate }}</p>
       }
     </div>
   </div>
@@ -123,9 +123,9 @@
         (keydown.enter)="save()"
         (keydown.escape)="cancel()"
       />
-      <div class="list-field-error" id="glossary-term-error" role="alert" aria-live="assertive">
+      <div class="field-error" id="glossary-term-error" role="alert" aria-live="assertive">
         @if (termErrorKey(); as key) {
-          <p class="list-error-text">{{ key | translate }}</p>
+          <p class="error-text">{{ key | translate }}</p>
         }
       </div>
     </div>
@@ -147,9 +147,9 @@
         (keydown.escape)="cancel()"
       />
       <div class="form-text" id="glossary-mishearings-hint">{{ 'settings.speech.glossary.mishearings-hint' | translate }}</div>
-      <div class="list-field-error" id="glossary-mishearings-error" role="alert" aria-live="assertive">
+      <div class="field-error" id="glossary-mishearings-error" role="alert" aria-live="assertive">
         @if (mishearingsErrorKey(); as key) {
-          <p class="list-error-text">{{ key | translate }}</p>
+          <p class="error-text">{{ key | translate }}</p>
         }
       </div>
     </div>

@@ -11,12 +11,8 @@
   color: var(--colorLabel);
 }
 
-.field-error {
-  color: var(--colorInvalid);
-
-  &:empty {
-    display: none;
-  }
+.field-error:empty {
+  display: none;
 }
 
 .candidates,

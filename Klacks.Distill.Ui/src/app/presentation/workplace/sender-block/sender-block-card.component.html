@@ -12,7 +12,7 @@
       [text]="'settings.sender-block.intro' | translate"
     />
 
-    <div class="list-load-state" role="status" aria-live="polite">
+    <div class="load-state" role="status" aria-live="polite">
       @if (page.loading() && page.rules() === null) {
         {{ 'common.loading' | translate }}
       }
@@ -56,9 +56,9 @@
                       (keydown.escape)="cancel()"
                     />
                     <div class="form-text" id="sender-block-subject-hint">{{ 'settings.sender-block.subject-hint' | translate }}</div>
-                    <div class="list-field-error" id="sender-block-subject-error" role="alert" aria-live="assertive">
+                    <div class="field-error" id="sender-block-subject-error" role="alert" aria-live="assertive">
                       @if (subjectErrorKey(); as key) {
-                        <p class="list-error-text">{{ key | translate }}</p>
+                        <p class="error-text">{{ key | translate }}</p>
                       }
                     </div>
                   </div>
@@ -129,9 +129,9 @@
       }
     }
 
-    <div class="list-field-error" id="sender-block-error" role="alert" aria-live="assertive">
+    <div class="field-error" id="sender-block-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        <p class="list-error-text">{{ key | translate }}</p>
+        <p class="error-text">{{ key | translate }}</p>
       }
     </div>
   </div>

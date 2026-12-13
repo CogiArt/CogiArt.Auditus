@@ -42,11 +42,6 @@
   color: var(--colorLabel);
 }
 
-.load-state {
-  min-height: 1.5em;
-  color: var(--colorInactive);
-}
-
 .load-error {
   @include page.inline-error;
 }
@@ -76,13 +71,4 @@
 .unmasked {
   color: var(--alertWarningText);
   white-space: nowrap;
-}
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
 }

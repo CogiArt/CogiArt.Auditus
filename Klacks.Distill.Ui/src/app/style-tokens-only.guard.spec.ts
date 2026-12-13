@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Guard: look values (spacing, corner radius, border width, outline, shadow, font size, letter spacing, stroke width, colour) come
- * only from the global tokens, and no template or component carries inline styles. Layout (grid, flex, width, height, position) may stay in a component.
+ * Guard: look values (spacing, scroll margin and padding, border spacing, corner radius, border width, outline, shadow, font family,
+ * font size, letter spacing, stroke width, colour, background image) come only from the global tokens, and no template or component carries inline styles. Layout (grid, flex, width, height, position) may stay in a component.
  * Since migration package P4 no file is exempt beyond the named exceptions and permitted runtime bindings; docs/style-tokens.md
  * has the rule, the token scale and the final token list.
  */
@@ -28,8 +28,8 @@ import {
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const RULE =
-  'Values of margin, padding, gap, border-radius, border width, outline, box-shadow, text-shadow, font-size, letter-spacing, ' +
-  'stroke-width and colours come only from the ' +
+  'Values of margin, padding, scroll-margin, scroll-padding, gap, border-spacing, border-radius, border width, outline, ' +
+  'box-shadow, text-shadow, font-family, font-size, letter-spacing, stroke-width, background-image and colours come only from the ' +
   'custom properties in src/assets/standard-styles (standard-tokens.scss, typography.scss, color-themes.scss); a look used by ' +
   'several components is a global class there. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
   'styles in components. See docs/style-tokens.md.';
@@ -60,6 +60,13 @@ describe('look values come only from the global style tokens', () => {
       '.a { letter-spacing: 0.15em; }',
       '.a { text-shadow: 0 1px 2px var(--x); }',
       '.a { stroke-width: 2px; }',
+      '.a { font-family: monospace; }',
+      '.a { font-family: "Roboto", sans-serif; }',
+      '.a { background-image: url("x.png"); }',
+      '.a { background-image: linear-gradient(var(--x), var(--y)); }',
+      '.a { border-spacing: 2px; }',
+      '.a { scroll-margin-top: 8px; }',
+      '.a { scroll-padding-inline: 1rem; }',
     ])('flags one literal look value in %s', (css) => {
       expect(count(css)).toBe(1);
     });
@@ -97,6 +104,8 @@ describe('look values come only from the global style tokens', () => {
       expect(count('.a { border: none; outline: var(--focusRingWidth) solid var(--colorFocus); }')).toBe(0);
       expect(count('.a { color: currentColor; background: transparent; fill: inherit; }')).toBe(0);
       expect(count('.a { letter-spacing: var(--letterSpacingCode); stroke-width: 2; text-shadow: none; }')).toBe(0);
+      expect(count('.a { font-family: var(--fontFamilyMono); background-image: none; border-spacing: 0; }')).toBe(0);
+      expect(count('.b { font-family: inherit; scroll-margin-top: calc(var(--notes-sticky-height, 0px) + var(--spaceMd)); }')).toBe(0);
       expect(count('.a { box-shadow: 0 0 0 var(--borderWidthThick) color-mix(in srgb, var(--colorFocus) 30%, transparent); }')).toBe(0);
     });
 
@@ -105,7 +114,7 @@ describe('look values come only from the global style tokens', () => {
       expect(count('.a { --local: var(--spaceMd); --columns: repeat(3, 1fr); --none: 0px; }\n$size: 44px;')).toBe(0);
       expect(count('@media (max-width: 600px) { .a { display: none; } }')).toBe(0);
       expect(count('// margin: 4px;\n/* padding: 8px; */\n.a { display: block; }')).toBe(0);
-      expect(count('.a { background-image: url(//cdn.example/x.png); margin: 4px; }')).toBe(1);
+      expect(count('.a { mask-image: url(//cdn.example/x.png); margin: 4px; }')).toBe(1);
       expect(count('.a { font: inherit; caret-color: var(--x); }')).toBe(0);
       expect(count('.a { font: 600 13px Roboto; }')).toBe(1);
     });

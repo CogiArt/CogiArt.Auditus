@@ -37,7 +37,7 @@
 }
 
 .manifest {
-  font-family: monospace;
+  font-family: var(--fontFamilyMono);
   font-size: var(--fontSizeLabel);
 }
 
@@ -64,11 +64,5 @@
 }
 
 .field-error {
-  min-height: 1.5em;
   margin-top: var(--spaceMd);
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
 }

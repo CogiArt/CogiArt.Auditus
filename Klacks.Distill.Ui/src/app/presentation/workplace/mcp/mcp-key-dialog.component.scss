@@ -51,12 +51,3 @@
 .copy-failed {
   color: var(--colorInvalid);
 }
-
-.field-error {
-  min-height: 1.5em;
-  color: var(--colorInvalid);
-
-  .error-text {
-    margin: 0 0 var(--spaceXs);
-  }
-}

@@ -8,10 +8,11 @@ package P4 on 2026-12-13 (no file is exempt any more beyond the named exceptions
 
 - **Layout may stay local** in a component stylesheet: grid, flex, `width`/`height` and their min/max, `position`, `inset`,
   `top`/`left`, `z-index`, `overflow`, media and container query breakpoints.
-- **Values come only from global tokens** (CSS custom properties): `margin*`, `padding*`, `gap`/`row-gap`/`column-gap`,
-  `border-radius*`, the width part of `border*`, `outline`/`outline-width`/`outline-offset`, `box-shadow`, `text-shadow`,
-  `font-size`, `letter-spacing`, `stroke-width` and the colours (`color`, `background`, `background-color`, `border*-color`,
-  `outline-color`, `fill`, `stroke`).
+- **Values come only from global tokens** (CSS custom properties): `margin*`, `padding*`, `scroll-margin*`, `scroll-padding*`,
+  `gap`/`row-gap`/`column-gap`, `border-spacing`, `border-radius*`, the width part of `border*`,
+  `outline`/`outline-width`/`outline-offset`, `box-shadow`, `text-shadow`, `font-family` (`--fontFamilyBase`, `--fontFamilyMono`),
+  `font-size`, `letter-spacing`, `stroke-width`, `background-image` (no literal `url()` or gradient) and the colours (`color`,
+  `background`, `background-color`, `border*-color`, `outline-color`, `fill`, `stroke`).
 - **A look repeated in several components becomes a global class** in `Klacks.Distill.Ui/src/assets/standard-styles/`, loaded
   once by `src/styles.scss` (a global class has no attribute selector, so a component rule still wins where it must).
 - **No formatting in HTML or TypeScript:** no `style=` attribute, no `[ngStyle]`/`[style]`, no `[style.*]` binding except the
@@ -49,7 +50,7 @@ units and is not scanned; a unitless `stroke-width` in a stylesheet is allowed a
 | File | Holds |
 |---|---|
 | `src/assets/standard-styles/standard-tokens.scss` | spacing, radius, border width, focus ring and halo, shadow |
-| `src/assets/standard-styles/typography.scss` | font sizes `--fontSize*`, letter spacings `--letterSpacing*`, `--controlHeight` |
+| `src/assets/standard-styles/typography.scss` | font families `--fontFamily*`, font sizes `--fontSize*`, letter spacings `--letterSpacing*`, `--controlHeight` |
 | `src/assets/standard-styles/color-themes.scss` | colours per theme; constant colours in the base `:root` only |
 | `src/assets/standard-styles/colors.scss` | Sass colour variables that feed `color-themes.scss` |
 
@@ -62,6 +63,7 @@ Since 2026-12-13 every file in `standard-styles` is Distill's own (derived from 
 |---|---|---|
 | `presentation/shared/qr-code/qr-code.component.scss` | `fill: #ffffff`, `fill: #000000` | a QR code must be black on white in every theme |
 | `src/styles.scss` | `margin: -1px` in `.sr-only` | visually-hidden pattern, not a look |
+| `presentation/auth/_auth-card.scss` | `background-image: url("../../../assets/images/login-background.jpg")` | the one background photo of the sign-in pages is an asset, not a value of the scale; the url() is relative to the partial, which the Sass importer rebases per component stylesheet |
 | `workplace/dashboard/dashboard.component.html` | `[style.flex-grow]` | share of a progress bar part is data |
 | `workplace/profile/profile-picture-crop-dialog/...component.html` | `[style.width.px]`, `[style.height.px]` | crop viewport sized at runtime |
 
@@ -76,6 +78,9 @@ Since 2026-12-13 every file in `standard-styles` is Distill's own (derived from 
 | `input.code-input` | `standard-styles/standard-code.scss` | monospace, `--fontSizeCodeInput`, `--letterSpacingCode` (P3) | the shared code input (sign-in, setup, cancel changes, step-up, second factor dialogs) and the Telegram login code |
 | `.user-code` | `standard-styles/standard-code.scss` | a code shown to be typed elsewhere: thin frame, `--radiusMd`, bold, `--fontSizeDisplay`, `--letterSpacingCode`, selected with one click (P3) | device code dialog, Discourse dialog, linked-device dialog |
 | icon commands | `standard-styles/standard-icon-command.scss` | round icon buttons (P1) | all icon commands |
+| `.chip` | `standard-styles/standard-chip.scss` | small bordered label | notes labels, message state |
+| `.list-editor`, `.list-editor-commands` | `standard-styles/standard-list-editor.scss` | inline editor row of a settings list | sender block, private destinations, speech glossary |
+| `.field-error` (with `.error-text` inside), `.load-state` | `standard-styles/standard-field-feedback.scss` | error region of a field or form: one line kept free, `--colorInvalid`, 4px above, 4px under each message; loading line of a card in `--colorInactive` | 41 dialogs, cards and pages with a field error, 8 cards with a loading line |
 
 The five nav icons (user, notes, tray, setting, refresh) share the component stylesheet `presentation/icons/nav-icon.scss`
 (`--iconStandartColor`, and `--iconSelectedColor` while the host carries `.nav-icon-selected`); the former `[style.color]`
@@ -502,8 +507,9 @@ table above.
   | `var(#{$sticky-height-variable}, 0px)` (notes) | `var(--notes-sticky-height, 0px)` | none |
 
 - **Repeated looks made global:** `standard-chip.scss` (`.chip`: the bordered label of the notes importance, kind, without-AI,
-  app, state reason and deadline labels and of the message state) and `standard-list-editor.scss` (`.list-load-state`,
-  `.list-editor`, `.list-editor-commands`, `.list-field-error`, `.list-error-text`) used by `sender-block`,
+  app, state reason and deadline labels and of the message state) and `standard-list-editor.scss` (then with `.list-load-state`,
+  `.list-editor`, `.list-editor-commands`, `.list-field-error`, `.list-error-text`; the load state and field error classes were
+  replaced later by the global ones, see "Field error and load state made global") used by `sender-block`,
   `private-destinations` and `speech-glossary`. The per-component copies are gone; the components keep only their variant colours
   (`.importance-high`, `.state-waiting`, ...) and `messages` its `display: inline-block`. In the compiled CSS `.chip` is (0,1,0) and
   a variant such as `.importance-high[_ngcontent-…]` (0,2,0), so the variant colours win as before. The editor field errors used to
@@ -521,39 +527,55 @@ table above.
   stayed there while the dialog was closing; the icon commands are hidden while it closes); the
   link to the notes at the end of a row of "Wichtigste Notizen" stays a link with the round look (the directive is for buttons).
 
+- **Owner decisions recorded (2026-12-13):** the modal buttons stay `@use`d per component (`modal-buttons.scss`), they are not
+  made global; so the security banner keeps its own stylesheet with the button rules. The P4 tokens `--fontSizeKeyFigure` (40px)
+  and `--fontSizeKeyFigureIcon` (24px) of the dashboard key figure tiles and the 3px note focus ring `--focusRingWidthStrong` are
+  accepted as they are.
+- **Field error and load state made global:** `standard-field-feedback.scss` holds `.field-error` (min height 1.5em,
+  `margin-top: var(--spaceXs)`, `--colorInvalid`, and `.error-text` inside it with `margin: 0 0 var(--spaceXs)`) and `.load-state`
+  (min height 1.5em, `--colorInactive`). It replaces the global `.field-error` of `src/styles.scss` (which coloured with
+  `--standartRedColor`), the copies in 37 component stylesheets plus `.pairing-error`, the `.load-state` copies in five cards and `.list-field-error`,
+  `.list-error-text` and `.list-load-state` of `standard-list-editor.scss` (the three list templates and two specs use the global
+  names now; `owner-notification-pairing` renamed `.pairing-error` to `.field-error`). What stays local is only a real variant:
+  `margin-top: var(--spaceMd)` in the seven add and link dialogs (Discourse, Hacker News, linked device, mailbox, Mastodon,
+  Misskey, Slack), that plus `text-align: center` in the picture crop dialog, and `.field-error:empty { display: none }` in the
+  provider discovery dialog. In the compiled CSS the global `.field-error` is (0,1,0) and `.field-error .error-text` (0,2,0); a
+  local variant such as `.field-error[_ngcontent-…]` is (0,2,0) and wins its one property. The colour of the old global rule
+  reached no text on screen (every user overrode it, the Telegram dialog coloured its messages itself), so the red does not change; its
+  4px top margin already applied to every copy that set no margin of its own, so those dialogs and cards do not move either.
+  **Visible:**
+
+  | Where | Was | Now |
+  |---|---|---|
+  | profile, linked devices: the error line | `--alertDangerText` (light `#721c24`), no reserved line | `--colorInvalid` (`#dc3545`) like every other field error; one empty line kept free, so the button under it sits about 21px lower |
+  | Telegram sign-in dialog: the messages | 4px above each message | 4px under each message: the first one stays where it was (its top margin used to collapse with the region's), the region grows 4px under the last one |
+  | notification pairing: the error line | no top margin | 4px top margin |
+  | Mastodon and Slack add and token dialogs: the refusal message (child component) | Bootstrap paragraph margin, 16px under | 4px under, like the messages beside it |
+
+- **Guard extended:** `font-family`, `background-image`, `border-spacing`, `scroll-margin*` and `scroll-padding*` are guarded now.
+  Findings, all fixed: `font-family: monospace` in the device code, Discourse, Mastodon and Slack add dialogs became
+  `var(--fontFamilyMono)` (**visible:** Bootstrap's monospace stack instead of the browser's default monospace font, the typeface
+  may differ by browser); the body font `"Roboto", sans-serif` of `src/styles.scss` became the new token `--fontFamilyBase` (no
+  visible change); the sign-in background photo in `presentation/auth/_auth-card.scss` is a named exception (see above). No
+  `border-spacing`, and the one `scroll-margin-top` (notes) already used tokens.
+
 ## Open points
 
 - **Global classes and partials:** a global rule has no attribute selector: a component rule with one class still wins, but a
   template class of the same name in any component gets the global look, so check new class names against `.modal-*`,
-  `.container-header`, `.container-line`, `.surface-panel`, `.floating-bubble`, `.user-code`, `input.code-input`, `.chip` and
-  `.list-*`.
-- **Modal buttons (owner decision needed):** still `@use`d per component (owner decision P4-3, see "Removed without a visible
-  change", P3). Making them global needs a scoping that keeps `.save-btn` ahead of `.btn.btn-primary` and away from the sign-in
-  pages and child components.
-- **Security banner:** kept as the one stylesheet shared by the three banner components (it is the only place of that look). It
-  `@use`s `modal-buttons.scss`, which `src/styles.scss` does not load; moving the banner to a global class would have to bring
-  the button rules along (depends on the modal buttons decision).
-- **New tokens of P4 without an explicit owner look (owner decision needed):** `--fontSizeKeyFigure` (40px, lossless) and
-  `--fontSizeKeyFigureIcon` (24px, -1.6px) on the dashboard key figure tiles, and `--focusRingWidthStrong` (3px, lossless) on note
-  cards; no font step was within 2px of 40px, 24px under the code input name would have tied the dashboard to the code input size,
-  and snapping the note ring to 2px would have undone a deliberate, tested look.
-- **Field error and load state copies elsewhere (found 2026-12-13, not changed):** the same `.field-error` block (min height,
-  `--colorInvalid`, `.error-text` margin) stands in about 36 dialogs and cards, and `.load-state` in five more cards (`mcp`,
-  `owner-notifications`, `speech-settings`, `speech-voice`, `vault`). They could use `.list-field-error`/`.list-load-state` (then
-  better merged into the global `.field-error` of `src/styles.scss`, which still colours with `--standartRedColor` instead of
-  `--colorInvalid`; `.list-field-error` should then be replaced by that one class); a separate package, no owner decision needed,
-  but each dialog's own nesting has to be checked.
-- **Still not guarded (owner decision needed):** `border-spacing`, `scroll-margin*`, `background-image`, `font-family` (owner
-  decided only on `letter-spacing`, `text-shadow` and `stroke-width`). Four stylesheets still write `font-family: monospace`
-  (device-code URI, Discourse, Mastodon and Slack add dialogs) instead of `--fontFamilyMono`.
-- **Not checked in a browser:** P4 and the changes above were verified by compiling the stylesheets and the specs, not on screen;
-  in particular the 32px pairing code on a narrow vault card, the dashboard tiles with the 20px padding, the passkey divider in
-  the dark themes and the icon commands of the Microsoft sign-in dialog.
+  `.container-header`, `.container-line`, `.surface-panel`, `.floating-bubble`, `.user-code`, `input.code-input`, `.chip`,
+  `.list-editor*`, `.field-error` (and `.error-text` inside it, which also reaches a child component's `.error-text`) and
+  `.load-state`.
+- **Not checked in a browser:** P4 and the changes after it were verified by compiling the stylesheets and the specs, not on
+  screen; in particular the 32px pairing code on a narrow vault card, the dashboard tiles with the 20px padding, the passkey divider
+  in the dark themes, the icon commands of the Microsoft sign-in dialog, the field error changes listed under "Field error and
+  load state made global" and the monospace stack in the four dialogs.
 - **Guard limits:** a Sass variable is counted where a guarded property uses it, not where it is defined; literals passed as
   mixin arguments, static `host: { style: ... }` attributes, SVG presentation attributes (`fill="#f00"`, `stroke-width="2"`) and
   runtime style writes in TypeScript (today only `transform` and custom properties) are not seen. The custom property check reads
   stylesheets only: a `var()` in a template or a TypeScript string is not checked, and a property of `FOREIGN_CUSTOM_PROPERTIES`
-  counts as defined in every stylesheet, not only below the component that defines it.
+  counts as defined in every stylesheet, not only below the component that defines it. A repeated block (such as the old
+  field error copies) is not detected; only literals are.
 
 ## Final token list (2026-12-13, after P4 and the follow-ups)
 
@@ -567,5 +589,6 @@ table above.
 | Shadow | `standard-tokens.scss` | `--shadowRaised`, `--shadowFloating`, `--shadowOverlay`, `--shadowScrim` |
 | Font size | `typography.scss` | `--fontSizeKeyFigure` 40px, `--fontSizeDisplay` 32px, `--fontSizeCodeInput` 24px, `--fontSizeKeyFigureIcon` 24px, `--fontSizeHeadline` 23px, `--fontSizeTitle` 18px, `--fontSizeCardHeader` 16px, `--fontSizeBase` 14px, `--fontSizeLabel` 13px, `--fontSizeSmall` 12px, `--fontSizeXSmall` 11px, `--fontSizeTiny` 10px, `--fontSizeMicro` 9px |
 | Letter spacing | `typography.scss` | `--letterSpacingCaps` 0.5px, `--letterSpacingCode` 0.15em |
-| Other | `typography.scss` | `--controlHeight` 38px, `--fontFamilyMono` (Bootstrap's monospace stack) |
+| Font family | `typography.scss` | `--fontFamilyBase` (`"Roboto", sans-serif`), `--fontFamilyMono` (Bootstrap's monospace stack) |
+| Other | `typography.scss` | `--controlHeight` 38px |
 | Colour | `color-themes.scss` | per theme; constant colours in the base `:root` (see "Colour tokens added in P2") |
