@@ -18,7 +18,7 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 /// (with <c>atStart=true</c>, sent only when a page starts, also the guide's one comeback),
 /// <c>choose</c> stores the picked kinds (400 for an empty list, a number, a value that is not exactly the name of a kind, a repeated or an unavailable kind), <c>skip/{kind}</c> drops one kind
 /// (400 for a value that is not exactly the name of a kind, 409 for a kind that is not chosen), <c>postpone</c> and <c>finish</c> set
-/// the state. A body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is 413. Nothing here carries a name, host or secret.
+/// the state, <c>discard</c> (the owner cancels the guide) drops every chosen kind and finishes the guide, never touching an account. A body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is 413. Nothing here carries a name, host or secret.
 /// </summary>
 /// <param name="mediator">Dispatches the query and the commands</param>
 [ApiController]
@@ -77,6 +77,13 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Finish(CancellationToken cancellationToken)
     {
         await mediator.Send(new FinishChannelSetupCommand(), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("discard")]
+    public async Task<IActionResult> Discard(CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DiscardChannelSetupCommand(), cancellationToken);
         return NoContent();
     }
 

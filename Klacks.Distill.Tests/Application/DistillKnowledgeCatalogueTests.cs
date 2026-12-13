@@ -634,6 +634,21 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
+    public void The_guide_and_greeting_nuggets_explain_that_cancel_and_discard_drop_only_the_unfinished_guide()
+    {
+        var guide = _knowledge.Read(DistillKnowledgeTopic.ChannelSetupGuide);
+        var tips = _knowledge.Read(DistillKnowledgeTopic.ChannelSetupTips);
+        var greeting = _knowledge.Read(DistillKnowledgeTopic.StartGreeting);
+
+        guide.ShouldContain("The close icon (X) cancels the guide instead");
+        tips.ShouldContain("\"Verwerfen\" (discard)");
+        tips.ShouldContain("Cancelling never changes anything that already works");
+        tips.ShouldContain("the Telegram notification bot");
+        tips.ShouldContain("\"Später\" (later) only postpones");
+        greeting.ShouldContain("\"Later\" (only this greeting) and \"Discard\" (drops the unfinished guide)");
+    }
+
+    [Test]
     public void The_assistant_nugget_names_the_channel_guide_skills()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.WhatTheAssistantCanDo);

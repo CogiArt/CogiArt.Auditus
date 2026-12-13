@@ -93,6 +93,7 @@ export const ApiRoutes = {
   CHANNEL_SETUP_CHOOSE: '/api/channel-setup/choose',
   CHANNEL_SETUP_POSTPONE: '/api/channel-setup/postpone',
   CHANNEL_SETUP_FINISH: '/api/channel-setup/finish',
+  CHANNEL_SETUP_DISCARD: '/api/channel-setup/discard',
   SETUP_PLAYBOOK_RUN: '/api/setup-playbook/run',
   SETUP_PLAYBOOK_PROVIDER: '/api/setup-playbook/run/provider',
   VAULT: '/api/vault',

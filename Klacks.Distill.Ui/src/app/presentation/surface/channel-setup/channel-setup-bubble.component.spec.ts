@@ -37,7 +37,7 @@ describe('ChannelSetupBubbleComponent', () => {
   let errorKey: WritableSignal<string | null>;
   let unconnected: WritableSignal<readonly ChannelSetupEntry[]>;
   let picked: WritableSignal<ReadonlySet<SourceKind>>;
-  let guide: Record<'choose' | 'postpone' | 'reopenCurrent' | 'skipCurrent' | 'close' | 'loadOverview' | 'togglePick', ReturnType<typeof vi.fn>>;
+  let guide: Record<'choose' | 'postpone' | 'discard' | 'reopenCurrent' | 'skipCurrent' | 'close' | 'loadOverview' | 'togglePick', ReturnType<typeof vi.fn>>;
   let installing: WritableSignal<boolean>;
   let resultKey: WritableSignal<string | null>;
   let succeeded: WritableSignal<boolean>;
@@ -77,6 +77,7 @@ describe('ChannelSetupBubbleComponent', () => {
     guide = {
       choose: vi.fn(),
       postpone: vi.fn(),
+      discard: vi.fn(),
       reopenCurrent: vi.fn(),
       skipCurrent: vi.fn(),
       close: vi.fn(),
@@ -291,17 +292,18 @@ describe('ChannelSetupBubbleComponent', () => {
     expect(guide['postpone']).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['selection', 'channel'] as const)('the close icon of the %s view counts like "Später" and postpones the guide', async (shown) => {
+  it.each(['selection', 'channel'] as const)('the close icon of the %s view cancels the guide and discards what was started', async (shown) => {
     overview.set(channelSetupOverviewOf());
     view.set(shown);
     current.set('Telegram');
     await render();
 
     const close = button('#channel-setup-close');
-    expect(close.getAttribute('aria-label')).toBe('Close (like Later)');
+    expect(close.getAttribute('aria-label')).toBe('Cancel (discard what was started)');
     close.click();
 
-    expect(guide['postpone']).toHaveBeenCalledTimes(1);
+    expect(guide['discard']).toHaveBeenCalledTimes(1);
+    expect(guide['postpone']).not.toHaveBeenCalled();
     expect(guide['close']).not.toHaveBeenCalled();
   });
 

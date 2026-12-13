@@ -28,7 +28,7 @@ public static class AssistantSetupStateTexts
 
     public const string Guiding = "running";
 
-    public const string Postponed = "postponed (closed with \"Später\" or its close icon)";
+    public const string Postponed = "postponed (closed with \"Später\")";
 
     public const string Finished = "finished";
 

@@ -38,4 +38,10 @@ public interface IChannelSetupRepository
     Task<bool> SkipAsync(SourceKind kind, CancellationToken cancellationToken);
 
     Task SetStateAsync(ChannelSetupState state, DateTime nowUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Drops every chosen kind and sets the state to <see cref="ChannelSetupState.Finished"/> in one transaction. Touches only the guide
+    /// row and its choices, never an account or another setting.
+    /// </summary>
+    Task DiscardAsync(DateTime nowUtc, CancellationToken cancellationToken);
 }

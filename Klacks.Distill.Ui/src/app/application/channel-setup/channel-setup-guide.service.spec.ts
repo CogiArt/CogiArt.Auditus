@@ -25,6 +25,7 @@ describe('ChannelSetupGuideService', () => {
   let chooseAnswer: () => Observable<void>;
   let overviewFails: boolean;
   let claimFails: boolean;
+  let discardFails: boolean;
   let calls: string[];
   let lead: ReturnType<typeof vi.fn>;
   let expand: ReturnType<typeof vi.fn>;
@@ -45,6 +46,7 @@ describe('ChannelSetupGuideService', () => {
     chooseAnswer = () => of(undefined);
     overviewFails = false;
     claimFails = false;
+    discardFails = false;
     calls = [];
     lead = vi.fn();
     expand = vi.fn();
@@ -82,6 +84,10 @@ describe('ChannelSetupGuideService', () => {
             finish: () => {
               calls.push('finish');
               return of(undefined);
+            },
+            discard: () => {
+              calls.push('discard');
+              return discardFails ? serverError() : of(undefined);
             },
           },
         },
@@ -394,6 +400,35 @@ describe('ChannelSetupGuideService', () => {
 
     expect(writes()).toEqual(['choose:Telegram,Mastodon', 'postpone']);
     expect(guide.view()).toBe('closed');
+  });
+
+  it('discard cancels the guide on the server, closes it, forgets the ticks and the pending dialog and reads the state again', () => {
+    startWalking();
+    guide.togglePick('Slack');
+    expect(guide.pendingAdd()).toBe('Telegram');
+    overviews.push(channelSetupOverviewOf({ state: 'Finished', open: [] }));
+    const readsBefore = overviewCalls();
+
+    guide.discard();
+
+    expect(writes()).toEqual(['choose:Telegram,Mastodon', 'discard']);
+    expect(guide.view()).toBe('closed');
+    expect(guide.picked().size).toBe(0);
+    expect(guide.pendingAdd()).toBeNull();
+    expect(overviewCalls()).toBe(readsBefore + 1);
+    expect(guide.overview()?.open).toEqual([]);
+  });
+
+  it('a failed discard shows the error and keeps the guide where it was, with its ticks', () => {
+    startWalking();
+    guide.togglePick('Slack');
+    discardFails = true;
+
+    guide.discard();
+
+    expect(guide.errorKey()).toBe('channel-setup.error');
+    expect(guide.view()).toBe('channel');
+    expect(guide.picked().has('Slack')).toBe(true);
   });
 
   it('a navigate request of the assistant opens that kind\'s dialog without changing the guide', () => {

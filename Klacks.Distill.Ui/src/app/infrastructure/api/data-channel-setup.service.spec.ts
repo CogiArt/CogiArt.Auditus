@@ -80,4 +80,15 @@ describe('DataChannelSetupService', () => {
     expect(postponed).toBe(true);
     expect(finished).toBe(true);
   });
+
+  it('discards the guide with a post without a body', () => {
+    let discarded = false;
+    service.discard().subscribe(() => (discarded = true));
+
+    const discard = http.expectOne({ method: 'POST', url: '/api/channel-setup/discard' });
+    expect(discard.request.body).toBeNull();
+    discard.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(discarded).toBe(true);
+  });
 });

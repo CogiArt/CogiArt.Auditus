@@ -10,7 +10,9 @@
  * bubble and opens the settings page at the AI, or for a first source the selection of the channel guide; "later" removes only the
  * question and puts the focus on the close icon. A greeting with the reminder of the channel guide loads the guide's state once and
  * names the channels still open under the sentence (never part of what is read aloud), with "continue" (closes the bubble and
- * resumes the guide) and "later" (removes only the reminder and puts the focus on the close icon). The names follow a language change.
+ * resumes the guide), "later" (removes only the reminder and puts the focus on the close icon; the next full greeting reminds again)
+ * and "discard" (cancels the unfinished guide on the server, so no greeting reminds of it again; connected accounts stay; then like
+ * "later"). The names follow a language change.
  * @param closed - Emits when the owner closed the bubble with its icon, so the bar can take the focus back
  */
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, output, untracked, viewChild } from '@angular/core';
@@ -94,6 +96,12 @@ export class AssistantGreetingBubbleComponent {
   }
 
   protected laterChannels(): void {
+    this.greeting.declineReminder();
+    this.focusClose();
+  }
+
+  protected discardChannels(): void {
+    this.channelGuide.discard();
     this.greeting.declineReminder();
     this.focusClose();
   }

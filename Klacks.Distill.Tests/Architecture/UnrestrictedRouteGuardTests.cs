@@ -78,6 +78,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/channel-setup/skip/{kind}"] = NormalWork,
         ["POST api/channel-setup/postpone"] = NormalWork,
         ["POST api/channel-setup/finish"] = NormalWork,
+        ["POST api/channel-setup/discard"] = NormalWork,
         ["POST api/setup-playbook/run"] = NormalWork,
         ["DELETE api/setup-playbook/run"] = NormalWork,
         ["POST api/setup-playbook/run/provider"] = NormalWork,

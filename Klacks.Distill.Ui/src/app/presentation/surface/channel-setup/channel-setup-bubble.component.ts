@@ -7,8 +7,9 @@
  * with progress and result (the result stays under Signal after a success and is forgotten when the guide closes) and reads the guide
  * again after a success, so the kind becomes selectable; a limitation is shown under its kind; the services that come by mail are named under the list; "Los" sends the picked
  * kinds (the ticks live in the guide service, so folding the bar keeps them; a running reload never blocks a tick; the name and the
- * line "what you need" are both labels of the checkbox, so a click on either ticks it), "Später" postpones. In the selection and the channel view a close icon (X) at the top counts like "Später": it postpones, so
- * a guide that opened by itself comes back once at the next start. The intro of the selection and the help text of a kind carry the
+ * line "what you need" are both labels of the checkbox, so a click on either ticks it), "Später" postpones. In the selection and the channel view a close icon (X) at the top cancels the guide: it discards the
+ * unfinished choices, no reminder follows and the guide no longer opens by itself (connected accounts stay); "Später" postpones, so the
+ * reminder stays and a guide that opened by itself comes back once at the next start. The intro of the selection and the help text of a kind carry the
  * explain icon (the guide in general, the kind's own topic). Channel: the progress, the help text of the current kind, the setup playbook of that kind (its own panel) and the word buttons "Dialog öffnen",
  * "Überspringen" and "Später". Later: one line naming the chosen kinds that are not connected ("Später kannst du noch … anbinden"),
  * without a button; the owner's next click or deliberate key anywhere closes it (Escape, Enter or a character; not Tab, Shift,
@@ -32,7 +33,7 @@ import {
   CHANNEL_GUIDE_CLOSED_VIEW,
   CHANNEL_GUIDE_LATER_VIEW,
   CHANNEL_NAME_SEPARATOR,
-  CHANNEL_SETUP_CLOSE_KEY,
+  CHANNEL_SETUP_CANCEL_KEY,
   CHANNEL_SETUP_TEXT_FALLBACK_KEY,
   CHANNEL_UNAVAILABLE_KEYS,
 } from '../../../domain/constants/channel-setup.constants';
@@ -69,7 +70,7 @@ export class ChannelSetupBubbleComponent {
   protected readonly textKey = channelTextKey;
   protected readonly channelTopics = CHANNEL_EXPLAIN_TOPICS;
   protected readonly icons = CHANNEL_SETUP_ICONS;
-  protected readonly closeLaterKey = CHANNEL_SETUP_CLOSE_KEY;
+  protected readonly cancelKey = CHANNEL_SETUP_CANCEL_KEY;
   protected readonly installKey = SIGNAL_HELPER_INSTALL_KEY;
   protected readonly updateKey = SIGNAL_HELPER_UPDATE_KEY;
   protected readonly installingKey = SIGNAL_HELPER_INSTALLING_KEY;

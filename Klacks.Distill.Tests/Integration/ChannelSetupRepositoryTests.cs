@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Persistence;
@@ -7,6 +8,7 @@ using Klacks.Distill.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shouldly;
+using System.Text.Json;
 
 namespace Klacks.Distill.Tests.Integration;
 
@@ -199,6 +201,67 @@ public sealed class ChannelSetupRepositoryTests
         await using var context = TestDatabase.CreateContext();
 
         context.Database.HasPendingModelChanges().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_discard_drops_every_choice_finishes_the_guide_and_leaves_accounts_and_notification_settings_untouched()
+    {
+        var accountId = Guid.NewGuid();
+        await using (var seed = TestDatabase.CreateContext())
+        {
+            seed.SourceAccounts.Add(new SourceAccount
+            {
+                Id = accountId, Kind = SourceKind.Imap, AuthKind = SourceAuthKind.Password, DisplayName = "Mailbox",
+                Host = "imap.example.org", Port = 993, UseSsl = true, UserName = "owner", ProtectedSecret = "protected-password",
+                Folder = "INBOX", IsEnabled = true, CreatedUtc = First,
+            });
+            seed.OwnerNotificationSettings.Add(new OwnerNotificationSetting
+            {
+                Id = SingleRowIds.OwnerNotificationSetting, TelegramEnabled = true, ProtectedBotToken = "protected-token",
+                BotUserName = "distill_bot", ChatId = 4711, PairedUtc = First, ChannelState = OwnerNotificationChannelState.Ready,
+                UpdatedUtc = First,
+            });
+            await seed.SaveChangesAsync();
+            var repository = new ChannelSetupRepository(seed);
+            await repository.ChooseAsync([SourceKind.Imap, SourceKind.Telegram, SourceKind.Mastodon], Later, CancellationToken.None);
+            await repository.SkipAsync(SourceKind.Mastodon, CancellationToken.None);
+            await repository.SetStateAsync(ChannelSetupState.Postponed, Later, CancellationToken.None);
+        }
+
+        var accountBefore = await SnapshotAsync(context => context.SourceAccounts.SingleAsync(account => account.Id == accountId));
+        var settingBefore = await SnapshotAsync(context => context.OwnerNotificationSettings.SingleAsync());
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new ChannelSetupRepository(context).DiscardAsync(Later, CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        var guide = await new ChannelSetupRepository(check).FindAsync(CancellationToken.None);
+        guide.State.ShouldBe(ChannelSetupState.Finished);
+        guide.Choices.ShouldBeEmpty();
+        (await SnapshotAsync(context => context.SourceAccounts.SingleAsync(account => account.Id == accountId))).ShouldBe(accountBefore);
+        (await SnapshotAsync(context => context.OwnerNotificationSettings.SingleAsync())).ShouldBe(settingBefore);
+        (await new ChannelSetupRepository(check).TryClaimComebackAsync(Later, CancellationToken.None)).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_discard_without_a_row_finishes_the_guide_so_it_never_opens_by_itself()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var repository = new ChannelSetupRepository(context);
+
+        await repository.DiscardAsync(First, CancellationToken.None);
+
+        (await repository.FindAsync(CancellationToken.None)).State.ShouldBe(ChannelSetupState.Finished);
+        (await repository.TryClaimAutoOpenAsync(Later, CancellationToken.None)).ShouldBeFalse();
+    }
+
+    private static async Task<string> SnapshotAsync<T>(Func<DistillDbContext, Task<T>> read)
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+        return JsonSerializer.Serialize(await read(context));
     }
 
     private static async Task ShouldViolateAsync(DistillDbContext context, string sql, string constraintName)

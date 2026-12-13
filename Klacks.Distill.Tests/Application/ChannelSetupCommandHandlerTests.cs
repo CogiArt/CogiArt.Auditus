@@ -218,6 +218,17 @@ public sealed class ChannelSetupCommandHandlerTests
         await _guides.Received(1).SetStateAsync(ChannelSetupState.Finished, Now, Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task Discard_drops_the_choices_through_the_repository_and_sets_no_other_state()
+    {
+        var discarded = await new DiscardChannelSetupCommandHandler(_guides, _clock)
+            .Handle(new DiscardChannelSetupCommand(), CancellationToken.None);
+
+        discarded.ShouldBe(ChannelSetupWriteResult.Done);
+        await _guides.Received(1).DiscardAsync(Now, Arg.Any<CancellationToken>());
+        await _guides.DidNotReceiveWithAnyArgs().SetStateAsync(default, default, default);
+    }
+
     private ClaimChannelSetupAutoOpenCommandHandler ClaimHandler() => new(_guides, _sources, _llmSettings, _overview, _clock);
 
     private ChooseChannelsCommandHandler ChooseHandler() => new(_guides, _availability, _clock);

@@ -3,7 +3,7 @@
 /**
  * HTTP client of the channel setup guide: the overview, the claim of the one self-opening (atStart: the page has just started, the
  * only moment its one comeback may be claimed), and the writes of the guide's own state
- * (choose, skip one kind, postpone, finish). The request guard header comes from the interceptor. No retry: a write is sent once.
+ * (choose, skip one kind, postpone, finish, discard: the owner cancels the guide). The request guard header comes from the interceptor. No retry: a write is sent once.
  */
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
@@ -39,5 +39,9 @@ export class DataChannelSetupService {
 
   finish(): Observable<void> {
     return this.http.post<void>(ApiRoutes.CHANNEL_SETUP_FINISH, null);
+  }
+
+  discard(): Observable<void> {
+    return this.http.post<void>(ApiRoutes.CHANNEL_SETUP_DISCARD, null);
   }
 }

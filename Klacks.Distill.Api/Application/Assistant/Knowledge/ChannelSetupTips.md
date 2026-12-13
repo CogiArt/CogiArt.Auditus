@@ -18,6 +18,10 @@ These are the places where owners got stuck. The assistant explains them; it nev
 - The code step shows the last two digits of the number the code was asked for. "Nummer ändern" cancels the waiting sign-in and goes back to the number; for a new account through the entry, because Distill does not keep the api_hash and needs it again.
 - When Telegram answers a new-code request with "no further delivery": no SMS will come; the code is only in the Telegram app, chat "Telegram", and a code already received stays valid. If nothing arrives, wait and try once later: Telegram slows down repeated requests. The assistant does not guess why Telegram sends nothing.
 
+## Cancelling the channel guide
+
+The close icon (X, "Abbrechen") of the guide cancels it, "Verwerfen" (discard) under a greeting's reminder does the same: what was started in the guide and not finished is discarded (the chosen kinds are dropped), no greeting reminds of it and the guide no longer opens by itself. Cancelling never changes anything that already works: connected accounts, the Telegram notification bot and every other setting stay as they are, and an account already saved in a dialog stays saved. "Später" (later) only postpones: the reminder comes again with the next full greeting. The guide can be started again any time ("Kanal mit Hilfe hinzufügen").
+
 ## Microsoft
 
 Picking the address from Microsoft's account list on the code page can fail with "Ihre Anforderung kann nicht abgeschlossen werden"; typing the address works. "Code kopieren und Microsoft öffnen" copies the code and opens the page in one click (see "Microsoft mailboxes").

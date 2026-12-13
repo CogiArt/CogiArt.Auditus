@@ -42,6 +42,7 @@ describe('AssistantGreetingBubbleComponent', () => {
   let reminderOverview: ChannelSetupOverview;
   let loadOverview: ReturnType<typeof vi.fn>;
   let continueGuide: ReturnType<typeof vi.fn>;
+  let discard: ReturnType<typeof vi.fn>;
   let openSelection: ReturnType<typeof vi.fn>;
   let wait: ManualWait;
 
@@ -54,7 +55,7 @@ describe('AssistantGreetingBubbleComponent', () => {
         { provide: AssistantTurnService, useValue: { overlayOpen: signal(false) } },
         { provide: AssistantSpeechService, useValue: { enabled, greetingSpoken: speaking, failureKey, speakGreeting, stop } },
         { provide: FirstStepGuideService, useValue: { lead } },
-        { provide: ChannelSetupGuideService, useValue: { overview, loadOverview, continueGuide, openSelection } },
+        { provide: ChannelSetupGuideService, useValue: { overview, loadOverview, continueGuide, discard, openSelection } },
         { provide: WAIT, useValue: wait.wait },
       ],
     });
@@ -96,6 +97,7 @@ describe('AssistantGreetingBubbleComponent', () => {
     });
     loadOverview = vi.fn(() => overview.set(reminderOverview));
     continueGuide = vi.fn();
+    discard = vi.fn();
     openSelection = vi.fn();
   });
 
@@ -292,6 +294,7 @@ describe('AssistantGreetingBubbleComponent', () => {
     const reminder = (): HTMLElement | null => host.querySelector('#assistant-greeting-channels');
     const continueButton = (): HTMLButtonElement | null => host.querySelector('#assistant-greeting-channels-continue');
     const reminderLater = (): HTMLButtonElement | null => host.querySelector('#assistant-greeting-channels-later');
+    const reminderDiscard = (): HTMLButtonElement | null => host.querySelector('#assistant-greeting-channels-discard');
     const continuing = (facts = factsOf({ firstStep: 'ContinueChannelSetup', newNotes: 2 })): StartGreetingAnswer => startGreetingOf({ facts });
 
     it('names the open channels under the greeting, loads the guide once, and keeps them out of the sentence that is read aloud', async () => {
@@ -301,6 +304,7 @@ describe('AssistantGreetingBubbleComponent', () => {
       expect(textOf(reminder()?.querySelector('p') ?? null)).toBe('Still open in the channel guide: Telegram, Signal.');
       expect(textOf(continueButton())).toBe('Continue');
       expect(textOf(reminderLater())).toBe('Later');
+      expect(textOf(reminderDiscard())).toBe('Discard');
       expect(host.querySelector('[role="status"] #assistant-greeting-channels')).not.toBeNull();
       expect(textOf(host.querySelector('#assistant-greeting-text'))).not.toContain('Telegram');
       expect(greeting.text()).not.toContain('Telegram');
@@ -339,6 +343,19 @@ describe('AssistantGreetingBubbleComponent', () => {
       expect(reminder()).toBeNull();
       expect(bubble()).not.toBeNull();
       expect(continueGuide).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(closeButton());
+    });
+
+    it('discards the unfinished guide with "Discard": only the reminder goes, the greeting stays, the focus goes to the close icon', async () => {
+      await show(continuing());
+
+      reminderDiscard()?.click();
+      await settle(fixture);
+
+      expect(discard).toHaveBeenCalledOnce();
+      expect(continueGuide).not.toHaveBeenCalled();
+      expect(reminder()).toBeNull();
+      expect(bubble()).not.toBeNull();
       expect(document.activeElement).toBe(closeButton());
     });
 

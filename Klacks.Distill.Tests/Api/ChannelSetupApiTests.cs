@@ -19,7 +19,7 @@ namespace Klacks.Distill.Tests.Api;
 /// <summary>
 /// The routes of the channel setup guide on the real application: session, request guard and cross-site refusal; the overview with
 /// every kind of the catalogue and the services that come by mail; the one self-opening after a default model; the refusal of unknown,
-/// numbered, empty and unavailable kinds; choose, skip and postpone as the overview shows them; skipping a kind that was not chosen;
+/// numbered, empty and unavailable kinds; choose, skip, postpone and discard as the overview shows them; skipping a kind that was not chosen;
 /// the body limit (on Kestrel, which enforces it).
 /// </summary>
 [TestFixture]
@@ -32,6 +32,7 @@ public class ChannelSetupApiTests
     private const string SkipPath = "/api/channel-setup/skip/";
     private const string PostponePath = "/api/channel-setup/postpone";
     private const string FinishPath = "/api/channel-setup/finish";
+    private const string DiscardPath = "/api/channel-setup/discard";
     private const string JsonMediaType = "application/json";
     private const string ProviderId = "groq";
     private const string ModelId = "groq-guide";
@@ -93,6 +94,7 @@ public class ChannelSetupApiTests
         (await anonymous.PostAsync(SkipPath + "Telegram", null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsync(PostponePath, null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsync(FinishPath, null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.PostAsync(DiscardPath, null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         (await OverviewAsync()).GetRawText().ShouldBe(before);
     }
@@ -212,6 +214,31 @@ public class ChannelSetupApiTests
         body.GetProperty("open").EnumerateArray().Select(kind => kind.GetString()).ShouldBe(["Telegram"]);
         Channel(body, "Mastodon").GetProperty("skipped").GetBoolean().ShouldBeTrue();
         Channel(body, "Telegram").GetProperty("chosen").GetBoolean().ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task A_discard_of_a_postponed_guide_drops_its_choices_and_finishes_it()
+    {
+        (await _client.PostAsync(ChoosePath, Json("{\"kinds\":[\"Telegram\"]}"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.PostAsync(PostponePath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await _client.PostAsync(DiscardPath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var body = await OverviewAsync();
+        body.GetProperty("state").GetString().ShouldBe("Finished");
+        body.GetProperty("open").GetArrayLength().ShouldBe(0);
+        Channel(body, "Telegram").GetProperty("chosen").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task Without_the_request_header_a_discard_is_refused_and_changes_nothing()
+    {
+        (await _client.PostAsync(ChoosePath, Json("{\"kinds\":[\"Telegram\"]}"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var client = await _factory.CreateSignedInClientAsync(guarded: false);
+
+        (await client.PostAsync(DiscardPath, null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        (await OverviewAsync()).GetProperty("state").GetString().ShouldBe("Guiding");
     }
 
     [Test]

@@ -24,7 +24,7 @@ export const SETUP_PLAYBOOK_UNEXPLAINED_KEY = 'setup-playbook.unexplained';
 export const SETUP_PLAYBOOK_FALLBACK_KEYS = { taken: 'setup-playbook.fallback.taken', noAi: 'setup-playbook.fallback.no-ai' } as const;
 export const ADD_ACCOUNT_NAVIGATION_TARGET = 'add_account';
 export const CHANNEL_SETUP_NAVIGATION_TARGET = 'channel_setup';
-export const CHANNEL_SETUP_CLOSE_KEY = 'channel-setup.close-later';
+export const CHANNEL_SETUP_CANCEL_KEY = 'channel-setup.cancel';
 export const CHANNEL_NAME_SEPARATOR = ', ';
 
 export const CHANNEL_UNAVAILABLE_KEYS: Readonly<Record<ChannelUnavailableReason, string>> = {

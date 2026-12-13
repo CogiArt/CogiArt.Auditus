@@ -18,11 +18,13 @@
  * current kind it opens the settings at the accounts and asks the accounts card, through pendingAdd, to open the add dialog of that
  * kind. accountsChanged (the card's account list changed) reloads the state and moves on; the last kind finishes the guide. The end
  * shows no card: when every chosen kind is connected the guide just closes; when a chosen kind is still not connected (skipped, or
- * left open by "Später" or the close icon) it shows the view "later", one line naming those kinds, which the bubble closes at the
+ * left open by "Später") it shows the view "later", one line naming those kinds, which the bubble closes at the
  * owner's next click or key. A navigate
  * request of the assistant only opens the dialog of that kind. The service never sees a credential. A failure of a call the owner
  * started sets errorKey and unfolds the assistant bar, so the bubble shows it even while the guide is closed; a new call or close
- * clears it. The automatic offer after a key and the reminder's load fail quietly. A 401 shows no error: the session interceptor
+ * clears it. discard (the close icon of the bubble, "Verwerfen" of the greeting's reminder) cancels the guide: the server drops
+ * the unfinished choices and ends it, so nothing half-done stays and no reminder follows; connected accounts stay as they are. The bubble
+ * closes and the state is read again quietly. The automatic offer after a key and the reminder's load fail quietly. A 401 shows no error: the session interceptor
  * already opens the sign-in. A kind in the server's open list that this client does not know is passed over; when only such kinds are open, the guide closes
  * without finishing, so a newer page keeps them.
  * @param overview - The last answer of the server, null before the first
@@ -147,6 +149,15 @@ export class ChannelSetupGuideService {
 
   postpone(): void {
     this.call(this.api.postpone(), () => this.endOrNameTheRest());
+  }
+
+  discard(): void {
+    this.call(this.api.discard(), () => {
+      this.picks.set(new Set<SourceKind>());
+      this.addRequest.set(null);
+      this.shown.set(CHANNEL_GUIDE_CLOSED_VIEW);
+      this.loadOverview();
+    });
   }
 
   close(): void {
