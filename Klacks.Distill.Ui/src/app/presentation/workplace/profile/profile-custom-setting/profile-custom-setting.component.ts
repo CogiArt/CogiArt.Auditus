@@ -7,18 +7,16 @@
  * outside the lists is ignored. PreferenceSyncService runs the writes of each value one after the other, so the last choice is the
  * one that stays, also when the owner leaves the page at once; the signed-in frame shows its error toast. New notes follow the UI language unless the owner chose a note language (for
  * example through the assistant); the server decides that when it stores the UI language. The notification messages follow
- * the same language: the change is sent for them too, one after the other and silently (best effort).
+ * the same language: the change is sent for them too, one after the other and silently (best effort), by the queue of the root
+ * OwnerNotificationLanguageSyncService, so leaving the page does not cancel it either.
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { concatMap, Subject } from 'rxjs';
 import { LanguageService } from '../../../../application/preferences/language.service';
 import { OwnerNotificationLanguageSyncService } from '../../../../application/owner-notifications/owner-notification-language-sync.service';
 import { PreferenceSyncService } from '../../../../application/preferences/preference-sync.service';
 import { ThemeService } from '../../../../application/preferences/theme.service';
 import { THEME_OPTIONS } from '../../../../domain/constants/theme-options.constants';
-import { UiLanguage } from '../../../../domain/models/preferences/ui-language.type';
 import { CORE_LANGUAGES, LANGUAGE_DISPLAY_NAMES } from '../../../../domain/constants/ui-languages.constants';
 
 @Component({
@@ -33,23 +31,12 @@ export class ProfileCustomSettingComponent {
   private readonly languageService = inject(LanguageService);
   private readonly preferences = inject(PreferenceSyncService);
   private readonly notificationLanguage = inject(OwnerNotificationLanguageSyncService);
-  private readonly changes = new Subject<UiLanguage>();
 
   readonly themes = THEME_OPTIONS;
   readonly languages = CORE_LANGUAGES;
   readonly displayNames = LANGUAGE_DISPLAY_NAMES;
   readonly selectedTheme = this.themeService.theme;
   readonly selectedLanguage = this.languageService.language;
-
-  constructor() {
-    const destroyRef = inject(DestroyRef);
-    this.changes
-      .pipe(
-        concatMap((language) => this.notificationLanguage.follow(language)),
-        takeUntilDestroyed(destroyRef),
-      )
-      .subscribe();
-  }
 
   onThemeChanged(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
@@ -62,6 +49,6 @@ export class ProfileCustomSettingComponent {
     const language = this.languages.find((code) => code === value);
     if (!language) return;
     this.preferences.changeLanguage(language);
-    this.changes.next(language);
+    this.notificationLanguage.follow(language);
   }
 }

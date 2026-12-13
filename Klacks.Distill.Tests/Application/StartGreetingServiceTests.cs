@@ -652,6 +652,64 @@ public class StartGreetingServiceTests
     }
 
     [Test]
+    public async Task A_provider_that_answers_the_time_limit_with_a_failure_gives_the_reason_timeout()
+    {
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        UseModel(new GreetingScriptProvider(async (_, token) =>
+        {
+            called.SetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+            catch (OperationCanceledException)
+            {
+                return new LLMProviderResponse { Success = false, Error = ExceptionMarker };
+            }
+
+            return new LLMProviderResponse();
+        }));
+
+        var running = Service.ComposeAsync(English, CancellationToken.None);
+        await called.Task;
+        _time.Advance(TimeSpan.FromSeconds(StartGreetingDefaults.ModelTimeLimitSeconds));
+        var greeting = await running;
+
+        greeting!.Source.ShouldBe(StartGreetingSource.Template);
+        greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.Timeout);
+        _usage.Added.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_provider_that_answers_the_caller_going_away_with_a_failure_ends_the_greeting_with_a_cancellation_and_gives_the_claim_back()
+    {
+        using var source = new CancellationTokenSource();
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        UseModel(new GreetingScriptProvider(async (_, token) =>
+        {
+            called.SetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+            catch (OperationCanceledException)
+            {
+                return new LLMProviderResponse { Success = false, Error = ExceptionMarker };
+            }
+
+            return new LLMProviderResponse();
+        }));
+
+        var running = Service.ComposeAsync(English, source.Token);
+        await called.Task;
+        await source.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(running);
+        _usage.Added.Count.ShouldBe(1);
+        (await _claim.TryClaimFullAsync(_clock.Today, CancellationToken.None)).ShouldBeTrue();
+    }
+
+    [Test]
     public async Task A_provider_that_throws_gives_the_template_with_the_reason_failed_and_the_text_of_the_exception_is_not_logged()
     {
         UseModel(new GreetingScriptProvider((_, _) => throw new HttpRequestException(ExceptionMarker)));

@@ -30,6 +30,18 @@ public class SecretFilesConfigurationTests
     }
 
     [Test]
+    public void Only_the_line_breaks_at_the_end_of_a_value_are_removed()
+    {
+        File.WriteAllText(Path.Combine(_folder, "Distill__Speech__ApiKey"), " k 1\r\n");
+        File.WriteAllText(Path.Combine(_folder, "Security__KeyRingCertificatePassword"), "line\nbreak\n\n");
+
+        var configuration = new ConfigurationBuilder().AddDistillSecretFiles(_folder).Build();
+
+        configuration["Distill:Speech:ApiKey"].ShouldBe(" k 1");
+        configuration["Security:KeyRingCertificatePassword"].ShouldBe("line\nbreak");
+    }
+
+    [Test]
     public void A_secret_file_wins_over_an_earlier_source()
     {
         File.WriteAllText(Path.Combine(_folder, "Distill__Speech__ApiKey"), "from-file");

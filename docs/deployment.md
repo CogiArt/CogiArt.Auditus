@@ -240,7 +240,8 @@ distill-setup-link             # shows the new setup link
 ```
 
 It runs the API's own command `--reset-owner` as the service user with the service's environment. Notes, mailboxes and **every
-setting stay**, also those a stranger who was signed in may have changed. After the new setup check: the notification recipient
+setting stay**, also those a stranger who was signed in may have changed; only the colour theme and the UI language go with the
+owner and come back from the browser of the next sign-in. After the new setup check: the notification recipient
 (Settings, "Notifications"; a stranger's bot would receive every later alert, so after a takeover use `--clear-recipient`, which
 removes it before the reset is logged, and pair your own again), the AI providers and their addresses (Settings, "AI"; an address
 of a stranger receives the notes), the accounts and the MCP settings. In the internet mode the link address of the messages is

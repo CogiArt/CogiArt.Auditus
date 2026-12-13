@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
+import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { PreferenceStorageService } from '../../infrastructure/storage/preference-storage.service';
 import { BundledTranslateLoader } from '../../testing/bundled-translate-loader.testing';
 import { LanguageService } from './language.service';
@@ -29,7 +30,7 @@ describe('PreferenceSyncService', () => {
 
   const setup = (cachedTheme: string | null, cachedLanguage: string | null): void => {
     storage = {
-      read: vi.fn((key: string) => (key === 'distill.theme' ? cachedTheme : key === 'distill.language' ? cachedLanguage : null)),
+      read: vi.fn((key: string) => (key === StorageKeys.THEME ? cachedTheme : key === StorageKeys.LANGUAGE ? cachedLanguage : null)),
       write: vi.fn(),
     };
     TestBed.configureTestingModule({
@@ -73,8 +74,8 @@ describe('PreferenceSyncService', () => {
     expect(theme.theme()).toBe('oled');
     expect(language.language()).toBe('de');
     expect(document.documentElement.getAttribute('data-theme')).toBe('oled');
-    expect(storage.write).toHaveBeenCalledWith('distill.theme', 'oled');
-    expect(storage.write).toHaveBeenCalledWith('distill.language', 'de');
+    expect(storage.write).toHaveBeenCalledWith(StorageKeys.THEME, 'oled');
+    expect(storage.write).toHaveBeenCalledWith(StorageKeys.LANGUAGE, 'de');
     http.expectNone(THEME_URL);
     http.expectNone(LANGUAGE_URL);
     expect(failures).toEqual([]);
@@ -97,15 +98,112 @@ describe('PreferenceSyncService', () => {
     expect(failures).toEqual([]);
   });
 
-  it('sends only the value the server does not hold, and replaces a value it does not know', () => {
+  it('sends only the value the server does not hold', () => {
     setup('blue', 'fr');
 
     service.load();
-    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'sepia', language: 'de' });
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: null, language: 'de' });
 
-    expect(http.expectOne({ method: 'PUT', url: THEME_URL }).request.body).toEqual({ theme: 'blue' });
+    const put = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(put.request.body).toEqual({ theme: 'blue' });
+    put.flush(null, NO_CONTENT);
     http.expectNone(LANGUAGE_URL);
     expect(language.language()).toBe('de');
+  });
+
+  it('neither shows nor overwrites a value it does not know, which a newer version may have stored', () => {
+    setup('blue', 'fr');
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'sepia', language: 'es' });
+
+    expect(theme.theme()).toBe('blue');
+    expect(language.language()).toBe('fr');
+    http.expectNone(THEME_URL);
+    http.expectNone(LANGUAGE_URL);
+    expect(failures).toEqual([]);
+  });
+
+  it('keeps a choice made after the load left, also when its write has finished before the load answers', () => {
+    setup('light', 'en');
+    service.load();
+    const get = http.expectOne({ method: 'GET', url: PREFERENCES_URL });
+    service.changeTheme('dark');
+    service.changeLanguage('fr');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, NO_CONTENT);
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
+
+    get.flush({ theme: 'light', language: 'en' });
+
+    expect(theme.theme()).toBe('dark');
+    expect(language.language()).toBe('fr');
+    http.expectNone(THEME_URL);
+    http.expectNone(LANGUAGE_URL);
+  });
+
+  it('keeps a choice whose write was under way when the load left, also when the write finishes before the load answers', () => {
+    setup('light', 'en');
+    service.changeTheme('dark');
+    const put = http.expectOne({ method: 'PUT', url: THEME_URL });
+    service.load();
+    const get = http.expectOne({ method: 'GET', url: PREFERENCES_URL });
+    put.flush(null, NO_CONTENT);
+
+    get.flush({ theme: 'light', language: 'en' });
+
+    expect(theme.theme()).toBe('dark');
+    http.expectNone(THEME_URL);
+  });
+
+  it('reports no error of an earlier load that a later load replaced', () => {
+    setup('light', 'en');
+    service.load();
+    service.load();
+    const [earlier, latest] = http.match({ method: 'GET', url: PREFERENCES_URL });
+
+    latest.flush({ theme: 'warm', language: 'fr' });
+    earlier.flush(null, SERVER_ERROR);
+
+    expect(failures).toEqual([]);
+    expect(theme.theme()).toBe('warm');
+  });
+
+  it('sends a failed choice again also over a value it does not know, because the owner chose it', () => {
+    setup('light', 'en');
+    service.changeTheme('oled');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, SERVER_ERROR);
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'sepia', language: 'en' });
+
+    const retry = http.expectOne({ method: 'PUT', url: THEME_URL });
+    expect(retry.request.body).toEqual({ theme: 'oled' });
+    retry.flush(null, NO_CONTENT);
+  });
+
+  it('takes over only the answer of the latest load, also when an earlier load answers after it', () => {
+    setup('light', 'en');
+    service.load();
+    service.load();
+    const [earlier, latest] = http.match({ method: 'GET', url: PREFERENCES_URL });
+
+    latest.flush({ theme: 'warm', language: 'fr' });
+    earlier.flush({ theme: 'dark', language: 'de' });
+
+    expect(theme.theme()).toBe('warm');
+    expect(language.language()).toBe('fr');
+  });
+
+  it('takes the server value over again with the next load after a choice that was stored', () => {
+    setup('light', 'en');
+    service.changeTheme('dark');
+    http.expectOne({ method: 'PUT', url: THEME_URL }).flush(null, NO_CONTENT);
+
+    service.load();
+    http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'warm', language: 'en' });
+
+    expect(theme.theme()).toBe('warm');
+    http.expectNone(THEME_URL);
   });
 
   it('applies a theme at once and stores it on the server', () => {
@@ -114,7 +212,7 @@ describe('PreferenceSyncService', () => {
     service.changeTheme('high-contrast');
 
     expect(theme.theme()).toBe('high-contrast');
-    expect(storage.write).toHaveBeenCalledWith('distill.theme', 'high-contrast');
+    expect(storage.write).toHaveBeenCalledWith(StorageKeys.THEME, 'high-contrast');
     const put = http.expectOne({ method: 'PUT', url: THEME_URL });
     expect(put.request.body).toEqual({ theme: 'high-contrast' });
     put.flush(null, NO_CONTENT);

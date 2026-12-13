@@ -203,6 +203,18 @@ describe('ProfileCustomSettingComponent', () => {
     http.match(LANGUAGE_URL);
   });
 
+  it('keeps the write of the notification language running when the page is left at once', () => {
+    const { fixture, http } = create();
+
+    choose(fixture, LANGUAGE_SELECT, 'it');
+    fixture.destroy();
+
+    const put = http.expectOne({ method: 'PUT', url: NOTIFICATION_LANGUAGE_URL });
+    expect(put.cancelled).toBe(false);
+    put.flush(null, NO_CONTENT);
+    http.expectOne({ method: 'PUT', url: LANGUAGE_URL }).flush(null, NO_CONTENT);
+  });
+
   it('says nothing when the language of the notifications cannot be saved', () => {
     const { fixture, http } = create();
 

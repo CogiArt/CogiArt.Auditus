@@ -12,7 +12,8 @@
 /// numbers to word). A greeting with something to report is never replaced by the welcome. The reminder of the channel setup guide
 /// (<c>ContinueChannelSetup</c>) is not a welcome: it is kept also when there is something to report, the model may still word the
 /// greeting, and the UI shows the reminder as a line of its own (it is never part of the model's request, which reads no first step). When the facts or the model path throw, or the client cancels, the claim is given back and the exception goes on, so
-/// the next request can still get the full greeting. The greeting is not part of the history, takes no turn lock and logs only kind,
+/// the next request can still get the full greeting. The providers catch a cancellation inside and answer with a failure; such a
+/// failure counts as the time limit when the limit has passed, and as the client's cancellation when the client went away. The greeting is not part of the history, takes no turn lock and logs only kind,
 /// source, reason and counts.
 /// @param resolver - Gives the default model with its masking session
 /// @param facts - Counts the facts of a full greeting
@@ -164,7 +165,14 @@ public sealed class StartGreetingService(
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
         try
         {
-            return (await llm.Provider.ProcessAsync(request, linked.Token), StartGreetingFallbackReason.Failed);
+            var response = await llm.Provider.ProcessAsync(request, linked.Token);
+            if (response.Success)
+            {
+                return (response, StartGreetingFallbackReason.Failed);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            return (response, limit.IsCancellationRequested ? StartGreetingFallbackReason.Timeout : StartGreetingFallbackReason.Failed);
         }
         catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -179,12 +187,12 @@ public sealed class StartGreetingService(
 
     private static StartGreetingResult Judge(StartGreetingResult answered, LLMProviderResponse? response, StartGreetingFallbackReason failure)
     {
-        if (response is null)
+        if (response is null || !response.Success)
         {
             return answered with { FallbackReason = failure };
         }
 
-        if (!response.Success || response.ReasoningWithoutContent || string.IsNullOrWhiteSpace(response.Content))
+        if (response.ReasoningWithoutContent || string.IsNullOrWhiteSpace(response.Content))
         {
             return answered with { FallbackReason = StartGreetingFallbackReason.Failed };
         }

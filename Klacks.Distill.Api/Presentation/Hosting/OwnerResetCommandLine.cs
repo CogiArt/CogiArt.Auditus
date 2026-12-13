@@ -12,7 +12,8 @@ namespace Klacks.Distill.Api.Presentation.Hosting;
 /// The reset of every way in from the server's command line (login design §7.1, the Linux counterpart of <c>reset-password.ps1</c>):
 /// <c>Klacks.Distill.Api --reset-owner</c> only tells whether an owner exists, <c>--reset-owner --confirm</c> runs <see cref="OwnerReset"/>,
 /// <c>--reset-owner --confirm --clear-recipient</c> removes the notification recipient as well. Both say which settings a reset keeps and
-/// should be checked (recipient, AI providers, accounts).
+/// should be checked (recipient, AI providers, accounts); the theme and the UI language go with the owner and come back from the browser
+/// of the next sign-in.
 /// It runs only when the first argument is exactly <see cref="ResetSwitch"/>; it reads the same configuration as the API (so the same
 /// database), but never migrates, starts a background service or listens on a port. Access to the server is the proof of ownership.
 /// It first names the database and its host (never a password); nothing it prints names a password or a code. A confirmed reset first
@@ -30,7 +31,7 @@ public static class OwnerResetCommandLine
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
 
     private const string KeptSettingsNotice =
-        "A reset keeps every setting. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings.";
+        "A reset keeps every setting except the colour theme and the UI language, which the next sign-in takes over from the browser it is made in. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings.";
 
     /// <summary>True only when the first argument is exactly <see cref="ResetSwitch"/>.</summary>
     /// <param name="args">The command line arguments</param>

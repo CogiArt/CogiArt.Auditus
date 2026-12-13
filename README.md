@@ -285,7 +285,8 @@ Quellcode (Ordner `Klacks.Distill.Extension`, ohne Store). Einrichtung, Alltag, 
 
 Das Skript entfernt das Distill-Konto direkt in der Datenbank `distill` (es fragt vorher nach), zusammen mit der Verbindung zur
 Authenticator-App, den Wiederherstellungscodes und allen Passkeys; so kommst du auch ohne Handy und ohne Code wieder hinein. Danach legst du im Browser oder mit
-`smoke-setup.ps1` ein neues Passwort fest. Postfächer, Notizen, abgelegte Mails, KI-Schlüssel und Einstellungen bleiben unverändert;
+`smoke-setup.ps1` ein neues Passwort fest. Postfächer, Notizen, abgelegte Mails, KI-Schlüssel und Einstellungen bleiben unverändert (nur Farbschema und Sprache der
+Oberfläche übernimmt die nächste Anmeldung aus dem Browser, in dem du dich anmeldest);
 wer gerade angemeldet ist, ist sofort abgemeldet, und alle Sperren nach falschen Passwörtern sind aufgehoben (das Anmeldeprotokoll
 bekommt dazu einen Eintrag und bleibt sonst stehen). Wer auf die Datenbank dieses Rechners zugreifen kann, kann Distill also übernehmen:
 schütze den Rechner entsprechend. Mit `-Pruefen` prüft das Skript nur die Verbindung und ändert nichts.

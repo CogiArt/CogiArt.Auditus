@@ -98,7 +98,7 @@ Write-Host ''
 Write-Host '=== Distill: Passwort zurücksetzen ===' -ForegroundColor Cyan
 Write-Host 'Dieses Skript entfernt das Distill-Konto, also dein Distill-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «distill».'
 Write-Host 'Danach verlangt Distill beim nächsten Öffnen im Browser oder in smoke-setup.ps1, dass du ein neues Passwort festlegst.'
-Write-Host 'Unverändert bleiben: deine Postfächer, alle Notizen, die abgelegten und aufgegebenen Mails, die KI-Anbieter mit ihren Schlüsseln und alle Einstellungen.'
+Write-Host 'Unverändert bleiben: deine Postfächer, alle Notizen, die abgelegten und aufgegebenen Mails, die KI-Anbieter mit ihren Schlüsseln und alle Einstellungen; nur Farbschema und Sprache der Oberfläche übernimmt die nächste Anmeldung aus dem Browser, in dem du dich anmeldest.'
 Write-Host 'Wer gerade angemeldet ist (Browser, Skripte), ist danach sofort abgemeldet, und alle Anmeldesperren nach falschen Passwörtern sind aufgehoben.'
 Write-Host 'Du darfst das, weil du Zugriff auf die Datenbank dieses Rechners hast; genau das ist hier der Nachweis, dass Distill dir gehört.'
 Write-Host ''

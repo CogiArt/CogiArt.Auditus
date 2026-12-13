@@ -10,6 +10,7 @@ import { LanguageService } from '../../../application/preferences/language.servi
 import { PreferenceSyncService } from '../../../application/preferences/preference-sync.service';
 import { ThemeService } from '../../../application/preferences/theme.service';
 import { UiLanguage } from '../../../domain/models/preferences/ui-language.type';
+import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
@@ -160,8 +161,8 @@ describe('ShellComponent', () => {
 
       expect(TestBed.inject(ThemeService).theme()).toBe('oled');
       expect(TestBed.inject(LanguageService).language()).toBe('it');
-      expect(globalThis.localStorage.getItem('distill.theme')).toBe('oled');
-      expect(globalThis.localStorage.getItem('distill.language')).toBe('it');
+      expect(globalThis.localStorage.getItem(StorageKeys.THEME)).toBe('oled');
+      expect(globalThis.localStorage.getItem(StorageKeys.LANGUAGE)).toBe('it');
       http.expectNone(THEME_URL);
       http.expectNone(LANGUAGE_URL);
       http.expectNone(SETTINGS_URL);
