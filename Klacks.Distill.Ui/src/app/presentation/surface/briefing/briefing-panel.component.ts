@@ -45,6 +45,7 @@ import { NEWEST_NOTE_SORT, NOTE_FILTER_QUERY } from '../../../domain/constants/n
 import { NOTE_FILTER_RESET_QUERY } from '../../../domain/helpers/note-filter-query.helper';
 import { BriefingPoint } from '../../../domain/models/briefing/briefing-point.interface';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { takeFreeAreaDoubleClick } from './briefing-double-click.helper';
 import { BriefingGroup } from './briefing-group.interface';
 import { BRIEFING_BANNER_OPEN_ID, BRIEFING_OPEN_ID } from './briefing-ids.constants';
 import { BRIEFING_ICONS } from './briefing-icons.constants';
@@ -65,7 +66,6 @@ const URGENT_GROUP = 'urgent';
 const OTHER_GROUP = 'other';
 const SPOKEN_SEPARATOR = ' ';
 const NOTES_URL_PREFIX = `/${AppPaths.NOTES}`;
-const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"]';
 
 @Component({
   selector: 'app-briefing-panel',
@@ -151,9 +151,7 @@ export class BriefingPanelComponent {
   }
 
   protected closeOnDoubleClick(event: MouseEvent): void {
-    if (event.target instanceof Element && event.target.closest(INTERACTIVE_SELECTOR) !== null) return;
-    this.document.getSelection()?.removeAllRanges();
-    this.close();
+    if (takeFreeAreaDoubleClick(event, this.document)) this.close();
   }
 
   protected markSeen(): void {

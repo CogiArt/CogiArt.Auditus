@@ -2,14 +2,17 @@
 
 /**
  * The line at the top of the main area when the server offers the briefing: "Seit deinem letzten Besuch: N neue Notizen", with the
- * icon "Überblick" that opens the panel and the close icon that marks the briefing as seen (the server keeps that last look). It
+ * icon "Überblick" that opens the panel and the close icon that marks the briefing as seen (the server keeps that last look). A
+ * double click on a free spot of the line (its text or the space around it, not on an icon; a text selection the double click made is
+ * cleared) opens the panel like the "Überblick" icon, the way a double click on a free spot of the panel closes it. It
  * shows nothing while the briefing is not offered, while the panel is open or after a point of the panel was clicked.
  */
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, inject } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { BriefingService } from '../../../application/briefing/briefing.service';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { takeFreeAreaDoubleClick } from './briefing-double-click.helper';
 import { BRIEFING_BANNER_OPEN_ID } from './briefing-ids.constants';
 import { BRIEFING_ICONS } from './briefing-icons.constants';
 import { BRIEFING_BANNER_KEY, BRIEFING_BANNER_ONE_KEY } from './briefing-keys.constants';
@@ -23,8 +26,13 @@ import { BRIEFING_BANNER_KEY, BRIEFING_BANNER_ONE_KEY } from './briefing-keys.co
 })
 export class BriefingBannerComponent {
   protected readonly briefing = inject(BriefingService);
+  private readonly document = inject(DOCUMENT);
   protected readonly icons = BRIEFING_ICONS;
   protected readonly openId = BRIEFING_BANNER_OPEN_ID;
   protected readonly count = computed(() => this.briefing.answer()?.newCount ?? 0);
   protected readonly bannerKey = computed(() => (this.count() === 1 ? BRIEFING_BANNER_ONE_KEY : BRIEFING_BANNER_KEY));
+
+  protected openOnDoubleClick(event: MouseEvent): void {
+    if (takeFreeAreaDoubleClick(event, this.document)) this.briefing.openPanel();
+  }
 }

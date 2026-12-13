@@ -256,6 +256,68 @@ describe('briefing banner and panel', () => {
     selection.mockRestore();
   });
 
+  it('opens on a double click on the free area of the banner, clears the selection and marks nothing as seen', async () => {
+    await open();
+    const removeAllRanges = vi.fn();
+    const selection = vi.spyOn(document, 'getSelection').mockReturnValue({ removeAllRanges } as unknown as Selection);
+
+    bannerHost().querySelector('.briefing-banner-text')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    http.expectOne('/api/briefing').flush(answerOf());
+    await settleAll();
+
+    expect(panelHost().querySelector('#briefing-panel')).not.toBeNull();
+    expect(bannerHost().querySelector('#briefing-banner')).toBeNull();
+    expect(removeAllRanges).toHaveBeenCalledTimes(1);
+    http.expectNone('/api/briefing/seen');
+    selection.mockRestore();
+  });
+
+  it('opens on a double click on the padding of the banner itself', async () => {
+    await open();
+
+    bannerHost().querySelector('#briefing-banner')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    http.expectOne('/api/briefing').flush(answerOf());
+    await settleAll();
+
+    expect(panelHost().querySelector('#briefing-panel')).not.toBeNull();
+  });
+
+  it('does not open on a double click on a command of the banner', async () => {
+    await open();
+    const removeAllRanges = vi.fn();
+    const selection = vi.spyOn(document, 'getSelection').mockReturnValue({ removeAllRanges } as unknown as Selection);
+
+    for (const selector of ['#briefing-banner-open', '#briefing-banner-open fa-icon', '#briefing-banner-dismiss']) {
+      const target = bannerHost().querySelector(selector);
+      expect(target, selector).not.toBeNull();
+      target?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settleAll();
+      expect(panelHost().querySelector('#briefing-panel'), selector).toBeNull();
+    }
+    expect(removeAllRanges).not.toHaveBeenCalled();
+    http.expectNone('/api/briefing');
+    http.expectNone('/api/briefing/seen');
+    selection.mockRestore();
+  });
+
+  it('closes and opens again with double clicks, and the banner is back after the close', async () => {
+    await open();
+    bannerHost().querySelector('.briefing-banner-text')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    http.expectOne('/api/briefing').flush(answerOf());
+    await settleAll();
+    expect(panelHost().querySelector('#briefing-panel')).not.toBeNull();
+
+    panelHost().querySelector('#briefing-panel-title')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settleAll();
+    expect(panelHost().querySelector('#briefing-panel')).toBeNull();
+    expect(bannerHost().querySelector('#briefing-banner')).not.toBeNull();
+
+    bannerHost().querySelector('.briefing-banner-text')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    http.expectOne('/api/briefing').flush(answerOf());
+    await settleAll();
+    expect(panelHost().querySelector('#briefing-panel')).not.toBeNull();
+  });
+
   it('reads the briefing aloud in the click itself, and not while the voice is not ready', async () => {
     await open();
     await openPanel();
