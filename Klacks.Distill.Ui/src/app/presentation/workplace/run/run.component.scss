@@ -5,7 +5,7 @@
 }
 
 .run-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   @include page.page-title;
 }
 
@@ -21,12 +21,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--spaceLg);
+  margin-bottom: var(--spaceMd);
 }
 
 .card-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   @include page.card-title;
 }
 
@@ -37,16 +37,16 @@
 .start-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spaceLg);
 }
 
 .status-region {
   min-height: 1.5em;
-  margin-top: 12px;
+  margin-top: var(--spaceLg);
   color: var(--standartTextColor);
 
   p {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }
 
@@ -57,19 +57,19 @@
 
 .start-error {
   min-height: 1.5em;
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
 }
 
 .automatic {
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   color: var(--colorInactive);
 }
 
 .pass-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  margin: 0 0 16px;
+  gap: var(--spaceXs) var(--spaceXl);
+  margin: 0 0 var(--spaceXl);
   color: var(--standartTextColor);
 
   dt {
@@ -83,7 +83,7 @@
 }
 
 .counters-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   color: var(--colorLabel);
@@ -92,8 +92,8 @@
 .counter-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--spaceMd);
+  margin: 0 0 var(--spaceLg);
   padding: 0;
   list-style: none;
   color: var(--standartTextColor);
@@ -101,11 +101,11 @@
   li {
     display: grid;
     grid-template-columns: 3em max-content 1fr;
-    gap: 4px 12px;
+    gap: var(--spaceXs) var(--spaceLg);
     align-items: baseline;
-    padding: 8px 12px;
-    border: 1px solid var(--cardBorderColor);
-    border-radius: 5px;
+    padding: var(--spaceMd) var(--spaceLg);
+    border: var(--borderWidthThin) solid var(--cardBorderColor);
+    border-radius: var(--radiusMd);
     background-color: var(--backgroundColorCard);
   }
 
@@ -123,8 +123,8 @@
   color: var(--colorInactive);
 
   .zero-list {
-    margin: 8px 0 0;
-    padding-inline-start: 20px;
+    margin: var(--spaceMd) 0 0;
+    padding-inline-start: var(--space2xl);
   }
 }
 

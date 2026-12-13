@@ -10,7 +10,6 @@ ng-container {
   font-size: var(--fontSizeHeadline);
   font-weight: 600;
   color: var(--colorHeadline);
-  text-decoration: none solid var(--colorWorkplaceHeadlineDecoration);
   width: 100%;
   margin: 0;
 }
@@ -22,7 +21,7 @@ $breakpoint-phone: 480px;
 .profile-home-row {
   flex-wrap: wrap;
   row-gap: var(--space2xl);
-  padding-inline-start: calc(2 * var(--space5xl));
+  padding-inline-start: var(--pageInsetWide);
 
   @media screen and (max-width: $breakpoint-medium) {
     padding-inline-start: var(--cardInset);
@@ -35,9 +34,9 @@ $breakpoint-phone: 480px;
 
 .profile-home-section-heading {
   box-sizing: border-box;
-  max-width: min(940px, calc(100% - 2 * var(--space5xl)));
-  margin: calc(var(--space5xl) + var(--spaceMd)) 0 var(--space2xl);
-  margin-inline-start: calc(2 * var(--space5xl));
+  max-width: min(940px, calc(100% - var(--pageInsetWide)));
+  margin: var(--space6xl) 0 var(--space2xl);
+  margin-inline-start: var(--pageInsetWide);
   padding: 0 0 var(--spaceXs);
   border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
   font-size: var(--fontSizeCardHeader);

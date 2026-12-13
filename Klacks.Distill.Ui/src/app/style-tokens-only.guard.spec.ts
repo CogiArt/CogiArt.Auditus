@@ -3,13 +3,12 @@
 /**
  * Guard: look values (spacing, corner radius, border width, outline, shadow, font size, letter spacing, stroke width, colour) come
  * only from the global tokens, and no template or component carries inline styles. Layout (grid, flex, width, height, position) may stay in a component.
- * Files not yet migrated are listed with their exact count in an allowlist that may only shrink; docs/style-tokens.md has the
- * rule, the token scale and the migration packages.
+ * Since migration package P4 no file is exempt beyond the named exceptions and permitted runtime bindings; docs/style-tokens.md
+ * has the rule, the token scale and the final token list.
  */
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { STYLE_TOKEN_ALLOWLIST } from './testing/style-tokens-allowlist.testing';
 import {
   NAMED_STYLE_EXCEPTIONS,
   PERMITTED_STYLE_BINDINGS,
@@ -24,23 +23,15 @@ import {
 
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
-const MIGRATED_FILES: readonly string[] = [
-  'src/styles.scss',
-  'src/assets/standard-styles/standard-icon-command.scss',
-  'src/app/presentation/surface/security-banners/security-banner.scss',
-  'src/app/presentation/workplace/_page.scss',
-  'src/app/presentation/workplace/owner-notifications/owner-notification-settings-card.component.scss',
-];
 const RULE =
   'Values of margin, padding, gap, border-radius, border width, outline, box-shadow, text-shadow, font-size, letter-spacing, ' +
   'stroke-width and colours come only from the ' +
   'custom properties in src/assets/standard-styles (standard-tokens.scss, typography.scss, color-themes.scss); a look used by ' +
   'several components is a global class there. No style attribute, [ngStyle] or [style.*] binding in templates and no inline ' +
-  'styles in components. See docs/style-tokens.md. After migrating a file, lower or remove its entry in ' +
-  'src/app/testing/style-tokens-allowlist.testing.ts; never add one.';
+  'styles in components. See docs/style-tokens.md.';
 
 const TOKEN_FILES: readonly string[] = ['src/assets/standard-styles/standard-tokens.scss', 'src/assets/standard-styles/typography.scss'];
-const TOKEN_REFERENCE = /var\(\s*(--(?:space|radius|borderWidth|focus|shadow|cardInset|fontSize|letterSpacing)[\w-]*)/g;
+const TOKEN_REFERENCE = /var\(\s*(--(?:space|radius|borderWidth|focus|shadow|cardInset|pageInset|fontSize|letterSpacing)[\w-]*)/g;
 
 const count = (css: string): number => scssViolations(css).length;
 const source = (file: string): string => readFileSync(join(UI_ROOT, file), 'utf8');
@@ -152,7 +143,7 @@ describe('look values come only from the global style tokens', () => {
     }
   });
 
-  it('refers only to spacing, radius, border, focus, shadow, font size and letter spacing tokens that the token files define', () => {
+  it('refers only to spacing, inset, radius, border, focus, shadow, font size and letter spacing tokens that the token files define', () => {
     const defined = new Set(TOKEN_FILES.flatMap((file) => scssDeclarations(source(file)).map((declaration) => declaration.property)));
     const unknown = files
       .filter((file) => file.endsWith('.scss'))
@@ -162,22 +153,10 @@ describe('look values come only from the global style tokens', () => {
     expect(unknown, 'A misspelt token makes the declaration invalid and the browser drops it silently.').toEqual([]);
   });
 
-  it('keeps the migrated files free of literal look values', () => {
+  it('finds no literal look value and no inline style in any scanned file', () => {
     const counts = scanStyleTokenViolations(UI_ROOT);
+    const offenders = Object.entries(counts).map(([file, found]) => `  ${file}: ${found}`);
 
-    for (const file of MIGRATED_FILES) {
-      expect(existsSync(join(UI_ROOT, file)), file).toBe(true);
-      expect(counts[file], `${file}\n${RULE}`).toBeUndefined();
-    }
-  });
-
-  it('matches the shrink-only allowlist exactly: no new file, no higher count, and every lower count is written down', () => {
-    const counts = scanStyleTokenViolations(UI_ROOT);
-    const keys = [...new Set([...Object.keys(counts), ...Object.keys(STYLE_TOKEN_ALLOWLIST)])].sort();
-    const changes = keys
-      .filter((file) => counts[file] !== STYLE_TOKEN_ALLOWLIST[file])
-      .map((file) => `  ${file}: allowlist ${STYLE_TOKEN_ALLOWLIST[file] ?? 'none'}, found ${counts[file] ?? 0}`);
-
-    expect(changes, `${RULE}\n${changes.join('\n')}`).toEqual([]);
+    expect(offenders, `${RULE}\n${offenders.join('\n')}`).toEqual([]);
   });
 });

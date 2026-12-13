@@ -266,9 +266,8 @@ describe('NotesComponent: note state', () => {
       await open(pageOf([note('a')]));
 
       expect(style(sticky()).position).toBe('sticky');
-      expect(style(sticky()).top).toBe('-16px');
-      expect(style(sticky()).marginTop).toBe('-16px');
-      expect(style(sticky()).paddingTop).toBe('16px');
+      expect(rulesOf('.notes-sticky')).toMatch(/top:\s*calc\(-1 \* var\(--spaceXl\)\);/);
+      expect(rulesOf('.notes-sticky')).toMatch(/padding:\s*var\(--spaceXl\) var\(--space3xl\);/);
       expect(style(sticky()).backgroundColor).toBe('var(--backgroundColorWorkplace)');
       expect(Number(style(sticky()).zIndex)).toBeGreaterThan(0);
     });
@@ -276,12 +275,10 @@ describe('NotesComponent: note state', () => {
     it('measures the sticky offset from the content box of the scrolling area, so the head reaches its edges on all four sides', async () => {
       await open(pageOf([note('a')]));
 
-      expect(style(sticky()).top).toBe(style(sticky()).marginTop);
-      expect(style(sticky()).marginLeft).toBe('-24px');
-      expect(style(sticky()).marginRight).toBe('-24px');
-      expect(style(sticky()).paddingLeft).toBe('24px');
-      expect(style(sticky()).paddingRight).toBe('24px');
-      expect(style(sticky()).paddingBottom).toBe('16px');
+      const rule = rulesOf('.notes-sticky');
+      expect(rule).toMatch(/top:\s*calc\(-1 \* var\(--spaceXl\)\);/);
+      expect(rule).toMatch(/margin:\s*calc\(-1 \* var\(--spaceXl\)\) calc\(-1 \* var\(--space3xl\)\) 0;/);
+      expect(rule).toMatch(/padding:\s*var\(--spaceXl\) var\(--space3xl\);/);
     });
 
     it('draws no colour of its own behind the tab band and the tabs that are not chosen', async () => {
@@ -313,7 +310,7 @@ describe('NotesComponent: note state', () => {
     it('draws the line under the tabs once over the whole row, not under the tab band', async () => {
       await open(pageOf([note('a')]));
 
-      expect(rulesOf('.list-head')).toMatch(/border-bottom:\s*1px solid/);
+      expect(rulesOf('.list-head')).toMatch(/border-bottom:\s*var\(--borderWidthThin\) solid/);
       expect(rulesOf('.standard-tabs-header')).toMatch(/border-bottom:\s*none/);
     });
 

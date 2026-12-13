@@ -10,9 +10,9 @@
 .filter-menu-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
   width: 100%;
-  padding-inline-end: 0.75rem;
+  padding-inline-end: var(--spaceLg);
   background-image: none;
   text-align: start;
 
@@ -41,14 +41,14 @@
 
 .read-or-moved-hint {
   grid-column: 1 / -1;
-  margin: -4px 0 0;
+  margin: calc(-1 * var(--spaceXs)) 0 0;
   font-size: var(--fontSizeLabel);
 }
 
 .filter-menu-panel {
   min-width: 380px;
-  padding: 12px 16px;
-  border: 1px solid var(--cardBorderColor);
+  padding: var(--spaceLg) var(--spaceXl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
 }
@@ -57,7 +57,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--spaceMd) var(--spaceLg);
 
   .form-label {
     margin: 0;
@@ -68,7 +68,7 @@
 
 .filter-separator {
   grid-column: 1 / -1;
-  margin: 4px 0;
+  margin: var(--spaceXs) 0;
   border-color: var(--cardBorderColor);
 }
 
@@ -76,7 +76,7 @@
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
 }
 
 @media (max-width: 639px) {

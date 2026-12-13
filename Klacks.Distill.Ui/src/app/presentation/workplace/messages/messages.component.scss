@@ -6,7 +6,7 @@
 }
 
 .messages-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   @include page.page-title;
 }
 
@@ -20,19 +20,19 @@
 }
 
 .tab-body {
-  padding-top: 16px;
+  padding-top: var(--spaceXl);
 }
 
 .legend {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  margin-bottom: var(--spaceXl);
+  padding: var(--spaceLg) var(--spaceXl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
 
   .legend-title {
-    margin: 0 0 8px;
+    margin: 0 0 var(--spaceMd);
     font-size: var(--fontSizeLabel);
     font-weight: 600;
     color: var(--colorLabel);
@@ -41,7 +41,7 @@
   .legend-list {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 8px 16px;
+    gap: var(--spaceMd) var(--spaceXl);
     margin: 0;
 
     dt,
@@ -53,9 +53,9 @@
 
 .state {
   display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 12px;
+  padding: var(--space2xs) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusXl);
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   white-space: nowrap;
@@ -78,7 +78,7 @@
 }
 
 .waiting-only {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .error {
@@ -124,14 +124,14 @@
 
 .failure-reason {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .external-id {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space2xs);
   font-size: var(--fontSizeLabel);
   color: var(--colorInactive);
 }

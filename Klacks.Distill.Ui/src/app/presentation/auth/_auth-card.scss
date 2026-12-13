@@ -38,8 +38,8 @@
 }
 
 .first {
-  padding-inline-start: calc(var(--space5xl) + var(--spaceMd));
-  padding-inline-end: calc(var(--space5xl) + var(--spaceMd));
+  padding-inline-start: var(--space6xl);
+  padding-inline-end: var(--space6xl);
 }
 
 @media (max-width: 640px) {

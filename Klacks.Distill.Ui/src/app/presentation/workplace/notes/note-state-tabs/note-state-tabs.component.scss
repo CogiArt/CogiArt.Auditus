@@ -1,13 +1,8 @@
 @use "../../../../../assets/standard-styles/standard-tabs.scss";
 
 $tab-size: 44px;
-$tab-gap: 4px;
-$tab-padding-inline: 6px;
-$band-padding-inline: 8px;
 $name-min-inline-size: 520px;
-$active-tab-tint: 20%;
 $active-tab-weight: 600;
-$active-tab-fill: color-mix(in srgb, var(--colorHeadline) $active-tab-tint, var(--backgroundColorWorkplace));
 
 :host {
   container-type: inline-size;
@@ -19,7 +14,7 @@ $active-tab-fill: color-mix(in srgb, var(--colorHeadline) $active-tab-tint, var(
 .standard-tabs-header {
   background-color: transparent;
   border-bottom: none;
-  padding-inline: $band-padding-inline;
+  padding-inline: var(--spaceMd);
 }
 
 .standard-tabs-header .nav-tabs {
@@ -31,10 +26,10 @@ $active-tab-fill: color-mix(in srgb, var(--colorHeadline) $active-tab-tint, var(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: $tab-gap;
+  gap: var(--spaceXs);
   min-width: $tab-size;
   min-height: $tab-size;
-  padding: 0 $tab-padding-inline;
+  padding: 0 var(--spaceSm);
   white-space: nowrap;
 }
 
@@ -53,13 +48,13 @@ $active-tab-fill: color-mix(in srgb, var(--colorHeadline) $active-tab-tint, var(
 }
 
 .standard-tabs-header .nav-tabs .nav-item .nav-link.active {
-  background-color: $active-tab-fill;
-  border-bottom-color: $active-tab-fill;
+  background-color: color-mix(in srgb, var(--colorHeadline) 20%, var(--backgroundColorWorkplace));
+  border-bottom-color: color-mix(in srgb, var(--colorHeadline) 20%, var(--backgroundColorWorkplace));
   color: var(--colorHeadline);
   font-weight: $active-tab-weight;
 }
 
 .nav-link:focus-visible {
-  outline: 2px solid var(--colorFocus);
-  outline-offset: -2px;
+  outline: var(--focusRingWidth) solid var(--colorFocus);
+  outline-offset: calc(-1 * var(--focusRingOffset));
 }

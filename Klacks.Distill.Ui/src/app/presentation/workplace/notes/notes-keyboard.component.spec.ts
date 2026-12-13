@@ -205,7 +205,7 @@ describe('NotesComponent: keyboard', () => {
       const ring = css.split('}').find((rule) => rule.includes('.note-card-active') && rule.includes('outline')) ?? '';
       expect(ring).toMatch(/\.note-card\[[^\]]*\]:focus\s*,/);
       expect(ring).toMatch(/\.note-list\[[^\]]*\]:focus-within\s+\.note-card-active/);
-      expect(ring).toContain('outline: 3px solid var(--colorFocus)');
+      expect(ring).toContain('outline: var(--focusRingWidthStrong) solid var(--colorFocus)');
     });
 
     it('keeps the same card focused when the list is read again', async () => {

@@ -1,11 +1,8 @@
 @use "../page";
 @use "dashboard-controls" as controls;
 
-$grid-gap: 16px;
 $hero-min-width: 200px;
 $wide-min-width: 460px;
-$tile-padding-block: 18px;
-$tile-padding-inline: 20px;
 $hero-icon-size: 52px;
 $account-logo-size: 72px;
 $account-tile-width: 96px;
@@ -16,8 +13,8 @@ $stack-height: 22px;
 .dashboard-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 16px;
+  gap: var(--spaceLg);
+  margin: 0 0 var(--spaceXl);
 }
 
 .dashboard-title {
@@ -37,8 +34,8 @@ $stack-height: 22px;
 .hero-grid,
 .wide-grid {
   display: grid;
-  gap: $grid-gap;
-  margin-bottom: $grid-gap;
+  gap: var(--spaceXl);
+  margin-bottom: var(--spaceXl);
 }
 
 .hero-grid {
@@ -52,11 +49,11 @@ $stack-height: 22px;
 .tile {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--spaceMd);
   min-width: 0;
-  padding: $tile-padding-block $tile-padding-inline;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  padding: var(--space2xl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
 }
@@ -64,10 +61,10 @@ $stack-height: 22px;
 .tile-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
   margin: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--colorLine);
+  padding-bottom: var(--spaceLg);
+  border-bottom: var(--borderWidthThin) solid var(--colorLine);
   font-size: var(--fontSizeCardHeader);
   font-weight: 600;
   color: var(--colorLabel);
@@ -82,8 +79,8 @@ $stack-height: 22px;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--colorFocus);
-      outline-offset: 2px;
+      outline: var(--focusRingWidth) solid var(--colorFocus);
+      outline-offset: var(--focusRingOffset);
     }
   }
 }
@@ -104,7 +101,7 @@ $stack-height: 22px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
+  gap: var(--spaceLg) var(--spaceXl);
   min-width: 0;
 }
 
@@ -116,7 +113,7 @@ $stack-height: 22px;
   width: $hero-icon-size;
   height: $hero-icon-size;
   border-radius: 50%;
-  font-size: 1.6rem;
+  font-size: var(--fontSizeKeyFigureIcon);
 
   &.tone-info {
     background-color: color-mix(in srgb, var(--colorInfo) 18%, transparent);
@@ -132,13 +129,13 @@ $stack-height: 22px;
 .hero-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--spaceXs);
   min-width: 0;
 }
 
 .hero-number {
   margin: 0;
-  font-size: 2.5rem;
+  font-size: var(--fontSizeKeyFigure);
   font-weight: 700;
   line-height: 1;
   color: var(--colorHeadline);
@@ -148,7 +145,7 @@ $stack-height: 22px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--spaceSm);
   margin: 0;
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
@@ -168,10 +165,10 @@ $stack-height: 22px;
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 10px;
-  font-size: 0.75rem;
+  gap: var(--spaceXs);
+  padding: var(--space2xs) var(--spaceMd);
+  border-radius: var(--radiusPill);
+  font-size: var(--fontSizeSmall);
   font-weight: 600;
   text-decoration: none;
 }
@@ -186,13 +183,13 @@ a.pill:hover {
 }
 
 a.pill:focus-visible {
-  outline: 2px solid var(--colorFocus);
-  outline-offset: 2px;
+  outline: var(--focusRingWidth) solid var(--colorFocus);
+  outline-offset: var(--focusRingOffset);
 }
 
 .tile-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .dot {
@@ -226,11 +223,11 @@ a.pill:focus-visible {
 
 .stack {
   display: flex;
-  gap: 2px;
+  gap: var(--space2xs);
   height: $stack-height;
-  margin: 4px 0;
+  margin: var(--spaceXs) 0;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radiusMd);
 }
 
 .stack-part {
@@ -253,7 +250,7 @@ a.pill:focus-visible {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: var(--space2xl);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -268,7 +265,7 @@ a.pill:focus-visible {
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spaceSm);
 }
 
 .legend-dot {
@@ -279,7 +276,7 @@ a.pill:focus-visible {
 }
 
 .sub-title {
-  margin: 12px 0 0;
+  margin: var(--spaceLg) 0 0;
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   color: var(--colorLabel);
@@ -288,7 +285,7 @@ a.pill:focus-visible {
 .top-notes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--spaceMd);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -297,10 +294,10 @@ a.pill:focus-visible {
 .top-note {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spaceLg);
   min-width: 0;
-  padding: 6px 4px 6px 10px;
-  border-radius: 4px;
+  padding: var(--spaceSm) var(--spaceXs) var(--spaceSm) var(--spaceLg);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorSubCards);
 }
 
@@ -311,9 +308,9 @@ a.pill:focus-visible {
   justify-content: center;
   width: $importance-dot-size;
   height: $importance-dot-size;
-  border: 2px solid;
+  border: var(--borderWidthThick) solid;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: var(--fontSizeSmall);
   font-weight: 700;
 
   &.importance-high {
@@ -350,14 +347,14 @@ a.pill:focus-visible {
 
 .top-time {
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--fontSizeSmall);
   color: var(--colorInactive);
 }
 
 .account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax($account-tile-width, 1fr));
-  gap: 14px;
+  gap: var(--spaceXl);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -367,9 +364,9 @@ a.pill:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px 2px;
-  border-radius: 6px;
+  gap: var(--spaceSm);
+  padding: var(--spaceSm) var(--space2xs);
+  border-radius: var(--radiusMd);
   color: var(--colorLabel);
   text-decoration: none;
 
@@ -379,8 +376,8 @@ a.pill:focus-visible {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 }
 
@@ -391,7 +388,7 @@ a.pill:focus-visible {
   justify-content: center;
   width: $account-logo-size;
   height: $account-logo-size;
-  border-radius: 12px;
+  border-radius: var(--radiusXl);
   background-color: var(--backgroundColorSubCards);
 
   .account-dot {
@@ -399,7 +396,7 @@ a.pill:focus-visible {
     right: -4px;
     bottom: -4px;
     border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--backgroundColorCard);
+    box-shadow: 0 0 0 var(--borderWidthThick) var(--backgroundColorCard);
   }
 }
 
@@ -409,11 +406,11 @@ a.pill:focus-visible {
   left: -6px;
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
+  padding: 0 var(--spaceSm);
+  border-radius: var(--radiusPill);
   background-color: var(--colorInfo);
   color: var(--onAccent);
-  font-size: 0.7rem;
+  font-size: var(--fontSizeXSmall);
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -422,7 +419,7 @@ a.pill:focus-visible {
 .account-name {
   max-width: $account-tile-width;
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--fontSizeSmall);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

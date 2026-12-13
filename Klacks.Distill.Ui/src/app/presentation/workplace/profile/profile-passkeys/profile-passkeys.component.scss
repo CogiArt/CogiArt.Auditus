@@ -1,4 +1,3 @@
-@use "../../../../../assets/standard-styles/standard-card-interior.scss";
 @use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .container-header {
@@ -6,36 +5,36 @@
 }
 
 .custom-container {
-  margin-top: 30px;
-  margin-inline-start: 30px;
-  margin-inline-end: 30px;
+  margin-top: var(--cardInset);
+  margin-inline-start: var(--cardInset);
+  margin-inline-end: var(--cardInset);
 }
 
 .passkeys-hint {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .lift-hint {
-  margin-top: 24px;
-  margin-bottom: 8px;
+  margin-top: var(--space3xl);
+  margin-bottom: var(--spaceMd);
 }
 
 .load-error {
-  margin-top: 8px;
+  margin-top: var(--spaceMd);
   color: var(--alertDangerText);
 }
 
 .passkey-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 16px;
+  margin: 0 0 var(--spaceXl);
 }
 
 .passkey-row {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--colorBorder, transparent);
+  padding: var(--spaceMd) 0;
+  border-bottom: var(--borderWidthThin) solid var(--colorBorder, transparent);
 }
 
 .passkey-name {
@@ -46,7 +45,7 @@
 .passkey-meta {
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
-  margin-bottom: 6px;
+  margin-bottom: var(--spaceSm);
 }
 
 .actions,
@@ -55,7 +54,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .rename-form .form-control,

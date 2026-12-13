@@ -2,18 +2,17 @@
   .container-headline {
     justify-content: flex-start space-around;
     flex-direction: column;
-    padding-inline-start: calc(2 * var(--space5xl));
+    padding-inline-start: var(--pageInsetWide);
     padding-top: calc(var(--space5xl) + var(--cardInset));
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
-    text-decoration: none solid var(--colorWorkplaceHeadlineDecoration);
     width: 100%;
 
   }
 
   .first {
-    margin-inline-start: calc(2 * var(--space5xl));
+    margin-inline-start: var(--pageInsetWide);
   }
 
 }
@@ -28,7 +27,6 @@
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
-    text-decoration: none solid var(--colorWorkplaceHeadlineDecoration);
     width: 100%;
 
   }
@@ -49,7 +47,6 @@
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
-    text-decoration: none solid var(--colorWorkplaceHeadlineDecoration);
     width: 100%;
 
   }

@@ -8,7 +8,7 @@ $command-size: 34px;
 .state-commands {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space2xs);
 }
 
 .state-command {
@@ -30,8 +30,8 @@ $command-size: 34px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 
   &[aria-disabled="true"] {

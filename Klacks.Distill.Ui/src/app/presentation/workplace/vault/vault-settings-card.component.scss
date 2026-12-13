@@ -15,7 +15,7 @@
 .head-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .card-body {
@@ -25,8 +25,8 @@
 .extension-download {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--spaceMd);
+  margin: 0 0 var(--spaceLg);
 }
 
 .extension-download-hint {
@@ -34,12 +34,12 @@
 }
 
 .status {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   color: var(--colorLabel);
 }
 
 .part-title {
-  margin: 16px 0 8px;
+  margin: var(--spaceXl) 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   color: var(--colorLabel);
@@ -59,14 +59,14 @@
 }
 
 .pairing {
-  margin: 0 0 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 8px;
+  margin: 0 0 var(--spaceLg);
+  padding: var(--spaceLg) var(--spaceXl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusLg);
 }
 
 .pairing-label {
-  margin: 0 0 2px;
+  margin: 0 0 var(--space2xs);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
@@ -74,8 +74,8 @@
 .pairing-value {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--spaceMd);
+  margin: 0 0 var(--spaceLg);
 
   code {
     margin: 0;
@@ -84,22 +84,22 @@
 
 .pairing-code {
   display: block;
-  margin: 0 0 12px;
-  font-size: 1.75rem;
-  letter-spacing: 0.15em;
+  margin: 0 0 var(--spaceLg);
+  font-size: var(--fontSizeDisplay);
+  letter-spacing: var(--letterSpacingCode);
   color: var(--colorHeadline);
   user-select: all;
 }
 
 .pairing-address {
   display: block;
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   word-break: break-all;
 }
 
 .pairing-expires,
 .pairing-hint {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spaceXs);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
@@ -141,6 +141,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

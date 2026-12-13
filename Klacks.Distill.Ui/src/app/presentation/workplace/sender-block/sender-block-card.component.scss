@@ -17,7 +17,7 @@
 }
 
 .field {
-  margin: 8px 0;
+  margin: var(--spaceMd) 0;
 }
 
 .load-state {
@@ -50,7 +50,7 @@
 }
 
 .rule-scope {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--spaceMd);
   color: var(--colorInactive);
   font-size: var(--fontSizeLabel);
 }
@@ -65,12 +65,12 @@
 .editor-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
 }
 
 .editor {
   flex: 1 1 100%;
-  padding: 8px 0;
+  padding: var(--spaceMd) 0;
   overflow-wrap: anywhere;
 }
 
@@ -79,6 +79,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

@@ -21,7 +21,7 @@
 }
 
 .field {
-  margin-bottom: 16px;
+  margin-bottom: var(--spaceXl);
 }
 
 .engine-select {
@@ -31,7 +31,7 @@
 .pause-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spaceLg);
   max-width: 320px;
 }
 
@@ -52,8 +52,8 @@
 .status-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceMd);
 }
 
 .status-line {
@@ -66,6 +66,6 @@
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

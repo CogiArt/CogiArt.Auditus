@@ -8,8 +8,8 @@
 - **Styling the UI?** Layout may stay in a component; spacing, radius, border width, shadow, font size, letter spacing and
   colours come only from the global tokens in `Klacks.Distill.Ui/src/assets/standard-styles/`, a repeated look becomes a
   global class there, and templates carry no inline styles. Spacing uses the steps; a `calc()` of tokens is only the
-  exception for a rare odd size. Rule, token scale and migration status:
-  [`docs/style-tokens.md`](docs/style-tokens.md), enforced by `style-tokens-only.guard.spec.ts`.
+  exception for a rare odd size. Since 2026-12-13 every file follows the rule (no allowlist); a new literal fails the guard
+  `style-tokens-only.guard.spec.ts`. Rule, final token list and open points: [`docs/style-tokens.md`](docs/style-tokens.md).
 - **Command icons?** A symbol with a meaning (start a pass, look up, restart, update a list, undo) comes from the one
   vocabulary `Klacks.Distill.Ui/src/app/presentation/shared/icon-command/command-icons.constants.ts`; circling arrows only start a pass.
   Table: `Klacks.Distill.Ui/README.md`, section "Command icons", enforced by `command-icons-vocabulary.guard.spec.ts`.

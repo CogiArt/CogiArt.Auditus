@@ -3,7 +3,7 @@
 .tile-error {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
   color: var(--alertDangerText);
 }
 

@@ -1,11 +1,11 @@
 @use "../../../../../assets/standard-styles/modal-buttons.scss";
 
 .intro {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .sender {
@@ -15,18 +15,18 @@
 }
 
 .unverified-hint {
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 .hint {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--spaceXs) 0 0;
   color: var(--colorLabel);
 }
 
 .form-check {
-  margin-bottom: 8px;
+  margin-bottom: var(--spaceMd);
 }
 
 .domain {
@@ -35,18 +35,18 @@
 }
 
 .domain-warning {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-inline-start: 3px solid var(--bs-warning);
+  margin: 0 0 var(--spaceLg);
+  padding: var(--spaceMd) var(--spaceLg);
+  border-inline-start: var(--borderWidthAccent) solid var(--bs-warning);
   color: var(--colorHeadline);
 }
 
 .field-error {
   min-height: 1.5em;
-  margin-top: 4px;
+  margin-top: var(--spaceXs);
   color: var(--bs-danger);
 
   .error-text {
-    margin: 0 0 4px;
+    margin: 0 0 var(--spaceXs);
   }
 }

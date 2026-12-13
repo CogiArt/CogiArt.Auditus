@@ -4,7 +4,7 @@
   justify-content: flex-start space-around;
   flex-direction: column;
   margin: 0;
-  font-size: 23px;
+  font-size: var(--fontSizeHeadline);
   font-weight: 600;
   color: var(--colorHeadline);
   width: 100%;
@@ -13,24 +13,24 @@
 .headline-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .headline-commands {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spaceXs);
   margin-inline-start: auto;
 }
 
 .settings-body {
-  padding-bottom: 48px;
+  padding-bottom: var(--space6xl);
 }
 
 .container-profilline {
   flex-wrap: wrap;
-  gap: 20px;
-  padding-top: 20px;
+  gap: var(--space2xl);
+  padding-top: var(--space2xl);
 }
 
 .container-setting-small {

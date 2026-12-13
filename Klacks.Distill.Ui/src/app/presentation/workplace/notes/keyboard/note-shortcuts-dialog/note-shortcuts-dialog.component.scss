@@ -1,13 +1,13 @@
 @use "../../../../../../assets/standard-styles/modal-buttons.scss";
 
 .shortcuts-intro {
-  margin-bottom: 12px;
+  margin-bottom: var(--spaceLg);
 }
 
 .shortcut-list {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 8px 16px;
+  gap: var(--spaceMd) var(--spaceXl);
   align-items: baseline;
   margin: 0;
 
@@ -22,12 +22,12 @@
 
   kbd {
     display: inline-block;
-    padding: 2px 6px;
-    border: 1px solid var(--colorLine);
-    border-radius: 4px;
+    padding: var(--space2xs) var(--spaceSm);
+    border: var(--borderWidthThin) solid var(--colorLine);
+    border-radius: var(--radiusMd);
     background: var(--backgroundColorHover);
     color: inherit;
     font-family: inherit;
-    font-size: 0.9em;
+    font-size: var(--fontSizeLabel);
   }
 }

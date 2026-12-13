@@ -1,28 +1,29 @@
 @use "../page";
 
 $sticky-z-index: 2;
-$sticky-card-gap: 8px;
 $sticky-height-variable: --notes-sticky-height;
 
+// The padding of the shell's scrolling main area is --spaceXl by --space3xl (shell.component.scss). The sticky block takes it as a
+// negative margin and as its own padding, so it neither moves at rest nor leaves a strip through which the content scrolls; its
+// offset is the negative block padding, because a sticky block measures from the content box of its scroll container.
 .notes-sticky {
   position: sticky;
-  top: -(page.$main-padding-block);
+  top: calc(-1 * var(--spaceXl));
   z-index: $sticky-z-index;
-  margin: (-(page.$main-padding-block)) (-(page.$main-padding-inline)) 0;
-  padding: page.$main-padding-block page.$main-padding-inline;
+  margin: calc(-1 * var(--spaceXl)) calc(-1 * var(--space3xl)) 0;
+  padding: var(--spaceXl) var(--space3xl);
   background-color: var(--backgroundColorWorkplace);
 }
 
 $head-row-min-height: 40px;
-$head-row-gap: 8px 16px;
 
 .notes-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: $head-row-gap;
+  gap: var(--spaceMd) var(--spaceXl);
   min-height: $head-row-min-height;
-  margin: 0 0 16px;
+  margin: 0 0 var(--spaceXl);
 }
 
 .notes-title {
@@ -36,7 +37,7 @@ $head-row-gap: 8px 16px;
 }
 
 .retention-hint {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   font-size: var(--fontSizeSmall);
   color: var(--colorLabel);
 }
@@ -53,7 +54,7 @@ $head-row-gap: 8px 16px;
   @include page.empty-state;
 
   p {
-    margin: 0 0 12px;
+    margin: 0 0 var(--spaceLg);
   }
 
   p:last-child {
@@ -61,14 +62,9 @@ $head-row-gap: 8px 16px;
   }
 }
 
-$note-gap: 12px;
 $note-min-width: 600px;
 $note-max-columns: 4;
-$card-padding-block: 20px;
-$card-padding-inline: 20px;
-$note-title-size: 20px;
 $bulk-button-size: 34px;
-$bulk-reserve-gap: 8px;
 
 // As many columns as fit, at least $note-min-width wide and never more than $note-max-columns; the cards of one row
 // share the height of the tallest (grid stretch).
@@ -76,18 +72,18 @@ $bulk-reserve-gap: 8px;
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, max($note-min-width, calc((100% - #{($note-max-columns - 1) * $note-gap}) / #{$note-max-columns}))), 1fr)
+    minmax(min(100%, max($note-min-width, calc((100% - #{$note-max-columns - 1} * var(--spaceLg)) / #{$note-max-columns}))), 1fr)
   );
-  gap: $note-gap;
+  gap: var(--spaceLg);
 }
 
 .note-card {
-  scroll-margin-top: calc(var(#{$sticky-height-variable}, 0px) + #{$sticky-card-gap});
+  scroll-margin-top: calc(var(#{$sticky-height-variable}, 0px) + var(--spaceMd));
   display: flex;
   flex-direction: column;
-  padding: $card-padding-block $card-padding-inline;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  padding: var(--space2xl);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
   color: var(--standartTextColor);
 }
@@ -95,40 +91,40 @@ $bulk-reserve-gap: 8px;
 .note-head {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--colorLine);
+  gap: var(--spaceMd);
+  margin-bottom: var(--spaceLg);
+  padding-bottom: var(--spaceXl);
+  border-bottom: var(--borderWidthThin) solid var(--colorLine);
 }
 
 .note-head-main {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--spaceLg);
 }
 
 .note-account-icon {
   display: inline-flex;
   flex: none;
-  padding-top: 2px;
+  padding-top: var(--space2xs);
 }
 
 .note-head-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--spaceXs);
   min-width: 0;
 }
 
 .note-commands {
   margin-inline-start: auto;
-  margin-block-start: -4px;
+  margin-block-start: calc(-1 * var(--spaceXs));
 }
 
 .note-hide-sender {
   margin-inline-start: auto;
-  margin-block-start: -4px;
+  margin-block-start: calc(-1 * var(--spaceXs));
 }
 
 .note-hide-sender + .note-commands {
@@ -137,7 +133,7 @@ $bulk-reserve-gap: 8px;
 
 .note-title {
   margin: 0;
-  font-size: $note-title-size;
+  font-size: var(--fontSizeTitle);
   font-weight: 600;
   line-height: 1.3;
   color: var(--colorHeadline);
@@ -148,7 +144,7 @@ $bulk-reserve-gap: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--spaceXs) var(--spaceMd);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
@@ -156,7 +152,7 @@ $bulk-reserve-gap: 8px;
 .mailbox {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spaceSm);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -174,7 +170,7 @@ $bulk-reserve-gap: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .importance,
@@ -183,9 +179,9 @@ $bulk-reserve-gap: 8px;
 .app-badge,
 .state-reason,
 .deadline {
-  padding: 2px 10px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 12px;
+  padding: var(--space2xs) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusXl);
   font-size: var(--fontSizeLabel);
   font-weight: 600;
   white-space: nowrap;
@@ -233,36 +229,36 @@ $bulk-reserve-gap: 8px;
 }
 
 .deadline-today {
-  border-width: 2px;
+  border-width: var(--borderWidthThick);
 }
 
 .gist {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   overflow-wrap: anywhere;
 }
 
 .gist-source {
-  margin: 0 0 2px;
+  margin: 0 0 var(--space2xs);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .note-notice {
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
 
 .gist-verbatim {
-  padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--cardBorderColor);
+  padding-inline-start: var(--spaceLg);
+  border-inline-start: var(--borderWidthAccent) solid var(--cardBorderColor);
   font-style: italic;
 }
 
 .expected-action {
   display: flex;
   flex-direction: column;
-  margin: 0 0 8px;
+  margin: 0 0 var(--spaceMd);
 
   .label {
     font-size: var(--fontSizeLabel);
@@ -278,14 +274,14 @@ $bulk-reserve-gap: 8px;
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
-  margin: 0 0 8px;
+  gap: var(--space2xs) var(--spaceXl);
+  margin: 0 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
   color: var(--colorInactive);
   overflow-wrap: anywhere;
 
   .address {
-    margin-inline-start: -12px;
+    margin-inline-start: calc(-1 * var(--spaceLg));
   }
 }
 
@@ -298,7 +294,7 @@ $bulk-reserve-gap: 8px;
   }
 
   p {
-    margin: 6px 0 0;
+    margin: var(--spaceSm) 0 0;
     overflow-wrap: anywhere;
   }
 }
@@ -307,27 +303,27 @@ $bulk-reserve-gap: 8px;
   display: flex;
   justify-content: flex-end;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: var(--spaceXl);
 }
 
 .note-card:focus,
 .note-card:focus-visible,
 .note-card-landed,
 .note-list:focus-within .note-card-active {
-  outline: 3px solid var(--colorFocus);
-  outline-offset: 2px;
+  outline: var(--focusRingWidthStrong) solid var(--colorFocus);
+  outline-offset: var(--focusRingOffset);
 }
 
 .list-head {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  border-bottom: 1px solid var(--colorLine);
+  gap: var(--spaceMd);
+  border-bottom: var(--borderWidthThin) solid var(--colorLine);
 }
 
 .list-head-with-bulk {
-  padding-inline-end: calc(#{$bulk-button-size} + #{$bulk-reserve-gap});
+  padding-inline-end: var(--space5xl);
 }
 
 .mark-all-shown {
@@ -353,8 +349,8 @@ $bulk-reserve-gap: 8px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 
   &[aria-disabled="true"] {

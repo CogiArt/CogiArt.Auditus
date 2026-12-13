@@ -36,12 +36,12 @@
 }
 
 .axis-label {
-  font-size: 11px;
+  font-size: var(--fontSizeXSmall);
   fill: var(--colorInactive);
 }
 
 .bar-value {
-  font-size: 12px;
+  font-size: var(--fontSizeSmall);
   font-weight: 600;
   fill: var(--colorHeadline);
 }

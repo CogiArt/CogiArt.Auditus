@@ -14,7 +14,7 @@ $icon-button-size: 34px;
   border-radius: 50%;
   background: transparent;
   color: var(--colorInactive);
-  font-size: 1rem;
+  font-size: var(--fontSizeCardHeader);
   text-decoration: none;
   cursor: pointer;
 
@@ -24,8 +24,8 @@ $icon-button-size: 34px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 
   &:disabled {

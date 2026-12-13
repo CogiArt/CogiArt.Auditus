@@ -22,7 +22,7 @@
   justify-content: center;
   width: 100%;
   aspect-ratio: 1 / 1;
-  padding: 0 calc(var(--space5xl) + var(--spaceMd));
+  padding: 0 var(--space6xl);
   border: var(--borderWidthThick) dashed var(--colorMuted);
   border-radius: var(--radiusMd);
   background-color: var(--backgroundColorSubCards);

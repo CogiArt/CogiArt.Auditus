@@ -21,12 +21,12 @@
 }
 
 .block {
-  margin-bottom: 20px;
+  margin-bottom: var(--space2xl);
 }
 
 .block-label {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: var(--spaceMd);
   font-weight: 500;
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
@@ -48,7 +48,7 @@
 .device-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spaceMd);
 }
 
 .check-list {
@@ -83,29 +83,29 @@
 
 .check-text {
   flex: 1 1 100%;
-  padding-inline-start: 28px;
+  padding-inline-start: calc(var(--space3xl) + var(--spaceXs));
   color: var(--standartTextColor);
 }
 
 .commands {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--spaceMd);
+  margin-top: var(--spaceMd);
 }
 
 .meter {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: var(--spaceXs);
   height: 24px;
-  margin-inline-start: 8px;
+  margin-inline-start: var(--spaceMd);
 }
 
 .bar {
   width: 8px;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radiusXs);
   background-color: var(--cardBorderColor);
 }
 
@@ -115,7 +115,7 @@
 
 .state {
   min-height: 1.5em;
-  margin: 8px 0 0;
+  margin: var(--spaceMd) 0 0;
   color: var(--colorInactive);
 }
 
@@ -124,9 +124,9 @@
 }
 
 .result {
-  padding: 10px 12px;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  padding: var(--spaceLg) var(--spaceLg);
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusMd);
   background-color: var(--backgroundColorSubCards);
   color: var(--standartTextColor);
   overflow-wrap: anywhere;
@@ -138,6 +138,6 @@
 
 .tile-error {
   min-height: 1.5em;
-  margin-top: 8px;
-  margin-bottom: 20px;
+  margin-top: var(--spaceMd);
+  margin-bottom: var(--space2xl);
 }
