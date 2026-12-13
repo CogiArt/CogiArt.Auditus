@@ -9,7 +9,7 @@ const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const STANDARD_STYLES = 'src/assets/standard-styles';
 const GLOBAL_STYLESHEET = 'src/styles.scss';
-const GLOBAL_ONLY_PARTIALS: readonly string[] = ['color-themes', 'typography', 'standard-bootstrap-accents'];
+const GLOBAL_ONLY_PARTIALS: readonly string[] = ['color-themes', 'typography', 'standard-tokens', 'standard-bootstrap-accents'];
 const SCANNED_ROOTS: readonly string[] = ['src'];
 const STYLESHEET_EXTENSION = '.scss';
 const ROOT_SELECTOR_LINE = /^[ \t]*(?:(?::root|html)(?=[\s,{.[:]|$)|\[data-theme\b)/m;

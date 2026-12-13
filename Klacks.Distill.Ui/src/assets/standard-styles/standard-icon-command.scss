@@ -31,8 +31,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colorFocus);
-    outline-offset: 2px;
+    outline: var(--focusRingWidth) solid var(--colorFocus);
+    outline-offset: var(--focusRingOffset);
   }
 
   &:disabled,

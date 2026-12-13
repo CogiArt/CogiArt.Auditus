@@ -16,12 +16,12 @@ $main-padding-inline: 24px;
 }
 
 @mixin intro {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   color: var(--colorLabel);
 }
 
 @mixin card-section {
-  margin-bottom: 32px;
+  margin-bottom: var(--space4xl);
 }
 
 @mixin card-title {
@@ -32,14 +32,14 @@ $main-padding-inline: 24px;
 
 @mixin status-line {
   min-height: 1.5em;
-  margin-bottom: 8px;
+  margin-bottom: var(--spaceMd);
   color: var(--colorInactive);
 }
 
 @mixin inline-error {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--spaceXl);
 
   .error-text {
     margin: 0;
@@ -47,9 +47,9 @@ $main-padding-inline: 24px;
 }
 
 @mixin empty-state {
-  padding: 24px;
-  border: 1px dashed var(--cardBorderColor);
-  border-radius: 5px;
+  padding: var(--space3xl);
+  border: var(--borderWidthThin) dashed var(--cardBorderColor);
+  border-radius: var(--radiusCard);
   background-color: var(--backgroundColorCard);
   color: var(--colorLabel);
 }
@@ -64,8 +64,8 @@ $main-padding-inline: 24px;
 
 @mixin table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--cardBorderColor);
-  border-radius: 5px;
+  border: var(--borderWidthThin) solid var(--cardBorderColor);
+  border-radius: var(--radiusCard);
   background-color: var(--backgroundColorCard);
 }
 
@@ -91,7 +91,7 @@ $main-padding-inline: 24px;
   height: 100%;
 
   .container-line {
-    margin-top: 12px;
+    margin-top: var(--spaceLg);
   }
 }
 
@@ -99,9 +99,9 @@ $main-padding-inline: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 16px;
-  padding-inline-end: 20px;
+  gap: var(--spaceMd);
+  padding-top: var(--spaceXl);
+  padding-inline-end: var(--space2xl);
 
   .container-header {
     height: auto;
@@ -113,12 +113,12 @@ $main-padding-inline: 24px;
 @mixin settings-card-body {
   flex: 1;
   min-height: 0;
-  padding: 12px 30px 24px;
+  padding: var(--spaceLg) var(--cardInset) var(--space3xl);
   overflow-y: auto;
 }
 
 @mixin settings-card-note {
-  margin: 0 0 12px;
+  margin: 0 0 var(--spaceLg);
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
 }
@@ -132,9 +132,9 @@ $main-padding-inline: 24px;
 @mixin settings-list-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--cardBorderColor);
+  gap: var(--spaceMd);
+  padding: var(--spaceSm) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
 
   &:last-child {
     border-bottom: none;

@@ -9,6 +9,15 @@ Angular web UI of Klacks Distill, served by the API on its own origin (`http://1
 - Staging build: `npm run build:staging` writes into `dist/staging` (git-ignored) and checks that index file; `scripts/start-distill.ps1` uses it and moves the result into `wwwroot` only after it succeeded, because the Angular builder empties its output folder before it builds.
 - Checks: `npx ngc -p tsconfig.app.json --noEmit`, `npx tsc --noEmit -p tsconfig.spec.json`, `npm test`, `npm run lint`.
 
+## Styling rule
+
+Layout (grid, flex, width, height, position) may stay in a component stylesheet. Values of margin, padding, gap, border-radius,
+border width, outline, box-shadow, font-size and colours come only from the custom properties in `src/assets/standard-styles/`
+(`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); a look used by several components becomes a global class there.
+Templates have no `style=`, `[ngStyle]` or `[style.*]` (except the named runtime bindings) and components no inline `styles:`.
+The guard `src/app/style-tokens-only.guard.spec.ts` enforces it with an exact allowlist that may only shrink; the token scale,
+the snap list and the migration packages are in [`../docs/style-tokens.md`](../docs/style-tokens.md).
+
 ## Manual checks
 
 Real browser behaviour cannot be proven by the unit specs (they check the attributes and the separate hidden identity of the secret fields, not what Chrome or Edge do with them).
