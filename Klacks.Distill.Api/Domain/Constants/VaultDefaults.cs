@@ -7,8 +7,8 @@ namespace Klacks.Distill.Api.Domain.Constants;
 /// (OWASP floor 600,000; the extension's default is 1,000,000), the byte lengths of salt, AES-GCM nonce and wrapped vault key (32-byte
 /// key plus 16-byte tag), the size range of one entry's ciphertext, how many entries and active browsers a vault may have, the shape of
 /// a device token and of a pairing code (Crockford Base32 without I, L, O, U), how long a code lives and after how many wrong attempts
-/// it is burnt, how often the last use of a device is written, and the lengths of a device name, a stored extension origin and a service
-/// key.
+/// it is burnt, how often the last use of a device is written, and the lengths of a device name (the browser line the extension sends),
+/// a device label (the owner's name for the computer), a platform value, a stored extension origin and a service key.
 /// </summary>
 public static class VaultDefaults
 {
@@ -23,6 +23,8 @@ public static class VaultDefaults
     public const int MaxEntries = 100;
     public const int MaxActiveDevices = 10;
     public const int DeviceNameLength = 60;
+    public const int DeviceLabelLength = 40;
+    public const int DevicePlatformLength = 16;
     public const int DeviceTokenRandomBytes = 32;
     public const string DeviceTokenPrefix = "distill_vault_";
     public const int TokenHashLength = 64;

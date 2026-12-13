@@ -13,9 +13,10 @@ using Klacks.Distill.Api.Infrastructure.Mediator;
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
-/// Exchanges the pairing code for a device token. The origin must be an extension origin and the trimmed name one to
-/// <see cref="VaultDefaults.DeviceNameLength"/> characters without a control character; both are checked before the code is touched, so a
-/// refusal for either never burns the code. A code that cannot be one is refused without a repository call; a valid code is used once.
+/// Exchanges the pairing code for a device token. The origin must be an extension origin, the name must pass
+/// <see cref="VaultDeviceNameRule"/> with <see cref="VaultDefaults.DeviceNameLength"/> and a label that is not blank must pass it with
+/// <see cref="VaultDefaults.DeviceLabelLength"/>; all are checked before the code is touched, so a refusal never burns the code. An
+/// unlisted platform value is stored as unknown (<see cref="VaultDevicePlatforms"/>), never refused. A code that cannot be one is refused without a repository call; a valid code is used once.
 /// At most <see cref="VaultDefaults.MaxActiveDevices"/> devices may be active: at the limit the exchange is refused before the code is
 /// touched, so the code stays usable after a revocation; the count and the insert are still one atomic step of the repository.
 /// Only the hash of the token is stored, bound to the origin; the token string is in the answer once.
@@ -33,8 +34,10 @@ public sealed class ExchangeVaultPairingCodeCommandHandler(IChannelVaultReposito
             return Refused(ExchangeVaultPairingCodeResult.OriginInvalid);
         }
 
-        var name = request.Input.DeviceName?.Trim() ?? string.Empty;
-        if (name.Length is 0 or > VaultDefaults.DeviceNameLength || name.Any(char.IsControl))
+        var name = VaultDeviceNameRule.Normalize(request.Input.DeviceName, VaultDefaults.DeviceNameLength);
+        var labelGiven = !string.IsNullOrWhiteSpace(request.Input.Label);
+        var label = labelGiven ? VaultDeviceNameRule.Normalize(request.Input.Label, VaultDefaults.DeviceLabelLength) : null;
+        if (name is null || (labelGiven && label is null))
         {
             return Refused(ExchangeVaultPairingCodeResult.NameInvalid);
         }
@@ -61,6 +64,9 @@ public sealed class ExchangeVaultPairingCodeCommandHandler(IChannelVaultReposito
         {
             Id = Guid.NewGuid(),
             Name = name,
+            Label = label,
+            Os = VaultDevicePlatforms.KnownOs(request.Input.Os),
+            Arch = VaultDevicePlatforms.KnownArch(request.Input.Arch),
             TokenHash = token.Hash,
             Origin = request.Origin!,
             CreatedUtc = now,

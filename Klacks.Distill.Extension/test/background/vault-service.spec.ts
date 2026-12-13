@@ -82,9 +82,9 @@ async function givenEntry(serviceKey: string, loginUrl: string, version: number 
 describe('vault service: pairing', () => {
   it('1. pairs without a token, stores the pairing in local storage and registers the Distill page script', async () => {
     fake.permissions.granted.add(DISTILL_PATTERN);
-    const answer = await service.pair(`${DISTILL}/settings`, ' ABCD-EFGH ', ' Chrome ');
+    const answer = await service.pair(`${DISTILL}/settings`, ' ABCD-EFGH ', ' Dev-PC ');
     expect(answer).toEqual({ ok: true });
-    expect(server.calls).toEqual(['pair:ABCD-EFGH:Chrome']);
+    expect(server.calls).toEqual(['pair:ABCD-EFGH:Chromium:Dev-PC:win:arm64']);
     expect(server.origins).toEqual([DISTILL]);
     expect(server.tokens).toEqual([null]);
     expect(fake.storage.local.dump()['pairing']).toEqual(pairing);
@@ -100,12 +100,21 @@ describe('vault service: pairing', () => {
     expect(await loadPairing(fake.api)).toBeNull();
   });
 
+  it('names the browser by its brand and sends no platform the browser does not report', async () => {
+    fake.permissions.granted.add(DISTILL_PATTERN);
+    fake.runtime.getPlatformInfo = async () => Promise.reject(new Error('unavailable'));
+    const edge = [{ brand: 'Not A Brand' }, { brand: 'Microsoft Edge' }];
+    const named = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time, edge);
+    expect(await named.pair(DISTILL, 'ABCD-EFGH', 'PC 2')).toEqual({ ok: true });
+    expect(server.calls).toEqual(['pair:ABCD-EFGH:Edge:PC 2:null:null']);
+  });
+
   it('refuses an empty or overlong code or name before any request', async () => {
     fake.permissions.granted.add(DISTILL_PATTERN);
     expect(await service.pair(DISTILL, '  ', 'Chrome')).toEqual({ ok: false, error: 'invalid-message' });
     expect(await service.pair(DISTILL, 'ABCD-EFGH', '')).toEqual({ ok: false, error: 'invalid-message' });
     expect(await service.pair(DISTILL, 'A'.repeat(33), 'Chrome')).toEqual({ ok: false, error: 'invalid-message' });
-    expect(await service.pair(DISTILL, 'ABCD-EFGH', 'n'.repeat(61))).toEqual({ ok: false, error: 'invalid-message' });
+    expect(await service.pair(DISTILL, 'ABCD-EFGH', 'n'.repeat(41))).toEqual({ ok: false, error: 'invalid-message' });
     expect(server.calls).toEqual([]);
   });
 

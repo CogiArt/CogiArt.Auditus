@@ -1,7 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The vault operations behind the extension's pages: pairing with Distill, creating and changing the vault password, unlocking with
+ * The vault operations behind the extension's pages: pairing with Distill (with the owner's label of this browser, the browser
+ * name and the platform the browser reports), creating and changing the vault password, unlocking with
  * a back-off, saving, listing and deleting logins, and decrypting one login for a fill. All encryption happens here, in the browser;
  * the server only ever receives ciphertext and the wrapped key. Before any entry is read or written the unlocked session is compared
  * with the server's vault id and key version; if they differ (vault deleted, password changed elsewhere) the vault locks and nothing is
@@ -18,6 +19,7 @@
  * @param connect - Builds the device API client for a Distill origin and a device token (null while pairing)
  * @param kdfIterations - The key derivation cost for a new or changed vault password
  * @param now - The current time in milliseconds (injected for tests)
+ * @param brands - The brands of the browser that name it at pairing (injected for tests)
  */
 import type { DeviceVaultEntry } from '../api/device-vault-entry.interface.js';
 import type { DeviceVaultView } from '../api/device-vault-view.interface.js';
@@ -35,13 +37,15 @@ import type { EntrySummary } from '../shared/entry-summary.interface.js';
 import { isGuid } from '../shared/guid.js';
 import {
   KDF_DEFAULT_ITERATIONS,
-  MAX_DEVICE_NAME_LENGTH,
+  MAX_DEVICE_LABEL_LENGTH,
   MAX_PAIRING_CODE_INPUT_LENGTH,
   MAX_PASSWORD_LENGTH,
   MAX_SITE_ORIGINS,
   MAX_USERNAME_LENGTH,
   MIN_VAULT_PASSWORD_LENGTH,
 } from '../shared/limits.js';
+import { navigatorBrands, readDevicePlatform } from '../shared/device-platform.js';
+import type { UserAgentBrand } from '../shared/user-agent-brand.interface.js';
 import type { PageCommandAnswer } from '../shared/page-command-answer.interface.js';
 import type { VaultStatus } from '../shared/vault-status.interface.js';
 import { VAULT_SERVICE_KEYS } from '../shared/vault-service-keys.js';
@@ -124,24 +128,27 @@ export class VaultService {
     private readonly connect: (distillOrigin: string, token: string | null) => VaultApiPort,
     private readonly kdfIterations: number = KDF_DEFAULT_ITERATIONS,
     private readonly now: () => number = Date.now,
+    private readonly brands: readonly UserAgentBrand[] | undefined = navigatorBrands(globalThis.navigator),
   ) {}
 
-  async pair(address: string, code: string, deviceName: string): Promise<PageCommandAnswer> {
+  async pair(address: string, code: string, label: string): Promise<PageCommandAnswer> {
     const distillOrigin = toDistillOrigin(address);
     if (distillOrigin === null) return fail(ANSWER_ERRORS.invalidAddress);
     const trimmedCode = code.trim();
-    const trimmedName = deviceName.trim();
+    const trimmedLabel = label.trim();
     const validInput =
       trimmedCode.length > 0 &&
       trimmedCode.length <= MAX_PAIRING_CODE_INPUT_LENGTH &&
-      trimmedName.length > 0 &&
-      trimmedName.length <= MAX_DEVICE_NAME_LENGTH;
+      trimmedLabel.length > 0 &&
+      trimmedLabel.length <= MAX_DEVICE_LABEL_LENGTH;
     if (!validInput) return fail(ANSWER_ERRORS.invalidMessage);
     if (!(await this.chromeApi.permissions.contains({ origins: [hostPattern(distillOrigin)] }))) {
       return fail(ANSWER_ERRORS.missingPermission);
     }
     try {
-      const result = await this.connect(distillOrigin, null).pair(trimmedCode, trimmedName);
+      const platform = await readDevicePlatform(this.chromeApi.runtime, this.brands);
+      const device = { deviceName: platform.browser, label: trimmedLabel, os: platform.os, arch: platform.arch };
+      const result = await this.connect(distillOrigin, null).pair(trimmedCode, device);
       await this.lock.lock();
       await savePairing(this.chromeApi, { distillOrigin, deviceId: result.deviceId, token: result.token, invalid: false });
     } catch (error) {

@@ -57,10 +57,15 @@ Symbols zeigt denselben Zustand und ein Symbol zur Verwaltungsseite.
    der Adresse von Distill steht je ein Kopier-Symbol; ein Klick legt den Text in die Zwischenablage (kurz erscheint ein Häkchen).
 2. **Verbinden.** In der Erweiterung die Optionen öffnen (Rechtsklick auf das Symbol, «Optionen», oder im Fenster des Symbols das
    Symbol «Verwaltung öffnen»). Dort die Adresse von Distill (`https`; auf demselben PC `http://127.0.0.1:5080`), den Code und einen
-   Namen für diesen Browser eintragen und das Ketten-Symbol «Verbinden» wählen. Der Browser fragt, ob die
+   Namen dieses Computers eintragen (vorgeschlagen sind Browser, Betriebssystem und Prozessor, zum Beispiel «Edge · Windows · arm64»;
+   ein Browser kann den Namen seines Computers nicht lesen, darum ersetzt du den Vorschlag am besten durch «Büro-PC» oder «PC 2»)
+   und das Ketten-Symbol «Verbinden» wählen. Jeder Browser auf jedem Computer wird einmal gekoppelt; ein weiterer Computer
+   erscheint in Distill erst, wenn sein Browser gekoppelt ist. Den Namen änderst du später in Distill mit dem Stift-Symbol neben
+   dem Browser; Browser, die vor Version 0.2.0 der Erweiterung gekoppelt wurden, haben noch keinen Namen und zeigen einen Hinweis.
+   Der Browser fragt, ob die
    Erweiterung auf die Distill-Adresse zugreifen darf: erlauben. In den Einstellungen von Distill erscheint der Browser danach von selbst
    in der Liste «Gekoppelte Browser» (die Karte fragt nach, solange der Code angezeigt wird) und der verbrauchte Code verschwindet.
-   Stand und Anzahl der Anmeldungen liest die Karte neu, wenn du zum Fenster von Distill zurückkehrst.
+   Stand und die gespeicherten Zugangsdaten (für wie viele und welche Dienste) liest die Karte neu, wenn du zum Fenster von Distill zurückkehrst.
    Die Erweiterung füllt die Adresse nicht von selbst aus einem offenen Tab: Eine Seite, die sich als Distill ausgibt, bekäme sonst
    den Code. Nur nach einer abgelehnten Kopplung steht die zuletzt gekoppelte Adresse schon im Feld.
 3. **Tresor-Passwort festlegen.** Mindestens 12 Zeichen, eigenes Passwort, nicht das Passwort von Distill. Es wird nie gesendet und nie

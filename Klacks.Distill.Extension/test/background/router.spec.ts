@@ -123,8 +123,8 @@ describe('router: the extension pages', () => {
     expect(vault.status).toHaveBeenCalledExactlyOnceWith(true);
     expect(await handle({ type: 'status' }, extensionPage)).toEqual({ ok: true, status: STATUS });
     expect(vault.status).toHaveBeenLastCalledWith(false);
-    expect(await handle({ type: 'pair', address: 'http://127.0.0.1:5080', code: 'ABCD-EFGH', deviceName: 'Chrome' }, extensionPage)).toEqual(OK);
-    expect(vault.pair).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:5080', 'ABCD-EFGH', 'Chrome');
+    expect(await handle({ type: 'pair', address: 'http://127.0.0.1:5080', code: 'ABCD-EFGH', label: 'Dev-PC' }, extensionPage)).toEqual(OK);
+    expect(vault.pair).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:5080', 'ABCD-EFGH', 'Dev-PC');
     expect(await handle({ type: 'forget' }, extensionPage)).toEqual(OK);
     expect(vault.forget).toHaveBeenCalledTimes(1);
     expect(await handle({ type: 'unlock', password: 'correct horse' }, extensionPage)).toEqual({ ok: true, durationMs: 812 });
@@ -180,7 +180,7 @@ describe('router: the extension pages', () => {
   it.each([
     ['unlock without a password', { type: 'unlock' }],
     ['unlock with a number', { type: 'unlock', password: 7 }],
-    ['pair without a code', { type: 'pair', address: 'http://127.0.0.1:5080', deviceName: 'Chrome' }],
+    ['pair without a code', { type: 'pair', address: 'http://127.0.0.1:5080', label: 'Dev-PC' }],
     ['change-password without the new one', { type: 'change-password', oldPassword: 'old one' }],
     ['save-entry without a username', { type: 'save-entry', serviceKey: 'instagram', loginUrl: LOGIN_URL, password: 'x', siteOrigins: [] }],
     ['save-entry without its sites', { type: 'save-entry', serviceKey: 'instagram', loginUrl: LOGIN_URL, username: 'u', password: 'x' }],

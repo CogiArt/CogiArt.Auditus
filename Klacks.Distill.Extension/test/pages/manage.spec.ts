@@ -83,10 +83,11 @@ describe('manage page: what it shows', () => {
     expect(element('state-card').dataset['view']).toBe(state === 'locked' && initialized === false ? 'no-vault' : state);
   });
 
-  it('shows the paired address as text and suggests Chrome as device name', async () => {
+  it('shows the paired address as text and proposes browser, operating system and architecture as the label', async () => {
     await loadPage('manage');
     expect(element('paired-address').textContent).toBe(DISTILL);
-    expect(element<HTMLInputElement>('device-name').value).toBe('Chrome');
+    expect(element<HTMLInputElement>('device-name').value).toBe('Chromium · Windows · arm64');
+    expect(element<HTMLInputElement>('device-name').maxLength).toBe(40);
   });
 
   it('warns that a forgotten vault password cannot be recovered', async () => {
@@ -139,7 +140,7 @@ describe('manage page: connection', () => {
     await press('pair');
     expect(fake.permissions.requested).toEqual([['http://127.0.0.1/*']]);
     expect(fake.calls.slice(0, 2)).toEqual(['permissions.request', 'runtime.sendMessage']);
-    expect(fake.runtime.sent[0]).toEqual({ type: 'pair', address: DISTILL, code: 'ABCD-EFGH', deviceName: 'Chrome' });
+    expect(fake.runtime.sent[0]).toEqual({ type: 'pair', address: DISTILL, code: 'ABCD-EFGH', label: 'Chromium · Windows · arm64' });
     expect(element<HTMLInputElement>('pairing-code').value).toBe('');
     expect(shown('create-form')).toBe(true);
   });

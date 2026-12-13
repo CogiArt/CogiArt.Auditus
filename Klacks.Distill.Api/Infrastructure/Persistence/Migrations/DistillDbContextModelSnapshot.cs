@@ -2081,9 +2081,19 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Arch")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("arch");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("label");
 
                     b.Property<DateTime?>("LastUsedUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2100,6 +2110,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(51)
                         .HasColumnType("character varying(51)")
                         .HasColumnName("origin");
+
+                    b.Property<string>("Os")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("os");
 
                     b.Property<DateTime?>("RevokedUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2121,9 +2136,13 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("vault_device", null, t =>
                         {
+                            t.HasCheckConstraint("ck_vault_device_label", "label IS NULL OR char_length(label) BETWEEN 1 AND 40");
+
                             t.HasCheckConstraint("ck_vault_device_name", "char_length(name) BETWEEN 1 AND 60");
 
                             t.HasCheckConstraint("ck_vault_device_origin", "origin ~ '^chrome-extension://[a-p]{32}$'");
+
+                            t.HasCheckConstraint("ck_vault_device_platform", "(os IS NULL OR os IN ('win', 'mac', 'linux', 'cros', 'android', 'openbsd', 'fuchsia')) AND (arch IS NULL OR arch IN ('x86-64', 'x86-32', 'arm64', 'arm', 'mips64', 'mips', 'riscv64'))");
                         });
                 });
 

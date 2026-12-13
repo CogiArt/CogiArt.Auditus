@@ -8,7 +8,9 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// <summary>
 /// A paired browser extension in <c>vault_device</c>. Only the lower-case hex SHA-256 of its device token is stored
 /// (<see cref="TokenHash"/>); the device is bound to the extension origin seen at pairing (<see cref="Origin"/>) and is refused once
-/// <see cref="RevokedUtc"/> is set. The string form names the type only.
+/// <see cref="RevokedUtc"/> is set. <see cref="Name"/> is the browser line the extension sent at pairing, <see cref="Label"/> the owner's
+/// name for the computer (null until given), <see cref="Os"/> and <see cref="Arch"/> the platform the extension reported (null when
+/// unknown or paired by an older extension). The string form names the type only.
 /// </summary>
 public class VaultDevice
 {
@@ -16,6 +18,15 @@ public class VaultDevice
 
     [MaxLength(VaultDefaults.DeviceNameLength)]
     public string Name { get; set; } = string.Empty;
+
+    [MaxLength(VaultDefaults.DeviceLabelLength)]
+    public string? Label { get; set; }
+
+    [MaxLength(VaultDefaults.DevicePlatformLength)]
+    public string? Os { get; set; }
+
+    [MaxLength(VaultDefaults.DevicePlatformLength)]
+    public string? Arch { get; set; }
 
     [MaxLength(VaultDefaults.TokenHashLength)]
     public string TokenHash { get; set; } = string.Empty;

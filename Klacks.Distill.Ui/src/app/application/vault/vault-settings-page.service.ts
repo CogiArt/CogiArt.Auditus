@@ -4,8 +4,8 @@
  * Data flow of the card "Channel vault" of the settings page: the overview (status and paired browsers) and the actions on it. A
  * failed load becomes an i18n key, a 401 gives none (the sign-in page takes over); the last good overview stays. downloadExtension
  * hands the packed extension to the caller; a 404 says this installation has none. createPairingCode
- * hands the created code to the caller and keeps nothing of it. revokeDevice and deleteVault return the i18n key of a refusal or that
- * the session ended; whatever worked reloads the overview, and a revoke that found no such browser reloads it too. refresh reads the
+ * hands the created code to the caller and keeps nothing of it. renameDevice, revokeDevice and deleteVault return the i18n key of a refusal or that
+ * the session ended; whatever worked reloads the overview, and a rename or revoke that found no such browser reloads it too. refresh reads the
  * overview again quietly (no loading state, a failure shows no error), for a poll or a window that got the focus back. Provided by
  * the card, so the data ends with it.
  * @param overview - The overview; null before the first answer
@@ -68,15 +68,12 @@ export class VaultSettingsPageService {
     );
   }
 
+  renameDevice(id: string, label: string): Observable<WriteResult> {
+    return this.deviceWrite(this.api.renameDevice(id, label));
+  }
+
   revokeDevice(id: string): Observable<WriteResult> {
-    return this.api.revokeDevice(id).pipe(
-      tap(() => this.overviewResource.load()),
-      map((): WriteResult => WRITTEN),
-      catchError((error: unknown) => {
-        if (statusOf(error) === HttpStatus.NOT_FOUND) this.overviewResource.load();
-        return of(this.refused(error));
-      }),
-    );
+    return this.deviceWrite(this.api.revokeDevice(id));
   }
 
   deleteVault(): Observable<WriteResult> {
@@ -84,6 +81,17 @@ export class VaultSettingsPageService {
       tap(() => this.overviewResource.load()),
       map((): WriteResult => WRITTEN),
       catchError((error: unknown) => of(this.refused(error))),
+    );
+  }
+
+  private deviceWrite(write: Observable<void>): Observable<WriteResult> {
+    return write.pipe(
+      tap(() => this.overviewResource.load()),
+      map((): WriteResult => WRITTEN),
+      catchError((error: unknown) => {
+        if (statusOf(error) === HttpStatus.NOT_FOUND) this.overviewResource.load();
+        return of(this.refused(error));
+      }),
     );
   }
 

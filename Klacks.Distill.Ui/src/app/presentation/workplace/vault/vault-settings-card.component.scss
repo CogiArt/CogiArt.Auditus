@@ -38,6 +38,12 @@
   color: var(--colorLabel);
 }
 
+.devices-hint {
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeLabel);
+  color: var(--colorLabel);
+}
+
 .part-title {
   margin: var(--spaceXl) 0 var(--spaceMd);
   font-size: var(--fontSizeLabel);
@@ -106,6 +112,12 @@
 .device {
   @include page.settings-list-row;
   justify-content: space-between;
+}
+
+.device-commands {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
 }
 
 .device-text {

@@ -3,13 +3,14 @@
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
 /// Builds the overview of the channel vault: whether a vault password was set, how many entries hold a stored login (version 1 or
-/// higher) and every device, newest first. Without a vault row the overview is empty; the read never creates one.
+/// higher), the shown names of their services (<see cref="VaultServiceDisplayNames"/>, sorted, each once) and every device, newest first. Without a vault row the overview is empty; the read never creates one.
 /// </summary>
 /// <param name="vaults">Reads the vault row and the entries</param>
 /// <param name="devices">Reads the paired devices</param>
@@ -20,10 +21,13 @@ public sealed class GetVaultOverviewQueryHandler(IChannelVaultRepository vaults,
     {
         var vault = await vaults.FindAsync(cancellationToken);
         var entries = vault is null ? [] : await vaults.ListEntriesAsync(cancellationToken);
+        var stored = entries.Where(entry => entry.Version > 0).ToList();
         var listed = await devices.ListAsync(cancellationToken);
         return new VaultOverview(
             vault?.IsInitialized ?? false,
-            entries.Count(entry => entry.Version > 0),
-            listed.Select(device => new VaultDeviceSummary(device.Id, device.Name, device.CreatedUtc, device.LastUsedUtc, device.RevokedUtc)).ToList());
+            stored.Count,
+            stored.Select(entry => VaultServiceDisplayNames.Of(entry.ServiceKey)).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase).ToList(),
+            listed.Select(device => new VaultDeviceSummary(
+                device.Id, device.Name, device.Label, device.Os, device.Arch, device.CreatedUtc, device.LastUsedUtc, device.RevokedUtc)).ToList());
     }
 }

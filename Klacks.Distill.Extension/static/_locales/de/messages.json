@@ -60,7 +60,7 @@
     "message": "Kopplungscode aus Distill"
   },
   "deviceName": {
-    "message": "Name dieses Browsers"
+    "message": "Name dieses Computers (so erkennst du ihn in Distill)"
   },
   "pair": {
     "message": "Verbinden"

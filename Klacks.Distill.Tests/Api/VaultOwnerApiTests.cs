@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Klacks.Distill.Api.Application.Vault;
@@ -19,7 +20,8 @@ namespace Klacks.Distill.Tests.Api;
 /// <summary>
 /// The owner's routes of the channel vault on the real server: the overview (also when no vault exists, and a read creates none), the
 /// pairing code (shown once, stored only as a hash, usable by the extension), the device list with its last use, the revocation (the
-/// device token is refused at its next request) and the deletion of the vault (a new vault id and no entries, the devices stay paired).
+/// device token is refused at its next request), the owner's label of a device (trimmed, checked, also for a revoked one, never by the
+/// device token), the platform and label sent at pairing, the service names of the stored logins and the deletion of the vault (a new vault id and no entries, the devices stay paired).
 /// Every route needs the owner's session and a write needs the guard header; the pairing code and the deletion also need a fresh
 /// sign-in and an unrestricted session, the revocation an unrestricted session. The device token opens none of these routes.
 /// </summary>
@@ -33,13 +35,16 @@ public class VaultOwnerApiTests
     private const string Discord = "discord";
     private const string CodePattern = "^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$";
     private const string DevicesProperty = "devices";
+    private const string ServiceNamesProperty = "serviceNames";
+    private const string LabelProperty = "label";
+    private const string NewLabel = "Dev-PC";
     private const int PairingCodeToleranceSeconds = 60;
     private const int CiphertextBytes = 64;
     private const int FirstVersion = 1;
     private const byte IvSeed = 7;
     private const byte CiphertextSeed = 9;
-    private const int OverviewPropertyCount = 3;
-    private const int DeviceSummaryPropertyCount = 5;
+    private const int OverviewPropertyCount = 4;
+    private const int DeviceSummaryPropertyCount = 8;
 
     private DistillApiFactory _factory = null!;
     private HttpClient _owner = null!;
@@ -76,6 +81,7 @@ public class VaultOwnerApiTests
         overview.GetProperty("initialized").GetBoolean().ShouldBeFalse();
         overview.GetProperty("entryCount").GetInt32().ShouldBe(0);
         overview.GetProperty(DevicesProperty).GetArrayLength().ShouldBe(0);
+        overview.GetProperty(ServiceNamesProperty).GetArrayLength().ShouldBe(0);
         await using var context = TestDatabase.CreateContext();
         (await context.ChannelVaults.CountAsync()).ShouldBe(0);
     }
@@ -128,6 +134,9 @@ public class VaultOwnerApiTests
         device.GetProperty("createdUtc").GetDateTime().ShouldBe(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         device.GetProperty("lastUsedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
         device.GetProperty("revokedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty(LabelProperty).ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty("os").ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty("arch").ValueKind.ShouldBe(JsonValueKind.Null);
         before.GetProperty("initialized").GetBoolean().ShouldBeFalse();
 
         await SetKeyAsync(plainKey);
@@ -139,6 +148,75 @@ public class VaultOwnerApiTests
         after.GetProperty(DevicesProperty)[0].GetProperty("lastUsedUtc").GetDateTime().ShouldBe(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         after.GetProperty("initialized").GetBoolean().ShouldBeTrue();
         after.GetProperty("entryCount").GetInt32().ShouldBe(1);
+        after.GetProperty(ServiceNamesProperty).EnumerateArray().Select(name => name.GetString()).ShouldBe(["Instagram"]);
+    }
+
+    [Test]
+    public async Task The_overview_names_the_services_of_the_stored_logins_sorted()
+    {
+        var plainKey = await PairAsync();
+        await SetKeyAsync(plainKey);
+        await StoreAsync(plainKey, await ReserveAsync(plainKey, Instagram));
+        await StoreAsync(plainKey, await ReserveAsync(plainKey, "hackernews"));
+        await StoreAsync(plainKey, await ReserveAsync(plainKey, Discord));
+
+        var overview = await ReadOverviewAsync();
+
+        overview.GetProperty("entryCount").GetInt32().ShouldBe(3);
+        overview.GetProperty(ServiceNamesProperty).EnumerateArray().Select(name => name.GetString())
+            .ShouldBe(["Discord", "Hacker News", "Instagram"]);
+    }
+
+    [Test]
+    public async Task A_pairing_with_a_label_and_a_platform_shows_them_in_the_overview()
+    {
+        var response = await _extension.SendAsync(VaultApiTestSupport.Request(
+            HttpMethod.Post,
+            VaultApiTestSupport.PairPath,
+            body: new { code = await CreateCodeAsync(), deviceName = "Edge", label = " PC 2 ", os = "win", arch = "x86-64" }));
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var device = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0];
+
+        device.GetProperty("name").GetString().ShouldBe("Edge");
+        device.GetProperty(LabelProperty).GetString().ShouldBe("PC 2");
+        device.GetProperty("os").GetString().ShouldBe("win");
+        device.GetProperty("arch").GetString().ShouldBe("x86-64");
+    }
+
+    [Test]
+    public async Task A_rename_is_204_trims_the_label_works_for_a_revoked_device_and_404s_for_an_unknown_one()
+    {
+        await PairAsync();
+        var id = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0].GetProperty("id").GetGuid();
+
+        var renamed = await _owner.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = $"  {NewLabel}  " });
+        (await _owner.DeleteAsync($"{DevicesPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var renamedRevoked = await _owner.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = "Old PC" });
+        var unknown = await _owner.PutAsJsonAsync($"{DevicesPath}/{Guid.NewGuid()}", new { label = NewLabel });
+
+        renamed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        renamedRevoked.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var device = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0];
+        device.GetProperty(LabelProperty).GetString().ShouldBe("Old PC");
+        device.GetProperty("name").GetString().ShouldBe(VaultApiTestSupport.DeviceName);
+    }
+
+    [Test]
+    public async Task A_rename_to_a_blank_too_long_or_hidden_label_is_400_and_changes_nothing()
+    {
+        await PairAsync();
+        var id = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0].GetProperty("id").GetGuid();
+        (await _owner.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = NewLabel })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        foreach (var label in new[] { "   ", new string('x', VaultDefaults.DeviceLabelLength + 1), "PC\n2", "PC\u202E2", "PC\u200B2" })
+        {
+            var response = await _owner.PutAsJsonAsync($"{DevicesPath}/{id}", new { label });
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, label);
+        }
+
+        (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0].GetProperty(LabelProperty).GetString().ShouldBe(NewLabel);
     }
 
     [Test]
@@ -219,6 +297,7 @@ public class VaultOwnerApiTests
             client => client.GetAsync(OverviewPath),
             client => client.PostAsync(PairingCodePath, content: null),
             client => client.DeleteAsync($"{DevicesPath}/{id}"),
+            client => client.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = NewLabel }),
             client => client.DeleteAsync(OverviewPath),
         };
         foreach (var send in requests)
@@ -229,14 +308,17 @@ public class VaultOwnerApiTests
         foreach (var (method, path) in new[]
                  {
                      (HttpMethod.Get, OverviewPath), (HttpMethod.Post, PairingCodePath), (HttpMethod.Delete, $"{DevicesPath}/{id}"),
-                     (HttpMethod.Delete, OverviewPath),
+                     (HttpMethod.Delete, OverviewPath), (HttpMethod.Put, $"{DevicesPath}/{id}"),
                  })
         {
-            var response = await _extension.SendAsync(VaultApiTestSupport.Request(method, path, plainKey));
+            var body = method == HttpMethod.Put ? new { label = NewLabel } : null;
+            var response = await _extension.SendAsync(VaultApiTestSupport.Request(method, path, plainKey, body));
             response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, $"{method} {path}");
         }
 
-        (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0].GetProperty("revokedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
+        var unchanged = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0];
+        unchanged.GetProperty("revokedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
+        unchanged.GetProperty(LabelProperty).ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     [Test]
@@ -249,13 +331,16 @@ public class VaultOwnerApiTests
 
         (await unguarded.PostAsync(PairingCodePath, content: null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await unguarded.DeleteAsync($"{DevicesPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await unguarded.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = NewLabel })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await unguarded.DeleteAsync(OverviewPath)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         await using var context = TestDatabase.CreateContext();
         var vault = await context.ChannelVaults.AsNoTracking().SingleAsync();
         vault.PairingCodeHash.ShouldBeNull();
         vault.IsInitialized.ShouldBeTrue();
-        (await context.VaultDevices.AsNoTracking().SingleAsync()).RevokedUtc.ShouldBeNull();
+        var device = await context.VaultDevices.AsNoTracking().SingleAsync();
+        device.RevokedUtc.ShouldBeNull();
+        device.Label.ShouldBeNull();
     }
 
     [Test]
@@ -270,11 +355,15 @@ public class VaultOwnerApiTests
                 endpoint => endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).ToList());
 
         policies.Keys.ShouldBe(
-            ["GET api/vault", "GET api/vault/extension", "POST api/vault/pairing-code", "DELETE api/vault/devices/{id:guid}", "DELETE api/vault"],
+            [
+                "GET api/vault", "GET api/vault/extension", "POST api/vault/pairing-code", "PUT api/vault/devices/{id:guid}",
+                "DELETE api/vault/devices/{id:guid}", "DELETE api/vault",
+            ],
             ignoreOrder: true);
         policies["GET api/vault"].ShouldBeEmpty();
         policies["GET api/vault/extension"].ShouldBeEmpty();
         policies["POST api/vault/pairing-code"].ShouldBe([UnrestrictedSessionRequirement.PolicyName]);
+        policies["PUT api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
         policies["DELETE api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
         policies["DELETE api/vault"].ShouldBe([UnrestrictedSessionRequirement.PolicyName]);
     }

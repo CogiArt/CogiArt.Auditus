@@ -3,9 +3,11 @@
 /**
  * Card "Channel vault" of the settings page: what the vault is (and that a forgotten vault password loses it), how to install the
  * browser extension, an icon that downloads the packed extension of this installation as a zip (saved through a temporary object
- * address that is revoked at once; a missing package is said in the error line), the status (set up or not, how many logins are stored, in the singular or plural form of the UI language, see pluralKey), the icon that creates a one-time pairing code, the
- * list of paired browsers with an icon to disconnect an active one after a question, and an icon that deletes the vault after a
- * question. The pairing code lives only in one signal of this card, as the text of one element beside the address of Distill and the
+ * address that is revoked at once; a missing package is said in the error line), the status (set up or not, for how many services
+ * credentials are stored and their names, in the singular or plural form of the UI language, see pluralKey), the icon that creates a
+ * one-time pairing code, the list of paired browsers (the owner's name for the computer, else the browser line with a hint to name
+ * it; the browser line under a given name) with an icon to name a browser in place and an icon to disconnect an active one after a
+ * question, and an icon that deletes the vault after a question. The pairing code lives only in one signal of this card, as the text of one element beside the address of Distill and the
  * time it stops working; it is set to null when that time passes, when a newer code replaces it, when a browser paired with it and
  * when the card is destroyed, and it is never stored, toasted, logged or put into an address. Code and address each have a copy
  * icon: a click puts that text on the clipboard (only then, by the owner's click) and the icon shows a check mark for a moment; a
@@ -14,7 +16,9 @@
  * and a toast names the browser. The overview is also read again quietly when the window gets the focus back or the page becomes
  * visible, so logins stored in the extension show without a reload. The card provides the page service, so the data ends with it.
  * @param busy - A pairing code or a deletion is being asked for or sent
- * @param busyDeviceId - The browser whose disconnect is being asked or sent; null when none
+ * @param busyDeviceId - The browser whose disconnect is being asked or sent, or whose new name is being sent; null when none
+ * @param editingId - The browser whose name is being edited; null when none
+ * @param draftLabel - The name typed in the editor
  * @param errorKey - i18n key of the refusal of the last action; null when there is none
  * @param pairing - The code on show; null when there is none
  * @param expiryTimer - The timer that takes the code away when it stops working
@@ -30,7 +34,14 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { filter, finalize, fromEvent, merge, Subscription } from 'rxjs';
 import { WAIT } from '../../../application/polling/wait.token';
 import { VAULT_PAIRING_POLL_INTERVAL_MS } from '../../../domain/constants/polling.constants';
-import { activeVaultDeviceIds, newlyPairedVaultDevice } from '../../../domain/helpers/vault-devices.helper';
+import {
+  activeVaultDeviceIds,
+  newlyPairedVaultDevice,
+  vaultDeviceDisplayName,
+  vaultDeviceLabelOf,
+  vaultDevicePlatformLine,
+} from '../../../domain/helpers/vault-devices.helper';
+import { VAULT_DEVICE_LABEL_MAX_LENGTH, VAULT_SERVICE_NAME_SEPARATOR } from '../../../domain/constants/vault-device.constants';
 import { VaultOverview } from '../../../domain/models/vault/vault-overview.interface';
 import { copyTextToClipboard } from '../../shared/clipboard/copy-text-to-clipboard.helper';
 import { VaultCopyTarget } from './vault-copy-target.type';
@@ -49,7 +60,7 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 import { IconCommandTone } from '../../shared/icon-command/icon-command-tone.type';
 import { ToastService } from '../../toast/toast.service';
 import { VAULT_ICONS } from './vault-icons.constants';
-import { VAULT_READY_KEYS } from './vault-status-keys.constants';
+import { VAULT_READY_KEYS, VAULT_READY_NONE_KEY } from './vault-status-keys.constants';
 import { pluralKey } from '../../../domain/helpers/plural-key.helper';
 import { ExplainButtonComponent } from '../../shared/explain-button/explain-button.component';
 
@@ -63,6 +74,8 @@ const DELETE_CONFIRM_KEY = 'vault.delete.confirm';
 const DELETED_KEY = 'vault.delete.done';
 const PAIRED_KEY = 'vault.pairing.paired';
 const COPY_FAILED_KEY = 'vault.pairing.copy-failed';
+const RENAMED_KEY = 'vault.devices.renamed';
+const LABEL_MISSING_KEY = 'vault.devices.label-missing';
 const COPIED_MARK_MS = 2000;
 const HIDDEN = 'hidden';
 
@@ -90,9 +103,18 @@ export class VaultSettingsCardComponent implements OnInit {
     this.page.answered() && this.page.overview()?.devices.every((device) => device.revokedUtc !== null) === true ? 'attention' : 'default',
   );
 
-  protected readonly readyKey = computed(() => pluralKey(VAULT_READY_KEYS, this.page.overview()?.entryCount ?? 0, this.language()));
+  protected readonly labelMaxLength = VAULT_DEVICE_LABEL_MAX_LENGTH;
+  protected readonly displayName = vaultDeviceDisplayName;
+  protected readonly platformLine = vaultDevicePlatformLine;
+  protected readonly readyKey = computed(() => {
+    const count = this.page.overview()?.entryCount ?? 0;
+    return count === 0 ? VAULT_READY_NONE_KEY : pluralKey(VAULT_READY_KEYS, count, this.language());
+  });
+  protected readonly serviceList = computed(() => this.page.overview()?.serviceNames.join(VAULT_SERVICE_NAME_SEPARATOR) ?? '');
   protected readonly busy = signal(false);
   protected readonly busyDeviceId = signal<string | null>(null);
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly draftLabel = signal('');
   protected readonly errorKey = signal<string | null>(null);
   protected readonly pairing = signal<VaultPairingCode | null>(null);
   protected readonly copied = signal<VaultCopyTarget | null>(null);
@@ -200,7 +222,7 @@ export class VaultSettingsCardComponent implements OnInit {
       configure: (confirm) =>
         confirm.configure({
           titleKey: REVOKE_TITLE_KEY,
-          message: this.translate.instant(REVOKE_MESSAGE_KEY, { name: device.name }),
+          message: this.translate.instant(REVOKE_MESSAGE_KEY, { name: vaultDeviceDisplayName(device) }),
           confirmKey: REVOKE_CONFIRM_KEY,
         }),
     });
@@ -208,6 +230,41 @@ export class VaultSettingsCardComponent implements OnInit {
       () => this.sendRevoke(device),
       () => this.busyDeviceId.set(null),
     );
+  }
+
+  protected startRename(device: VaultDeviceSummary): void {
+    if (this.busyDeviceId() !== null) return;
+    this.errorKey.set(null);
+    this.draftLabel.set(device.label ?? '');
+    this.editingId.set(device.id);
+  }
+
+  protected cancelRename(): void {
+    if (this.busyDeviceId() !== null) return;
+    this.editingId.set(null);
+  }
+
+  protected saveRename(device: VaultDeviceSummary): void {
+    if (this.busyDeviceId() !== null) return;
+    const label = vaultDeviceLabelOf(this.draftLabel());
+    if (label === null) {
+      this.errorKey.set(LABEL_MISSING_KEY);
+      return;
+    }
+    this.busyDeviceId.set(device.id);
+    this.errorKey.set(null);
+    this.page
+      .renameDevice(device.id, label)
+      .pipe(
+        finalize(() => this.busyDeviceId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) =>
+        this.accept(result, () => {
+          this.editingId.set(null);
+          this.toast.showSuccess(this.translate.instant(RENAMED_KEY));
+        }),
+      );
   }
 
   protected deleteVault(): void {
@@ -268,7 +325,7 @@ export class VaultSettingsCardComponent implements OnInit {
     const paired = newlyPairedVaultDevice(overview, this.activeBeforeCode);
     if (paired === null) return;
     this.clearPairing();
-    this.toast.showSuccess(this.translate.instant(PAIRED_KEY, { name: paired.name }));
+    this.toast.showSuccess(this.translate.instant(PAIRED_KEY, { name: vaultDeviceDisplayName(paired) }));
   }
 
   private clearPairing(): void {

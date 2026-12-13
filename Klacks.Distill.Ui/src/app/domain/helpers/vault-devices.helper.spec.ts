@@ -1,7 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { vaultDeviceOf, vaultOverviewOf } from '../../testing/vault.testing';
-import { activeVaultDeviceIds, newlyPairedVaultDevice } from './vault-devices.helper';
+import {
+  activeVaultDeviceIds,
+  newlyPairedVaultDevice,
+  vaultDeviceDisplayName,
+  vaultDeviceLabelOf,
+  vaultDevicePlatformLine,
+} from './vault-devices.helper';
 
 describe('vault devices helper', () => {
   const active = vaultDeviceOf();
@@ -17,5 +23,23 @@ describe('vault devices helper', () => {
 
     expect(newlyPairedVaultDevice(vaultOverviewOf({ devices: [active, revoked, fresh] }), before)).toEqual(fresh);
     expect(newlyPairedVaultDevice(vaultOverviewOf({ devices: [active, revoked] }), before)).toBeNull();
+  });
+
+  it('builds the browser line from what is known, with the shown name of the operating system', () => {
+    expect(vaultDevicePlatformLine(vaultDeviceOf({ name: 'Edge', os: 'win', arch: 'arm64' }))).toBe('Edge · Windows · arm64');
+    expect(vaultDevicePlatformLine(vaultDeviceOf({ name: 'Chrome', os: 'mac', arch: null }))).toBe('Chrome · macOS');
+    expect(vaultDevicePlatformLine(vaultDeviceOf({ name: 'MS Edge' }))).toBe('MS Edge');
+  });
+
+  it('shows the label when there is one, else the browser line', () => {
+    expect(vaultDeviceDisplayName(vaultDeviceOf({ name: 'Edge', label: 'PC 2', os: 'win' }))).toBe('PC 2');
+    expect(vaultDeviceDisplayName(vaultDeviceOf({ name: 'Edge', os: 'linux', arch: 'x86-64' }))).toBe('Edge · Linux · x86-64');
+  });
+
+  it('trims a typed label and refuses an empty one or one longer than the limit', () => {
+    expect(vaultDeviceLabelOf('  Dev-PC  ')).toBe('Dev-PC');
+    expect(vaultDeviceLabelOf('   ')).toBeNull();
+    expect(vaultDeviceLabelOf('x'.repeat(41))).toBeNull();
+    expect(vaultDeviceLabelOf('x'.repeat(40))).toBe('x'.repeat(40));
   });
 });

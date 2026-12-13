@@ -60,7 +60,7 @@
     "message": "Pairing code from Distill"
   },
   "deviceName": {
-    "message": "Name of this browser"
+    "message": "Name of this computer (how you recognise it in Distill)"
   },
   "pair": {
     "message": "Connect"

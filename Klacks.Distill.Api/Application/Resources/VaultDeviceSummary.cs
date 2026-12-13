@@ -6,8 +6,12 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// One paired browser extension as the settings list shows it. It never carries the token, its hash or the bound extension origin.
 /// </summary>
 /// <param name="Id">The device id</param>
-/// <param name="Name">The name the extension gave at pairing</param>
+/// <param name="Name">The browser line the extension gave at pairing</param>
+/// <param name="Label">The owner's name for the computer, null until given</param>
+/// <param name="Os">The operating system the extension reported (a <c>chrome.runtime.PlatformOs</c> word), null when unknown</param>
+/// <param name="Arch">The processor architecture the extension reported (a <c>chrome.runtime.PlatformArch</c> word), null when unknown</param>
 /// <param name="CreatedUtc">When the extension was paired</param>
 /// <param name="LastUsedUtc">When it last called the server, null when never; written at most once a minute</param>
 /// <param name="RevokedUtc">When the owner revoked it, null while it is active</param>
-public sealed record VaultDeviceSummary(Guid Id, string Name, DateTime CreatedUtc, DateTime? LastUsedUtc, DateTime? RevokedUtc);
+public sealed record VaultDeviceSummary(
+    Guid Id, string Name, string? Label, string? Os, string? Arch, DateTime CreatedUtc, DateTime? LastUsedUtc, DateTime? RevokedUtc);

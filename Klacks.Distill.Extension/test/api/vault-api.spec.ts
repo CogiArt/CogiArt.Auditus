@@ -11,6 +11,7 @@ const TOKEN = 'distill_vault_0123456789abcdef';
 const VAULT_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const ENTRY_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const OTHER_ENTRY_ID = '9a7b330a-a736-4a28-8f0c-6f3d1c5b2e11';
+const DEVICE = { deviceName: 'Edge', label: 'Dev-PC', os: 'win', arch: 'arm64' };
 const DEVICE_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const salt = new Uint8Array(16).fill(1);
 const wrapIv = new Uint8Array(12).fill(2);
@@ -83,13 +84,13 @@ describe('vault api: every request', () => {
 
   it('pairs without any token, even when one is known', async () => {
     const { calls, fetchFn } = fakeFetch(201, { deviceId: DEVICE_ID, plainKey: TOKEN });
-    const result = await new VaultApi(ORIGIN, TOKEN, fetchFn).pair('ABCD-EFGH', 'Chrome');
+    const result = await new VaultApi(ORIGIN, TOKEN, fetchFn).pair('ABCD-EFGH', DEVICE);
     expect(result).toEqual({ deviceId: DEVICE_ID, token: TOKEN });
     const [call] = calls;
     expect(call?.url).toBe(`${ORIGIN}/api/vault/device/pair`);
     expect(call?.init.method).toBe('POST');
     expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', 'Content-Type': 'application/json' });
-    expect(JSON.parse(String(call?.init.body))).toEqual({ code: 'ABCD-EFGH', deviceName: 'Chrome' });
+    expect(JSON.parse(String(call?.init.body))).toEqual({ code: 'ABCD-EFGH', deviceName: 'Edge', label: 'Dev-PC', os: 'win', arch: 'arm64' });
     expect(call?.init.credentials).toBe('omit');
   });
 
@@ -152,7 +153,7 @@ describe('vault api: time limit', () => {
     await api.deleteEntry(ENTRY_ID);
     await api.storeEntry(ENTRY_ID, 1, { iv, ciphertext });
     await api.setKey(0, { kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt }, wrapIv, wrappedKey });
-    await api.pair('ABCD-EFGH', 'Chrome').catch(() => undefined);
+    await api.pair('ABCD-EFGH', DEVICE).catch(() => undefined);
     await api.reserveEntry('instagram').catch(() => undefined);
     await api.getVault().catch(() => undefined);
     const signals = calls.map((call) => call.init.signal);
@@ -360,9 +361,9 @@ describe('vault api: failures', () => {
   });
 
   it('treats a pairing or reservation answer of the wrong shape as a server failure', async () => {
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: 'x', plainKey: TOKEN }).fetchFn).pair('c', 'n'))).code).toBe('server');
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID, plainKey: 'other_token' }).fetchFn).pair('c', 'n'))).code).toBe('server');
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID }).fetchFn).pair('c', 'n'))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: 'x', plainKey: TOKEN }).fetchFn).pair('c', DEVICE))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID, plainKey: 'other_token' }).fetchFn).pair('c', DEVICE))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID }).fetchFn).pair('c', DEVICE))).code).toBe('server');
     expect((await failure(new VaultApi(ORIGIN, TOKEN, fakeFetch(201, { entryId: 'x' }).fetchFn).reserveEntry('instagram'))).code).toBe('server');
   });
 

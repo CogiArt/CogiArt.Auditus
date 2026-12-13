@@ -60,7 +60,7 @@
     "message": "Codice di abbinamento da Distill"
   },
   "deviceName": {
-    "message": "Nome di questo browser"
+    "message": "Nome di questo computer (per riconoscerlo in Distill)"
   },
   "pair": {
     "message": "Collega"

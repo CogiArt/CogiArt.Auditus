@@ -235,6 +235,7 @@ export class FakeChrome {
     sent: [] as unknown[],
     answer: (() => undefined) as (message: unknown) => unknown,
     optionsPageOpened: 0,
+    platformInfo: { os: 'win', arch: 'arm64', nacl_arch: 'arm' } as chrome.runtime.PlatformInfo,
     onMessage: new FakeEvent<(message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => unknown>(),
     onInstalled: new FakeEvent<() => void>(),
     onStartup: new FakeEvent<() => void>(),
@@ -244,6 +245,7 @@ export class FakeChrome {
       this.runtime.sent.push(structuredClone(message));
       return this.runtime.answer(message);
     },
+    getPlatformInfo: async (): Promise<chrome.runtime.PlatformInfo> => this.runtime.platformInfo,
     openOptionsPage: async (): Promise<void> => {
       this.runtime.optionsPageOpened += 1;
     },

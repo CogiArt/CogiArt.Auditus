@@ -75,7 +75,7 @@
     @if (page.overview(); as overview) {
       <p class="status" id="vault-status">
         @if (overview.initialized) {
-          {{ readyKey() | translate: { count: overview.entryCount } }}
+          {{ readyKey() | translate: { count: overview.entryCount, services: serviceList() } }}
         } @else {
           {{ 'vault.status.empty' | translate }}
         }
@@ -116,39 +116,101 @@
     }
 
     @if (page.overview(); as overview) {
+      <div class="container-line"></div>
       <h4 class="part-title" id="vault-devices-title">{{ 'vault.devices.title' | translate }}</h4>
+      <p class="devices-hint" id="vault-devices-hint">{{ 'vault.devices.hint' | translate }}</p>
       @if (overview.devices.length === 0) {
         <p class="empty" id="vault-devices-empty">{{ 'vault.devices.empty' | translate }}</p>
       } @else {
         <ul class="devices" id="vault-devices" aria-labelledby="vault-devices-title">
           @for (device of overview.devices; track device.id) {
             <li class="device" [class.inactive]="device.revokedUtc !== null">
-              <div class="device-text">
-                <span class="name">{{ device.name }}</span>
-                <span class="meta created">{{ 'vault.devices.created' | translate: { time: time(device.createdUtc) } }}</span>
-                <span class="meta last-used">
-                  @if (device.lastUsedUtc !== null) {
-                    {{ 'vault.devices.last-used' | translate: { time: time(device.lastUsedUtc) } }}
+              @if (editingId() === device.id) {
+                <div class="list-editor" role="group" [attr.aria-label]="'vault.devices.rename' | translate: { name: displayName(device) }">
+                  <label class="form-label" [for]="'vault-device-label-' + device.id">{{ 'vault.devices.label' | translate }}</label>
+                  <input
+                    #labelInput
+                    class="form-control device-label"
+                    type="text"
+                    autocomplete="off"
+                    [id]="'vault-device-label-' + device.id"
+                    [maxLength]="labelMaxLength"
+                    [value]="draftLabel()"
+                    [disabled]="busyDeviceId() !== null"
+                    (input)="draftLabel.set(labelInput.value)"
+                    (keydown.enter)="saveRename(device)"
+                    (keydown.escape)="cancelRename()"
+                  />
+                  <div class="list-editor-commands">
+                    <button
+                      appIconCommand
+                      type="button"
+                      class="rename-save"
+                      tone="attention"
+                      [label]="'vault.devices.save' | translate"
+                      [disabled]="busyDeviceId() !== null"
+                      [attr.aria-busy]="busyDeviceId() === device.id"
+                      (click)="saveRename(device)"
+                    >
+                      <fa-icon [icon]="icons.save" aria-hidden="true" />
+                    </button>
+                    <button
+                      appIconCommand
+                      type="button"
+                      class="rename-cancel"
+                      [label]="'vault.devices.cancel' | translate"
+                      [disabled]="busyDeviceId() !== null"
+                      (click)="cancelRename()"
+                    >
+                      <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="device-text">
+                  <span class="name">{{ displayName(device) }}</span>
+                  @if (device.label !== null) {
+                    <span class="meta platform">{{ platformLine(device) }}</span>
                   } @else {
-                    {{ 'vault.devices.never-used' | translate }}
+                    <span class="meta unnamed">{{ 'vault.devices.unnamed' | translate }}</span>
                   }
-                </span>
-                @if (device.revokedUtc !== null) {
-                  <span class="meta revoked">{{ 'vault.devices.revoked' | translate: { time: time(device.revokedUtc) } }}</span>
-                }
-              </div>
-              @if (device.revokedUtc === null) {
-                <button
-                  appIconCommand
-                  type="button"
-                  class="revoke"
-                  tone="danger"
-                  [label]="'vault.devices.revoke' | translate: { name: device.name }"
-                  [disabled]="busyDeviceId() !== null"
-                  (click)="revoke(device)"
-                >
-                  <fa-icon [icon]="icons.revoke" aria-hidden="true" />
-                </button>
+                  <span class="meta created">{{ 'vault.devices.created' | translate: { time: time(device.createdUtc) } }}</span>
+                  <span class="meta last-used">
+                    @if (device.lastUsedUtc !== null) {
+                      {{ 'vault.devices.last-used' | translate: { time: time(device.lastUsedUtc) } }}
+                    } @else {
+                      {{ 'vault.devices.never-used' | translate }}
+                    }
+                  </span>
+                  @if (device.revokedUtc !== null) {
+                    <span class="meta revoked">{{ 'vault.devices.revoked' | translate: { time: time(device.revokedUtc) } }}</span>
+                  }
+                </div>
+                <div class="device-commands">
+                  <button
+                    appIconCommand
+                    type="button"
+                    class="rename"
+                    [label]="'vault.devices.rename' | translate: { name: displayName(device) }"
+                    [disabled]="busyDeviceId() !== null || editingId() !== null"
+                    (click)="startRename(device)"
+                  >
+                    <fa-icon [icon]="icons.rename" aria-hidden="true" />
+                  </button>
+                  @if (device.revokedUtc === null) {
+                    <button
+                      appIconCommand
+                      type="button"
+                      class="revoke"
+                      tone="danger"
+                      [label]="'vault.devices.revoke' | translate: { name: displayName(device) }"
+                      [disabled]="busyDeviceId() !== null || editingId() !== null"
+                      (click)="revoke(device)"
+                    >
+                      <fa-icon [icon]="icons.revoke" aria-hidden="true" />
+                    </button>
+                  }
+                </div>
               }
             </li>
           }

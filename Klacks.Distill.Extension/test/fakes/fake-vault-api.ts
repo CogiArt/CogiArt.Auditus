@@ -2,6 +2,7 @@
 
 import type { DeviceVaultEntry } from '../../src/api/device-vault-entry.interface.js';
 import type { DeviceVaultView } from '../../src/api/device-vault-view.interface.js';
+import type { PairingDevice } from '../../src/api/pairing-device.interface.js';
 import type { PairingResult } from '../../src/api/pairing-result.interface.js';
 import { VaultApiError } from '../../src/api/vault-api-error.js';
 import type { VaultApiPort } from '../../src/api/vault-api-port.interface.js';
@@ -28,8 +29,8 @@ export class FakeVaultServer implements VaultApiPort {
     return this;
   };
 
-  async pair(code: string, deviceName: string): Promise<PairingResult> {
-    this.enter(`pair:${code}:${deviceName}`);
+  async pair(code: string, device: PairingDevice): Promise<PairingResult> {
+    this.enter(`pair:${code}:${device.deviceName}:${device.label}:${device.os}:${device.arch}`);
     return this.pairingResult;
   }
 

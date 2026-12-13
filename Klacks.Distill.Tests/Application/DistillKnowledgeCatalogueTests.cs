@@ -803,13 +803,13 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("Forgotten vault password = the vault is lost");
         text.ShouldContain("Tresor löschen");
         text.ShouldContain("no store listing");
-        text.ShouldContain("valid for 10 minutes");
-        text.ShouldContain("five wrong attempts burn it");
+        text.ShouldContain("works once within 10 minutes");
+        text.ShouldContain("five wrong attempts");
         text.ShouldContain("at least 12 characters");
         text.ShouldContain("15 minutes");
-        text.ShouldContain("up to 100 logins");
-        text.ShouldContain("up to 10 paired browsers");
-        text.ShouldContain("never holds one-time codes");
+        text.ShouldContain("100 logins");
+        text.ShouldContain("10 paired browsers");
+        text.ShouldContain("one-time codes");
         text.ShouldContain("older vault state");
         text.ShouldNotContain("key icon");
     }
@@ -825,8 +825,21 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("channel_vault_extension");
         text.ShouldContain("Anmeldung hinzufügen");
         text.ShouldNotContain("npm");
-        text.ShouldContain("copy icons next to both in Distill");
-        text.ShouldContain("shows the new browser and the stored logins by itself");
+        text.ShouldContain("copy icons in Distill");
+        text.ShouldContain("shows the new browser by itself");
+    }
+
+    [Test]
+    public void The_channel_vault_nugget_explains_naming_a_browser_pairing_each_computer_and_the_credentials_line()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.ChannelVault);
+
+        text.ShouldContain("names this computer");
+        text.ShouldContain("cannot read its computer's name");
+        text.ShouldContain("Each browser on each computer is paired once");
+        text.ShouldContain("pen icon renames a browser");
+        text.ShouldContain("Zugangsdaten");
+        text.ShouldContain("not the number of browsers");
     }
 
     [Test]

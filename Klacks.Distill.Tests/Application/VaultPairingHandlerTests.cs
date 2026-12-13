@@ -16,7 +16,8 @@ namespace Klacks.Distill.Tests.Application;
 
 /// <summary>
 /// The two pairing handlers against fake repositories and a fixed clock: the created code is stored only as the hash of its normalised
-/// form with the lifetime, and an exchange refuses a foreign origin or a bad name before it touches the code, refuses a malformed or
+/// form with the lifetime, and an exchange refuses a foreign origin, a bad name or a bad label before it touches the code, stores a
+/// listed platform and drops an unlisted one, refuses a malformed or
 /// unknown code, refuses at the device limit before it touches the code (the atomic addition still refuses past it), and otherwise
 /// stores a device with the hash of the issued token. No string form of an answer shows a secret.
 /// </summary>
@@ -99,7 +100,10 @@ public sealed class VaultPairingHandlerTests
     [Test]
     public async Task An_empty_name_or_a_name_that_is_too_long_or_has_a_control_character_is_refused_and_the_code_is_not_consumed()
     {
-        var names = new[] { string.Empty, "   ", new string('n', VaultDefaults.DeviceNameLength + 1), "bad\u0007name", "bad\nname" };
+        var names = new[]
+        {
+            string.Empty, "   ", new string('n', VaultDefaults.DeviceNameLength + 1), "bad\u0007name", "bad\nname", "bad\u202Ename",
+        };
 
         foreach (var name in names)
         {
@@ -221,6 +225,53 @@ public sealed class VaultPairingHandlerTests
     }
 
     [Test]
+    public async Task A_label_and_a_listed_platform_are_stored_trimmed()
+    {
+        VaultDevice? stored = null;
+        await _devices.AddWithinLimitAsync(Arg.Do<VaultDevice>(device => stored = device), Arg.Any<int>(), Arg.Any<CancellationToken>());
+
+        var outcome = await Exchange(new VaultPairInput { Code = ValidCode, DeviceName = DeviceName, Label = "  Dev-PC  ", Os = "win", Arch = "arm64" });
+
+        outcome.Result.ShouldBe(ExchangeVaultPairingCodeResult.Paired);
+        stored!.Label.ShouldBe("Dev-PC");
+        stored.Os.ShouldBe("win");
+        stored.Arch.ShouldBe("arm64");
+    }
+
+    [Test]
+    public async Task A_blank_label_and_an_unlisted_platform_are_stored_as_unknown()
+    {
+        VaultDevice? stored = null;
+        await _devices.AddWithinLimitAsync(Arg.Do<VaultDevice>(device => stored = device), Arg.Any<int>(), Arg.Any<CancellationToken>());
+
+        var outcome = await Exchange(new VaultPairInput { Code = ValidCode, DeviceName = DeviceName, Label = "   ", Os = "Windows", Arch = "<b>" });
+
+        outcome.Result.ShouldBe(ExchangeVaultPairingCodeResult.Paired);
+        stored!.Label.ShouldBeNull();
+        stored.Os.ShouldBeNull();
+        stored.Arch.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_label_that_is_too_long_or_holds_a_hidden_character_is_refused_and_the_code_is_not_consumed()
+    {
+        var labels = new[]
+        {
+            new string('l', VaultDefaults.DeviceLabelLength + 1), "PC\u0000 2", "PC\u200B2", "PC\u202E2", "PC\U000E00412", "PC\u20282",
+            "PC\uD8002",
+        };
+
+        foreach (var label in labels)
+        {
+            var outcome = await Exchange(new VaultPairInput { Code = ValidCode, DeviceName = DeviceName, Label = label });
+
+            outcome.Result.ShouldBe(ExchangeVaultPairingCodeResult.NameInvalid);
+        }
+
+        await _vaults.DidNotReceiveWithAnyArgs().ConsumePairingCodeAsync(default!, default, default);
+    }
+
+    [Test]
     public async Task Two_exchanges_issue_different_tokens()
     {
         var first = await Exchange(ValidCode, DeviceName, ValidOrigin);
@@ -244,7 +295,9 @@ public sealed class VaultPairingHandlerTests
     }
 
     private Task<ExchangeVaultPairingCodeOutcome> Exchange(string code, string deviceName, string? origin) =>
+        Exchange(new VaultPairInput { Code = code, DeviceName = deviceName }, origin);
+
+    private Task<ExchangeVaultPairingCodeOutcome> Exchange(VaultPairInput input, string? origin = ValidOrigin) =>
         new ExchangeVaultPairingCodeCommandHandler(_vaults, _devices, _time).Handle(
-            new ExchangeVaultPairingCodeCommand(new VaultPairInput { Code = code, DeviceName = deviceName }, origin),
-            CancellationToken.None);
+            new ExchangeVaultPairingCodeCommand(input, origin), CancellationToken.None);
 }

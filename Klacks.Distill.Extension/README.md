@@ -48,7 +48,9 @@ CI (`.github/workflows/extension-ci.yml`) runs `npm ci`, `typecheck`, `test`, `b
    (`unlockedUntil`) and a pending fill (`pendingFill`, never a secret).
 4. **Lock.** `LockController`: auto-lock after 15 minutes without use (one alarm plus a stored end of validity checked on every read),
    on computer lock or idle, and by hand. Locking clears the session storage.
-5. **Pairing.** The owner creates a one-time code in Distill; the options page sends it with a device name to
+5. **Pairing.** The owner creates a one-time code in Distill; the options page sends it with the owner's label of this browser
+   (proposed as browser, operating system and architecture, for example "Edge · Windows · arm64", because a browser cannot read the
+   name of its computer), the browser name from `navigator.userAgentData` and the platform from `chrome.runtime.getPlatformInfo()` to
    `POST /api/vault/device/pair` and keeps the returned device token. Every later request carries `Authorization: Bearer
    distill_vault_...` and `X-Distill-Request: 1`, no cookies, no redirects, and ends after 15 seconds. A local Distill forwards
    `http://localhost` to its own address (308, by default `http://127.0.0.1:5080`), so pair with that address: a pairing with

@@ -3,10 +3,11 @@
 import type { EncryptedEntry } from '../crypto/encrypted-entry.interface.js';
 import type { WrappedVaultKey } from '../crypto/wrapped-vault-key.interface.js';
 import type { DeviceVaultView } from './device-vault-view.interface.js';
+import type { PairingDevice } from './pairing-device.interface.js';
 import type { PairingResult } from './pairing-result.interface.js';
 
 export interface VaultApiPort {
-  pair(code: string, deviceName: string): Promise<PairingResult>;
+  pair(code: string, device: PairingDevice): Promise<PairingResult>;
   getVault(): Promise<DeviceVaultView>;
   setKey(expectedKeyVersion: number, wrapped: WrappedVaultKey): Promise<void>;
   reserveEntry(serviceKey: string): Promise<string>;

@@ -3,6 +3,7 @@
 using Klacks.Distill.Api.Application.Commands;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Api.Presentation.Security;
@@ -13,9 +14,10 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 
 /// <summary>
 /// The owner's routes of the channel vault: the overview, the download of the packed browser extension of this installation (404 when
-/// it has none), the one-time pairing code for a browser extension, the revocation of a paired device and the deletion of the vault.
+/// it has none), the one-time pairing code for a browser extension, the owner's label and the revocation of a paired device and the
+/// deletion of the vault.
 /// The owner's session is required; a device token is never accepted here. The pairing code and
-/// the deletion need a fresh sign-in on an unrestricted session, the revocation an unrestricted session. The code is in the answer of
+/// the deletion need a fresh sign-in on an unrestricted session, the label and the revocation an unrestricted session. The code is in the answer of
 /// the create request only. The server holds ciphertext only, so no route reads or writes a login.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
@@ -42,6 +44,19 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     [HttpPost("pairing-code")]
     public async Task<IActionResult> CreatePairingCode(CancellationToken cancellationToken) =>
         StatusCode(StatusCodes.Status201Created, await mediator.Send(new CreateVaultPairingCodeCommand(), cancellationToken));
+
+    /// <response code="204">The label is stored (also for a revoked device).</response>
+    /// <response code="400">The label is empty, longer than forty characters or holds a control or format character.</response>
+    /// <response code="404">No device has this id.</response>
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [HttpPut("devices/{id:guid}")]
+    public async Task<IActionResult> RenameDevice(Guid id, [FromBody] VaultDeviceLabelInput input, CancellationToken cancellationToken) =>
+        await mediator.Send(new RenameVaultDeviceCommand(id, input.Label), cancellationToken) switch
+        {
+            RenameVaultDeviceResult.Renamed => NoContent(),
+            RenameVaultDeviceResult.LabelInvalid => BadRequest(),
+            _ => NotFound(),
+        };
 
     /// <response code="204">Revoked (also when it was revoked before).</response>
     /// <response code="404">No device has this id.</response>

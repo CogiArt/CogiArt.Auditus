@@ -3,3 +3,5 @@
 import { PluralKeys } from '../../../domain/models/shared/plural-keys.interface';
 
 export const VAULT_READY_KEYS: PluralKeys = { one: 'vault.status.ready.one', other: 'vault.status.ready.other' };
+
+export const VAULT_READY_NONE_KEY = 'vault.status.ready.none';

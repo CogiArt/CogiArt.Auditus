@@ -19,6 +19,8 @@ public sealed partial class VaultMirrorTests
     private const string UiVaultConstantsFile = "vault.constants.ts";
     private const string UiEntryHostsFile = "service-entry-hosts.constants.ts";
     private const string UiSecurityHostsFile = "service-security-hosts.constants.ts";
+    private const string UiDeviceConstantsFile = "vault-device.constants.ts";
+    private const string UiLabelLengthConstant = "VAULT_DEVICE_LABEL_MAX_LENGTH";
     private const string UiMessagePlatformFile = "message-platform.type.ts";
     private const string UiOpenButtonTemplateFile = "note-open-button.component.html";
     private const string ServiceKeysConstant = "VAULT_SERVICE_KEYS";
@@ -74,7 +76,7 @@ public sealed partial class VaultMirrorTests
             ["WRAPPED_KEY_BYTES"] = Text(VaultDefaults.WrappedKeyBytes),
             ["MIN_ENTRY_CIPHERTEXT_BYTES"] = Text(VaultDefaults.MinEntryCiphertextBytes),
             ["MAX_ENTRY_CIPHERTEXT_BYTES"] = Text(VaultDefaults.MaxEntryCiphertextBytes),
-            ["MAX_DEVICE_NAME_LENGTH"] = Text(VaultDefaults.DeviceNameLength),
+            ["MAX_DEVICE_LABEL_LENGTH"] = Text(VaultDefaults.DeviceLabelLength),
             ["MAX_PAIRING_CODE_INPUT_LENGTH"] = Text(VaultDefaults.PairingCodeInputLength),
         };
 
@@ -86,6 +88,15 @@ public sealed partial class VaultMirrorTests
 
         var defaultIterations = int.Parse(constants["KDF_DEFAULT_ITERATIONS"], CultureInfo.InvariantCulture);
         defaultIterations.ShouldBeInRange(VaultDefaults.MinKdfIterations, VaultDefaults.MaxKdfIterations);
+    }
+
+    [Test]
+    public void The_web_ui_label_limit_is_the_server_limit()
+    {
+        var constants = LiteralConstants(UiText(UiConstants(UiDeviceConstantsFile)));
+
+        constants.ShouldContainKey(UiLabelLengthConstant);
+        constants[UiLabelLengthConstant].ShouldBe(Text(VaultDefaults.DeviceLabelLength));
     }
 
     [Test]

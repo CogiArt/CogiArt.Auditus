@@ -9,7 +9,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence;
 /// the single row; its key material is all there (with the allowed iterations and the exact byte lengths) exactly when a key version
 /// exists; a pairing code has a hash and an expiry together and at most the allowed wrong attempts; an entry's service key is listed, a
 /// reserved entry (version 0) has no ciphertext and a stored one has a 12-byte nonce and a ciphertext within the size range; a device has
-/// a name of one to sixty characters and a chrome-extension origin.
+/// a name of one to sixty characters, a label of one to forty characters or none, a listed operating system and architecture or none,
+/// and a chrome-extension origin.
 /// </summary>
 public static class VaultCheckConstraints
 {
@@ -27,6 +28,8 @@ public static class VaultCheckConstraints
     public const string EntryCiphertextName = "ck_vault_entry_ciphertext";
     public const string DeviceNameName = "ck_vault_device_name";
     public const string DeviceOriginName = "ck_vault_device_origin";
+    public const string DeviceLabelName = "ck_vault_device_label";
+    public const string DevicePlatformName = "ck_vault_device_platform";
 
     public static string VaultSingleRow { get; } = $"id = {SingleRowIds.ChannelVault}";
 
@@ -50,5 +53,12 @@ public static class VaultCheckConstraints
 
     public static string DeviceName { get; } = $"char_length(name) BETWEEN 1 AND {VaultDefaults.DeviceNameLength}";
 
+    public static string DeviceLabel { get; } = $"label IS NULL OR char_length(label) BETWEEN 1 AND {VaultDefaults.DeviceLabelLength}";
+
+    public static string DevicePlatform { get; } =
+        $"(os IS NULL OR os IN ({Listed(VaultDevicePlatforms.Os)})) AND (arch IS NULL OR arch IN ({Listed(VaultDevicePlatforms.Arch)}))";
+
     public static string DeviceOrigin { get; } = "origin ~ '^chrome-extension://[a-p]{32}$'";
+
+    private static string Listed(IEnumerable<string> values) => string.Join(", ", values.Select(value => $"'{value}'"));
 }

@@ -37,6 +37,11 @@ public interface IVaultDeviceRepository
     /// <summary>Every device, newest first, revoked ones included.</summary>
     Task<IReadOnlyList<VaultDevice>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>Writes the owner's label of the device, revoked or not; true when the device exists.</summary>
+    /// <param name="id">The device id</param>
+    /// <param name="label">The checked label</param>
+    Task<bool> RenameAsync(Guid id, string label, CancellationToken cancellationToken);
+
     /// <summary>Revokes the device; true when it exists (also when it was revoked before, the first revocation time stays), false when it does not.</summary>
     /// <param name="id">The device id</param>
     /// <param name="revokedUtc">The time of the revocation</param>

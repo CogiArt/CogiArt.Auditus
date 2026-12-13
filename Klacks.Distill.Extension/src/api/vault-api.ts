@@ -29,6 +29,7 @@ import {
 import { VAULT_SERVICE_KEYS } from '../shared/vault-service-keys.js';
 import type { DeviceVaultEntry } from './device-vault-entry.interface.js';
 import type { DeviceVaultView } from './device-vault-view.interface.js';
+import type { PairingDevice } from './pairing-device.interface.js';
 import type { PairingResult } from './pairing-result.interface.js';
 import type { VaultApiErrorCode } from './vault-api-error-code.type.js';
 import { VaultApiError } from './vault-api-error.js';
@@ -128,8 +129,8 @@ export class VaultApi implements VaultApiPort {
     private readonly fetchFn: typeof fetch = fetch.bind(globalThis),
   ) {}
 
-  async pair(code: string, deviceName: string): Promise<PairingResult> {
-    const wire = asRecord(await this.request('POST', PAIR_PATH, { code, deviceName }, false));
+  async pair(code: string, device: PairingDevice): Promise<PairingResult> {
+    const wire = asRecord(await this.request('POST', PAIR_PATH, { code, ...device }, false));
     const token = wire['plainKey'];
     if (typeof token !== 'string' || !token.startsWith(DEVICE_TOKEN_PREFIX)) throw new VaultApiError('server');
     return { deviceId: asGuid(wire['deviceId']), token };

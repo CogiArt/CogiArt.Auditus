@@ -10,7 +10,7 @@ namespace Klacks.Distill.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the paired browser extensions. A lookup by hash returns only a device that is not revoked; a new device is added only while
 /// fewer than the limit are active, and the count and the insert run in one transaction under <see cref="VaultTableLocks.DeviceSql"/>,
-/// so two additions at the same moment cannot both pass the limit. A revocation writes the time once and never deletes the row. The
+/// so two additions at the same moment cannot both pass the limit. A revocation writes the time once and never deletes the row; a rename writes the label only. The
 /// last use is written with a conditional update, at most once per interval.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
@@ -45,6 +45,11 @@ public sealed class VaultDeviceRepository(DistillDbContext context) : IVaultDevi
 
     public async Task<IReadOnlyList<VaultDevice>> ListAsync(CancellationToken cancellationToken) =>
         await context.VaultDevices.AsNoTracking().OrderByDescending(row => row.CreatedUtc).ThenBy(row => row.Id).ToListAsync(cancellationToken);
+
+    public async Task<bool> RenameAsync(Guid id, string label, CancellationToken cancellationToken) =>
+        await context.VaultDevices
+            .Where(row => row.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Label, label), cancellationToken) == 1;
 
     public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken)
     {

@@ -116,8 +116,8 @@ export class Router {
   private async pair(message: Record<string, unknown>): Promise<PageCommandAnswer> {
     const address = text(message, 'address');
     const code = text(message, 'code');
-    const deviceName = text(message, 'deviceName');
-    return address === null || code === null || deviceName === null ? INVALID : this.vault.pair(address, code, deviceName);
+    const label = text(message, 'label');
+    return address === null || code === null || label === null ? INVALID : this.vault.pair(address, code, label);
   }
 
   private async withPassword(

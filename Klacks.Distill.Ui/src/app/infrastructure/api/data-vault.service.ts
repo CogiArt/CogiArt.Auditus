@@ -2,10 +2,11 @@
 
 /**
  * HTTP client of the owner's channel vault routes: the overview (status and paired browsers), the packed browser extension (a zip),
- * a new pairing code, disconnecting a browser and deleting the vault. Nothing secret passes here except the pairing code, which is only in the answer of the create call
+ * a new pairing code, the owner's label of a browser, disconnecting a browser and deleting the vault. Nothing secret passes here except the pairing code, which is only in the answer of the create call
  * and never in an address. The guard header comes from the interceptor; the fresh sign-in a pairing code or a deletion needs is
  * asked by the fresh-sign-in interceptor. Nothing is repeated: a repeated create would replace the code the owner just saw.
- * @param id - The id of the browser to disconnect
+ * @param id - The id of the browser to name or disconnect
+ * @param label - The owner's new label of the browser
  */
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
@@ -28,6 +29,10 @@ export class DataVaultService {
 
   createPairingCode(): Observable<VaultPairingCode> {
     return this.http.post<VaultPairingCode>(ApiRoutes.VAULT_PAIRING_CODE, null);
+  }
+
+  renameDevice(id: string, label: string): Observable<void> {
+    return this.http.put<void>(vaultDeviceUrl(id), { label });
   }
 
   revokeDevice(id: string): Observable<void> {

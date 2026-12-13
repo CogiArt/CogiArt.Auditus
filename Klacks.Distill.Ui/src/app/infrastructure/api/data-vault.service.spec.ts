@@ -60,6 +60,17 @@ describe('DataVaultService', () => {
     expect(request.request.headers.get('X-Distill-Request')).toBe('1');
   });
 
+  it('names a browser with a PUT of the label on its id, encoded, with the guard header', () => {
+    api.renameDevice('a/b c', 'Dev-PC').subscribe();
+
+    const request = http.expectOne('/api/vault/devices/a%2Fb%20c');
+    request.flush(null, NO_CONTENT);
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ label: 'Dev-PC' });
+    expect(request.request.headers.get('X-Distill-Request')).toBe('1');
+  });
+
   it('deletes the vault with a DELETE on the vault itself, without a body', () => {
     api.deleteVault().subscribe();
 

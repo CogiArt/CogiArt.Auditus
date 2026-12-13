@@ -36,6 +36,7 @@ const SECOND_EXPIRY = '2026-12-08T10:15:00Z';
 const MILLISECONDS_PER_MINUTE = 60_000;
 const ACTIVE_DEVICE = vaultDeviceOf();
 const NEVER_USED_DEVICE = vaultDeviceOf({ id: 'device-2', name: 'Edge at home', lastUsedUtc: null });
+const NAMED_DEVICE = vaultDeviceOf({ name: 'Edge', label: 'Dev-PC', os: 'win', arch: 'arm64' });
 const REVOKED_DEVICE = vaultDeviceOf({ id: 'device-3', name: 'Old laptop', revokedUtc: '2026-12-05T08:00:00Z' });
 
 describe('VaultSettingsCardComponent', () => {
@@ -207,16 +208,49 @@ describe('VaultSettingsCardComponent', () => {
   });
 
   describe('the status and the paired browsers', () => {
-    it('says how many logins are stored', async () => {
+    it('says for how many services credentials are stored and names them', async () => {
       await create(vaultOverviewOf({ entryCount: 3 }));
 
-      expect(textOf(field('vault-status'))).toBe('Vault set up, 3 logins stored.');
+      expect(textOf(field('vault-status'))).toBe('Vault set up, credentials saved for 3 services: Discord, Instagram, Slack.');
     });
 
-    it('says one login in the singular', async () => {
-      await create(vaultOverviewOf({ entryCount: 1 }));
+    it('says one service in the singular', async () => {
+      await create(vaultOverviewOf({ entryCount: 1, serviceNames: ['Instagram'] }));
 
-      expect(textOf(field('vault-status'))).toBe('Vault set up, 1 login stored.');
+      expect(textOf(field('vault-status'))).toBe('Vault set up, credentials saved for 1 service: Instagram.');
+    });
+
+    it('says that no credentials are saved yet without a count or a list', async () => {
+      await create(vaultOverviewOf({ entryCount: 0, serviceNames: [] }));
+
+      expect(textOf(field('vault-status'))).toBe('Vault set up, no credentials saved yet.');
+    });
+
+    it('sets the browsers apart from the status by a line and says that each browser on each computer is paired once', async () => {
+      await create(vaultOverviewOf());
+
+      expect(field('vault-devices-title').previousElementSibling?.classList.contains('container-line')).toBe(true);
+      expect(textOf(field('vault-devices-hint'))).toBe(
+        'Each browser on each computer is paired once; another computer only shows up here once its browser is paired.',
+      );
+    });
+
+    it('shows the name of the computer with the browser line below it', async () => {
+      await create(vaultOverviewOf({ devices: [NAMED_DEVICE] }));
+
+      const row = devices()[0];
+      expect(textOf(part(row, 'name'))).toBe('Dev-PC');
+      expect(textOf(part(row, 'platform'))).toBe('Edge · Windows · arm64');
+      expect(row.querySelector('.unnamed')).toBeNull();
+      expect(row.querySelector('button.revoke')?.getAttribute('aria-label')).toBe('Disconnect the browser «Dev-PC»');
+    });
+
+    it('shows the browser line of a browser without a name and asks to name it', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
+
+      const row = devices()[0];
+      expect(textOf(part(row, 'unnamed'))).toBe('No name yet: use the pen to give it the name of its computer, for example «Office PC».');
+      expect(row.querySelector('.platform')).toBeNull();
     });
 
     it('lists name, when it was paired and when it was last used, with a disconnect icon for an active browser', async () => {
@@ -243,6 +277,85 @@ describe('VaultSettingsCardComponent', () => {
       expect(textOf(part(row, 'revoked'))).toBe(`Disconnected ${formatShortTimestamp(REVOKED_DEVICE.revokedUtc, 'en', Date.now())}`);
       expect(row.querySelector('button.revoke')).toBeNull();
       expect(host.querySelectorAll('button.revoke').length).toBe(1);
+    });
+  });
+
+  describe('naming a browser', () => {
+    const startRename = async (): Promise<HTMLInputElement> => {
+      (devices()[0].querySelector('button.rename') as HTMLButtonElement).click();
+      await settle(fixture);
+      return devices()[0].querySelector('input.device-label') as HTMLInputElement;
+    };
+    const type = async (input: HTMLInputElement, value: string): Promise<void> => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle(fixture);
+    };
+    const save = async (): Promise<void> => {
+      (devices()[0].querySelector('button.rename-save') as HTMLButtonElement).click();
+      await settle(fixture);
+    };
+
+    it('offers a pen for every browser, disconnected ones too, named by the name the list shows', async () => {
+      await create(vaultOverviewOf({ devices: [NAMED_DEVICE, REVOKED_DEVICE] }));
+
+      const labels = Array.from(host.querySelectorAll('button.rename')).map((button) => button.getAttribute('aria-label'));
+      expect(labels).toEqual(['Rename the browser «Dev-PC»', 'Rename the browser «Old laptop»']);
+    });
+
+    it('opens the editor with the current name, sends the trimmed name, closes the editor, reloads and says so', async () => {
+      await create(vaultOverviewOf({ devices: [NAMED_DEVICE] }));
+      const input = await startRename();
+      expect(input.value).toBe('Dev-PC');
+      expect(input.maxLength).toBe(40);
+
+      await type(input, '  PC 2  ');
+      await save();
+      const request = http.expectOne({ method: 'PUT', url: DEVICE_URL });
+      expect(request.request.body).toEqual({ label: 'PC 2' });
+      request.flush(null, NO_CONTENT);
+      await settle(fixture);
+      answerRead(vaultOverviewOf({ devices: [{ ...NAMED_DEVICE, label: 'PC 2' }] }));
+      await settle(fixture);
+
+      expect(devices()[0].querySelector('input.device-label')).toBeNull();
+      expect(textOf(part(devices()[0], 'name'))).toBe('PC 2');
+      expect(toastTexts()).toEqual(['Name saved.']);
+    });
+
+    it('sends nothing for an empty name and says what is missing', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
+      const input = await startRename();
+      expect(input.value).toBe('');
+
+      await type(input, '   ');
+      await save();
+
+      http.expectNone({ method: 'PUT', url: DEVICE_URL });
+      expect(textOf(field('vault-error'))).toBe('Enter a name of at most 40 characters.');
+    });
+
+    it('keeps the editor open and shows the refusal when the API refuses the name', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
+      await type(await startRename(), 'PC 2');
+      await save();
+
+      http.expectOne({ method: 'PUT', url: DEVICE_URL }).flush(null, { status: 400, statusText: 'Bad Request' });
+      await settle(fixture);
+
+      expect(devices()[0].querySelector('input.device-label')).not.toBeNull();
+      expect(textOf(field('vault-error'))).toBe('The request was not valid.');
+    });
+
+    it('closes the editor on cancel without sending anything', async () => {
+      await create(vaultOverviewOf({ devices: [NAMED_DEVICE] }));
+      await startRename();
+
+      (devices()[0].querySelector('button.rename-cancel') as HTMLButtonElement).click();
+      await settle(fixture);
+
+      http.expectNone({ method: 'PUT', url: DEVICE_URL });
+      expect(textOf(part(devices()[0], 'name'))).toBe('Dev-PC');
     });
   });
 

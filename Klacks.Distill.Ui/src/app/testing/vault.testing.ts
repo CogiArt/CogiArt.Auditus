@@ -15,6 +15,9 @@ export const VAULT_PAIRING_CODE = 'ABCD-EFGH';
 export const vaultDeviceOf = (change: Partial<VaultDeviceSummary> = {}): VaultDeviceSummary => ({
   id: 'device-1',
   name: 'Chrome on the office PC',
+  label: null,
+  os: null,
+  arch: null,
   createdUtc: '2026-12-01T08:00:00Z',
   lastUsedUtc: '2026-12-03T09:30:00Z',
   revokedUtc: null,
@@ -24,11 +27,12 @@ export const vaultDeviceOf = (change: Partial<VaultDeviceSummary> = {}): VaultDe
 export const vaultOverviewOf = (change: Partial<VaultOverview> = {}): VaultOverview => ({
   initialized: true,
   entryCount: 3,
+  serviceNames: ['Discord', 'Instagram', 'Slack'],
   devices: [vaultDeviceOf()],
   ...change,
 });
 
-export const emptyVaultOverview = (): VaultOverview => vaultOverviewOf({ initialized: false, entryCount: 0, devices: [] });
+export const emptyVaultOverview = (): VaultOverview => vaultOverviewOf({ initialized: false, entryCount: 0, serviceNames: [], devices: [] });
 
 export const vaultPairingCodeOf = (change: Partial<VaultPairingCode> = {}): VaultPairingCode => ({
   code: VAULT_PAIRING_CODE,

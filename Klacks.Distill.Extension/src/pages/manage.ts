@@ -3,7 +3,8 @@
 /**
  * The manage page of the vault extension: a state card at the top (not connected, no vault yet, locked or unlocked, each with its one
  * next step and, while unlocked, the lock icon), then three cards with a collapsed help each: the connection to Distill (pairing form
- * in steps, or the paired address with an unlink icon that asks inside the page first), the vault password (create, unlock, or the
+ * in steps with a label for this browser, proposed as browser, operating system and architecture for the owner to replace with the
+ * name of the computer, or the paired address with an unlink icon that asks inside the page first), the vault password (create, unlock, or the
  * change form under its own disclosure) and the logins (list with edit and delete, delete asks inside its row first; the form opens
  * only to add or edit and closes after saving). Errors go to the alert line, confirmations to the status line. It keeps no vault
  * state of its own: every command goes to the service worker and the state is read again afterwards. A host permission is asked for
@@ -19,6 +20,7 @@
  * text.
  */
 import { hostPattern, toDistillOrigin, toServiceOrigin } from '../origin/origin-rules.js';
+import { navigatorBrands, proposedLabel, readDevicePlatform } from '../shared/device-platform.js';
 import type { EntrySummary } from '../shared/entry-summary.interface.js';
 import { MIN_VAULT_PASSWORD_LENGTH } from '../shared/limits.js';
 import { LOGIN_PRESETS } from '../shared/login-presets.js';
@@ -298,12 +300,17 @@ async function pair(event: Event): Promise<void> {
   event.preventDefault();
   const address = toDistillOrigin(addressField.value.trim());
   if (address === null) return say('errorAddress');
-  const message = { type: MESSAGE_TYPES.pair, address, code: codeField.value.trim(), deviceName: deviceNameField.value.trim() };
+  const message = { type: MESSAGE_TYPES.pair, address, code: codeField.value.trim(), label: deviceNameField.value.trim() };
   const answer = await grantThenSend(address, message);
   if (answer === null) return;
   codeField.value = EMPTY;
   await refresh();
   sayAnswer(answer, text(MANAGE_TEXT_KEYS.paired));
+}
+
+async function proposeLabel(): Promise<void> {
+  const proposal = proposedLabel(await readDevicePlatform(chrome.runtime, navigatorBrands(navigator)));
+  if (deviceNameField.value === EMPTY) deviceNameField.value = proposal;
 }
 
 async function forget(): Promise<void> {
@@ -416,4 +423,5 @@ serviceField.addEventListener('change', () => {
   dropFilledPasswordOnNewTarget();
   suggestLoginUrl();
 });
+void proposeLabel();
 void refresh();

@@ -121,6 +121,29 @@ describe('VaultSettingsPageService', () => {
     http.expectNone({ method: 'GET', url: VAULT_URL });
   });
 
+  it('names a browser with a PUT of its label and reloads the overview', () => {
+    let result: WriteResult | null = null;
+
+    service.renameDevice('device-1', 'Dev-PC').subscribe((value) => (result = value));
+    const request = http.expectOne({ method: 'PUT', url: DEVICE_URL });
+    expect(request.request.body).toEqual({ label: 'Dev-PC' });
+    request.flush(null, NO_CONTENT);
+
+    expect(result).toEqual({ errorKey: null, sessionEnded: false });
+    http.expectOne({ method: 'GET', url: VAULT_URL }).flush(vaultOverviewOf({ devices: [vaultDeviceOf({ label: 'Dev-PC' })] }));
+    expect(service.overview()?.devices[0].label).toBe('Dev-PC');
+  });
+
+  it('says a refused label is not valid and reloads nothing', () => {
+    let result: WriteResult | null = null;
+
+    service.renameDevice('device-1', 'Dev-PC').subscribe((value) => (result = value));
+    http.expectOne({ method: 'PUT', url: DEVICE_URL }).flush(null, { status: 400, statusText: 'Bad Request' });
+
+    expect(result).toEqual({ errorKey: 'vault.error.invalid', sessionEnded: false });
+    http.expectNone({ method: 'GET', url: VAULT_URL });
+  });
+
   it('deletes the vault with a DELETE and reloads the overview', () => {
     let result: WriteResult | null = null;
 

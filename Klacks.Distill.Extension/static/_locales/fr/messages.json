@@ -60,7 +60,7 @@
     "message": "Code d'association de Distill"
   },
   "deviceName": {
-    "message": "Nom de ce navigateur"
+    "message": "Nom de cet ordinateur (pour le reconnaître dans Distill)"
   },
   "pair": {
     "message": "Connecter"
