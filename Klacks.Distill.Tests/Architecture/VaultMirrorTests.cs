@@ -18,11 +18,13 @@ public sealed partial class VaultMirrorTests
     private const string ExtensionApiFile = "vault-api.ts";
     private const string UiVaultConstantsFile = "vault.constants.ts";
     private const string UiEntryHostsFile = "service-entry-hosts.constants.ts";
+    private const string UiSecurityHostsFile = "service-security-hosts.constants.ts";
     private const string UiMessagePlatformFile = "message-platform.type.ts";
     private const string UiOpenButtonTemplateFile = "note-open-button.component.html";
     private const string ServiceKeysConstant = "VAULT_SERVICE_KEYS";
     private const string ChatKeysConstant = "VAULT_CHAT_SERVICE_KEYS";
     private const string EntryHostsConstant = "SERVICE_ENTRY_HOSTS";
+    private const string SecurityHostsConstant = "SERVICE_SECURITY_HOSTS";
     private const string AttributeConstant = "VAULT_SERVICE_ATTRIBUTE";
     private const string DeviceBaseConstant = "DEVICE_BASE";
     private const string NamedEntriesTerminator = "]);";
@@ -116,6 +118,21 @@ public sealed partial class VaultMirrorTests
         foreach (var service in KnownServices.All)
         {
             webUi[service.Key].ShouldBe(new Uri(service.EntryUrl).Host, $"{EntryHostsConstant}['{service.Key}'] is not the host of its entry page");
+        }
+    }
+
+    [Test]
+    public void The_web_ui_security_hosts_are_the_hosts_of_the_server_security_pages()
+    {
+        var webUi = NamedPairs(UiText(UiConstants(UiSecurityHostsFile)), SecurityHostsConstant)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        var server = KnownServices.All.Where(service => service.SecurityPage is not null).ToList();
+
+        webUi.Keys.ShouldBe(server.Select(service => service.Key), ignoreOrder: true,
+            $"{SecurityHostsConstant} must have exactly one host per service with a security page");
+        foreach (var service in server)
+        {
+            webUi[service.Key].ShouldBe(new Uri(service.SecurityPage!.Url).Host, $"{SecurityHostsConstant}['{service.Key}'] is not the host of its security page");
         }
     }
 

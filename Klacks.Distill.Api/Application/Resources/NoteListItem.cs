@@ -12,7 +12,9 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <see cref="ServiceKey"/>, <see cref="ServiceName"/> and <see cref="ServiceAuthenticity"/> are the service verdict stored at capture
 /// (null for an ordinary mail); a client shows the service as a label only for Verified and shows the warning for Failed.
 /// <see cref="ServiceEntryUrl"/> is the fixed https entry page of the service, given only for Verified (like the name): a verified
-/// service mail opens the service there, while <see cref="OpenUrl"/> stays the link to the mail. <see cref="Notice"/> is the stored
+/// service mail opens the service there, while <see cref="OpenUrl"/> stays the link to the mail. <see cref="ServiceEntryIsSecurityPage"/>
+/// says that <see cref="ServiceEntryUrl"/> is the service's fixed security page, because the verified sender is one of its confirmed
+/// security senders (a client labels the link as the security page). <see cref="Notice"/> is the stored
 /// notice of a linked-device note (None otherwise). <see cref="FromMailbox"/> says that the note's account is a mailbox (also for
 /// a LinkedIn or Reddit notification mail, whose platform is the service): only such a note offers a sender block rule.
 /// <see cref="KnownServiceDomain"/> says that the sender's domain (or a parent domain) belongs to a recognised service, whatever the
@@ -58,7 +60,8 @@ public sealed record NoteListItem(
     bool FromMailbox = false,
     string? UnconfirmedServiceKey = null,
     string? UnconfirmedServiceName = null,
-    string? UnconfirmedServiceEntryUrl = null)
+    string? UnconfirmedServiceEntryUrl = null,
+    bool ServiceEntryIsSecurityPage = false)
 {
     public bool KnownServiceDomain => SenderBlockMatcher.IsKnownServiceDomain(SenderAddress);
 
@@ -102,6 +105,7 @@ public sealed record NoteListItem(
         Append(builder, nameof(KnownServiceDomain), KnownServiceDomain);
         Append(builder, nameof(UnconfirmedServiceKey), UnconfirmedServiceKey);
         Append(builder, nameof(UnconfirmedServiceName), UnconfirmedServiceName);
+        Append(builder, nameof(ServiceEntryIsSecurityPage), ServiceEntryIsSecurityPage);
         return true;
     }
 

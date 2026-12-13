@@ -18,4 +18,5 @@ export const SERVICE_ENTRY_HOSTS: ReadonlyMap<string, string> = new Map<string, 
   ['pinterest', 'www.pinterest.com'],
   ['tumblr', 'www.tumblr.com'],
   ['teams', 'teams.microsoft.com'],
+  ['meta', 'accountscenter.meta.com'],
 ]);

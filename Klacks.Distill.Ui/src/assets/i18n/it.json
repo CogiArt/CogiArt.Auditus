@@ -1665,6 +1665,8 @@
   "notes.open-search-label": "Cerca «{{topic}}» in Gmail (nuova scheda)",
   "notes.open-service": "Apri {{service}} (la pagina del servizio, non la mail)",
   "notes.open-service-label": "Apri {{service}} per «{{topic}}» (nuova scheda, non la mail)",
+  "notes.open-service-security": "Apri la pagina di sicurezza di {{service}} (pagina fissa del servizio, non la mail)",
+  "notes.open-service-security-label": "Apri la pagina di sicurezza di {{service}} per «{{topic}}» (nuova scheda, non la mail)",
   "notes.open-service-unconfirmed": "Apri {{service}} (pagina iniziale; mittente non confermato)",
   "notes.open-service-unconfirmed-label": "Apri {{service}}, pagina iniziale, non la mail su «{{topic}}» (nuova scheda; mittente non confermato)",
   "notes.open-set-up": "Configura «Apri in Outlook» per «{{name}}»",

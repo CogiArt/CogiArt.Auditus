@@ -7,3 +7,5 @@ export const NOTE_OPEN_SET_UP_TITLE_KEY = 'notes.open-set-up';
 export const NOTE_OPEN_SET_UP_LABEL_KEY = 'notes.open-set-up-label';
 export const NOTE_OPEN_LINKS_DECLINED_KEY = 'device-code.open-links-declined';
 export const NOTE_OPEN_SET_UP_DIALOG_TITLE_ID = 'device-code-title';
+export const SERVICE_ENTRY_LINK_KEYS = { title: 'notes.open-service', label: 'notes.open-service-label' } as const;
+export const SERVICE_SECURITY_LINK_KEYS = { title: 'notes.open-service-security', label: 'notes.open-service-security-label' } as const;

@@ -1665,6 +1665,8 @@
   "notes.open-search-label": "Rechercher « {{topic}} » dans Gmail (nouvel onglet)",
   "notes.open-service": "Ouvrir {{service}} (la page du service, pas l'e-mail)",
   "notes.open-service-label": "Ouvrir {{service}} pour « {{topic}} » (nouvel onglet, pas l'e-mail)",
+  "notes.open-service-security": "Ouvrir la page de sécurité de {{service}} (page fixe du service, pas l'e-mail)",
+  "notes.open-service-security-label": "Ouvrir la page de sécurité de {{service}} pour « {{topic}} » (nouvel onglet, pas l'e-mail)",
   "notes.open-service-unconfirmed": "Ouvrir {{service}} (page d'accueil ; expéditeur non confirmé)",
   "notes.open-service-unconfirmed-label": "Ouvrir {{service}}, page d'accueil, pas l'e-mail sur « {{topic}} » (nouvel onglet ; expéditeur non confirmé)",
   "notes.open-set-up": "Configurer « Ouvrir dans Outlook » pour « {{name}} »",

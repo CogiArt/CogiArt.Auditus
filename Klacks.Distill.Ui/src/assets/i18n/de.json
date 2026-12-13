@@ -1665,6 +1665,8 @@
   "notes.open-search-label": "«{{topic}}» in Gmail suchen (neuer Tab)",
   "notes.open-service": "{{service}} öffnen (die Seite des Dienstes, nicht die Mail)",
   "notes.open-service-label": "{{service}} zu «{{topic}}» öffnen (neuer Tab, nicht die Mail)",
+  "notes.open-service-security": "Sicherheitsseite von {{service}} öffnen (feste Seite des Dienstes, nicht die Mail)",
+  "notes.open-service-security-label": "Sicherheitsseite von {{service}} öffnen zu «{{topic}}» (neuer Tab, nicht die Mail)",
   "notes.open-service-unconfirmed": "{{service}} öffnen (Startseite; Absender nicht bestätigt)",
   "notes.open-service-unconfirmed-label": "{{service}} öffnen, Startseite, nicht die Mail zu «{{topic}}» (neuer Tab; Absender nicht bestätigt)",
   "notes.open-set-up": "Öffnen in Outlook für «{{name}}» einrichten",

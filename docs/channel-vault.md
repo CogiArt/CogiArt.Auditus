@@ -1,7 +1,7 @@
 # Kanal-Tresor
 
 Der Kanal-Tresor bewahrt die Web-Anmeldungen (Benutzername und Passwort) der Dienste auf, deren Nachrichten Distill zeigt: GitHub,
-Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Slack, Mastodon, Misskey, Hacker
+Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Meta-Konto, Slack, Mastodon, Misskey, Hacker
 News und Discourse. Er besteht aus der Browser-Erweiterung «Distill Kanal-Tresor» (Chrome oder Edge am PC, Manifest V3, ab Chrome 120)
 und einem verschlüsselten Speicher in Distill. Distill sieht nur Verschlüsseltes und kann keine Anmeldung lesen.
 
@@ -87,7 +87,9 @@ haben), höchstens **100 Anmeldungen** und **10 gekoppelte Browser**. Benutzerna
   der Tresor gesperrt und gibt es eine Anmeldung für den Dienst, zeigt das Symbol der Erweiterung ein «!»; du entsperrst im Fenster
   des Symbols und klickst erneut.
 - **Dienst-Mails.** Hat Distill eine Mail als wirklich von GitHub, Instagram usw. bestätigt, öffnet «Öffnen» die feste Einstiegsseite
-  des Dienstes, nicht die Mail. Daneben steht ein kleines Briefumschlag-Symbol «Mail öffnen», das die Mail öffnet (wie bisher). Eine
+  des Dienstes, nicht die Mail. Ist der Absender ein bestätigter Sicherheits-Absender des Dienstes (heute Facebook
+  `security@facebookmail.com` und Meta-Konto `noreply@account.meta.com`), öffnet er stattdessen die feste Sicherheitsseite des
+  Dienstes («Sicherheitsseite von {Dienst} öffnen»). Daneben steht ein kleines Briefumschlag-Symbol «Mail öffnen», das die Mail öffnet (wie bisher). Eine
   unbestätigte oder als Fälschung erkannte Dienst-Mail öffnet weiter die Mail und benutzt den Tresor nie.
 - **Anderer Weg zum Ausfüllen.** Auf der Login-Seite des Dienstes: Symbol der Erweiterung, «Diesen Tab ausfüllen» (oder
   Alt+Umschalt+L). Das füllt den offenen Tab einmal, wenn dessen Adresse genau zu einer Anmeldung passt. Das ist auch der Weg, wenn ein
@@ -192,7 +194,11 @@ direkte `https`-Link (`<a target="_blank">`) und erreicht so den Tresor. Nie tra
 Adresse erst auf Anfrage holt (`<button>`, Outlook, samt seinem Ersatzlink), und das Briefumschlag-Symbol der Mail. Bei einer
 bestätigten Dienst-Mail (`serviceAuthenticity` `Verified`) ist der Hauptlink die feste Einstiegsseite des Dienstes (`serviceEntryUrl`
 der Notiz, nur `https`; die Oberfläche prüft den Host zusätzlich pro Dienst gegen `SERVICE_ENTRY_HOSTS`) und trägt das Attribut mit
-dem Dienstschlüssel. Sein Text sagt es ehrlich: «{Dienst} öffnen (die Seite des Dienstes, nicht die Mail)». Die Mail selbst öffnet
+dem Dienstschlüssel. Sein Text sagt es ehrlich: «{Dienst} öffnen (die Seite des Dienstes, nicht die Mail)». Seit 2026-12-13 ist
+der Hauptlink bei einem bestätigten Sicherheits-Absender die feste Sicherheitsseite (`serviceEntryIsSecurityPage`, Host gegen
+`SERVICE_SECURITY_HOSTS` geprüft), Text «Sicherheitsseite von {Dienst} öffnen (feste Seite des Dienstes, nicht die Mail)»; er trägt das
+Attribut ebenfalls, ausgefüllt wird aber nur, wenn die Sicherheitsseite auf einer gespeicherten Adresse der Anmeldung liegt (sonst
+öffnet sie ungefüllt und der Dienst fragt selbst nach der Anmeldung). Die Mail selbst öffnet
 das kleine Briefumschlag-Symbol daneben, mit dem Text, den die Mail sonst hat («Im Original öffnen (Outlook markiert die Mail dann als
 gelesen)», «In Gmail suchen (Gmail zeigt die Mail als Suchtreffer)» oder «Postfach öffnen (nur die Startseite, nicht die Mail)»).
 Eine unbestätigte Dienst-Mail (die Absender-Domain nennt einen Dienst, kein Urteil hat es bestätigt oder widerlegt) öffnet mit dem

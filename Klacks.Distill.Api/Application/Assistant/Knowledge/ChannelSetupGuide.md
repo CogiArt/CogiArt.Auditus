@@ -12,4 +12,4 @@ A chosen channel counts as done once an account of that kind is saved after it w
 
 Misskey and Discourse need no key to copy. For Misskey the owner types only the address of his server; the dialog shows a link, the owner opens the confirmation page of his server himself, signs in and allows "Klacks Distill (read-only)" exactly two read rights; the dialog goes on by itself. Discourse works the same way with a short code he checks on the confirmation page of his forum. Distill fetches the key itself.
 
-Instagram, Facebook, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams and GitHub are not channels of their own: their notification mails arrive in a connected mailbox, and Distill recognises the service there. For them the owner should choose Mail.
+Recognised services (Instagram, Facebook, the Meta account, LinkedIn, GitHub, Reddit, Teams and others) are not channels of their own: their notification mails arrive in a connected mailbox, and Distill recognises the service there. For them the owner should choose Mail.

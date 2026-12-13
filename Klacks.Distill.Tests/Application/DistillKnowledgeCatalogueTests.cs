@@ -771,7 +771,7 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_service_mail_links_nugget_names_the_three_cases_the_vault_rule_and_the_stripped_addresses()
+    public void The_service_mail_links_nugget_names_the_four_cases_the_checked_mailboxes_the_vault_rule_and_the_stripped_addresses()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.ServiceMailLinks);
 
@@ -779,6 +779,11 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("It never fills a login");
         text.ShouldContain("only the warning note");
         text.ShouldContain("every service mail is \"sender not confirmed\"");
+        text.ShouldContain("only for addresses at klacks-software.ch");
+        text.ShouldContain("only for addresses at hotmail.com");
+        text.ShouldContain("Sicherheitsseite von {Dienst} öffnen");
+        text.ShouldContain("security@facebookmail.com");
+        text.ShouldContain("older notes keep their state");
         text.ShouldContain("never takes a link from the text of a mail");
         text.ShouldContain("loses its query string and fragment");
         text.ShouldContain("best effort");

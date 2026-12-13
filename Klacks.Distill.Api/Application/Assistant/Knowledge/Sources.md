@@ -13,4 +13,4 @@ For every source, Distill reads messages addressed to the owner and keeps a note
 
 Each account has a display name the owner chose, a last sync time and, when something is wrong, a last error code such as a missing sign-in. The list_accounts skill shows these and never shows hosts, user names or secrets.
 
-Instagram, Facebook, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams and GitHub are not channels of their own: their notification mails arrive in a connected mailbox, and Distill recognises the service there (choose Mail in the channel setup guide).
+Instagram, Facebook, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, the Meta account (Meta-Konto) and GitHub are not channels of their own: their notification mails arrive in a connected mailbox, and Distill recognises the service there (choose Mail in the channel setup guide).

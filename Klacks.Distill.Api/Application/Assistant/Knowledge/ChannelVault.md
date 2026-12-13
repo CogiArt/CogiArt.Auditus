@@ -1,6 +1,6 @@
 # Channel vault (web logins in a browser extension)
 
-What it is: a small vault for the web logins (user name and password) of the services whose messages Distill shows: GitHub, Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Slack, Mastodon, Misskey, Hacker News and Discourse. It lives in the extension "Distill Kanal-Tresor" for Chrome or Edge on the PC. It is not a general password manager: no generator, no sharing, no import, no phone, and it never holds one-time codes. The owner types a password only into the extension, never into Distill, and never to the assistant.
+What it is: a small vault for the web logins (user name and password) of the services whose messages Distill shows: GitHub, Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Meta-Konto, Slack, Mastodon, Misskey, Hacker News and Discourse. It lives in the extension "Distill Kanal-Tresor" for Chrome or Edge on the PC. It is not a general password manager: no generator, no sharing, no import, no phone, and it never holds one-time codes. The owner types a password only into the extension, never into Distill, and never to the assistant.
 
 Getting it: there is no store listing; Einstellungen, "Kanal-Tresor", "Erweiterung herunterladen (ZIP)". Install steps and the manage page: nugget channel_vault_extension.
 

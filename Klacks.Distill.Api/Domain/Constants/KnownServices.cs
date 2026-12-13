@@ -6,10 +6,12 @@ namespace Klacks.Distill.Api.Domain.Constants;
 
 /// <summary>
 /// The reviewed table of services Distill recognises in mail (design D9/D10): code constants, changed only through a code and
-/// security review. Twelve services: GitHub, Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest,
-/// Tumblr and Teams. A table change applies to new mail only; a reference keeps the verdict it got. meta.com is not entered: a Meta
-/// account mail is neither "Facebook" nor "Instagram", a label would be wrong. e.linkedin.com could not be resolved (SERVFAIL on
-/// 2026-11-29), so its policy is entered non-enforcing and a dmarc=fail there never warns; the parent policy of linkedin.com applies
+/// security review. Thirteen services: GitHub, Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest,
+/// Tumblr, Teams and the Meta account. A table change applies to new mail only; a reference keeps the verdict it got. The Meta account
+/// is only account.meta.com, labelled "Meta-Konto": a Meta account mail is neither "Facebook" nor "Instagram", and account.meta.com
+/// is a sender space of its own (own DMARC record, DKIM d=account.meta.com on a genuine mail of 2026-12-13); meta.com and
+/// global.metamail.com are not entered, they are not proven to carry only account mail. e.linkedin.com could not be resolved
+/// (SERVFAIL on 2026-11-29), so its policy is entered non-enforcing and a dmarc=fail there never warns; the parent policy of linkedin.com applies
 /// to every other sub-domain. Teams is only teams.mail.microsoft: mail.microsoft is shared by several Microsoft services, a "Teams"
 /// label on all of it would be wrong. Tumblr's policy is quarantine, which enforces like reject. The sender lists of the four social
 /// services are empty until the owner's genuine mails confirm them; for the seven services added on 2026-12-07 no sender list was
@@ -17,7 +19,11 @@ namespace Klacks.Distill.Api.Domain.Constants;
 /// page, checked with curl on 2026-12-08: Facebook could not be verified with curl (400 to bots) and Quora redirects by country.
 /// Look-alikes: IDNA maps full-width letters (for example "ｇｉｔｈｕｂ.com") to their ASCII form, so such a From domain may count as
 /// claiming the service. It can at most get the warning, never the label: the label needs the provider's DMARC or DKIM pass for the
-/// real domain, which no one but the service can earn.
+/// real domain, which no one but the service can earn. A service may name a fixed security page (from its own documentation): a
+/// Verified mail from one of its confirmed security senders opens that page instead of the entry page. Only Facebook
+/// (security@facebookmail.com) and the Meta account (noreply@account.meta.com, whose entry page already is the security page) have a
+/// sender seen on a genuine mail (2026-12-13); GitHub, LinkedIn, Pinterest and Instagram have the page but no confirmed sender, so it
+/// is never offered for them yet.
 /// </summary>
 public static class KnownServices
 {
@@ -63,6 +69,16 @@ public static class KnownServices
     public const string TeamsKey = "teams";
     public const string TeamsDomain = "teams.mail.microsoft";
     public const string TeamsEntryUrl = "https://teams.microsoft.com/";
+    public const string MetaKey = "meta";
+    public const string MetaAccountDomain = "account.meta.com";
+    public const string MetaEntryUrl = "https://accountscenter.meta.com/password_and_security";
+    public const string FacebookSecurityUrl = "https://accountscenter.facebook.com/password_and_security";
+    public const string FacebookSecuritySender = "security@facebookmail.com";
+    public const string MetaSecuritySender = "noreply@account.meta.com";
+    public const string GitHubSecurityUrl = "https://github.com/settings/security-log";
+    public const string LinkedInSecurityUrl = "https://www.linkedin.com/psettings/sessions";
+    public const string PinterestSecurityUrl = "https://www.pinterest.com/settings/security/";
+    public const string InstagramSecurityUrl = "https://accountscenter.instagram.com/password_and_security/login_activity/";
 
     private const string GitHubDisplayName = "GitHub";
     private const string FacebookDisplayName = "Facebook";
@@ -76,6 +92,7 @@ public static class KnownServices
     private const string PinterestDisplayName = "Pinterest";
     private const string TumblrDisplayName = "Tumblr";
     private const string TeamsDisplayName = "Teams";
+    private const string MetaDisplayName = "Meta-Konto";
     private const string GitHubNotificationSender = "notifications@github.com";
     private const string GitHubPolicySource = "DNS TXT _dmarc.github.com: v=DMARC1; p=quarantine; sp=reject; pct=100";
     private const string GitHubSendersSource = "https://docs.github.com/en/subscriptions-and-notifications/reference/email-notification-headers";
@@ -96,6 +113,10 @@ public static class KnownServices
     private const string PinterestPolicySource = "DNS TXT _dmarc.pinterest.com: v=DMARC1; p=reject; fo=1; pct=100; rua=…; ruf=… (sp derived per RFC 7489 6.3)";
     private const string TumblrPolicySource = "DNS TXT _dmarc.tumblr.com: v=DMARC1; p=quarantine; rua=… (sp and pct derived per RFC 7489 6.3)";
     private const string TeamsPolicySource = "DNS TXT _dmarc.teams.mail.microsoft: v=DMARC1; p=reject; pct=100; rua=…; ruf=…; fo=1 (sp derived per RFC 7489 6.3)";
+    private const string MetaPolicySource = "DNS TXT _dmarc.account.meta.com: v=DMARC1; p=reject; rua=…; pct=100 (own record; sp derived per RFC 7489 6.3)";
+    private const string MetaSendersSource = "noreply@account.meta.com seen as the sender of the owner's genuine account mails (2026-12-13); no official list";
+    private const string ConfirmedSecuritySenderSource = "security page from the service's help; sender seen on the owner's genuine security mail with an aligned DKIM pass (2026-12-13)";
+    private const string UnconfirmedSecuritySenderSource = "security page from the service's own documentation (2026-12-13); no security sender confirmed on a genuine mail, so none is listed";
     private const string SocialSendersSource = "no official sender list found (web, 2026-11-29); filled from the owner's genuine mails in the supervised check";
     private const string UnresearchedSendersSource = "sender list not researched (2026-12-07); proving domains from DNS only";
     private const int CheckedYear = 2026;
@@ -104,10 +125,12 @@ public static class KnownServices
     private const int SocialServicesCheckedDay = 29;
     private const int DnsOnlyServicesCheckedMonth = 12;
     private const int DnsOnlyServicesCheckedDay = 7;
+    private const int SecurityPagesCheckedDay = 13;
 
     private static readonly DateOnly GitHubCheckedOn = new(CheckedYear, CheckedMonth, CheckedDay);
     private static readonly DateOnly SocialServicesCheckedOn = new(CheckedYear, CheckedMonth, SocialServicesCheckedDay);
     private static readonly DateOnly DnsOnlyServicesCheckedOn = new(CheckedYear, DnsOnlyServicesCheckedMonth, DnsOnlyServicesCheckedDay);
+    private static readonly DateOnly SecurityPagesCheckedOn = new(CheckedYear, DnsOnlyServicesCheckedMonth, SecurityPagesCheckedDay);
 
     public static IReadOnlyList<KnownService> All { get; } =
     [
@@ -123,7 +146,8 @@ public static class KnownServices
             [GitHubNotificationSender],
             GitHubSendersSource,
             GitHubCheckedOn,
-            GitHubEntryUrl),
+            GitHubEntryUrl,
+            Unconfirmed(GitHubSecurityUrl)),
         new(
             FacebookKey,
             FacebookDisplayName,
@@ -132,7 +156,8 @@ public static class KnownServices
             [],
             SocialSendersSource,
             SocialServicesCheckedOn,
-            FacebookEntryUrl),
+            FacebookEntryUrl,
+            Confirmed(FacebookSecurityUrl, FacebookSecuritySender)),
         new(
             InstagramKey,
             InstagramDisplayName,
@@ -141,7 +166,8 @@ public static class KnownServices
             [],
             SocialSendersSource,
             SocialServicesCheckedOn,
-            InstagramEntryUrl),
+            InstagramEntryUrl,
+            Unconfirmed(InstagramSecurityUrl)),
         new(
             LinkedInKey,
             LinkedInDisplayName,
@@ -155,7 +181,8 @@ public static class KnownServices
             [],
             SocialSendersSource,
             SocialServicesCheckedOn,
-            LinkedInEntryUrl),
+            LinkedInEntryUrl,
+            Unconfirmed(LinkedInSecurityUrl)),
         new(
             RedditKey,
             RedditDisplayName,
@@ -181,13 +208,16 @@ public static class KnownServices
             QuoraEntryUrl),
         new(PinterestKey, PinterestDisplayName, [PinterestDomain],
             [Reject(PinterestDomain, PinterestPolicySource, DnsOnlyServicesCheckedOn)], [], UnresearchedSendersSource, DnsOnlyServicesCheckedOn,
-            PinterestEntryUrl),
+            PinterestEntryUrl, Unconfirmed(PinterestSecurityUrl)),
         new(TumblrKey, TumblrDisplayName, [TumblrDomain],
             [Quarantine(TumblrDomain, TumblrPolicySource, DnsOnlyServicesCheckedOn)], [], UnresearchedSendersSource, DnsOnlyServicesCheckedOn,
             TumblrEntryUrl),
         new(TeamsKey, TeamsDisplayName, [TeamsDomain],
             [Reject(TeamsDomain, TeamsPolicySource, DnsOnlyServicesCheckedOn)], [], UnresearchedSendersSource, DnsOnlyServicesCheckedOn,
             TeamsEntryUrl),
+        new(MetaKey, MetaDisplayName, [MetaAccountDomain],
+            [Reject(MetaAccountDomain, MetaPolicySource, SecurityPagesCheckedOn)], [MetaSecuritySender], MetaSendersSource, SecurityPagesCheckedOn,
+            MetaEntryUrl, Confirmed(MetaEntryUrl, MetaSecuritySender)),
     ];
 
     public static KnownService? ByKey(string? key) =>
@@ -196,6 +226,11 @@ public static class KnownServices
     private static EnforcingDmarcPolicy Reject(string domain, string source, DateOnly checkedOn) => new(
         domain, AuthenticationResultsTokens.RejectPolicy, AuthenticationResultsTokens.RejectPolicy,
         AuthenticationResultsTokens.FullPercent, checkedOn, source);
+
+    private static KnownServiceSecurityPage Confirmed(string url, string sender) =>
+        new(url, [sender], ConfirmedSecuritySenderSource, SecurityPagesCheckedOn);
+
+    private static KnownServiceSecurityPage Unconfirmed(string url) => new(url, [], UnconfirmedSecuritySenderSource, SecurityPagesCheckedOn);
 
     private static EnforcingDmarcPolicy Quarantine(string domain, string source, DateOnly checkedOn) => new(
         domain, AuthenticationResultsTokens.QuarantinePolicy, AuthenticationResultsTokens.QuarantinePolicy,

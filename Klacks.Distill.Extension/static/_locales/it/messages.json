@@ -209,6 +209,9 @@
   "service_teams": {
     "message": "Microsoft Teams"
   },
+  "service_meta": {
+    "message": "Account Meta"
+  },
   "service_slack": {
     "message": "Slack"
   },

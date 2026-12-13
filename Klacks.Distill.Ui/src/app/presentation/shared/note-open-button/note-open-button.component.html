@@ -87,8 +87,8 @@
     target="_blank"
     rel="noopener noreferrer"
     [attr.data-distill-vault-service]="serviceVaultKey()"
-    [attr.title]="'notes.open-service' | translate: { service: note().serviceName }"
-    [attr.aria-label]="'notes.open-service-label' | translate: { service: note().serviceName, topic: note().topic }"
+    [attr.title]="serviceLinkKeys().title | translate: { service: note().serviceName }"
+    [attr.aria-label]="serviceLinkKeys().label | translate: { service: note().serviceName, topic: note().topic }"
   >
     <app-icon-open-external [size]="iconSize()" />
   </a>

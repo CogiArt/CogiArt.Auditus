@@ -21,8 +21,28 @@ describe('serviceEntryLink', () => {
     ['pinterest', 'https://www.pinterest.com/'],
     ['tumblr', 'https://www.tumblr.com/dashboard'],
     ['teams', 'https://teams.microsoft.com/'],
+    ['meta', 'https://accountscenter.meta.com/password_and_security'],
   ])('gives a verified %s mail the entry page %s', (key, url) => {
     expect(serviceEntryLink(verified(key, url))).toBe(url);
+  });
+
+  it.each([
+    ['facebook', 'https://accountscenter.facebook.com/password_and_security'],
+    ['meta', 'https://accountscenter.meta.com/password_and_security'],
+    ['github', 'https://github.com/settings/security-log'],
+    ['instagram', 'https://accountscenter.instagram.com/password_and_security/login_activity/'],
+  ])('gives a verified %s mail of a security sender the security page %s', (key, url) => {
+    expect(serviceEntryLink({ ...verified(key, url), serviceEntryIsSecurityPage: true })).toBe(url);
+  });
+
+  it.each([
+    ['a security page sent as an entry page', verified('facebook', 'https://accountscenter.facebook.com/password_and_security')],
+    ['an entry page sent as a security page', { ...verified('facebook', 'https://www.facebook.com/'), serviceEntryIsSecurityPage: true }],
+    ['a security page of a service without one', { ...verified('reddit', 'https://www.reddit.com/'), serviceEntryIsSecurityPage: true }],
+    ['a security page on the host of another service', { ...verified('facebook', 'https://accountscenter.meta.com/password_and_security'), serviceEntryIsSecurityPage: true }],
+    ['a security page of a forged mail', noteOf({ serviceKey: 'facebook', serviceName: 'Facebook', serviceAuthenticity: 'Failed', serviceEntryIsSecurityPage: true, serviceEntryUrl: 'https://accountscenter.facebook.com/password_and_security' })],
+  ])('gives %s no service link', (_name, note) => {
+    expect(serviceEntryLink(note)).toBeNull();
   });
 
   it('returns the address as the check normalises it, not the raw field', () => {

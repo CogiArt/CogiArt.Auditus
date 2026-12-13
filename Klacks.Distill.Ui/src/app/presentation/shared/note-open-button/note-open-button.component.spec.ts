@@ -552,6 +552,21 @@ describe('NoteOpenButtonComponent', () => {
       expect(envelope()).toBeNull();
     });
 
+    it('opens the security page of a verified security mail and says so', async () => {
+      const securityPage = 'https://accountscenter.facebook.com/password_and_security';
+      await create(service({
+        serviceKey: 'facebook', serviceName: 'Facebook', serviceEntryUrl: securityPage, serviceEntryIsSecurityPage: true,
+        openUrl: GMAIL_SEARCH, openLinkKind: 'Search', openVia: 'Direct',
+      }));
+
+      const link = control() as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe(securityPage);
+      expect(link.getAttribute(VAULT)).toBe('facebook');
+      expect(link.getAttribute('title')).toBe("Open the security page of Facebook (the service's fixed page, not the mail)");
+      expect(link.getAttribute('aria-label')).toBe('Open the security page of Facebook for "Topic" (new tab, not the mail)');
+      expect((envelope() as HTMLAnchorElement).getAttribute('href')).toBe(GMAIL_SEARCH);
+    });
+
     it('opens a verified service mail on the entry page of its service, with the vault key, and keeps the Gmail search on the envelope', async () => {
       await create(service({ openUrl: GMAIL_SEARCH, openLinkKind: 'Search', openVia: 'Direct' }));
 

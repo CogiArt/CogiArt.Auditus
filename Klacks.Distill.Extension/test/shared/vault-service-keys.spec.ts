@@ -5,9 +5,9 @@ import { isGuid } from '../../src/shared/guid.js';
 import { VAULT_SERVICE_KEYS } from '../../src/shared/vault-service-keys.js';
 
 describe('vault service keys', () => {
-  it('lists the twelve mail services and the five chat kinds with a password login', () => {
-    expect(VAULT_SERVICE_KEYS.length).toBe(17);
-    expect(new Set(VAULT_SERVICE_KEYS).size).toBe(17);
+  it('lists the thirteen mail services and the five chat kinds with a password login', () => {
+    expect(VAULT_SERVICE_KEYS.length).toBe(18);
+    expect(new Set(VAULT_SERVICE_KEYS).size).toBe(18);
     for (const key of VAULT_SERVICE_KEYS) expect(key).toMatch(/^[a-z]+$/);
     expect(VAULT_SERVICE_KEYS).toContain('instagram');
     expect(VAULT_SERVICE_KEYS).toContain('hackernews');

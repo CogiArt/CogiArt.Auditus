@@ -33,12 +33,12 @@ public sealed class VaultRulesTests
     }
 
     [Test]
-    public void The_service_keys_are_exactly_the_seventeen_the_extension_knows_in_the_same_order()
+    public void The_service_keys_are_exactly_the_eighteen_the_extension_knows_in_the_same_order()
     {
         VaultServiceKeys.All.ShouldBe(
         [
             "github", "facebook", "instagram", "linkedin", "reddit", "discord", "tiktok", "snapchat", "quora", "pinterest", "tumblr",
-            "teams", "slack", "mastodon", "misskey", "hackernews", "discourse",
+            "teams", "meta", "slack", "mastodon", "misskey", "hackernews", "discourse",
         ]);
     }
 

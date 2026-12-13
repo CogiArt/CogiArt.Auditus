@@ -146,6 +146,43 @@ public class ListNotesQueryHandlerServiceTests
         item.ToString().ShouldNotContain(item.UnconfirmedServiceEntryUrl);
     }
 
+    [TestCase("security@facebookmail.com", KnownServices.FacebookKey, KnownServices.FacebookSecurityUrl)]
+    [TestCase(" Security@FacebookMail.com ", KnownServices.FacebookKey, KnownServices.FacebookSecurityUrl)]
+    [TestCase("noreply@account.meta.com", KnownServices.MetaKey, KnownServices.MetaEntryUrl)]
+    public async Task A_verified_mail_of_a_confirmed_security_sender_opens_the_security_page(string sender, string key, string securityUrl)
+    {
+        var item = await ListAsync(MailboxNote(sender, key, ServiceAuthenticity.Verified), new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.ServiceEntryUrl.ShouldBe(securityUrl);
+        item.ServiceEntryIsSecurityPage.ShouldBeTrue();
+    }
+
+    [TestCase("notification@facebookmail.com", KnownServices.FacebookKey, KnownServices.FacebookEntryUrl)]
+    [TestCase("security@facebookmail.com.evil.example", KnownServices.FacebookKey, KnownServices.FacebookEntryUrl)]
+    [TestCase("security@mail.instagram.com", KnownServices.InstagramKey, KnownServices.InstagramEntryUrl)]
+    [TestCase("notifications@github.com", KnownServices.GitHubKey, KnownServices.GitHubEntryUrl)]
+    [TestCase("security-noreply@linkedin.com", KnownServices.LinkedInKey, KnownServices.LinkedInEntryUrl)]
+    public async Task Any_other_verified_sender_opens_the_entry_page(string sender, string key, string entryUrl)
+    {
+        var item = await ListAsync(MailboxNote(sender, key, ServiceAuthenticity.Verified), new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.ServiceEntryUrl.ShouldBe(entryUrl);
+        item.ServiceEntryIsSecurityPage.ShouldBeFalse();
+    }
+
+    [TestCase(ServiceAuthenticity.Failed)]
+    [TestCase(null)]
+    public async Task A_security_sender_without_a_verified_verdict_never_gets_the_security_page(ServiceAuthenticity? authenticity)
+    {
+        var key = authenticity is null ? null : KnownServices.FacebookKey;
+        var item = await ListAsync(
+            MailboxNote(KnownServices.FacebookSecuritySender, key, authenticity), new NoteLinkResolver([]), new Dictionary<Guid, NoteLinkSource>());
+
+        item.ServiceEntryUrl.ShouldBeNull();
+        item.ServiceEntryIsSecurityPage.ShouldBeFalse();
+        item.UnconfirmedServiceEntryUrl.ShouldBe(authenticity is null ? KnownServices.FacebookEntryUrl : null);
+    }
+
     private static Task<NoteListItem> ListOneAsync(
         string? key, ServiceAuthenticity? authenticity, NoteLinkResolver resolver, Dictionary<Guid, NoteLinkSource> sources) =>
         ListAsync(Note(key, authenticity), resolver, sources);

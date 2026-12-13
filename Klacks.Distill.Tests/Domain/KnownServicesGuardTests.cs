@@ -113,6 +113,52 @@ public class KnownServicesGuardTests
     }
 
     [Test]
+    public void Every_security_page_is_a_fresh_https_page_and_every_security_sender_a_lower_case_address_of_the_service()
+    {
+        var oldest = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime).AddMonths(-MaxFactAgeMonths);
+
+        foreach (var service in KnownServices.All.Where(candidate => candidate.SecurityPage is not null))
+        {
+            var page = service.SecurityPage!;
+            Uri.TryCreate(page.Url, UriKind.Absolute, out var uri).ShouldBeTrue($"{service.Key}: {page.Url}");
+            uri!.Scheme.ShouldBe(Uri.UriSchemeHttps, service.Key);
+            uri.UserInfo.ShouldBeEmpty(service.Key);
+            uri.Query.ShouldBeEmpty(service.Key);
+            uri.Fragment.ShouldBeEmpty(service.Key);
+            uri.IsDefaultPort.ShouldBeTrue(service.Key);
+            page.Source.ShouldNotBeNullOrWhiteSpace();
+            page.CheckedOn.ShouldBeGreaterThanOrEqualTo(oldest);
+            foreach (var sender in page.Senders)
+            {
+                sender.ShouldBe(sender.ToLowerInvariant(), service.Key);
+                ServiceDomainRule.Belongs(sender[(sender.LastIndexOf('@') + 1)..], service.ProvingDomains).ShouldBeTrue($"{sender} of {service.Key}");
+            }
+        }
+    }
+
+    [Test]
+    public void Only_the_security_senders_seen_on_genuine_mail_are_listed()
+    {
+        KnownServices.All.Where(service => service.SecurityPage is { Senders.Count: > 0 })
+            .ToDictionary(service => service.Key, service => service.SecurityPage!.Senders.Single())
+            .ShouldBe(new Dictionary<string, string>
+            {
+                [KnownServices.FacebookKey] = "security@facebookmail.com",
+                [KnownServices.MetaKey] = "noreply@account.meta.com",
+            });
+    }
+
+    [Test]
+    public void The_meta_account_claims_only_account_meta_com()
+    {
+        KnownServices.ByKey(KnownServices.MetaKey)!.ProvingDomains.ShouldBe(["account.meta.com"]);
+        ServiceDomainRule.Claimed(["meta.com"]).ShouldBeNull();
+        ServiceDomainRule.Claimed(["global.metamail.com"]).ShouldBeNull();
+        ServiceDomainRule.Claimed(["account.meta.com.evil.example"]).ShouldBeNull();
+        ServiceDomainRule.Claimed(["account.meta.com"])!.Key.ShouldBe(KnownServices.MetaKey);
+    }
+
+    [Test]
     public void The_entry_urls_differ_from_service_to_service()
     {
         KnownServices.All.Select(service => service.EntryUrl).ShouldBeUnique();

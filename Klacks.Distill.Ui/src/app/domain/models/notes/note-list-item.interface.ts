@@ -38,6 +38,7 @@ export interface NoteListItem {
   readonly serviceKey?: string | null;
   readonly serviceName?: string | null;
   readonly serviceEntryUrl?: string | null;
+  readonly serviceEntryIsSecurityPage?: boolean;
   readonly serviceAuthenticity?: ServiceAuthenticity | null;
   readonly fromMailbox?: boolean;
   readonly knownServiceDomain?: boolean;

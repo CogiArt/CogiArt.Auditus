@@ -2170,7 +2170,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_vault_entry_ciphertext", "(version = 0 AND iv IS NULL AND ciphertext IS NULL) OR (version > 0 AND iv IS NOT NULL AND octet_length(iv) = 12 AND ciphertext IS NOT NULL AND octet_length(ciphertext) BETWEEN 17 AND 4096)");
 
-                            t.HasCheckConstraint("ck_vault_entry_service_key", "service_key IN ('github', 'facebook', 'instagram', 'linkedin', 'reddit', 'discord', 'tiktok', 'snapchat', 'quora', 'pinterest', 'tumblr', 'teams', 'slack', 'mastodon', 'misskey', 'hackernews', 'discourse')");
+                            t.HasCheckConstraint("ck_vault_entry_service_key", "service_key IN ('github', 'facebook', 'instagram', 'linkedin', 'reddit', 'discord', 'tiktok', 'snapchat', 'quora', 'pinterest', 'tumblr', 'teams', 'meta', 'slack', 'mastodon', 'misskey', 'hackernews', 'discourse')");
                         });
                 });
 

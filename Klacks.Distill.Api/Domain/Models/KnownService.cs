@@ -7,7 +7,7 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// <paramref name="DisplayName"/> is shown and never translated; <paramref name="ProvingDomains"/> are organisational domains whose
 /// sub-domains belong too; <paramref name="NotificationSenders"/> are the exact addresses whose verified mails skip the bulk check;
 /// <paramref name="EntryUrl"/> is the fixed https entry page of the service, opened from a verified service mail (checked with
-/// curl on 2026-12-08).
+/// curl on 2026-12-08); <paramref name="SecurityPage"/> is its fixed security page for confirmed security senders, or null.
 /// </summary>
 public sealed record KnownService(
     string Key,
@@ -17,4 +17,5 @@ public sealed record KnownService(
     IReadOnlyList<string> NotificationSenders,
     string NotificationSendersSource,
     DateOnly NotificationSendersCheckedOn,
-    string EntryUrl);
+    string EntryUrl,
+    KnownServiceSecurityPage? SecurityPage = null);

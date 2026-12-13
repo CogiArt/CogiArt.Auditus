@@ -1665,6 +1665,8 @@
   "notes.open-search-label": "Search \"{{topic}}\" in Gmail (new tab)",
   "notes.open-service": "Open {{service}} (the page of the service, not the mail)",
   "notes.open-service-label": "Open {{service}} for \"{{topic}}\" (new tab, not the mail)",
+  "notes.open-service-security": "Open the security page of {{service}} (the service's fixed page, not the mail)",
+  "notes.open-service-security-label": "Open the security page of {{service}} for \"{{topic}}\" (new tab, not the mail)",
   "notes.open-service-unconfirmed": "Open {{service}} (start page; sender not confirmed)",
   "notes.open-service-unconfirmed-label": "Open {{service}}, start page, not the mail about \"{{topic}}\" (new tab; sender not confirmed)",
   "notes.open-set-up": "Set up \"Open in Outlook\" for \"{{name}}\"",

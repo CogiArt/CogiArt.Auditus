@@ -17,6 +17,7 @@ export const VAULT_SERVICE_KEYS: readonly string[] = [
   'pinterest',
   'tumblr',
   'teams',
+  'meta',
   'slack',
   'mastodon',
   'misskey',

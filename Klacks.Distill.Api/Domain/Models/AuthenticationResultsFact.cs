@@ -6,7 +6,7 @@ namespace Klacks.Distill.Api.Domain.Models;
 
 /// <summary>
 /// One Authentication-Results field of a mail: whether it could be parsed (a field that parses to neither an authserv-id nor a method
-/// counts as unparsed), its authserv-id in lower case (null for Microsoft's form without one) and its methods. The string form shows
+/// counts as unparsed), its authserv-id in lower case without a version (null for a form without one) and its methods. The string form shows
 /// the parsed flag and the number of methods only.
 /// </summary>
 public sealed record AuthenticationResultsFact(bool Parsed, string? AuthServId, IReadOnlyList<AuthenticationMethodFact> Methods)

@@ -85,6 +85,8 @@ import {
   NOTE_OPEN_SET_UP_LABEL_KEY,
   NOTE_OPEN_SET_UP_TITLE_KEY,
   NOTE_OPEN_SET_UP_DIALOG_TITLE_ID,
+  SERVICE_ENTRY_LINK_KEYS,
+  SERVICE_SECURITY_LINK_KEYS,
 } from './note-open-button.constants';
 import { noteOpenKeys } from './note-open-keys.helper';
 import { OPEN_TAB } from './open-tab.token';
@@ -142,6 +144,7 @@ export class NoteOpenButtonComponent {
   protected readonly pair = computed(() => this.envelope() || this.unconfirmedLink() !== null);
   protected readonly primaryLook = computed(() => !this.compact() && !this.envelope());
   protected readonly serviceVaultKey = computed(() => vaultServiceKeyOf(this.note()));
+  protected readonly serviceLinkKeys = computed(() => (this.note().serviceEntryIsSecurityPage === true ? SERVICE_SECURITY_LINK_KEYS : SERVICE_ENTRY_LINK_KEYS));
   protected readonly directVaultKey = computed(() => (this.readyUrl() === null ? (VAULT_CHAT_SERVICE_KEYS.get(this.note().platform) ?? null) : null));
   protected readonly envelopeIcon = faEnvelope;
   protected readonly keys = computed(() => noteOpenKeys(this.note()));
