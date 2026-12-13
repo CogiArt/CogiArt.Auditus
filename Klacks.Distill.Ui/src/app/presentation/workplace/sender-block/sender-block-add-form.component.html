@@ -1,0 +1,98 @@
+<form class="list-editor" id="sender-block-add" [attr.aria-label]="'settings.sender-block.add' | translate" (submit)="save($event)" (keydown.escape)="cancel()" novalidate>
+  <fieldset class="field">
+    <legend class="form-label">{{ 'settings.sender-block.add-scope' | translate }}</legend>
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        id="sender-block-add-address"
+        name="sender-block-add-scope"
+        [checked]="!wholeDomain()"
+        [disabled]="busy()"
+        (change)="setWholeDomain(false)"
+      />
+      <label class="form-check-label" for="sender-block-add-address">{{ 'settings.sender-block.add-address' | translate }}</label>
+    </div>
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        id="sender-block-add-domain"
+        name="sender-block-add-scope"
+        [checked]="wholeDomain()"
+        [disabled]="busy()"
+        (change)="setWholeDomain(true)"
+      />
+      <label class="form-check-label" for="sender-block-add-domain">{{ 'settings.sender-block.add-domain' | translate }}</label>
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label class="form-label" for="sender-block-add-sender">
+      {{ (wholeDomain() ? 'settings.sender-block.add-domain-label' : 'settings.sender-block.add-address-label') | translate }}
+    </label>
+    <input
+      #senderInput
+      class="form-control"
+      type="text"
+      id="sender-block-add-sender"
+      name="sender-block-add-sender"
+      autocomplete="off"
+      spellcheck="false"
+      [maxLength]="senderMaxLength"
+      [value]="sender()"
+      [disabled]="busy()"
+      [attr.aria-invalid]="senderErrorKey() !== null ? 'true' : null"
+      aria-describedby="sender-block-add-sender-error"
+      (input)="setSender(senderInput.value)"
+    />
+    <div class="field-error" id="sender-block-add-sender-error" role="alert" aria-live="assertive">
+      @if (senderErrorKey(); as key) {
+        <p class="error-text">{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  @if (wholeDomain()) {
+    <p class="domain-warning" id="sender-block-add-domain-warning" role="note">{{ 'settings.sender-block.add-domain-warning' | translate }}</p>
+  }
+
+  <div class="field">
+    <label class="form-label" for="sender-block-add-subject">{{ 'settings.sender-block.subject-label' | translate }}</label>
+    <input
+      #subjectInput
+      class="form-control"
+      type="text"
+      id="sender-block-add-subject"
+      name="sender-block-add-subject"
+      autocomplete="off"
+      [maxLength]="subjectMaxLength"
+      [value]="subjectPhrase()"
+      [disabled]="busy()"
+      [attr.aria-invalid]="subjectErrorKey() !== null ? 'true' : null"
+      aria-describedby="sender-block-add-subject-hint sender-block-add-subject-error"
+      (input)="setSubjectPhrase(subjectInput.value)"
+    />
+    <div class="form-text" id="sender-block-add-subject-hint">{{ 'settings.sender-block.subject-hint' | translate }}</div>
+    <div class="field-error" id="sender-block-add-subject-error" role="alert" aria-live="assertive">
+      @if (subjectErrorKey(); as key) {
+        <p class="error-text">{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="field-error" id="sender-block-add-error" role="alert" aria-live="assertive">
+    @if (errorKey(); as key) {
+      <p class="error-text">{{ key | translate: errorParams() }}</p>
+    }
+  </div>
+
+  <div class="list-editor-commands">
+    <button appIconCommand type="submit" id="sender-block-add-save" tone="attention" [label]="'settings.sender-block.save' | translate" [disabled]="busy()" [attr.aria-busy]="busy()">
+      <fa-icon [icon]="icons.save" aria-hidden="true" />
+    </button>
+    <button appIconCommand type="button" id="sender-block-add-cancel" [label]="'settings.sender-block.cancel' | translate" [disabled]="busy()" (click)="cancel()">
+      <fa-icon [icon]="icons.cancel" aria-hidden="true" />
+    </button>
+  </div>
+</form>

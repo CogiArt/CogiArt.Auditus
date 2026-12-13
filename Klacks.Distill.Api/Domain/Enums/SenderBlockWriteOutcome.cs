@@ -3,7 +3,8 @@
 namespace Klacks.Distill.Api.Domain.Enums;
 
 /// <summary>
-/// How a write of a sender block rule ended: saved, or why it was refused.
+/// How a write of a sender block rule ended: saved, or why it was refused (CoveredByRule: a broader stored rule already holds back
+/// every mail the rule would).
 /// </summary>
 public enum SenderBlockWriteOutcome
 {
@@ -15,4 +16,5 @@ public enum SenderBlockWriteOutcome
     SenderNotValid = 5,
     AlreadyExists = 6,
     DomainOfKnownService = 7,
+    CoveredByRule = 8,
 }

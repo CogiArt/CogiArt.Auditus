@@ -2,4 +2,5 @@
 
 export interface HideSenderResult {
   readonly markDone: boolean;
+  readonly mergedCount: number;
 }

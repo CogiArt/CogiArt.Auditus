@@ -103,12 +103,14 @@ describe('SenderBlockCardComponent', () => {
       expect(textOf(domain.querySelector('.rule-hits'))).toBe('Not hidden yet');
     });
 
-    it('offers no plus and no form: rules are made from a note', async () => {
+    it('offers a plus icon in the header that opens the form for a rule without a note', async () => {
       await create();
 
-      expect(host.querySelector('form')).toBeNull();
-      expect(host.querySelector('button[type="submit"]')).toBeNull();
-      expect(host.querySelectorAll('.card-head button').length).toBe(0);
+      const plus = field<HTMLButtonElement>('sender-block-add-start');
+      expect(plus.getAttribute('aria-label')).toBe('Hide a sender');
+      expect(plus.querySelector('fa-icon')).not.toBeNull();
+      expect(textOf(plus)).toBe('');
+      expect(field('sender-block-add')).toBeNull();
     });
 
     it('offers the commands of a rule as icons with a tooltip and an accessible name that names the sender', async () => {
@@ -220,6 +222,35 @@ describe('SenderBlockCardComponent', () => {
       expect(TestBed.inject(ToastService).toasts()).toEqual([]);
     });
 
+    it('names the broader rule that would cover the changed rule and keeps the editor open', async () => {
+      await create();
+
+      await click(rows()[0].querySelector('.rule-edit') as HTMLElement);
+      await click(field('sender-block-save'));
+      await answer(
+        write('PUT'),
+        { errors: { CoveredBy: ['x'] }, coveringRule: { scope: 'Domain', sender: 'linkedin.com', subjectPhrase: 'Job' } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+      expect(textOf(field('sender-block-error'))).toBe(
+        'This is already covered: the rule "linkedin.com" (whole domain) with subject "Job" already hides these mails.',
+      );
+      expect(field('sender-block-editor')).not.toBeNull();
+    });
+
+    it('says how many narrower rules a broadened rule took over', async () => {
+      await create();
+
+      await click(rows()[0].querySelector('.rule-edit') as HTMLElement);
+      await type('sender-block-subject', '');
+      await click(field('sender-block-save'));
+      await answer(write('PUT'), { rule: null, mergedCount: 1 }, { status: 200, statusText: 'OK' });
+      await reload();
+
+      expect(TestBed.inject(ToastService).toasts().map((toast) => toast.textOrTpl)).toEqual(['Rule saved. Narrower rules it covers, merged into it: 1.']);
+    });
+
     it('closes the editor, names the vanished rule and reloads the list for a 404', async () => {
       await create();
 
@@ -231,6 +262,109 @@ describe('SenderBlockCardComponent', () => {
       expect(field('sender-block-editor')).toBeNull();
       expect(textOf(field('sender-block-error'))).toContain('no longer exists');
       expect(rows().length).toBe(1);
+    });
+  });
+
+  describe('adding a rule without a note', () => {
+    const open = async (): Promise<void> => {
+      await click(field('sender-block-add-start'));
+    };
+    const post = (): TestRequest => http.expectOne((request) => request.method === 'POST' && request.url === `${URL}/by-sender`);
+
+    it('opens the form with one address chosen and the focus in the sender field, and sends the trimmed values', async () => {
+      await create();
+      const focus = vi.spyOn(HTMLInputElement.prototype, 'focus');
+
+      await open();
+
+      expect(field<HTMLInputElement>('sender-block-add-address').checked).toBe(true);
+      expect(field<HTMLInputElement>('sender-block-add-domain').checked).toBe(false);
+      expect(textOf(host.querySelector('label[for="sender-block-add-sender"]'))).toBe('Sender address');
+      expect(field('sender-block-add-domain-warning')).toBeNull();
+      expect(focus.mock.contexts).toContain(field('sender-block-add-sender'));
+      focus.mockRestore();
+      expect(field<HTMLButtonElement>('sender-block-add-start').disabled).toBe(true);
+      expect(rows()[0].querySelector<HTMLButtonElement>('.rule-edit')?.disabled).toBe(true);
+
+      await type('sender-block-add-sender', '  Jobs@Example.org ');
+      await type('sender-block-add-subject', '  Rabatt ');
+      await click(field('sender-block-add-save'));
+
+      const request = post();
+      expect(request.request.body).toEqual({ sender: 'Jobs@Example.org', subjectPhrase: 'Rabatt', wholeDomain: false });
+      expect(field<HTMLInputElement>('sender-block-add-sender').disabled).toBe(true);
+      await answer(request, { rule: ADDRESS_RULE, mergedCount: 0 }, { status: 201, statusText: 'Created' });
+      await reload();
+
+      expect(field('sender-block-add')).toBeNull();
+      expect(TestBed.inject(ToastService).toasts().length).toBe(1);
+    });
+
+    it('warns for the whole domain, sends it and says how many narrower rules it took over', async () => {
+      await create();
+      await open();
+
+      await click(field('sender-block-add-domain'));
+      expect(textOf(host.querySelector('label[for="sender-block-add-sender"]'))).toBe('Domain (e.g. example.com)');
+      expect(textOf(field('sender-block-add-domain-warning'))).toContain('every address of this domain');
+      await type('sender-block-add-sender', 'example.org');
+      field('sender-block-add-sender').closest('form')?.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+
+      const request = post();
+      expect(request.request.body).toEqual({ sender: 'example.org', subjectPhrase: null, wholeDomain: true });
+      await answer(request, { rule: DOMAIN_RULE, mergedCount: 2 }, { status: 201, statusText: 'Created' });
+      await reload();
+
+      expect(TestBed.inject(ToastService).toasts().map((toast) => toast.textOrTpl)).toEqual(['Rule saved. Narrower rules it covers, merged into it: 2.']);
+    });
+
+    it('refuses an empty sender without a request', async () => {
+      await create();
+      await open();
+
+      await click(field('sender-block-add-save'));
+
+      expect(textOf(field('sender-block-add-sender-error'))).toBe('Enter an address or a domain.');
+      expect(field('sender-block-add-sender').getAttribute('aria-invalid')).toBe('true');
+      http.expectNone((request) => request.method === 'POST');
+    });
+
+    it('shows an invalid sender at its field and a covering rule by name, and keeps the form open', async () => {
+      await create();
+      await open();
+      await type('sender-block-add-sender', 'nonsense');
+      await click(field('sender-block-add-save'));
+      await answer(post(), { errors: { Sender: ['x'] } }, { status: 400, statusText: 'Bad Request' });
+
+      expect(textOf(field('sender-block-add-sender-error'))).toBe('This is not a valid mail address or domain.');
+
+      await type('sender-block-add-sender', 'jobs-noreply@linkedin.com');
+      await type('sender-block-add-subject', 'Ist unnötig');
+      await click(field('sender-block-add-save'));
+      await answer(
+        post(),
+        { errors: { CoveredBy: ['x'] }, coveringRule: { scope: 'Address', sender: 'jobs-noreply@linkedin.com', subjectPhrase: null } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+      expect(textOf(field('sender-block-add-error'))).toBe('This is already covered: the rule "jobs-noreply@linkedin.com" already hides these mails.');
+      expect(field('sender-block-add')).not.toBeNull();
+      expect(TestBed.inject(ToastService).toasts()).toEqual([]);
+    });
+
+    it('closes with the cancel icon and with Escape without a request', async () => {
+      await create();
+      await open();
+      await click(field('sender-block-add-cancel'));
+      expect(field('sender-block-add')).toBeNull();
+
+      await open();
+      field('sender-block-add-sender').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle(fixture);
+
+      expect(field('sender-block-add')).toBeNull();
+      http.expectNone((request) => request.method === 'POST');
     });
   });
 

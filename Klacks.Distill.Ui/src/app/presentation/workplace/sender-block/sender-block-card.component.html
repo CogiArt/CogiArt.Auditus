@@ -1,6 +1,18 @@
 <section class="card" aria-labelledby="sender-block-title">
   <div class="card-head">
     <h3 class="container-header" id="sender-block-title">{{ 'settings.sender-block.title' | translate }}</h3>
+    <div class="head-commands">
+      <button
+        appIconCommand
+        type="button"
+        id="sender-block-add-start"
+        [label]="'settings.sender-block.add' | translate"
+        [disabled]="busy() || adding() || editingId() !== null || page.rules() === null"
+        (click)="startAdd()"
+      >
+        <fa-icon [icon]="icons.add" aria-hidden="true" />
+      </button>
+    </div>
   </div>
   <div class="container-line"></div>
 
@@ -28,6 +40,9 @@
     }
 
     @if (page.rules(); as rules) {
+      @if (adding()) {
+        <app-sender-block-add-form (closed)="adding.set(false)" />
+      }
       @if (rules.length === 0) {
         <p class="empty" id="sender-block-empty">{{ 'settings.sender-block.empty' | translate }}</p>
       } @else {
@@ -105,7 +120,7 @@
                     type="button"
                     class="rule-edit"
                     [label]="'settings.sender-block.edit' | translate: { sender: rule.sender }"
-                    [disabled]="busy()"
+                    [disabled]="busy() || adding()"
                     (click)="startEdit(rule)"
                   >
                     <fa-icon [icon]="icons.edit" aria-hidden="true" />
@@ -116,7 +131,7 @@
                     class="rule-remove"
                     tone="danger"
                     [label]="'settings.sender-block.delete' | translate: { sender: rule.sender }"
-                    [disabled]="busy()"
+                    [disabled]="busy() || adding()"
                     (click)="remove(rule)"
                   >
                     <fa-icon [icon]="icons.remove" aria-hidden="true" />
@@ -131,7 +146,7 @@
 
     <div class="field-error" id="sender-block-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
-        <p class="error-text">{{ key | translate }}</p>
+        <p class="error-text">{{ key | translate: errorParams() }}</p>
       }
     </div>
   </div>

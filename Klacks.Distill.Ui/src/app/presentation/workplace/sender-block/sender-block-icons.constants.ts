@@ -1,9 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { faCheck, faPen, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faPen, faPlus, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { COMMAND_ICONS } from '../../shared/icon-command/command-icons.constants';
 
 export const SENDER_BLOCK_ICONS = {
+  add: faPlus,
   edit: faPen,
   remove: faTrash,
   save: faCheck,

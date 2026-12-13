@@ -39,7 +39,11 @@ public static class SenderBlockMatcher
 
     /// <returns>The part after the last "@" of a plausible address, or null when there is none</returns>
     public static bool IsKnownServiceDomain(string address) =>
-        DomainOf(address.Trim()) is { } domain && ServiceDomainRule.Claimed([MailDomain.Normalize(domain)]) is not null;
+        DomainOf(address.Trim()) is { } domain && IsKnownServiceHost(domain);
+
+    /// <returns>True when the domain (or a parent domain) belongs to a recognised service</returns>
+    public static bool IsKnownServiceHost(string domain) =>
+        ServiceDomainRule.Claimed([MailDomain.Normalize(domain)]) is not null;
 
     public static string? DomainOf(string address)
     {

@@ -26,6 +26,7 @@ public class SenderBlockInputRuleTests
     [TestCase("@example.org")]
     [TestCase("someone@")]
     [TestCase("some one@example.org")]
+    [TestCase("some\u202eone@example.org")]
     public void An_address_a_rule_cannot_name_is_refused(string address) => SenderBlockInputRule.SenderOf(address, false).ShouldBeNull();
 
     [Test]
@@ -46,6 +47,5 @@ public class SenderBlockInputRuleTests
         SenderBlockInputRule.IsTaken([rule], SenderBlockScope.Address, "A@Example.org", "jobs").ShouldBeTrue();
         SenderBlockInputRule.IsTaken([rule], SenderBlockScope.Address, "a@example.org", null).ShouldBeFalse();
         SenderBlockInputRule.IsTaken([rule], SenderBlockScope.Domain, "a@example.org", "Jobs").ShouldBeFalse();
-        SenderBlockInputRule.IsTaken([rule], SenderBlockScope.Address, "a@example.org", "Jobs", rule.Id).ShouldBeFalse();
     }
 }

@@ -2,8 +2,11 @@
 
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Models;
+using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Repositories;
+using Klacks.Distill.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Shouldly;
 
@@ -11,7 +14,8 @@ namespace Klacks.Distill.Tests.Integration;
 
 /// <summary>
 /// The display preferences of the owner: each save writes only its own column, two racing first saves both land, the database refuses a
-/// value outside the lists, and removing the owner removes the preferences.
+/// value outside the lists, and removing the owner removes the preferences. Racing first saves (the first sign-in sends theme and
+/// language at once) log no error: the save is one atomic upsert, not an insert that fails and is repeated.
 /// </summary>
 [TestFixture]
 public class OwnerPreferenceRepositoryTests
@@ -21,6 +25,7 @@ public class OwnerPreferenceRepositoryTests
     private const string Dark = "dark";
     private const string Oled = "oled";
     private const string French = "fr";
+    private const int RaceRounds = 20;
 
     private static readonly DateTime Created = new(2026, 12, 13, 8, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Changed = new(2026, 12, 13, 9, 0, 0, DateTimeKind.Utc);
@@ -85,14 +90,43 @@ public class OwnerPreferenceRepositoryTests
     }
 
     [Test]
+    public async Task Racing_first_saves_of_theme_and_language_log_no_error_and_keep_both_values()
+    {
+        var capture = new LogCapture();
+        using var loggers = LoggerFactory.Create(builder => builder.AddProvider(new CapturingLoggerProvider(capture)));
+
+        for (var round = 0; round < RaceRounds; round++)
+        {
+            await using (var cleanup = TestDatabase.CreateContext())
+            {
+                await cleanup.OwnerPreferences.ExecuteDeleteAsync();
+            }
+
+            await using var first = LoggingContext(loggers);
+            await using var second = LoggingContext(loggers);
+
+            await Task.WhenAll(
+                new OwnerPreferenceRepository(first).SaveThemeAsync(SingleRowIds.OwnerAccount, Oled, Created, CancellationToken.None),
+                new OwnerPreferenceRepository(second).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Created, CancellationToken.None));
+
+            var stored = await ReadAsync();
+            stored.ShouldNotBeNull();
+            stored.Theme.ShouldBe(Oled);
+            stored.UiLanguage.ShouldBe(French);
+        }
+
+        capture.ErrorCount.ShouldBe(0);
+    }
+
+    [Test]
     public async Task The_database_refuses_a_theme_outside_the_list()
     {
         await using var context = TestDatabase.CreateContext();
 
-        var refusal = await Should.ThrowAsync<DbUpdateException>(
+        var refusal = await Should.ThrowAsync<PostgresException>(
             () => new OwnerPreferenceRepository(context).SaveThemeAsync(SingleRowIds.OwnerAccount, "sepia", Created, CancellationToken.None));
 
-        refusal.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe(CheckViolation);
+        refusal.SqlState.ShouldBe(CheckViolation);
     }
 
     [Test]
@@ -100,10 +134,10 @@ public class OwnerPreferenceRepositoryTests
     {
         await using var context = TestDatabase.CreateContext();
 
-        var refusal = await Should.ThrowAsync<DbUpdateException>(
+        var refusal = await Should.ThrowAsync<PostgresException>(
             () => new OwnerPreferenceRepository(context).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, "es", Created, CancellationToken.None));
 
-        refusal.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe(CheckViolation);
+        refusal.SqlState.ShouldBe(CheckViolation);
     }
 
     [Test]
@@ -118,6 +152,9 @@ public class OwnerPreferenceRepositoryTests
 
         (await ReadAsync()).ShouldBeNull();
     }
+
+    private static DistillDbContext LoggingContext(ILoggerFactory loggers) =>
+        new(TestDatabase.CreateOptionsBuilder().UseLoggerFactory(loggers).Options);
 
     private static async Task<OwnerPreference?> ReadAsync()
     {

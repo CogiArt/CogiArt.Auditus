@@ -243,6 +243,22 @@ describe('NotesComponent: hide such mails', () => {
     expect(toastTexts()).toEqual(['Hidden. New matching mails no longer appear in Distill.']);
   });
 
+  it('also says how many narrower rules the new rule took over', async () => {
+    await open(pageOf([mailNote('a')]));
+
+    await openDialog();
+    inModal<HTMLInputElement>('#hide-sender-mark-done').click();
+    await renderAll(fixture);
+    const post = await confirmInDialog();
+    post.flush({ rule: null, mergedCount: 2 }, CREATED);
+    await renderAll(fixture);
+
+    expect(toastTexts()).toEqual([
+      'Rule saved. Narrower rules it covers, merged into it: 2.',
+      'Hidden. New matching mails no longer appear in Distill.',
+    ]);
+  });
+
   it('sends nothing and keeps the note when the dialog is cancelled', async () => {
     await open(pageOf([mailNote('a')]));
 

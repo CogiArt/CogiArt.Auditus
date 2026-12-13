@@ -80,7 +80,7 @@
 
   <div class="field-error" id="hide-sender-error" role="alert" aria-live="assertive">
     @if (errorKey(); as key) {
-      <p class="error-text">{{ key | translate }}</p>
+      <p class="error-text">{{ key | translate: errorParams() }}</p>
     }
   </div>
 </div>

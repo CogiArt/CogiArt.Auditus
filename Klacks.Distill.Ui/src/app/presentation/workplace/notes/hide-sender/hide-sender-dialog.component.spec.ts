@@ -149,7 +149,7 @@ describe('HideSenderDialogComponent', () => {
       expect(fixture.componentInstance.busy()).toBe(true);
       await answer(request, RULE, CREATED);
 
-      expect(activeModal.close).toHaveBeenCalledWith({ markDone: true });
+      expect(activeModal.close).toHaveBeenCalledWith({ markDone: true, mergedCount: 0 });
     });
 
     it('posts the trimmed word and the whole domain', async () => {
@@ -170,7 +170,7 @@ describe('HideSenderDialogComponent', () => {
       await confirm();
       await answer(post(), RULE, CREATED);
 
-      expect(activeModal.close).toHaveBeenCalledWith({ markDone: false });
+      expect(activeModal.close).toHaveBeenCalledWith({ markDone: false, mergedCount: 0 });
     });
 
     it('closes without "mark done" when the note cannot be marked done', async () => {
@@ -179,7 +179,31 @@ describe('HideSenderDialogComponent', () => {
       await confirm();
       await answer(post(), RULE, CREATED);
 
-      expect(activeModal.close).toHaveBeenCalledWith({ markDone: false });
+      expect(activeModal.close).toHaveBeenCalledWith({ markDone: false, mergedCount: 0 });
+    });
+
+    it('closes with how many narrower rules the new rule took over', async () => {
+      await open();
+
+      await confirm();
+      await answer(post(), { rule: null, mergedCount: 2 }, CREATED);
+
+      expect(activeModal.close).toHaveBeenCalledWith({ markDone: true, mergedCount: 2 });
+    });
+
+    it('names the broader rule that already covers it and stays open', async () => {
+      await open();
+
+      await type('#hide-sender-subject', 'Ist unnötig');
+      await confirm();
+      await answer(
+        post(),
+        { errors: { CoveredBy: ['x'] }, coveringRule: { scope: 'Address', sender: 'jobs-noreply@linkedin.com', subjectPhrase: null } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+      expect(textOf(el('#hide-sender-error'))).toBe('This is already covered: the rule "jobs-noreply@linkedin.com" already hides these mails.');
+      expect(activeModal.close).not.toHaveBeenCalled();
     });
 
     it('shows a twin rule at the word field and stays open', async () => {

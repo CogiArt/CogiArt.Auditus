@@ -6,6 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { SenderBlockErrorKeys } from '../../domain/constants/sender-block-error-keys.constants';
 import { UNREACHABLE_ERROR_KEY } from '../../domain/helpers/error-key.helper';
+import { SENDER_BLOCK_WRITE_OK } from '../../domain/helpers/sender-block-failure.helper';
 import { SenderBlockRule } from '../../domain/models/sender-block/sender-block-rule.interface';
 import { SenderBlockRulesPageService } from './sender-block-rules-page.service';
 
@@ -22,7 +23,7 @@ const RULE: SenderBlockRule = {
   createdUtc: '2026-12-01T08:00:00Z',
 };
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
-const OK = { subjectErrorKey: null, errorKey: null, sessionEnded: false };
+const OK = SENDER_BLOCK_WRITE_OK;
 
 describe('SenderBlockRulesPageService', () => {
   let page: SenderBlockRulesPageService;
@@ -67,10 +68,32 @@ describe('SenderBlockRulesPageService', () => {
     const put = http.expectOne(`${URL}/${ID}`);
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toEqual({ subjectPhrase: 'Job' });
-    put.flush(null, NO_CONTENT);
+    put.flush({ rule: null, mergedCount: 0 }, { status: 200, statusText: 'OK' });
 
     expect(await result).toEqual(OK);
     expect(reads()).toBe(1);
+  });
+
+  it('adds a typed-in rule, says how many narrower rules it took over and reloads the list', async () => {
+    const request = { sender: 'example.org', subjectPhrase: null, wholeDomain: true };
+    const result = firstValueFrom(page.addBySender(request));
+
+    const post = http.expectOne(`${URL}/by-sender`);
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual(request);
+    post.flush({ rule: RULE, mergedCount: 3 }, { status: 201, statusText: 'Created' });
+
+    expect(await result).toEqual({ ...OK, mergedCount: 3 });
+    expect(reads()).toBe(1);
+  });
+
+  it('names an invalid typed-in sender at its field and reloads nothing', async () => {
+    const result = firstValueFrom(page.addBySender({ sender: 'x', subjectPhrase: null, wholeDomain: false }));
+
+    http.expectOne(`${URL}/by-sender`).flush({ errors: { Sender: ['x'] } }, { status: 400, statusText: 'Bad Request' });
+
+    expect(await result).toEqual({ ...OK, senderErrorKey: SenderBlockErrorKeys.SENDER_INVALID });
+    expect(reads()).toBe(0);
   });
 
   it('deletes a rule and reloads the list when it worked', async () => {

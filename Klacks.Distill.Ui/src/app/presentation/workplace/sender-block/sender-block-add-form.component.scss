@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+.field {
+  margin: var(--spaceMd) 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-check {
+  margin-bottom: var(--spaceXs);
+}
+
+.domain-warning {
+  margin: 0 0 var(--spaceMd);
+  padding: var(--spaceMd) var(--spaceLg);
+  border-inline-start: var(--borderWidthAccent) solid var(--colorWarning);
+  color: var(--colorHeadline);
+}

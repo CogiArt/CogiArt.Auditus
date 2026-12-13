@@ -6,7 +6,6 @@ using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
-using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
 namespace Klacks.Distill.Api.Application.Handlers;
@@ -16,13 +15,14 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// a full list (<see cref="SenderBlockLimits.MaxRules"/>), an unknown note, a note that is not from a mailbox, a note whose sender was
 /// judged forged (a rule would hide the genuine sender's mail), the whole domain of a recognised service, judged by the domain whatever
 /// the verdict (it would hide the service's
-/// genuine security notices too; one address of it may be hidden), an address without a domain, and a rule that already says the same.
-/// The time is the UTC system time.
+/// genuine security notices too; one address of it may be hidden) and an address without a domain; the twin and cover checks and the
+/// merge of narrower rules are those of <see cref="SenderBlockRuleAdder"/>.
 /// </summary>
-/// <param name="rules">Stores the rules</param>
+/// <param name="rules">Reads the stored rules</param>
 /// <param name="messages">Reads the note the rule is made from</param>
-/// <param name="time">Names the time of the change</param>
-public sealed class AddSenderBlockRuleCommandHandler(ISenderBlockRuleRepository rules, IMessageRepository messages, TimeProvider time)
+/// <param name="adder">Checks twins and covering rules and stores the rule</param>
+public sealed class AddSenderBlockRuleCommandHandler(
+    ISenderBlockRuleRepository rules, IMessageRepository messages, SenderBlockRuleAdder adder)
     : IRequestHandler<AddSenderBlockRuleCommand, SenderBlockWriteResult>
 {
     public async Task<SenderBlockWriteResult> Handle(AddSenderBlockRuleCommand request, CancellationToken cancellationToken)
@@ -60,22 +60,6 @@ public sealed class AddSenderBlockRuleCommandHandler(ISenderBlockRuleRepository 
             return new SenderBlockWriteResult(SenderBlockWriteOutcome.SenderNotValid);
         }
 
-        var phrase = SenderBlockInputRule.SubjectPhraseOf(request.Input.SubjectPhrase);
-        if (SenderBlockInputRule.IsTaken(existing, scope, sender, phrase))
-        {
-            return new SenderBlockWriteResult(SenderBlockWriteOutcome.AlreadyExists);
-        }
-
-        var rule = new SenderBlockRule
-        {
-            Id = Guid.NewGuid(),
-            Channel = SenderBlockChannel.Mail,
-            Scope = scope,
-            Sender = sender,
-            SubjectPhrase = phrase,
-            CreatedUtc = time.GetUtcNow().UtcDateTime,
-        };
-        await rules.AddAsync(rule, cancellationToken);
-        return new SenderBlockWriteResult(SenderBlockWriteOutcome.Saved, SenderBlockInputRule.SummaryOf(rule));
+        return await adder.AddAsync(existing, scope, sender, request.Input.SubjectPhrase, cancellationToken);
     }
 }

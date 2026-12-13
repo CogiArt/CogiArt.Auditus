@@ -10,8 +10,9 @@ using Klacks.Distill.Api.Infrastructure.Mediator;
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
-/// Changes the subject phrase of a sender block rule (blank removes it); refused for an unknown rule and when another rule would then
-/// say the same.
+/// Changes the subject phrase of a sender block rule (blank removes it); refused for an unknown rule, when another rule would then say
+/// the same, and when another, broader rule would then cover it (naming that rule). A rule that becomes broader takes over the
+/// narrower rules it now covers in the same transaction (their hits are added to it).
 /// </summary>
 /// <param name="rules">Stores the rules</param>
 public sealed class UpdateSenderBlockRuleCommandHandler(ISenderBlockRuleRepository rules)
@@ -26,13 +27,16 @@ public sealed class UpdateSenderBlockRuleCommandHandler(ISenderBlockRuleReposito
         }
 
         var phrase = SenderBlockInputRule.SubjectPhraseOf(request.Input.SubjectPhrase);
-        if (SenderBlockInputRule.IsTaken(existing, stored.Scope, stored.Sender, phrase, stored.Id))
+        var plan = SenderBlockRulePlanner.Plan(existing, stored.Scope, stored.Sender, phrase, stored.Id);
+        if (plan.Outcome != SenderBlockWriteOutcome.Saved)
         {
-            return new SenderBlockWriteResult(SenderBlockWriteOutcome.AlreadyExists);
+            return new SenderBlockWriteResult(plan.Outcome, CoveringRule: SenderBlockRuleAdder.SummaryOrNull(plan.CoveringRule));
         }
 
-        return await rules.UpdateSubjectPhraseAsync(stored.Id, phrase, cancellationToken)
-            ? new SenderBlockWriteResult(SenderBlockWriteOutcome.Saved)
+        var merged = await rules.UpdateSubjectPhraseAsync(
+            stored.Id, phrase, plan.Covered.Select(covered => covered.Id).ToList(), cancellationToken);
+        return merged is { } count
+            ? new SenderBlockWriteResult(SenderBlockWriteOutcome.Saved, MergedCount: count)
             : new SenderBlockWriteResult(SenderBlockWriteOutcome.NotFound);
     }
 }

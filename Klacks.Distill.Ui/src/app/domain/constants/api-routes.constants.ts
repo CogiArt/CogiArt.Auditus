@@ -36,6 +36,7 @@ export const ApiRoutes = {
   SPEECH_VOICE: '/api/speech/voice',
   SPEECH_GLOSSARY: '/api/speech/glossary',
   SENDER_BLOCK_RULES: '/api/sender-block-rules',
+  SENDER_BLOCK_RULES_BY_SENDER: '/api/sender-block-rules/by-sender',
   PRIVATE_DESTINATIONS: '/api/private-destinations',
   PRIVATE_DESTINATIONS_RESOLVE: '/api/private-destinations/resolve',
   NOTES: '/api/notes',

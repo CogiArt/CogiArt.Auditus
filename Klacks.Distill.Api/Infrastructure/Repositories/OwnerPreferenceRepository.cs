@@ -4,14 +4,13 @@ using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Query;
-using Npgsql;
 
 namespace Klacks.Distill.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Stores the display preferences of one owner. Each save updates only its own column; without a row it inserts one, and an insert
-/// that loses a race against another insert is repeated once as an update.
+/// Stores the display preferences of one owner. Each save is one atomic upsert that writes only its own column and the time of the
+/// change: without a row it inserts one, and against a racing insert (the first sign-in sends the theme and the language at once) it
+/// becomes an update of that column, so neither value is lost and no unique violation is raised or logged.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerPreferenceRepository(DistillDbContext context) : IOwnerPreferenceRepository
@@ -20,51 +19,18 @@ public sealed class OwnerPreferenceRepository(DistillDbContext context) : IOwner
         context.OwnerPreferences.AsNoTracking().FirstOrDefaultAsync(preference => preference.OwnerId == ownerId, cancellationToken);
 
     public Task SaveThemeAsync(int ownerId, string theme, DateTime updatedUtc, CancellationToken cancellationToken) =>
-        UpsertAsync(
-            ownerId,
-            setters => setters
-                .SetProperty(preference => preference.Theme, theme)
-                .SetProperty(preference => preference.UpdatedUtc, updatedUtc),
-            new OwnerPreference { OwnerId = ownerId, Theme = theme, UpdatedUtc = updatedUtc },
+        context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO owner_preference (owner_id, theme, updated_utc) VALUES ({ownerId}, {theme}, {updatedUtc})
+            ON CONFLICT (owner_id) DO UPDATE SET theme = EXCLUDED.theme, updated_utc = EXCLUDED.updated_utc
+            """,
             cancellationToken);
 
     public Task SaveUiLanguageAsync(int ownerId, string uiLanguage, DateTime updatedUtc, CancellationToken cancellationToken) =>
-        UpsertAsync(
-            ownerId,
-            setters => setters
-                .SetProperty(preference => preference.UiLanguage, uiLanguage)
-                .SetProperty(preference => preference.UpdatedUtc, updatedUtc),
-            new OwnerPreference { OwnerId = ownerId, UiLanguage = uiLanguage, UpdatedUtc = updatedUtc },
+        context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO owner_preference (owner_id, ui_language, updated_utc) VALUES ({ownerId}, {uiLanguage}, {updatedUtc})
+            ON CONFLICT (owner_id) DO UPDATE SET ui_language = EXCLUDED.ui_language, updated_utc = EXCLUDED.updated_utc
+            """,
             cancellationToken);
-
-    private async Task UpsertAsync(
-        int ownerId,
-        Action<UpdateSettersBuilder<OwnerPreference>> setters,
-        OwnerPreference row,
-        CancellationToken cancellationToken)
-    {
-        if (await UpdateAsync(ownerId, setters, cancellationToken))
-        {
-            return;
-        }
-
-        var entry = context.OwnerPreferences.Add(row);
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            entry.State = EntityState.Detached;
-            await UpdateAsync(ownerId, setters, cancellationToken);
-        }
-    }
-
-    private async Task<bool> UpdateAsync(
-        int ownerId,
-        Action<UpdateSettersBuilder<OwnerPreference>> setters,
-        CancellationToken cancellationToken) =>
-        await context.OwnerPreferences
-            .Where(preference => preference.OwnerId == ownerId)
-            .ExecuteUpdateAsync(setters, cancellationToken) == 1;
 }

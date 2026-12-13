@@ -34,7 +34,8 @@
  * the header and the state commands as icons in the top right of the header (NoteStateActionsComponent); before them
  * a mail note with a genuine sender address offers "Solche nicht mehr in Distill" (NoteHideSenderCommandComponent); the page opens its dialog
  * (HideSenderDialogComponent) with its own injector, so a recheck that takes the card away does not close it, and marks the note
- * done on the same way as "Erledigt" when the dialog asks for it (its undo toast then names both, so one message shows). "Erledigt" hides
+ * done on the same way as "Erledigt" when the dialog asks for it (its undo toast then names both, so one message shows); when the new
+ * rule took over narrower rules a toast says how many. "Erledigt" hides
  * the card at once, moves the focus to the next card (else the previous one, else the page title) and offers "Rückgängig"
  * for 8 seconds (the undo only clears "done" and restores the exact earlier state without a confirmation toast, an explicit "reopen" also keeps a note read
  * or moved in its source open); only the newest undo stays. An action that leaves the card in its tab gives the focus to that card.
@@ -149,7 +150,13 @@ import { DEADLINE_KEYS } from './deadline-keys.constants';
 import { HideSenderResult } from './hide-sender/hide-sender-result.interface';
 import { HideSenderDialogComponent } from './hide-sender/hide-sender-dialog.component';
 import { NoteHideSenderCommandComponent } from './hide-sender/note-hide-sender-command.component';
-import { HIDE_SENDER_DIALOG_TITLE_ID, HIDE_SENDER_DONE_TOAST_KEY, HIDE_SENDER_MARKED_DONE_TOAST_KEY, SERVICE_VERIFIED } from './hide-sender/hide-sender.constants';
+import {
+  HIDE_SENDER_DIALOG_TITLE_ID,
+  HIDE_SENDER_DONE_TOAST_KEY,
+  HIDE_SENDER_MARKED_DONE_TOAST_KEY,
+  HIDE_SENDER_MERGED_TOAST_KEY,
+  SERVICE_VERIFIED,
+} from './hide-sender/hide-sender.constants';
 import { FALLBACK_GIST_DISPLAY, GIST_DISPLAYS, OTHER_CONTENT_LABEL_KEY } from './gist-display.constants';
 import { GistDisplay } from './gist-display.type';
 import { NotesFilterMenuComponent } from './notes-filter-menu/notes-filter-menu.component';
@@ -413,6 +420,7 @@ export class NotesComponent implements OnInit {
     dialog.result.then(
       (result: HideSenderResult) => {
         this.askingState.set(false);
+        if (result.mergedCount > 0) this.toast.showSuccess(this.translate.instant(HIDE_SENDER_MERGED_TOAST_KEY, { count: result.mergedCount }));
         if (result.markDone) this.act(note, NOTE_ACTION_DONE, false, HIDE_SENDER_MARKED_DONE_TOAST_KEY);
         else this.toast.showSuccess(this.translate.instant(HIDE_SENDER_DONE_TOAST_KEY));
       },

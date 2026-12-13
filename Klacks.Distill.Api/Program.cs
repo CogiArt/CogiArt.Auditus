@@ -351,6 +351,8 @@ builder.Services.AddScoped<ISpeechGlossaryRepository, SpeechGlossaryRepository>(
 builder.Services.AddScoped<IApprovedPrivateDestinationRepository, ApprovedPrivateDestinationRepository>();
 builder.Services.AddSingleton<IDestinationNameLookup, ResolverDestinationNameLookup>();
 builder.Services.AddScoped<ISenderBlockRuleRepository, SenderBlockRuleRepository>();
+builder.Services.AddScoped<SenderBlockRuleAdder>();
+builder.Services.AddScoped<SenderBlockRuleCleanup>();
 builder.Services.AddScoped<ISpeechGlossaryNameSource, SpeechGlossaryNameSource>();
 builder.Services.AddScoped<ISpeechAiCorrector, SpeechAiCorrector>();
 builder.Services.AddScoped<ISpeechCleaner, SpeechCleaner>();
@@ -438,6 +440,7 @@ if (!EF.IsDesignTime)
     app.Services.GetRequiredService<ApprovedPrivateDestinations>().Replace(
         await startupScope.ServiceProvider.GetRequiredService<IApprovedPrivateDestinationRepository>().ListAsync(CancellationToken.None));
     await startupScope.ServiceProvider.GetRequiredService<LlmProviderPresetSeeder>().SeedAsync(CancellationToken.None);
+    await startupScope.ServiceProvider.GetRequiredService<SenderBlockRuleCleanup>().RunAsync(CancellationToken.None);
     await startupScope.ServiceProvider.GetRequiredService<InternetModeOwnerStartup>().RunAsync(CancellationToken.None);
 }
 

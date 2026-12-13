@@ -4,6 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SenderBlockRule } from '../../domain/models/sender-block/sender-block-rule.interface';
+import { SenderBlockSaved } from '../../domain/models/sender-block/sender-block-saved.interface';
 import { distillRequestInterceptor } from '../http/distill-request.interceptor';
 import { DataSenderBlockRulesService } from './data-sender-block-rules.service';
 
@@ -20,6 +21,8 @@ const RULE: SenderBlockRule = {
   createdUtc: '2026-12-10T08:00:00Z',
 };
 const ADD_BODY = { messageRefId: 'ref-1', subjectPhrase: 'Stellenangebot', wholeDomain: false };
+const OWNER_BODY = { sender: 'jobs@example.org', subjectPhrase: null, wholeDomain: true };
+const SAVED: SenderBlockSaved = { rule: RULE, mergedCount: 2 };
 
 describe('DataSenderBlockRulesService', () => {
   let api: DataSenderBlockRulesService;
@@ -45,16 +48,29 @@ describe('DataSenderBlockRulesService', () => {
   });
 
   it('makes a rule with a POST of the JSON body and the guard header, and gives the stored rule back', () => {
-    let stored: SenderBlockRule | null = null;
+    let stored: SenderBlockSaved | null = null;
     api.add(ADD_BODY).subscribe((value) => (stored = value));
 
     const request = http.expectOne(URL);
-    request.flush(RULE, { status: 201, statusText: 'Created' });
+    request.flush(SAVED, { status: 201, statusText: 'Created' });
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(ADD_BODY);
     expect(request.request.headers.get('X-Distill-Request')).toBe('1');
-    expect(stored).toEqual(RULE);
+    expect(stored).toEqual(SAVED);
+  });
+
+  it('makes a rule from a typed-in sender with a POST to the by-sender route and the guard header', () => {
+    let stored: SenderBlockSaved | null = null;
+    api.addBySender(OWNER_BODY).subscribe((value) => (stored = value));
+
+    const request = http.expectOne(`${URL}/by-sender`);
+    request.flush(SAVED, { status: 201, statusText: 'Created' });
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(OWNER_BODY);
+    expect(request.request.headers.get('X-Distill-Request')).toBe('1');
+    expect(stored).toEqual(SAVED);
   });
 
   it('changes the word in the subject with a PUT to the id and the guard header', () => {
@@ -62,7 +78,7 @@ describe('DataSenderBlockRulesService', () => {
     api.update(ID, { subjectPhrase: null }).subscribe(() => (done = true));
 
     const request = http.expectOne(`${URL}/${ID}`);
-    request.flush(null, { status: 204, statusText: 'No Content' });
+    request.flush({ rule: null, mergedCount: 0 }, { status: 200, statusText: 'OK' });
 
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ subjectPhrase: null });
