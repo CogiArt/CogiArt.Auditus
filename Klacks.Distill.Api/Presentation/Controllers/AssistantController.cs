@@ -26,9 +26,9 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 /// 424 NoModel, 500 Internal. After the start every failure is an <c>error</c> event with a code; the text of an exception, of a provider
 /// answer or of a message never reaches the client. The guard header and the session are checked before this code runs. The history is
 /// <c>GET</c> (the thread within the retention time) and <c>DELETE</c> (all of it, 204). The start greeting is
-/// <c>POST /api/assistant/welcome</c> with <c>{ "language": "de|en|fr|it", "sinceUtc"?: time }</c> (the same body rules as a turn): 200 with
-/// the greeting, 204 when the owner switched it off, 400 InvalidRequest (a body that is no request, a language that is none of the
-/// four, a time that is none); a missing model, the budget, a slow or wrong answer are no error but a template in the 200 answer.
+/// <c>POST /api/assistant/welcome</c> with <c>{ "language": "de|en|fr|it" }</c> (the same body rules as a turn; other members, such as the
+/// <c>sinceUtc</c> an older page still sends, are ignored): 200 with the greeting, 204 when the owner switched it off, 400 InvalidRequest
+/// (a body that is no request, a language that is none of the four); a missing model, the budget, a slow or wrong answer are no error but a template in the 200 answer.
 /// </summary>
 /// <param name="mediator">Dispatches the history queries and commands</param>
 /// <param name="turns">Runs the turn</param>
@@ -93,7 +93,7 @@ public sealed class AssistantController(
 
         try
         {
-            var greeting = await greetings.ComposeAsync(language, input.SinceUtc, cancellationToken);
+            var greeting = await greetings.ComposeAsync(language, cancellationToken);
             return greeting is null ? NoContent() : Ok(greeting);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

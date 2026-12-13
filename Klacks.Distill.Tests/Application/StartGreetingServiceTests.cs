@@ -66,6 +66,8 @@ public class StartGreetingServiceTests
     private MovableClock _clock = null!;
     private ManualTimeProvider _time = null!;
     private StartGreetingDayLedger _ledger = null!;
+    private InMemoryStartGreetingDayClaim _claim = null!;
+    private IBriefingRepository _briefing = null!;
     private LogCapture _logs = null!;
     private List<AssistantNoteQuery> _queries = null!;
     private int _resolverCalls;
@@ -88,6 +90,10 @@ public class StartGreetingServiceTests
         _clock = new MovableClock(Morning);
         _time = new ManualTimeProvider(new DateTimeOffset(Morning, TimeSpan.Zero));
         _ledger = new StartGreetingDayLedger();
+        _claim = new InMemoryStartGreetingDayClaim();
+        _briefing = Substitute.For<IBriefingRepository>();
+        _briefing.FindSeenUtcAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<DateTime?>(null));
+        _briefing.CountNewNotesAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(_quiet ? 0 : FactsNew));
         _logs = new LogCapture();
         _queries = [];
         _resolverCalls = 0;
@@ -124,7 +130,7 @@ public class StartGreetingServiceTests
         };
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ContinueChannelSetup);
         greeting.Facts.NewNotes.ShouldBe(FactsNew);
@@ -147,7 +153,7 @@ public class StartGreetingServiceTests
             ],
         };
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
             .ShouldBe(StartGreetingFirstStep.None);
     }
 
@@ -166,12 +172,12 @@ public class StartGreetingServiceTests
         run.Saved(_accounts[0].Id);
         _playbookRuns.Start(run);
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
             .ShouldBe(StartGreetingFirstStep.ContinueChannelSetup);
 
         _playbookRuns.End();
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
             .ShouldBe(StartGreetingFirstStep.None);
     }
 
@@ -186,7 +192,7 @@ public class StartGreetingServiceTests
             Choices = [new ChannelSetupChoice { Kind = SourceKind.Telegram, ChosenUtc = _clock.UtcNow }],
         };
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep
             .ShouldBe(StartGreetingFirstStep.ConnectAi);
     }
 
@@ -201,7 +207,7 @@ public class StartGreetingServiceTests
         };
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ContinueChannelSetup);
         provider.Requests.ShouldHaveSingleItem();
@@ -214,7 +220,7 @@ public class StartGreetingServiceTests
         _llmSettings.FindDefaultModelAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<LlmModelSetting?>(null));
         _accounts.Clear();
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull();
         greeting.Kind.ShouldBe(StartGreetingKind.Full);
@@ -231,7 +237,7 @@ public class StartGreetingServiceTests
         _accounts.Clear();
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull();
         greeting.Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ConnectSource);
@@ -248,11 +254,11 @@ public class StartGreetingServiceTests
         _quiet = true;
         _mode = StartGreetingMode.TemplateOnly;
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.None);
-        _ledger.ReleaseFull(_clock.Today);
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.None);
+        await _claim.ReleaseFullAsync(_clock.Today);
         _accounts.Clear();
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ConnectSource);
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ConnectSource);
     }
 
     [Test]
@@ -261,7 +267,7 @@ public class StartGreetingServiceTests
         _accounts.Clear();
         _llmSettings.FindDefaultModelAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<LlmModelSetting?>(null));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.None);
         greeting.Facts.NewNotes.ShouldBe(FactsNew);
@@ -272,9 +278,9 @@ public class StartGreetingServiceTests
     {
         _quiet = true;
         _accounts.Clear();
-        (await Service.ComposeAsync(English, null, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ConnectSource);
+        (await Service.ComposeAsync(English, CancellationToken.None)).ShouldNotBeNull().Facts.FirstStep.ShouldBe(StartGreetingFirstStep.ConnectSource);
 
-        var again = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var again = await Service.ComposeAsync(English, CancellationToken.None);
 
         again.ShouldNotBeNull().Kind.ShouldBe(StartGreetingKind.Short);
         again.Facts.ShouldBe(StartGreetingFacts.None);
@@ -286,13 +292,14 @@ public class StartGreetingServiceTests
         _mode = StartGreetingMode.Off;
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldBeNull();
         _resolverCalls.ShouldBe(0);
         provider.Requests.ShouldBeEmpty();
         _queries.ShouldBeEmpty();
-        _ledger.TryClaimFull(_clock.Today).ShouldBeTrue();
+        _briefing.ReceivedCalls().ShouldBeEmpty();
+        (await _claim.TryClaimFullAsync(_clock.Today, CancellationToken.None)).ShouldBeTrue();
     }
 
     [Test]
@@ -301,7 +308,7 @@ public class StartGreetingServiceTests
         _mode = StartGreetingMode.TemplateOnly;
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull();
         greeting.Kind.ShouldBe(StartGreetingKind.Full);
@@ -321,7 +328,7 @@ public class StartGreetingServiceTests
     {
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning, ReportedInput, ReportedOutput));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting.ShouldNotBeNull();
         greeting.Kind.ShouldBe(StartGreetingKind.Full);
@@ -340,7 +347,7 @@ public class StartGreetingServiceTests
     {
         UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Model);
         greeting.Tokens.Input.ShouldBeGreaterThan(0);
@@ -360,7 +367,7 @@ public class StartGreetingServiceTests
         _mode = StartGreetingMode.TemplateOnly;
         _clock.UtcNow = new DateTime(2026, 12, 3, hour, 30, 0, DateTimeKind.Utc);
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Daypart.ShouldBe(expected);
     }
@@ -369,11 +376,11 @@ public class StartGreetingServiceTests
     public async Task The_second_greeting_of_the_day_is_short_a_template_without_facts_and_without_the_model()
     {
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
-        await Service.ComposeAsync(English, null, CancellationToken.None);
+        await Service.ComposeAsync(English, CancellationToken.None);
         _queries.Clear();
 
-        var second = await Service.ComposeAsync(English, null, CancellationToken.None);
-        var third = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var second = await Service.ComposeAsync(English, CancellationToken.None);
+        var third = await Service.ComposeAsync(English, CancellationToken.None);
 
         foreach (var greeting in new[] { second, third })
         {
@@ -393,12 +400,12 @@ public class StartGreetingServiceTests
     public async Task A_new_installation_day_gives_a_full_greeting_again()
     {
         _mode = StartGreetingMode.TemplateOnly;
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Short);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Short);
 
         _clock.UtcNow = Morning.AddDays(1);
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
     }
 
     [Test]
@@ -406,7 +413,7 @@ public class StartGreetingServiceTests
     {
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var all = await Task.WhenAll(Enumerable.Range(0, Simultaneous).Select(_ => Task.Run(() => Service.ComposeAsync(English, null, CancellationToken.None))));
+        var all = await Task.WhenAll(Enumerable.Range(0, Simultaneous).Select(_ => Task.Run(() => Service.ComposeAsync(English, CancellationToken.None))));
 
         all.Count(greeting => greeting!.Kind == StartGreetingKind.Full).ShouldBe(1);
         provider.Requests.Count.ShouldBe(1);
@@ -417,8 +424,8 @@ public class StartGreetingServiceTests
     {
         UseModel(new GreetingScriptProvider((_, _) => throw new HttpRequestException(ExceptionMarker)));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Short);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Short);
     }
 
     [Test]
@@ -426,7 +433,7 @@ public class StartGreetingServiceTests
     {
         _resolver.ResolveAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<AssistantLlm?>(null));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Template);
         greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.NoModel);
@@ -439,7 +446,7 @@ public class StartGreetingServiceTests
     {
         _resolver.ResolveAsync(Arg.Any<CancellationToken>()).Returns<Task<AssistantLlm?>>(_ => throw new InvalidOperationException(ExceptionMarker));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
         _logs.AllText.ShouldAllBe(line => !line.Contains(ExceptionMarker, StringComparison.Ordinal));
@@ -452,7 +459,7 @@ public class StartGreetingServiceTests
         _budget = budget;
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Template);
         greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.BudgetUsedUp);
@@ -467,7 +474,7 @@ public class StartGreetingServiceTests
         _usage.StoredTokens = Budget;
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.FallbackReason.ShouldBe(StartGreetingFallbackReason.BudgetUsedUp);
         provider.Requests.ShouldBeEmpty();
@@ -484,7 +491,7 @@ public class StartGreetingServiceTests
         _breaker.GateClosed.ShouldBeTrue();
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
         provider.Requests.ShouldBeEmpty();
@@ -499,7 +506,7 @@ public class StartGreetingServiceTests
             await CancelledRequestAsync();
         }
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Kind.ShouldBe(StartGreetingKind.Full);
         greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.DayLimit);
@@ -513,7 +520,7 @@ public class StartGreetingServiceTests
         await CancelledRequestAsync();
         UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Kind.ShouldBe(StartGreetingKind.Full);
         greeting.Source.ShouldBe(StartGreetingSource.Model);
@@ -531,11 +538,11 @@ public class StartGreetingServiceTests
             return Task.FromResult(0);
         });
 
-        await Should.ThrowAsync<OperationCanceledException>(Service.ComposeAsync(English, null, source.Token));
+        await Should.ThrowAsync<OperationCanceledException>(Service.ComposeAsync(English, source.Token));
         _notes.CountNotesAsync(Arg.Any<AssistantNoteQuery>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult(Count(call.Arg<AssistantNoteQuery>())));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
     }
 
     [Test]
@@ -545,11 +552,53 @@ public class StartGreetingServiceTests
         _notes.CountNotesAsync(Arg.Any<AssistantNoteQuery>(), Arg.Any<CancellationToken>())
             .Returns<Task<int>>(_ => throw new InvalidOperationException(ExceptionMarker));
 
-        await Should.ThrowAsync<InvalidOperationException>(Service.ComposeAsync(English, null, CancellationToken.None));
+        await Should.ThrowAsync<InvalidOperationException>(Service.ComposeAsync(English, CancellationToken.None));
         _notes.CountNotesAsync(Arg.Any<AssistantNoteQuery>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult(Count(call.Arg<AssistantNoteQuery>())));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.Kind.ShouldBe(StartGreetingKind.Full);
+    }
+
+    [Test]
+    public async Task A_claim_that_cannot_be_given_back_does_not_hide_the_error_that_ended_the_request()
+    {
+        _mode = StartGreetingMode.TemplateOnly;
+        _claim.ReleaseFails = true;
+        _notes.CountNotesAsync(Arg.Any<AssistantNoteQuery>(), Arg.Any<CancellationToken>())
+            .Returns<Task<int>>(_ => throw new InvalidOperationException(ExceptionMarker));
+
+        var thrown = await Should.ThrowAsync<InvalidOperationException>(Service.ComposeAsync(English, CancellationToken.None));
+
+        thrown.Message.ShouldBe(ExceptionMarker);
+    }
+
+    [Test]
+    public async Task New_notes_count_from_the_briefing_window_24_hours_back_without_a_mark()
+    {
+        _mode = StartGreetingMode.TemplateOnly;
+
+        await Service.ComposeAsync(English, CancellationToken.None);
+
+        await _briefing.Received(1).CountNewNotesAsync(Morning.AddHours(-BriefingDefaults.SinceFallbackHours), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task New_notes_count_from_the_mark_of_the_last_look_at_the_briefing_and_never_more_than_seven_days_back()
+    {
+        _mode = StartGreetingMode.TemplateOnly;
+        var mark = Morning.AddHours(-3);
+        _briefing.FindSeenUtcAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<DateTime?>(mark));
+
+        await Service.ComposeAsync(English, CancellationToken.None);
+        _clock.UtcNow.ShouldBe(Morning);
+        await _briefing.Received(1).CountNewNotesAsync(mark, Arg.Any<CancellationToken>());
+
+        _briefing.ClearReceivedCalls();
+        await _claim.ReleaseFullAsync(_clock.Today);
+        _briefing.FindSeenUtcAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<DateTime?>(Morning.AddDays(-30)));
+
+        await Service.ComposeAsync(English, CancellationToken.None);
+        await _briefing.Received(1).CountNewNotesAsync(Morning.AddDays(-BriefingDefaults.SinceMaxAgeDays), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -572,7 +621,7 @@ public class StartGreetingServiceTests
             return new LLMProviderResponse();
         }));
 
-        var running = Service.ComposeAsync(English, null, source.Token);
+        var running = Service.ComposeAsync(English, source.Token);
         await called.Task;
         await source.CancelAsync();
 
@@ -591,7 +640,7 @@ public class StartGreetingServiceTests
             return new LLMProviderResponse();
         }));
 
-        var running = Service.ComposeAsync(English, null, CancellationToken.None);
+        var running = Service.ComposeAsync(English, CancellationToken.None);
         await called.Task;
         _time.Advance(TimeSpan.FromSeconds(StartGreetingDefaults.ModelTimeLimitSeconds));
         var greeting = await running;
@@ -607,7 +656,7 @@ public class StartGreetingServiceTests
     {
         UseModel(new GreetingScriptProvider((_, _) => throw new HttpRequestException(ExceptionMarker)));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Template);
         greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
@@ -621,7 +670,7 @@ public class StartGreetingServiceTests
     {
         UseModel(new GreetingScriptProvider((_, _) => Task.FromResult(new LLMProviderResponse { Success = false, Error = ExceptionMarker })));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
         greeting.Tokens.Input.ShouldBeGreaterThan(0);
@@ -634,7 +683,7 @@ public class StartGreetingServiceTests
     {
         UseModel(GreetingScriptProvider.Says(content));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
     }
 
     [Test]
@@ -642,7 +691,7 @@ public class StartGreetingServiceTests
     {
         UseModel(new GreetingScriptProvider((_, _) => Task.FromResult(new LLMProviderResponse { ReasoningWithoutContent = true })));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Failed);
     }
 
     [TestCase("You have 99 new notes.")]
@@ -653,7 +702,7 @@ public class StartGreetingServiceTests
     {
         UseModel(GreetingScriptProvider.Says(content, ReportedInput, ReportedOutput));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Template);
         greeting.Text.ShouldBeNull();
@@ -665,9 +714,20 @@ public class StartGreetingServiceTests
     [Test]
     public async Task An_answer_that_was_cut_at_the_output_limit_is_rejected()
     {
-        UseModel(new GreetingScriptProvider((_, _) => Task.FromResult(new LLMProviderResponse { Content = "Good morning", OutputTruncated = true })));
+        UseModel(new GreetingScriptProvider((_, _) => Task.FromResult(new LLMProviderResponse { Content = "Good morning.", OutputTruncated = true })));
 
-        (await Service.ComposeAsync(English, null, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Rejected);
+        (await Service.ComposeAsync(English, CancellationToken.None))!.FallbackReason.ShouldBe(StartGreetingFallbackReason.Rejected);
+    }
+
+    [Test]
+    public async Task An_answer_cut_off_in_a_word_is_rejected_even_when_the_provider_did_not_report_the_cut()
+    {
+        UseModel(GreetingScriptProvider.Says("Good morning. 3 new notes came", ReportedInput, ReportedOutput));
+
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
+
+        greeting!.Source.ShouldBe(StartGreetingSource.Template);
+        greeting.FallbackReason.ShouldBe(StartGreetingFallbackReason.Rejected);
     }
 
     [Test]
@@ -682,7 +742,7 @@ public class StartGreetingServiceTests
             return new LLMProviderResponse();
         }));
 
-        var running = Service.ComposeAsync(English, null, source.Token);
+        var running = Service.ComposeAsync(English, source.Token);
         await called.Task;
         await source.CancelAsync();
 
@@ -695,7 +755,7 @@ public class StartGreetingServiceTests
     {
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        await Service.ComposeAsync("fr", null, CancellationToken.None);
+        await Service.ComposeAsync("fr", CancellationToken.None);
 
         var sent = provider.Requests.Single();
         sent.Message.ShouldBe(string.Join(
@@ -730,7 +790,7 @@ public class StartGreetingServiceTests
         ]);
         var provider = UseModel(GreetingScriptProvider.Says(Goodmorning));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Facts.FailingAccounts.ShouldBe(1);
         greeting.Facts.SignInLost.ShouldBeTrue();
@@ -746,7 +806,7 @@ public class StartGreetingServiceTests
         _resolver.ResolveAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AssistantLlm?>(new AssistantLlm(new PseudonymizingLlmProvider(provider, session), session, ModelId)));
 
-        var greeting = await Service.ComposeAsync(English, null, CancellationToken.None);
+        var greeting = await Service.ComposeAsync(English, CancellationToken.None);
 
         greeting!.Source.ShouldBe(StartGreetingSource.Model);
         provider.Requests.Single().Message.ShouldNotContain("Gruber");
@@ -758,8 +818,8 @@ public class StartGreetingServiceTests
     {
         UseModel(GreetingScriptProvider.Says(TextMarker + " " + Goodmorning, ReportedInput, ReportedOutput));
 
-        await Service.ComposeAsync(English, null, CancellationToken.None);
-        await Service.ComposeAsync(English, null, CancellationToken.None);
+        await Service.ComposeAsync(English, CancellationToken.None);
+        await Service.ComposeAsync(English, CancellationToken.None);
 
         _logs.AllText.ShouldAllBe(line => !line.Contains(TextMarker, StringComparison.Ordinal));
         _logs.Messages.Count(line => line.Contains("start greeting", StringComparison.Ordinal)).ShouldBe(2);
@@ -783,7 +843,7 @@ public class StartGreetingServiceTests
     {
         _called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var source = new CancellationTokenSource();
-        var running = Service.ComposeAsync(English, null, source.Token);
+        var running = Service.ComposeAsync(English, source.Token);
         await _called.Task;
         await source.CancelAsync();
         await Should.ThrowAsync<OperationCanceledException>(running);
@@ -812,11 +872,6 @@ public class StartGreetingServiceTests
             return 0;
         }
 
-        if (query.ReceivedSinceUtc is not null)
-        {
-            return FactsNew;
-        }
-
         if (query.MinImportance is not null)
         {
             return FactsUrgent;
@@ -837,10 +892,11 @@ public class StartGreetingServiceTests
 
     private StartGreetingService Create() => new(
         _resolver,
-        new StartGreetingFactsReader(_notes, new ListOpenOwnerNotificationsQueryHandler(_situations, _situations, _clock, Options.Create(new DeploymentOptions())), _clock),
+        new StartGreetingFactsReader(_notes, _briefing, new ListOpenOwnerNotificationsQueryHandler(_situations, _situations, _clock, Options.Create(new DeploymentOptions())), _clock),
         new StartGreetingFirstStepReader(
             _llmSettings, _sources, _channelSetup,
             new SetupPlaybookRunReader(_playbookRuns, PlaybookCatalogue, Options.Create(new MicrosoftSignInOptions()))),
+        _claim,
         _ledger,
         _settings,
         _usage,

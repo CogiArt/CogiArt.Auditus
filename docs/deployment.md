@@ -51,7 +51,13 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
 
 1. DNS: A and AAAA of the host name point to the server. UFW allows 22/tcp, 80/tcp and 443/tcp (no 443/udp: HTTP/3 is off).
 2. Copy the `deploy` folder to the server and run, as root:
-   `bash deploy/server-setup.sh distill.klacks-software.ch 19`
+   `bash deploy/server-setup.sh distill.klacks-software.ch 19 Europe/Zurich`
+   The third argument is the installation's time zone (default `Europe/Zurich`); it is written as `Distill__TimeZoneId` into
+   `/etc/distill/distill.env`, because the server itself runs on UTC and Distill otherwise takes UTC for "today", the day part of
+   the start greeting and the quiet hours. A distill.env without the line gets it on the next run; one that has it keeps it (change
+   it there by hand, then `systemctl restart distill-api`). **Servers prepared before 2026-12-13** have no such line: run the script
+   once more (or add the line by hand) and restart the API. From then on the day of the installation, the quiet hours of the
+   owner notifications and the day of the token budget follow that zone instead of UTC.
    It adds the PGDG and Caddy package sources (unattended-upgrades covers them too), installs PostgreSQL 19, Caddy,
    `aspnetcore-runtime-10.0` and `age`, creates users, folders, the database, the settings with a generated speech key, the key ring
    certificate and the backup key pair, installs the units and the Caddyfile with an **empty** allowlist, and disables Docker. It never

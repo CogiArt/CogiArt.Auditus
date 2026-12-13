@@ -235,6 +235,7 @@ public class DeepSeekProvider : BaseHttpProvider
         {
             Content = answer.Content,
             ReasoningWithoutContent = answer.ReasoningWithoutContent,
+            OutputTruncated = ProviderFinishReasons.IsOpenAiTruncation(choice.FinishReason),
             Success = true,
             Usage = BuildUsageFromCounters(request, new OpenAIUsageResponse
             {

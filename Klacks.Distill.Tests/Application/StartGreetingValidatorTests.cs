@@ -6,7 +6,7 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Application;
 
 /// <summary>
-/// The rules a model greeting must pass: length, lines, digits that were sent, no pseudonym token, no address, no markup.
+/// The rules a model greeting must pass: length, lines, a sentence end, digits that were sent, no pseudonym token, no address, no markup.
 /// </summary>
 [TestFixture]
 public class StartGreetingValidatorTests
@@ -44,8 +44,8 @@ public class StartGreetingValidatorTests
     [Test]
     public void A_text_over_the_character_limit_is_refused_and_one_at_the_limit_is_accepted()
     {
-        StartGreetingValidator.Accept(new string('a', StartGreetingDefaults.MaxChars), Sent).ShouldNotBeNull();
-        StartGreetingValidator.Accept(new string('a', StartGreetingDefaults.MaxChars + 1), Sent).ShouldBeNull();
+        StartGreetingValidator.Accept(new string('a', StartGreetingDefaults.MaxChars - 1) + ".", Sent).ShouldNotBeNull();
+        StartGreetingValidator.Accept(new string('a', StartGreetingDefaults.MaxChars) + ".", Sent).ShouldBeNull();
     }
 
     [Test]
@@ -53,6 +53,25 @@ public class StartGreetingValidatorTests
     {
         StartGreetingValidator.Accept("One.\nTwo.", Sent).ShouldNotBeNull();
         StartGreetingValidator.Accept("One.\nTwo.\nThree.", Sent).ShouldBeNull();
+    }
+
+    [TestCase("Bonjour, vous avez 3 nouvelles notes !")]
+    [TestCase("Alles ruhig heute?")]
+    [TestCase("Buongiorno, 3 note nuove\u2026")]
+    [TestCase("Good morning, all is \u201Cquiet.\u201D")]
+    [TestCase("Guten Morgen, alles \u00ABruhig.\u00BB")]
+    public void A_greeting_that_ends_a_sentence_is_accepted(string text)
+    {
+        StartGreetingValidator.Accept(text, Sent).ShouldBe(text);
+    }
+
+    [TestCase("Guten Morgen. 10 deiner Notizen sind dringend, und 14 neue sind dazuge")]
+    [TestCase("Good morning,")]
+    [TestCase("Good morning. You have 3 new")]
+    [TestCase("Bonjour \u00AB")]
+    public void A_greeting_cut_off_before_its_sentence_end_is_refused(string text)
+    {
+        StartGreetingValidator.Accept(text, new HashSet<string>(StringComparer.Ordinal) { "3", "10", "14" }).ShouldBeNull();
     }
 
     [TestCase("You have 4 new notes.")]

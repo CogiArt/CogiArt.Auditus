@@ -2025,6 +2025,25 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.StartGreetingDayMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.HasKey("Id")
+                        .HasName("pk_start_greeting_day_mark");
+
+                    b.ToTable("start_greeting_day_mark", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_start_greeting_day_mark_single_row", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.VaultDevice", b =>
                 {
                     b.Property<Guid>("Id")

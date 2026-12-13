@@ -3,8 +3,8 @@
 /**
  * The start greeting of the assistant: a small friendly sentence at the assistant bar when the page is opened signed in. start
  * asks the API once per page view (not again after a new sign-in in the same view, and a reload or a new tab asks again: the
- * server decides what is full and what is short); it sends the interface language and the mark of the last look at the dashboard
- * (read only, never written, and only when the browser holds a readable one). The answer is waited for at most 10 seconds; a
+ * server decides what is full and what is short); it sends only the interface language (what is new is counted by the server from
+ * its mark of the last look at the briefing, so greeting and briefing panel name the same number). The answer is waited for at most 10 seconds; a
  * failure, a timeout or the answer "switched off" (204) shows nothing. A greeting with model text shows exactly that text; any other
  * greeting is built here from the day part, the kind and the facts out of the fixed texts of the language in use, so it follows a
  * change of the language. The text is plain text: it is only ever put into the page by interpolation, never as markup or as a link.
@@ -40,7 +40,6 @@ import { catchError, of, Subscription, timeout } from 'rxjs';
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { START_GREETING_HIDE_AFTER_MS, START_GREETING_WAIT_MS } from '../../domain/constants/start-greeting.constants';
 import { greetingPartsOf, nextGreetingVariant } from '../../domain/helpers/start-greeting-template.helper';
-import { seenMarkOf } from '../../domain/helpers/seen-mark.helper';
 import { ShownGreeting } from '../../domain/models/assistant/shown-greeting.interface';
 import { StartGreetingAnswer } from '../../domain/models/assistant/start-greeting-answer.interface';
 import { StartGreetingRequest } from '../../domain/models/assistant/start-greeting-request.interface';
@@ -242,8 +241,6 @@ export class StartGreetingService {
   }
 
   private requestBody(): StartGreetingRequest {
-    const language = this.language.language();
-    const mark = seenMarkOf(this.storage.read(StorageKeys.NOTES_SEEN_UNTIL), this.clock());
-    return mark.remembered ? { language, sinceUtc: new Date(mark.sinceMs).toISOString() } : { language };
+    return { language: this.language.language() };
   }
 }

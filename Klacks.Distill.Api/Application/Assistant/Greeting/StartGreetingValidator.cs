@@ -6,6 +6,9 @@
 /// that is not one of the numbers the request carried, a pseudonym token such as NAME-0003, an address (a link, a bare domain such as
 /// example.org, a mail address, a slash or a back slash) or markup (angle brackets, braces, brackets, asterisks, hash signs, back
 /// ticks, pipes), a control character other than a line break, or an invisible format character (zero width, bidirectional override).
+/// A text must also end a sentence: its last character, after any closing quotation marks, is a full stop, an exclamation mark, a
+/// question mark or an ellipsis (the sentence ends of German, English, French and Italian), so an answer the model stopped in the
+/// middle of a word or sentence is refused even when the provider did not report the cut.
 /// A dot followed by a space, as at the end of a sentence or in "z.B.", is not a domain.
 /// Numbers that the model writes as words are not checked: the prompt asks for digits.
 /// @param text - The text of the model's answer
@@ -27,11 +30,13 @@ internal static partial class StartGreetingValidator
     private const string DomainPattern = @"[a-z0-9-]\.[a-z]{2,}\b";
     private const char LineBreak = '\n';
     private const char CarriageReturn = '\r';
+    private const string SentenceEnds = ".!?\u2026";
+    private static readonly char[] ClosingQuotes = ['"', '\'', '\u00BB', '\u00AB', '\u201C', '\u201D', '\u2018', '\u2019', '\u2039', '\u203A'];
 
     internal static string? Accept(string? answer, IReadOnlySet<string> sentNumbers)
     {
         var text = Clean(answer);
-        if (text.Length == 0 || text.Length > StartGreetingDefaults.MaxChars)
+        if (text.Length == 0 || text.Length > StartGreetingDefaults.MaxChars || !EndsSentence(text))
         {
             return null;
         }
@@ -48,6 +53,12 @@ internal static partial class StartGreetingValidator
         }
 
         return Digits().Matches(text).All(match => sentNumbers.Contains(match.Value)) ? text : null;
+    }
+
+    private static bool EndsSentence(string text)
+    {
+        var core = text.TrimEnd(ClosingQuotes);
+        return core.Length > 0 && SentenceEnds.Contains(core[^1], StringComparison.Ordinal);
     }
 
     private static string Clean(string? answer) =>

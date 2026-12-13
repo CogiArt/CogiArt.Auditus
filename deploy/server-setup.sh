@@ -12,6 +12,8 @@
 #  4. PostgreSQL: role and database "distill", peer authentication over the local socket only (no password; listen_addresses is
 #     empty, so PostgreSQL opens no TCP port at all).
 #  5. Settings: /etc/distill/distill.env and /etc/distill/stt.env with a generated speech key (0640, group of the service).
+#     distill.env names the installation's time zone (Distill__TimeZoneId; it decides "today", the day part of the greeting and the
+#     quiet hours, while the server itself runs on UTC). An existing distill.env without the line gets it; one that has it keeps it.
 #  6. Key ring certificate (create-keyring-certificate.sh) and the age key pair of the backups: the PUBLIC key stays on the server,
 #     the private key is written once to /root/distill-backup-identity.txt for the owner to move into his password manager.
 #  7. systemd units, the backup timer, the reset and setup link commands, the Caddyfile with an EMPTY allowlist (every client gets 403). Caddy reaches
@@ -21,18 +23,20 @@
 #     The user distill-fetch (group distill-fetch) may only run distill-fetch-serve over SSH: read the encrypted backups.
 #  8. Docker (not used by the native installation) is stopped and disabled, not removed.
 #
-# Usage (as root): server-setup.sh <public-host> [postgres-major]
+# Usage (as root): server-setup.sh <public-host> [postgres-major] [time-zone, default Europe/Zurich]
 
 set -euo pipefail
 umask 022
 
 readonly host="${1:?public host name, e.g. distill.example.ch}"
 readonly pg_major="${2:-19}"
+readonly time_zone="${3:-Europe/Zurich}"
 readonly here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 [[ "$host" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "'$host' is not a host name." >&2; exit 2; }
+[[ "$time_zone" =~ ^[A-Za-z0-9_+/-]+$ && -f "/usr/share/zoneinfo/$time_zone" ]] || { echo "'$time_zone' is not a time zone." >&2; exit 2; }
 
 echo "== 1. Package sources"
 apt-get update -qq
@@ -97,6 +101,10 @@ EOF
   unset stt_key
 fi
 sed -i '/^Distill__Deployment__TrustedProxyNetwork=127\.0\.0\.1\/32$/d' /etc/distill/distill.env
+if ! grep -q '^Distill__TimeZoneId=' /etc/distill/distill.env; then
+  [[ -z "$(tail -c1 /etc/distill/distill.env)" ]] || echo >> /etc/distill/distill.env
+  printf 'Distill__TimeZoneId=%s\n' "$time_zone" >> /etc/distill/distill.env
+fi
 chown root:distill /etc/distill/distill.env && chmod 0640 /etc/distill/distill.env
 chown root:distill-stt /etc/distill/stt.env && chmod 0640 /etc/distill/stt.env
 

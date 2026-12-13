@@ -52,6 +52,14 @@ public class OpenAIToolsRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public OpenAIThinkingOptions? Thinking { get; set; }
 
+    /// <summary>
+    /// The thinking switch of Qwen Cloud's compatible mode (Alibaba Model Studio): false asks a hybrid model to answer without
+    /// thinking. Null omits the field, because other OpenAI-compatible endpoints do not know it.
+    /// </summary>
+    [JsonPropertyName("enable_thinking")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? EnableThinking { get; set; }
+
     [JsonPropertyName("stop")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Stop { get; set; }

@@ -17,7 +17,8 @@
 /// @param resolver - Gives the default model with its masking session
 /// @param facts - Counts the facts of a full greeting
 /// @param firstSteps - Tells which first setup step a fresh installation still lacks
-/// @param ledger - Gives the full greeting once per day and counts the model calls of the day
+/// @param claim - Gives the full greeting once per installation day, kept across restarts
+/// @param ledger - Counts the model calls of the day
 /// @param settings - The effective start greeting mode and daily budget
 /// @param usage - Reads and stores the day's token usage
 /// @param breaker - The tally of usage that could not be stored
@@ -38,6 +39,7 @@ public sealed class StartGreetingService(
     IAssistantLlmResolver resolver,
     StartGreetingFactsReader facts,
     IStartGreetingFirstStepReader firstSteps,
+    IStartGreetingDayClaim claim,
     StartGreetingDayLedger ledger,
     IDistillSettingsProvider settings,
     ILlmUsageRepository usage,
@@ -48,7 +50,7 @@ public sealed class StartGreetingService(
 {
     private readonly AssistantUsageMeter _meter = new(usage, settings, breaker, clock, logger);
 
-    public async Task<StartGreetingResult?> ComposeAsync(string language, DateTimeOffset? sinceUtc, CancellationToken cancellationToken)
+    public async Task<StartGreetingResult?> ComposeAsync(string language, CancellationToken cancellationToken)
     {
         var mode = (await settings.GetAsync(cancellationToken)).StartGreeting;
         if (mode == StartGreetingMode.Off)
@@ -58,7 +60,7 @@ public sealed class StartGreetingService(
 
         var day = clock.Today;
         var daypart = DaypartOf(clock.LocalNow.Hour);
-        if (!ledger.TryClaimFull(day))
+        if (!await claim.TryClaimFullAsync(day, CancellationToken.None))
         {
             return Ended(new StartGreetingResult(
                 StartGreetingKind.Short, StartGreetingSource.Template, null, daypart, StartGreetingFacts.None, null, StartGreetingTokens.None, day));
@@ -66,7 +68,7 @@ public sealed class StartGreetingService(
 
         try
         {
-            var read = await facts.ReadAsync(StartGreetingSince.Resolve(sinceUtc, clock.UtcNow), cancellationToken);
+            var read = await facts.ReadAsync(cancellationToken);
             var step = await firstSteps.ReadAsync(cancellationToken);
             var firstStep = step == StartGreetingFirstStep.ContinueChannelSetup || HasNothingToReport(read) ? step : StartGreetingFirstStep.None;
             var counted = read with { FirstStep = firstStep };
@@ -78,8 +80,20 @@ public sealed class StartGreetingService(
         }
         catch
         {
-            ledger.ReleaseFull(day);
+            await ReleaseQuietlyAsync(day);
             throw;
+        }
+    }
+
+    private async Task ReleaseQuietlyAsync(DateOnly day)
+    {
+        try
+        {
+            await claim.ReleaseFullAsync(day);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("The claim of the full start greeting could not be given back: {ExceptionType}", exception.GetType().Name);
         }
     }
 

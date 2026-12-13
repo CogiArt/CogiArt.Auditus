@@ -15,8 +15,7 @@ public interface IStartGreetingService
     /// with a reason. A caller that cancels ends it with an <see cref="OperationCanceledException"/>.
     /// </summary>
     /// <param name="language">The language of the interface (de, en, fr or it, already checked)</param>
-    /// <param name="sinceUtc">The mark of the owner's last look at the dashboard, when there is one</param>
     /// <param name="cancellationToken">Cancelled when the client goes away</param>
     /// <returns>The greeting, or null when the owner switched the start greeting off</returns>
-    Task<StartGreetingResult?> ComposeAsync(string language, DateTimeOffset? sinceUtc, CancellationToken cancellationToken);
+    Task<StartGreetingResult?> ComposeAsync(string language, CancellationToken cancellationToken);
 }

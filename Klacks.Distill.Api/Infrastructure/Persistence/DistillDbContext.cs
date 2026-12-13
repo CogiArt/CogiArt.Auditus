@@ -52,6 +52,8 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
 
     public DbSet<BriefingMark> BriefingMarks => Set<BriefingMark>();
 
+    public DbSet<StartGreetingDayMark> StartGreetingDayMarks => Set<StartGreetingDayMark>();
+
     public DbSet<LinkedDeviceKeyRow> LinkedDeviceKeys => Set<LinkedDeviceKeyRow>();
 
     public DbSet<ProfilePicture> ProfilePictures => Set<ProfilePicture>();
@@ -342,6 +344,13 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
         {
             entity.ToTable("briefing_mark", table =>
                 table.HasCheckConstraint("ck_briefing_mark_single_row", $"id = {SingleRowIds.BriefingMark}"));
+            entity.Property(mark => mark.Id).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<StartGreetingDayMark>(entity =>
+        {
+            entity.ToTable("start_greeting_day_mark", table =>
+                table.HasCheckConstraint("ck_start_greeting_day_mark_single_row", $"id = {SingleRowIds.StartGreetingDayMark}"));
             entity.Property(mark => mark.Id).ValueGeneratedNever();
         });
 

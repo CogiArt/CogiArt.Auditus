@@ -109,8 +109,6 @@ public class StartGreetingApiTests
     [TestCase("{\"language\":\"DE\"}")]
     [TestCase("{\"language\":\"de \"}")]
     [TestCase("{\"language\":1}")]
-    [TestCase("{\"language\":\"de\",\"sinceUtc\":\"not a time\"}")]
-    [TestCase("{\"language\":\"de\",\"sinceUtc\":5}")]
     public async Task A_body_that_is_no_greeting_request_is_400_with_the_code_invalid_request(string body)
     {
         var provider = UseModel(GreetingScriptProvider.Says(Greeting));
@@ -187,6 +185,16 @@ public class StartGreetingApiTests
         var body = await ReadAsync(await client.PostAsync(WelcomePath, Json("{\"language\":\"en\"}")));
 
         body.GetProperty("facts").GetProperty("firstStep").GetString().ShouldBe("ConnectAi");
+    }
+
+    [Test]
+    public async Task The_mark_an_older_page_still_sends_is_ignored()
+    {
+        UseModel(GreetingScriptProvider.Says(Greeting));
+
+        var response = await _client.PostAsync(WelcomePath, Json("{\"language\":\"de\",\"sinceUtc\":\"not a time\"}"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Test]

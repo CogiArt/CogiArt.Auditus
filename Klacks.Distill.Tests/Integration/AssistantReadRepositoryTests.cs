@@ -789,9 +789,12 @@ public class AssistantReadRepositoryTests
         var repository = NewRepository(out var context);
         await using (context)
         {
+            var briefing = new BriefingRepository(
+                context, Options.Create(new DistillOptions { NotePurgeEnabled = true }), new ManualTimeProvider(new DateTimeOffset(Start, TimeSpan.Zero)));
+            await briefing.MarkSeenAsync(Start.AddHours(-12), CancellationToken.None);
             var facts = await new Klacks.Distill.Api.Application.Assistant.Greeting.StartGreetingFactsReader(
-                    repository, new Klacks.Distill.Api.Application.Handlers.ListOpenOwnerNotificationsQueryHandler(events, events, new FixedClock(Start), Options.Create(new DeploymentOptions())), new FixedClock(Start))
-                .ReadAsync(Start.AddHours(-12), CancellationToken.None);
+                    repository, briefing, new Klacks.Distill.Api.Application.Handlers.ListOpenOwnerNotificationsQueryHandler(events, events, new FixedClock(Start), Options.Create(new DeploymentOptions())), new FixedClock(Start))
+                .ReadAsync(CancellationToken.None);
 
             facts.NewNotes.ShouldBe(3);
             facts.OpenNotes.ShouldBe(5);

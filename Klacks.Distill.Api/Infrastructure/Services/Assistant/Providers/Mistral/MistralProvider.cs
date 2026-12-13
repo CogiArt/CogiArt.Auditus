@@ -72,6 +72,7 @@ public class MistralProvider : BaseHttpProvider
             {
                 Content = choice.Message?.GetContentString() ?? string.Empty,
                 Success = true,
+                OutputTruncated = ProviderFinishReasons.IsOpenAiTruncation(choice.FinishReason),
                 Usage = new LLMUsage
                 {
                     InputTokens = mistralResponse.Usage?.PromptTokens ?? 0,

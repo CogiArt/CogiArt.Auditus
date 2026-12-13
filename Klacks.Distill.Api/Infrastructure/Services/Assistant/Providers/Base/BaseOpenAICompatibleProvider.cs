@@ -61,6 +61,7 @@ public abstract class BaseOpenAICompatibleProvider : BaseHttpProvider
             {
                 Content = choice.Message?.GetContentString() ?? string.Empty,
                 Success = true,
+                OutputTruncated = ProviderFinishReasons.IsOpenAiTruncation(choice.FinishReason),
                 Usage = BuildUsageFromCounters(request, new OpenAIUsageResponse
                 {
                     PromptTokens = openAIResponse.Usage?.PromptTokens ?? 0,

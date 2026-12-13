@@ -2,8 +2,7 @@
 
 /// <summary>
 /// The numbers and fixed words of the start greeting: the languages of the UI and how the model is told to write them, the hours at
-/// which a day part ends, the importance from which a note is urgent, the window of the "new since" mark (24 hours back when it is
-/// missing or unusable, never more than seven days), the limits of a model greeting (characters, lines, output tokens, sampling
+/// which a day part ends, the importance from which a note is urgent, the limits of a model greeting (characters, lines, output tokens, sampling
 /// temperature, seconds of the call) and the most model calls of one installation day.
 /// </summary>
 
@@ -17,9 +16,6 @@ public static class StartGreetingDefaults
     public const int AfternoonEndsAtHour = 18;
 
     public const int UrgentFromImportance = 4;
-
-    public const int SinceFallbackHours = 24;
-    public const int SinceMaxAgeDays = 7;
 
     public const int MaxChars = 400;
     public const int MaxLines = 2;

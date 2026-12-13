@@ -18,13 +18,13 @@ describe('DataStartGreetingService', () => {
 
   afterEach(() => http.verify());
 
-  it('posts the language and the last look and returns the greeting', () => {
+  it('posts the language and returns the greeting', () => {
     const answer = startGreetingOf();
     let result: unknown = 'none';
-    service.welcome({ language: 'de', sinceUtc: '2026-12-02T08:00:00.000Z' }).subscribe((value) => (result = value));
+    service.welcome({ language: 'de' }).subscribe((value) => (result = value));
 
     const request = http.expectOne({ method: 'POST', url: '/api/assistant/welcome' });
-    expect(request.request.body).toEqual({ language: 'de', sinceUtc: '2026-12-02T08:00:00.000Z' });
+    expect(request.request.body).toEqual({ language: 'de' });
     request.flush(answer);
 
     expect(result).toEqual(answer);

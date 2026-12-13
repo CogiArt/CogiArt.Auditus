@@ -103,28 +103,12 @@ describe('StartGreetingService', () => {
   });
 
   describe('the request', () => {
-    it('sends the interface language and the mark of the last look when the browser holds a readable one', () => {
+    it('sends only the interface language, also when the browser holds a mark of the dashboard', () => {
       globalThis.localStorage.setItem(StorageKeys.NOTES_SEEN_UNTIL, SEEN_MARK);
 
       greeting.start();
 
-      expect(bodies).toEqual([{ language: 'en', sinceUtc: SEEN_MARK }]);
-    });
-
-    it.each([[null], ['yesterday'], ['2026-12-02']])('sends no mark for the stored value %j (the API would refuse a value that is no time)', (stored) => {
-      if (stored !== null) globalThis.localStorage.setItem(StorageKeys.NOTES_SEEN_UNTIL, stored);
-
-      greeting.start();
-
       expect(bodies).toEqual([{ language: 'en' }]);
-    });
-
-    it('sends a mark in the future as now, like the dashboard', () => {
-      globalThis.localStorage.setItem(StorageKeys.NOTES_SEEN_UNTIL, '2027-01-01T00:00:00.000Z');
-
-      greeting.start();
-
-      expect(bodies).toEqual([{ language: 'en', sinceUtc: new Date(NOW).toISOString() }]);
     });
 
     it('never writes the mark of the dashboard', () => {
@@ -200,14 +184,14 @@ describe('StartGreetingService', () => {
       greeting.start();
       arrive(startGreetingOf({ daypart: 'Morning', facts: factsOf({ dueToday: 2, newNotes: 1 }) }));
 
-      expect(greeting.text()).toBe('Good morning. Let us see what came in overnight. 2 deadlines are due today. 1 new note since your last visit.');
+      expect(greeting.text()).toBe('Good morning. Let us see what is new. 2 deadlines are due today. 1 new note since your last visit.');
     });
 
     it('is built for a model greeting that came without text, as a template would', () => {
       greeting.start();
       arrive(startGreetingOf({ source: 'Model', text: '   ' }));
 
-      expect(greeting.text()).toBe('Good morning. Let us see what came in overnight. Nothing urgent is open right now.');
+      expect(greeting.text()).toBe('Good morning. Let us see what is new. Nothing urgent is open right now.');
     });
 
     it('is the one line "welcome back" for a short greeting', () => {
@@ -231,7 +215,7 @@ describe('StartGreetingService', () => {
       greeting.start();
       arrive(startGreetingOf());
 
-      expect(greeting.text()).toContain('Let us see what came in overnight.');
+      expect(greeting.text()).toContain('Let us see what is new.');
       expect(globalThis.localStorage.getItem(StorageKeys.GREETING_VARIANT)).toBe('0');
     });
 

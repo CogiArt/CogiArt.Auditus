@@ -3,6 +3,10 @@
 /// <summary>
 /// Generic LLM provider for any OpenAI-compatible API (tools format).
 /// Supports custom base URLs, includes parameter normalization for malformed outputs.
+/// A request that sends ThinkingBudgetConstants.Disabled to a Qwen Cloud or Alibaba Model Studio endpoint carries
+/// enable_thinking=false (non-streaming calls only), because without it a hybrid model there thinks by default, which costs time and
+/// output tokens and can leave a short answer cut off at max_tokens. A thinking-only model may refuse the switch with 400: the call is
+/// then repeated once without it (on any 400, because the wording of that refusal is not documented; a 400 of the retry is final). Other endpoints never receive the field.
 /// </summary>
 
 using System.Runtime.CompilerServices;
@@ -60,6 +64,12 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
         "k3"
     ];
 
+    private const string QwenCloudHostMarker = "qwencloudapi.com";
+    private const string AlibabaModelStudioHostMarker = "aliyuncs.com";
+    private const string HostLabelSeparator = ".";
+
+    private static readonly string[] QwenEndpointHostMarkers = [QwenCloudHostMarker, AlibabaModelStudioHostMarker];
+
     public GenericOpenAICompatibleProvider(HttpClient httpClient, ILogger<GenericOpenAICompatibleProvider> logger, IConfiguration configuration)
         : base(httpClient, logger)
     {
@@ -76,6 +86,34 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
     private static bool IsImageRejection(LLMProviderHttpException exception, LLMProviderRequest request) =>
         request.ImagePng is { Length: > 0 }
         && ImageRejectionStatusCodes.Contains(exception.StatusCode);
+
+    private bool IsQwenEndpoint =>
+        Uri.TryCreate(_providerConfig?.BaseUrl, UriKind.Absolute, out var baseUri)
+        && QwenEndpointHostMarkers.Any(marker => IsHostOrSubdomain(baseUri.Host, marker));
+
+    private static bool IsHostOrSubdomain(string host, string domain) =>
+        string.Equals(host, domain, StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(HostLabelSeparator + domain, StringComparison.OrdinalIgnoreCase);
+
+    private bool? ResolveEnableThinking(LLMProviderRequest request) =>
+        IsQwenEndpoint && request.ThinkingBudgetTokens == ThinkingBudgetConstants.Disabled ? false : null;
+
+    private async Task<OpenAIResponse?> PostWithThinkingFallbackAsync(
+        string endpoint, OpenAIToolsRequest openAiRequest, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await PostJsonAsync<OpenAIToolsRequest, OpenAIResponse>(endpoint, openAiRequest, openAiRequest.Model, cancellationToken);
+        }
+        catch (LLMProviderHttpException ex) when (openAiRequest.EnableThinking is not null && ex.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            _logger.LogWarning(
+                "{Provider} answered 400 to a request with enable_thinking=false for model {Model}; retrying once without the thinking switch",
+                ProviderName, openAiRequest.Model);
+            openAiRequest.EnableThinking = null;
+            return await PostJsonAsync<OpenAIToolsRequest, OpenAIResponse>(endpoint, openAiRequest, openAiRequest.Model, cancellationToken);
+        }
+    }
 
     private bool IsKimiEndpoint =>
         _providerConfig?.BaseUrl?.Contains(KimiEndpointMarker, StringComparison.OrdinalIgnoreCase) == true;
@@ -130,11 +168,12 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
                 MaxTokens = request.MaxTokens,
                 Tools = BuildTools(request.AvailableFunctions),
                 ToolChoice = request.AvailableFunctions.Any() ? (request.ToolChoice ?? "auto") : null,
-                Stop = LLMStopSequences.Merge(request.StopSequences)
+                Stop = LLMStopSequences.Merge(request.StopSequences),
+                EnableThinking = ResolveEnableThinking(request)
             };
 
             var endpoint = "chat/completions";
-            var response = await PostJsonAsync<OpenAIToolsRequest, OpenAIResponse>(endpoint, openAiRequest, request.ModelId, cancellationToken);
+            var response = await PostWithThinkingFallbackAsync(endpoint, openAiRequest, cancellationToken);
 
             if (response?.Choices == null || !response.Choices.Any())
             {
@@ -152,6 +191,7 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
             {
                 Content = answer.Content,
                 ReasoningWithoutContent = answer.ReasoningWithoutContent,
+                OutputTruncated = ProviderFinishReasons.IsOpenAiTruncation(choice.FinishReason),
                 Success = true,
                 Usage = new LLMUsage
                 {

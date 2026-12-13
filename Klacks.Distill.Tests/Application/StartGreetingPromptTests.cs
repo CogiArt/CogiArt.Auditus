@@ -63,6 +63,14 @@ public class StartGreetingPromptTests
     }
 
     [Test]
+    public void The_system_text_says_new_notes_count_since_the_last_visit_and_forbids_naming_a_period()
+    {
+        StartGreetingPrompt.SystemText.ShouldContain("since the owner's last visit");
+        StartGreetingPrompt.SystemText.ShouldContain("never name a period");
+        StartGreetingPrompt.SystemText.ShouldContain("not overnight");
+    }
+
+    [Test]
     public void The_numbers_the_answer_may_repeat_are_the_ones_that_were_sent()
     {
         StartGreetingPrompt.SentNumbers(new StartGreetingFacts(3, 12, 0, 6, 0, 0, 1, true))

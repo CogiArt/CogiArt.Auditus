@@ -193,6 +193,7 @@ public class AnthropicProvider : ILLMProvider
             {
                 Content = ExtractContent(anthropicResponse),
                 Success = true,
+                OutputTruncated = ProviderFinishReasons.IsAnthropicTruncation(anthropicResponse.StopReason),
                 Usage = new LLMUsage
                 {
                     InputTokens = anthropicResponse.Usage?.InputTokens ?? 0,

@@ -3,10 +3,9 @@
 import { UiLanguage } from '../preferences/ui-language.type';
 
 /**
- * Body of POST /api/assistant/welcome: the interface language and, when the browser has a readable mark, the moment of the
- * last look at the dashboard (an ISO timestamp in UTC).
+ * Body of POST /api/assistant/welcome: the interface language. "New since your last visit" is the server's mark of the last look at
+ * the briefing, the same one the briefing panel uses, so the browser sends no mark.
  */
 export interface StartGreetingRequest {
   readonly language: UiLanguage;
-  readonly sinceUtc?: string;
 }

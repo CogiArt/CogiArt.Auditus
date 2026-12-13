@@ -332,6 +332,7 @@ builder.Services.AddSingleton<AssistantTurnGate>();
 builder.Services.AddScoped<SetupHelpTurns>();
 builder.Services.AddScoped<IAssistantTurnService, AssistantTurnService>();
 builder.Services.AddSingleton<StartGreetingDayLedger>();
+builder.Services.AddScoped<IStartGreetingDayClaim, StartGreetingDayClaimRepository>();
 builder.Services.AddScoped<StartGreetingFactsReader>();
 builder.Services.AddScoped<IStartGreetingFirstStepReader, StartGreetingFirstStepReader>();
 builder.Services.AddScoped<IAssistantSetupStateReader, AssistantSetupStateReader>();

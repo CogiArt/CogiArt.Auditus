@@ -24,7 +24,9 @@ internal static class StartGreetingPrompt
         + "most two sentences in the language named in the facts. Tone: sober and warm, no humour, no emojis. Address the owner "
         + "informally in German and Italian and formally (vous) in French, and keep that form throughout. Use only the facts given and "
         + "invent nothing. Write numbers as digits. Mention at most the two most important facts; when nothing is urgent, say so "
-        + "kindly. Do not list anything, ask no question, add no links, no markup and no preface, and never use a name.";
+        + "kindly. new_notes are the notes that came in since the owner's last visit, which may be minutes or days ago: never name a "
+        + "period or time for them (not overnight, not today, not this morning). Do not list anything, ask no question, add no links, "
+        + "no markup and no preface, and never use a name.";
 
     private const string LanguageKey = "language";
     private const string DaypartKey = "daypart";

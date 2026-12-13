@@ -19,4 +19,5 @@ public static class SingleRowIds
     public const int MicrosoftSignInSetting = 1;
     public const int ChannelVault = 1;
     public const int BriefingMark = 1;
+    public const int StartGreetingDayMark = 1;
 }

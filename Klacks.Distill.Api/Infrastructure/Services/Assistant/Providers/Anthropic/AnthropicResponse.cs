@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Text.Json.Serialization;
+
 namespace Klacks.Distill.Api.Infrastructure.Services.Assistant.Providers.Anthropic;
 
 public class AnthropicResponse
@@ -9,4 +11,7 @@ public class AnthropicResponse
     public string? Role { get; set; }
     public List<AnthropicContent>? Content { get; set; }
     public AnthropicUsage? Usage { get; set; }
+
+    [JsonPropertyName("stop_reason")]
+    public string? StopReason { get; set; }
 }
