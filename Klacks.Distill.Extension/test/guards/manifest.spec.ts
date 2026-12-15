@@ -28,6 +28,8 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_WIDTH_OFFSET = 16;
 const PNG_HEIGHT_OFFSET = 20;
 
+const STORE_DESCRIPTION_LIMIT = 132;
+
 const SUBSTITUTED_KEYS = ['unlockDuration', 'unlockBackoff', 'editEntry', 'entrySaved', 'entryDeleted', 'deleteQuestion'];
 
 const manifest = JSON.parse(readText(MANIFEST_FILE)) as Record<string, unknown>;
@@ -132,6 +134,13 @@ describe('translations', () => {
       FAILED_TEXT_KEY,
     ];
     expect(picked.filter((key) => !english.includes(key))).toEqual([]);
+  });
+
+  it('keeps the store description within the Chrome Web Store limit of 132 characters in every language', () => {
+    for (const locale of LOCALES) {
+      const messages = JSON.parse(readText(`static/_locales/${locale}/messages.json`)) as Record<string, { message: string }>;
+      expect([...(messages['extDescription']?.message ?? '')].length).toBeLessThanOrEqual(STORE_DESCRIPTION_LIMIT);
+    }
   });
 
   it('names the place of every substituted number or service in every language', () => {

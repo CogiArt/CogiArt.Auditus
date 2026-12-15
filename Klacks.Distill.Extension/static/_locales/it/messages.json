@@ -3,7 +3,7 @@
     "message": "Cassaforte dei canali Distill"
   },
   "extDescription": {
-    "message": "Conserva gli accessi web dei servizi mostrati da Distill, cifrati con la tua password della cassaforte, e compila un modulo di accesso solo quando lo chiedi."
+    "message": "Conserva cifrati gli accessi web dei servizi Distill e compila un modulo di accesso solo quando lo chiedi."
   },
   "commandFill": {
     "message": "Compila il modulo di accesso di questa scheda"

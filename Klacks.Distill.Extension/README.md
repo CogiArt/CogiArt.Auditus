@@ -2,7 +2,7 @@
 
 A Manifest V3 extension for Chromium-based browsers (Chrome, Edge, Opera; Chromium 121 or newer, Opera 107 or newer) and Firefox (153 or
 newer, the ESR of July 2026) that keeps the web logins of the services whose messages Distill
-shows (17 service keys, see `src/shared/vault-service-keys.ts`) in a vault that Distill stores but cannot read. It fills a login form
+shows (the service keys in `src/shared/vault-service-keys.ts`) in a vault that Distill stores but cannot read. It fills a login form
 once, on the owner's click, and never submits it. The owner guide (German) is `docs/channel-vault.md` in the repository root; the
 routes it talks to are in `docs/api.md` ("Browser extension (channel vault)").
 
