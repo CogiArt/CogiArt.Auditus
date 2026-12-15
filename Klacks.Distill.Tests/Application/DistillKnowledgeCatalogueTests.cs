@@ -1294,4 +1294,27 @@ public class DistillKnowledgeCatalogueTests
         _knowledge.Read(DistillKnowledgeTopic.AiProvidersAndModels).ShouldContain("approved_private_destinations");
         _knowledge.Read(DistillKnowledgeTopic.Pseudonymisation).ShouldContain("approved_private_destinations");
     }
+
+    [Test]
+    public void The_liability_nugget_carries_the_whole_notice_where_it_stands_and_that_nothing_is_to_be_accepted()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.LiabilityAndWarranty);
+
+        text.ShouldContain("free of charge and without any warranty");
+        text.ShouldContain("AGPL-3.0-only licence (sections 15 and 16)");
+        text.ShouldContain("to the extent permitted by law");
+        text.ShouldContain("intent and gross negligence remains unaffected");
+        text.ShouldContain("can be wrong or incomplete, including deadlines and importance");
+        text.ShouldContain("no guarantee that Distill captures every message");
+        text.ShouldContain("does not replace reading important messages in the original");
+        text.ShouldContain("responsible for backing up the data and sign-ins");
+        text.ShouldContain("first setup");
+        text.ShouldContain("Haftung für die Software Distill");
+        text.ShouldContain("Liability for the Distill software");
+        text.ShouldContain("Responsabilité pour le logiciel Distill");
+        text.ShouldContain("Responsabilità per il software Distill");
+        text.ShouldContain("nothing to tick or accept");
+        text.ShouldContain("do not widen, soften or add to it");
+        text.ShouldNotContain("Klacksy");
+    }
 }

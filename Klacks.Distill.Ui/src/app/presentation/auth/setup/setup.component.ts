@@ -22,6 +22,8 @@
  * step with the field. A passkey ceremony that expired (409) or was not accepted (422) is simply tried again from the same step; a
  * waiting authenticator that expired (409) sends the owner back to the password. Both steps can go back to the choice. Then come the
  * recovery codes, shown once, which the owner confirms having kept before the dashboard opens.
+ * The password step, which both modes pass, also shows the liability and warranty notice; it only informs, nothing is to be
+ * accepted and the button does not wait for it.
  */
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
@@ -54,6 +56,7 @@ import { errorKeyFor } from '../../../domain/helpers/error-key.helper';
 import { groupTotpKey } from '../../../domain/helpers/totp-key.helper';
 import { TotpEnrolment } from '../../../domain/models/session/totp-enrolment.interface';
 import { CodeInputComponent } from '../../shared/code-input/code-input.component';
+import { LiabilityNoticeComponent } from '../../shared/liability-notice/liability-notice.component';
 import { PasswordInputComponent } from '../../shared/password-input/password-input.component';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { RecoveryCodesListComponent } from '../../shared/recovery-codes-list/recovery-codes-list.component';
@@ -64,7 +67,7 @@ const BACK_TO_CODE_STATUSES: readonly number[] = [HttpStatus.FORBIDDEN, HttpStat
 
 @Component({
   selector: 'app-setup',
-  imports: [TranslateModule, PasswordInputComponent, UsernameHintComponent, CodeInputComponent, QrCodeComponent, RecoveryCodesListComponent],
+  imports: [TranslateModule, PasswordInputComponent, UsernameHintComponent, CodeInputComponent, QrCodeComponent, RecoveryCodesListComponent, LiabilityNoticeComponent],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

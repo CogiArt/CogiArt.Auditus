@@ -41,6 +41,18 @@ describe('ImprintComponent', () => {
     expect(section.textContent?.toLowerCase()).not.toContain('commercial');
   });
 
+  it('keeps the liability and warranty notice of the software between the disclaimer and the licence', () => {
+    const host = create('de');
+    const section = host.querySelector('#imprint-liability') as HTMLElement;
+
+    expect(section.querySelector('h2')?.textContent).toContain('Haftung für die Software Distill');
+    expect(section.textContent).toContain('AGPL-3.0-only (Abschnitte 15 und 16)');
+    expect(section.textContent).toContain('Absicht und grobe Fahrlässigkeit bleibt unberührt');
+    expect(section.textContent).toContain('Distill ersetzt nicht das Lesen wichtiger Nachrichten im Original');
+    expect(section.previousElementSibling?.textContent).toContain('Der Autor übernimmt keinerlei Gewähr');
+    expect(section.nextElementSibling?.id).toBe('imprint-licence');
+  });
+
   it('links to the source code of the running version in a new tab without leaking the opener', () => {
     const link = create().querySelector('#imprint-source-code-link') as HTMLAnchorElement;
 

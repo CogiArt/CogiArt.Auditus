@@ -91,6 +91,11 @@
           <li [class.ok]="lengthOk()">{{ 'setup.rule.length' | translate: ruleParams() }}</li>
           <li [class.ok]="repeatOk()">{{ 'setup.rule.match' | translate }}</li>
         </ul>
+
+        <section class="liability" id="setup-liability" aria-labelledby="setup-liability-title">
+          <h2 class="liability-title" id="setup-liability-title">{{ 'licence.liability-title' | translate }}</h2>
+          <app-liability-notice />
+        </section>
       }
 
       @if (phase() === 'authenticator' && enrolment(); as current) {

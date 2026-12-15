@@ -16,6 +16,11 @@
     <h2>{{ 'imprint.disclaimer-title' | translate }}</h2>
     <p>{{ 'imprint.disclaimer-text' | translate }}</p>
 
+    <section id="imprint-liability">
+      <h2>{{ 'licence.liability-title' | translate }}</h2>
+      <app-liability-notice />
+    </section>
+
     <section id="imprint-licence">
       <h2>{{ 'imprint.licence-title' | translate }}</h2>
       <p>{{ 'licence.text' | translate: { licence: licence } }}</p>

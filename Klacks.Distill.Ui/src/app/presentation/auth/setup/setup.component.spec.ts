@@ -131,6 +131,33 @@ describe('SetupComponent', () => {
     expect(host.querySelector('#setup-error')?.getAttribute('role')).toBe('alert');
   });
 
+  it('shows the liability and warranty notice at the password step only to inform: no tick box, the button does not wait for it', async () => {
+    await create();
+
+    const notice = host.querySelector('#setup-liability') as HTMLElement;
+    expect(notice.querySelector('h2')?.textContent).toContain('Liability for the Distill software');
+    expect(notice.textContent).toContain('sections 15 and 16');
+    expect(notice.textContent).toContain('You are responsible for backing up your data and sign-ins');
+    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+    expect((host.querySelector('#setup-submit') as HTMLButtonElement).disabled).toBe(false);
+    await fill('a long enough password');
+
+    await submit();
+
+    http.expectOne({ method: 'POST', url: '/api/session/setup' });
+  });
+
+  it('shows the liability notice in the internet mode too, at the password step after the server step', async () => {
+    await create(true);
+    expect(host.querySelector('#setup-liability')).toBeNull();
+    await type('setup-code', 'abcd-efgh-jkmn-pqrs');
+    await submit();
+
+    await codeAnswer(204);
+
+    expect(host.querySelector('#setup-liability')?.textContent).toContain('without any warranty');
+  });
+
   it('offers password managers a hidden, read-only user name field and keeps the request body unchanged', async () => {
     await create();
     expectUsernameHint(host);

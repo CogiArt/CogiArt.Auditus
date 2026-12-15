@@ -72,3 +72,14 @@
 .choice-hint {
   font-size: var(--fontSizeSmall);
 }
+
+.liability {
+  margin-top: var(--spaceXl);
+  font-size: var(--fontSizeSmall);
+}
+
+.liability-title {
+  margin: 0 0 var(--spaceXs);
+  font-size: var(--fontSizeBase);
+  font-weight: 600;
+}

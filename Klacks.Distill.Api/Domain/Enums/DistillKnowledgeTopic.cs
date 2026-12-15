@@ -60,4 +60,5 @@ public enum DistillKnowledgeTopic
     SignInLocks,
     CommandIcons,
     ServiceMailLinks,
+    LiabilityAndWarranty,
 }
