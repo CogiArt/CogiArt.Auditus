@@ -195,7 +195,7 @@
         <p class="choice-hint" [id]="'account-kind-plugin-' + index + '-hint'">
           {{ plugin.description }}
           @if (!plugin.signed) {
-            <span class="choice-state-warning">{{ 'account-kind.plugin-unsigned' | translate }}</span>
+            <span class="choice-state-warning plugin-unsigned">{{ 'account-kind.plugin-unsigned' | translate }}</span>
           }
         </p>
       </div>

@@ -22,6 +22,10 @@
   color: var(--alertWarningText);
 }
 
+.plugin-unsigned {
+  display: block;
+}
+
 .plugins-title {
   margin: var(--spaceXl) 0 var(--spaceXs);
 }
