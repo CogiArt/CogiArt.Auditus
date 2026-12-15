@@ -75,7 +75,7 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
             }
 
             JsValue[] arguments = request.Function == PluginScriptFunction.ReadOne
-                ? [context, new JsString(request.Id!), request.Conversation is null ? JsValue.Undefined : new JsString(request.Conversation)]
+                ? [context, new JsString(request.Id!), request.Conversation is null ? JsValue.Null : new JsString(request.Conversation)]
                 : [context];
             var result = engine.Invoke(exports.Get(ExportOf(request.Function)), (object?[])arguments);
             clock.Check();

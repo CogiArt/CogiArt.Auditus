@@ -42,7 +42,7 @@ internal sealed partial class PluginScriptHost
     private const string PathName = "path";
     private const string QueryName = "query";
     private const string BodyName = "body";
-    private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    private const string TimeFormat = "yyyy-MM-ddTHH:mm:ssZ";
     private const int MaxNotes = 100;
     private const int CallArity = 2;
 

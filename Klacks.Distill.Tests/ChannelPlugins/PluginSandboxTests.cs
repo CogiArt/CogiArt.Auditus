@@ -69,7 +69,7 @@ public class PluginSandboxTests
         result.State!.ShouldNotContain(Secret);
         result.State.ShouldNotContain("token");
         result.State.ShouldContain("\"server\":\"social.example\"");
-        result.State.ShouldEndWith("|prev|2026-12-14T12:00:00.000Z|2026-12-15T12:00:00.000Z|100|u1");
+        result.State.ShouldEndWith("|prev|2026-12-14T12:00:00Z|2026-12-15T12:00:00Z|100|u1");
     }
 
     [Test]
@@ -142,27 +142,31 @@ public class PluginSandboxTests
         var runner = Runner(_clients);
 
         var found = await runner.ReadOneAsync(input, "7", "c9", CancellationToken.None);
+        var withoutConversation = await Runner(_clients).ReadOneAsync(
+            Input(Module("return null;", "return { messages: [] };", "return conversation === null ? { id: id, kind: 'direct', createdUtc: '2026-12-15T10:00:00Z' } : null;")),
+            "8", null, CancellationToken.None);
         var gone = await runner.ReadOneAsync(input, "gone", null, CancellationToken.None);
 
         found.Message!.Key.ShouldBe("c9|7");
         found.Message.Notification.Text.ShouldBe("again");
         gone.Outcome.ShouldBe(PluginRunOutcome.Ok);
         gone.Message.ShouldBeNull();
+        withoutConversation.Message!.Key.ShouldBe("8");
         (await runner.ReadOneAsync(input, "..", null, CancellationToken.None)).Outcome.ShouldBe(PluginRunOutcome.Failed);
     }
 
     [Test]
     public async Task A_call_answers_status_and_json_and_html_to_text_works()
     {
-        _answer = _ => PluginReplayHandler.Json("""{"text":"<p>Hello <b>you</b></p><script>x()</script><p>2&amp;3</p>"}""", HttpStatusCode.NotFound);
+        _answer = _ => PluginReplayHandler.Json("""{"text":"<p>Hello <b>you</b><script>x()</script><p>2&amp;3<br>end"}""", HttpStatusCode.NotFound);
 
-        var result = await CheckAsync("""
+        var result = await ReadAsync("""
             const answer = ctx.call('item', { path: { id: 8863 } });
-            return { userId: 'u' + answer.status, userName: distill.htmlToText(answer.json.text) };
+            return { messages: [{ id: 's' + answer.status, kind: 'mention', text: distill.htmlToText(answer.json.text), createdUtc: '2026-12-15T10:00:00Z' }] };
             """);
 
-        result.Account!.UserId.ShouldBe("u404");
-        result.Account.UserName.ShouldBe("Hello you 2&3");
+        result.Messages.ShouldHaveSingleItem().Notification.ItemId.ShouldBe("s404");
+        result.Messages[0].Notification.Text.ShouldBe("Hello you\n\n2&3\nend");
         _transport.Requests.ShouldHaveSingleItem().Uri.AbsolutePath.ShouldBe("/v0/item/8863.json");
     }
 

@@ -9,9 +9,9 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 
 /// <summary>
 /// <c>distill.htmlToText(html)</c> of the script API: the input is cut at <see cref="MaxHtmlChars"/>, tokenised and never rendered;
-/// a <c>br</c> becomes a line break and the end of a block (<c>p</c>, <c>div</c>, <c>li</c>, a heading) a blank line, script and style
-/// are skipped with what they hold, character references are decoded, every other tag is dropped and its text kept. The result is
-/// cleaned and cut at <see cref="ChannelPluginLimits.MaxTextChars"/>.
+/// a <c>p</c> start tag after some text starts a paragraph (a blank line), a <c>br</c> a line, script and style are skipped with what
+/// they hold, character references are decoded, every other tag is dropped and its text kept (the rule of the plugin kit). The result
+/// is cleaned and cut at <see cref="ChannelPluginLimits.MaxTextChars"/>.
 /// </summary>
 internal static class PluginHtmlText
 {
@@ -19,9 +19,6 @@ internal static class PluginHtmlText
 
     private const string LineBreak = "\n";
     private const string ParagraphBreak = "\n\n";
-
-    private static readonly HtmlTagId[] Blocks =
-        [HtmlTagId.P, HtmlTagId.Div, HtmlTagId.LI, HtmlTagId.H1, HtmlTagId.H2, HtmlTagId.H3, HtmlTagId.H4, HtmlTagId.H5, HtmlTagId.H6, HtmlTagId.BlockQuote];
 
     internal static string ToPlainText(string? html)
     {
@@ -44,7 +41,7 @@ internal static class PluginHtmlText
                 case HtmlTagToken { Id: HtmlTagId.Br, IsEndTag: false } when skippedBlocks == 0:
                     builder.Append(LineBreak);
                     break;
-                case HtmlTagToken { IsEndTag: true } tag when skippedBlocks == 0 && Blocks.Contains(tag.Id):
+                case HtmlTagToken { Id: HtmlTagId.P, IsEndTag: false } when skippedBlocks == 0 && builder.Length > 0:
                     builder.Append(ParagraphBreak);
                     break;
                 case HtmlDataToken data when skippedBlocks == 0:
