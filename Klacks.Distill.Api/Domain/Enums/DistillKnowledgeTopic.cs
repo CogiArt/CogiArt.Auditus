@@ -61,4 +61,6 @@ public enum DistillKnowledgeTopic
     CommandIcons,
     ServiceMailLinks,
     LiabilityAndWarranty,
+    ChannelPlugins,
+    ChannelPluginSafety,
 }
