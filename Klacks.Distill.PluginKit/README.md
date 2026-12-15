@@ -7,12 +7,24 @@ The programming environment for channel plugins of Klacks.Distill. The guide is 
 | `manifest.schema.json` | JSON Schema (draft-07) of `manifest.json`: every rule of the package design that a schema can express. |
 | `recording.schema.json` | JSON Schema of a replay recording. |
 | `distill-plugin.d.ts` | The types of the script contract (the original; the template and the plugins carry byte-identical copies in `types/`). |
-| `template/` | A ready plugin project to copy. |
-| `test/` | Tests of the kit and a stand-in replay that plays recordings without the .NET runner. |
+| `template/` | A ready plugin project to copy (`distill-plugin new` copies it). |
+| `cli/` | The .NET command-line tool `distill-plugin`: `new`, `validate`, `run --replay\|--live`, `pack`, `sign`. It runs the server's own package reader, sandbox and guarded client. |
+| `test/` | Node tests of the kit files, and a quick replay that plays recordings without .NET. |
 
 Plugins that ship with Distill live in `../Klacks.Distill.Plugins/` (`hacker-news`, `github`).
 
-## Tests
+## The tool
+
+```
+dotnet build cli -c Release
+cli/bin/Release/net10.0/distill-plugin --help
+```
+
+The guide `docs/channel-plugins.md` (section 11) lists every command, option and exit code. The .NET tests in `Klacks.Distill.Tests/PluginKit`
+play all recordings of both reference plugins against the committed packages in `../Klacks.Distill.Plugins/packages/` and check that each
+package equals its readable source and its entry in `index.json`.
+
+## Tests of the kit files
 
 Needs Node 22.22+ or 24.14+ (the replay uses `node:vm` modules). From this folder:
 
@@ -22,6 +34,7 @@ npm test                                 schemas, shared files, every recording 
 node --experimental-vm-modules test/replay-cli.mjs ../Klacks.Distill.Plugins/github     plays one project's recordings
 ```
 
-The stand-in replay (`test/replay.mjs`) loads `dist/plugin.js` into a bare `node:vm` context, serves only declared routes and checks
-the limits it can. Its `htmlToText` only approximates the host's; the .NET runner is the reference.
+The quick replay (`test/replay.mjs`) loads `dist/plugin.js` into a bare `node:vm` context, serves only declared routes and checks the
+limits it can. It is not the sandbox of the server: the real replay is `distill-plugin run <plugin> --replay recordings`, which uses the
+server's runner and its output rules, its `distill.htmlToText` and all of its limits. When the two disagree, the tool is right.
 The dev dependencies of the three projects are never shipped with Distill, so the licence page needs no entry for them.

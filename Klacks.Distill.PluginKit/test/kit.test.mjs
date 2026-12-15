@@ -74,7 +74,7 @@ for (const project of PROJECTS.slice(1)) {
 }
 
 test('the plugins folder holds exactly the two reference plugins', () => {
-  assert.deepEqual(readdirSync(PLUGINS, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort(), ['github', 'hacker-news']);
+  assert.deepEqual(readdirSync(PLUGINS, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'packages').map((entry) => entry.name).sort(), ['github', 'hacker-news']);
 });
 
 const template = readJson(join(KIT, 'template', 'manifest.json'));

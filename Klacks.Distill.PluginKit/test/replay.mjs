@@ -1,12 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Stand-in for the .NET plugin runner until it exists: loads the bundled `dist/plugin.js` of a plugin folder into a bare
+ * A quick replay without .NET (the server's runner, `distill-plugin run --replay`, is the reference and decides): loads the bundled `dist/plugin.js` of a plugin folder into a bare
  * `node:vm` context (no globals but `distill`, a frozen `ctx`, no `fetch`, `console`, timers or `process`), plays a recording
  * with a fake `ctx.call` that serves declared routes only, and compares the outcome with the expectation of the recording.
  * It enforces the limits it can: declared routes, placeholder values, query and body keys, 20 calls, 1 MiB per answer, 5 s
  * script time, 2,000 characters of state, the message shape and id characters. Needs `node --experimental-vm-modules`.
- * Its `htmlToText` only approximates the host's; keep recorded HTML simple (paragraphs, line breaks, entities, tags).
+ * Its `htmlToText` is a rough copy of the host's (paragraphs, line breaks, a few entities); keep recorded HTML simple so both agree.
  * @param runRecording - Runs one recording against one plugin folder and returns the list of failures (empty = pass)
  * @param lintManifest - Checks the rules of the manifest that a JSON Schema cannot express
  * @param lintI18n - Checks the translation files of a plugin folder against its manifest
