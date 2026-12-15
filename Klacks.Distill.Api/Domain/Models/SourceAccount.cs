@@ -59,6 +59,11 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// <see cref="Host"/> the validated server host (connected to, over TLS on port 443), <see cref="UserName"/> the owner's user name on
 /// the server and <see cref="ExternalUserId"/> his user id there; <see cref="ExternalTeamId"/> is empty. Such an account may be
 /// Distill or NotifyOnly.
+/// For a channel plugin (<see cref="SourceAuthKind.PluginCredential"/>), <see cref="PluginId"/> names the installed plugin and
+/// <see cref="PluginSettings"/> holds the JSON of its non-secret fields (at most 2,000 characters); both are null on every other kind.
+/// <see cref="ProtectedSecret"/> holds the encrypted JSON object of the secret fields (an empty object when there are none),
+/// <see cref="Host"/> the host field or empty, and <see cref="ExternalUserId"/> a keyed hash of plugin id, host and the user id the plugin
+/// reported (26 base32 characters), unique per plugin. Such an account is created NotifyOnly; the owner may switch it to Distill.
 /// </summary>
 public class SourceAccount
 {
@@ -139,4 +144,10 @@ public class SourceAccount
     public MailOpenLinkState MailOpenLinkState { get; set; }
 
     public bool MailOpenLinksDeclined { get; set; }
+
+    [MaxLength(ChannelPluginColumnLimits.IdLength)]
+    public string? PluginId { get; set; }
+
+    [MaxLength(ChannelPluginColumnLimits.SettingsLength)]
+    public string? PluginSettings { get; set; }
 }

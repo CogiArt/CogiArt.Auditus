@@ -24,6 +24,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence;
 /// <see cref="MisskeyIds"/> requires a host, TLS, port 443, a Misskey user id of 10 to 26 ASCII letters and digits and a non-empty
 /// protected token on a Misskey row (the host itself is checked by code); the filtered unique index on kind, host and user id keeps one
 /// account per server and Misskey user. A Misskey row has no mode check and no team id.
+/// <see cref="PluginColumns"/> requires on a channel plugin row a valid plugin id, the JSON of the non-secret fields (at most 2,000
+/// characters), a keyed external user id and a non-empty protected secret (the encrypted JSON of the secret fields, also when empty),
+/// and keeps both plugin columns null on every other row; the filtered unique index on plugin id and external user id keeps one account
+/// per plugin and channel user, and the foreign key to <c>channel_plugin</c> refuses removing a plugin that still has accounts. A
+/// plugin row has no mode check (it is created NotifyOnly by code; the owner may switch it to Distill).
 /// </summary>
 public static class SourceAccountCheckConstraints
 {
@@ -44,6 +49,8 @@ public static class SourceAccountCheckConstraints
     public const string DiscourseUserIndexName = "ix_source_account_discourse_user";
     public const string MisskeyIdsName = "ck_source_account_misskey_ids";
     public const string MisskeyUserIndexName = "ix_source_account_misskey_user";
+    public const string PluginColumnsName = "ck_source_account_plugin_columns";
+    public const string PluginUserIndexName = "ix_source_account_plugin_user";
 
     private const string PairSeparator = " OR ";
 
@@ -97,4 +104,12 @@ public static class SourceAccountCheckConstraints
         $"AND coalesce(external_user_id, '') ~ '^[0-9A-Za-z]{{{MisskeyId.MinLength},{MisskeyId.MaxLength}}}$' AND length(protected_secret) > 0)";
 
     public static string MisskeyUserFilter { get; } = $"\"kind\" = {(int)SourceKind.Misskey}";
+
+    public static string PluginColumns { get; } =
+        $"(kind = {(int)SourceKind.Plugin} AND coalesce(plugin_id, '') ~ '{ChannelPluginColumnLimits.IdPattern}' AND plugin_settings IS NOT NULL " +
+        $"AND length(plugin_settings) <= {ChannelPluginColumnLimits.SettingsLength} " +
+        $"AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{{{LinkedDeviceMessageId.KeyLength}}}$' AND length(protected_secret) > 0) " +
+        $"OR (kind <> {(int)SourceKind.Plugin} AND plugin_id IS NULL AND plugin_settings IS NULL)";
+
+    public static string PluginUserFilter { get; } = $"\"kind\" = {(int)SourceKind.Plugin}";
 }

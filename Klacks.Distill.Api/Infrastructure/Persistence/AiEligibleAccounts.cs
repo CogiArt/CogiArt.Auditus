@@ -18,7 +18,7 @@ public static class AiEligibleAccounts
         account => account.Kind == SourceKind.Imap
             || ((account.Kind == SourceKind.Slack || account.Kind == SourceKind.Mastodon || account.Kind == SourceKind.Telegram
                     || account.Kind == SourceKind.HackerNews || account.Kind == SourceKind.Discourse
-                    || account.Kind == SourceKind.Misskey)
+                    || account.Kind == SourceKind.Misskey || account.Kind == SourceKind.Plugin)
                 && account.ProcessingMode == SourceProcessingMode.Distill);
 
     public static IQueryable<SourceAccount> InDistillMode(this IQueryable<SourceAccount> accounts) =>

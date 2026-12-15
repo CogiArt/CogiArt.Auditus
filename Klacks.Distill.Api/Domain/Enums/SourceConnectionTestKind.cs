@@ -3,7 +3,10 @@
 namespace Klacks.Distill.Api.Domain.Enums;
 
 /// <summary>
-/// Outcome of a source connection test. Carries only the kind of failure, never a server reply. <see cref="SignInRequired"/> means
+/// Outcome of a source connection test. The five plugin kinds concern channel plugin accounts and are fixed codes, never a text of the
+/// plugin: its plugin is removed or disabled (<see cref="PluginMissing"/>), its script failed (<see cref="PluginFailed"/>), the
+/// channel was not reachable, answered 5xx or redirected (<see cref="PluginUnavailable"/>), rate-limited (<see cref="PluginRateLimited"/>),
+/// or the script ran out of time (<see cref="PluginTimeLimit"/>). Carries only the kind of failure, never a server reply. <see cref="SignInRequired"/> means
 /// the stored secret must be renewed: a new Microsoft sign-in, or a new Slack or Mastodon token. <see cref="SignInNotConfigured"/> and
 /// <see cref="SignInServiceUnreachable"/> concern Microsoft accounts only: the Microsoft sign-in is not configured, or Microsoft's
 /// sign-in service could not be reached. <see cref="SignInAppRejected"/> concerns them too: Microsoft rejected the application id
@@ -51,4 +54,9 @@ public enum SourceConnectionTestKind
     SignInHalted = 26,
     SignInAppRejected = 27,
     HostNotAllowed = 28,
+    PluginMissing = 29,
+    PluginFailed = 30,
+    PluginUnavailable = 31,
+    PluginRateLimited = 32,
+    PluginTimeLimit = 33,
 }

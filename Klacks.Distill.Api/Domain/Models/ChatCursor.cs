@@ -12,7 +12,9 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// that chat (a decimal string), and the one <see cref="ChatCursorKind.DialogList"/> row of the account keeps the scan watermark in
 /// <see cref="LastActivityUtc"/>. A search cursor and the dialog-list row have an empty conversation id; only a Slack thread cursor has a
 /// <see cref="ThreadTs"/> and a <see cref="FollowUntilUtc"/>. <see cref="ConversationLabel"/> is display data (a channel or group name, a
-/// partner's name or the group label), never message text.
+/// partner's name or the group label), never message text. <see cref="PluginState"/> is set only on the one
+/// <see cref="ChatCursorKind.PluginState"/> row of a channel plugin account: the opaque state its script returned, stored after the
+/// messages of that run were stored.
 /// </summary>
 public class ChatCursor
 {
@@ -39,4 +41,7 @@ public class ChatCursor
     public DateTime? LastPolledUtc { get; set; }
 
     public DateTime? FollowUntilUtc { get; set; }
+
+    [MaxLength(ChannelPluginColumnLimits.StateLength)]
+    public string? PluginState { get; set; }
 }
