@@ -188,7 +188,7 @@ import type { CheckCtx, CheckResult, Message, ReadCtx, ReadResult } from '../typ
 
 export function check(ctx: CheckCtx): CheckResult | null { /* ... */ }
 export function read(ctx: ReadCtx): ReadResult { /* ... */ }
-export function readOne(ctx: ReadCtx, reference: string): Message | null { /* ... */ }
+export function readOne(ctx: ReadCtx, id: string, conversation: string | null): Message | null { /* ... */ }
 ```
 
 Calls are synchronous. Do not use `async`, `await` or promises. There is no `fetch`, `console`, `setTimeout`, `URL`, `process` or
@@ -253,17 +253,17 @@ return { messages, state, complete };
 |---|---|
 | `messages` | the new messages for the owner, oldest first, at most `ctx.maxMessages` |
 | `state` | a string of at most 2,000 characters that your next run receives as `ctx.state`; `null` keeps the stored one. The host stores it only after it stored the messages |
-| `complete` | `true` when the run reached the end of what was available and the next run only looks for newer things; `false` when a limit stopped it early and Distill should read again soon |
+| `complete` | `true` when the run reached the end of what was available and the next run only looks for newer things; `false` when a limit cut work the run knew about or had begun, so Distill should read again soon |
 
 Keep the state small and plan it. With 20 calls a run you often cannot read everything at once. Store what lets the next run continue
 without reading the same thing again, and make sure no item is skipped when a run stops early. The Hacker News plugin shows a state
 with one mark per watched item and a rotation.
 
-### `readOne(ctx, reference)`
+### `readOne(ctx, id, conversation)`
 
-Called to read one stored message again. `reference` is exactly what the host stored: the message `id`, or `conversation|id` when the
-message has a `conversation`. The separator `|` is not allowed inside an id, so splitting is safe. Return the message, or `null` when it
-is gone or no longer addressed to the owner.
+Called to read one stored message again. `id` and `conversation` are exactly the values of the `Message` your script returned before;
+`conversation` is `null` when the message had none. Nothing has to be split or parsed. Return the message, or `null` when it is gone or
+no longer addressed to the owner.
 
 ### A message
 
@@ -345,7 +345,7 @@ A recording is a JSON file that plays one run without a network, an account or a
 | Key | Meaning |
 |---|---|
 | `entry` | `check`, `read` or `readOne` |
-| `reference` | `readOne` only: the stored reference |
+| `id`, `conversation` | `readOne` only: the second and third argument (`conversation` is `null` or left out when the message has none) |
 | `settings` | values of the non-secret fields. **A recording never holds a secret**; a secret field here fails the test |
 | `account` | `{ userId, userName }`; `null` for `check` |
 | `state` or `stateJson` | the state the run starts with; `stateJson` is a JSON value that the runner turns into the state string |

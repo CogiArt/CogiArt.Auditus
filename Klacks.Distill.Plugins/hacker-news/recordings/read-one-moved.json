@@ -32,7 +32,8 @@
       ]
     ]
   },
-  "reference": "1001|5003",
+  "id": "5003",
+  "conversation": "1001",
   "calls": [
     {
       "route": "item",

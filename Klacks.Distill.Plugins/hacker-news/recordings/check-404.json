@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "description": "A 404 on the user route fails the check (the API answers null for an unknown user)",
+  "entry": "check",
+  "settings": {
+    "user": "owner"
+  },
+  "account": null,
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 404,
+        "json": null
+      }
+    }
+  ],
+  "expect": {
+    "error": "pluginFailed"
+  }
+}

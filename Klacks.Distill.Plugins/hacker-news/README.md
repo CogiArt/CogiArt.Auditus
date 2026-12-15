@@ -45,18 +45,18 @@ State shape: `{"v":1,"n":<run>,"hi":<id>,"lo":<id>,"d":0|1,"o":[[<item id>,<crea
 | A failure keeps what was read and the partial cursor | A run ended by the host (429, 5xx) loses its partial work; the next run repeats it |
 | An unreadable reply holds the cursor | The same (the run fails), except that a deleted, null or noisy item is skipped |
 | Replies ordered by id | Replies ordered by time, then id |
+| The owner name is the stored account user id | The owner name is the field `user` of the settings; the host keeps the account id only as a keyed hash (design section 4) |
 | Log of dropped author names | `ctx.note("nameDropped")` (dev runner only) |
 
 ## Recordings
 
 `recordings/` holds replay tests built from the same shapes as the built-in reader's tests: `first-run`, `follow-up-run`,
 `empty-result`, `malformed-items` (no time, bad author name, a story, a moved reply, dead, null, case, a future time),
-`malformed-body` (an answer without a usable id), `not-found` (a 404 and a deleted item), `busy-thread`, `history-walk`, `rotation-1`
+`malformed-body` (an answer without a usable id), `not-found` (a 404 fails the run), `item-gone` (a null item and a deleted item), `budget-exhausted` (the 20 calls run out while items are still to refresh; `complete` is false), `busy-thread`, `history-walk`, `rotation-1`
 and `rotation-2` (the rotation trap: low reply ids under an item that was not visited), `full-watch-list` (worst case of the state size),
 `check-*`, `read-one-*`, `rate-limited` and `server-error`.
 
-The Hacker News API answers a missing item with `200` and the body `null`, not with 404. The `404` recordings are synthetic: they show
-that the plugin treats both as "gone".
+The Hacker News API answers a missing item with `200` and the body `null`, not with 404. Like the built-in reader the plugin treats only that `null` as "gone"; every other status, a 404 included, fails the run and keeps the old state. The `404` recordings are synthetic (the real API does not send one). Like the built-in reader, a user record or an item whose `id` differs from the one asked for is not accepted.
 
 ## Build and test
 

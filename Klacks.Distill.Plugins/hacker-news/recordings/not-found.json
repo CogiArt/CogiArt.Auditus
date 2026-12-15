@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "description": "A watched item is gone (404) and another is deleted: both leave the watch list",
+  "description": "A 404 is no answer of the API (it answers null for a missing item): like the built-in reader the run fails and keeps the old state",
   "entry": "read",
   "settings": {
     "user": "owner"
@@ -58,36 +58,13 @@
       },
       "answer": {
         "status": 404,
-        "json": null
-      }
-    },
-    {
-      "route": "item",
-      "path": {
-        "id": 1001
-      },
-      "answer": {
-        "status": 200,
         "json": {
-          "id": 1001,
-          "type": "story",
-          "deleted": true
+          "error": "not found"
         }
       }
     }
   ],
   "expect": {
-    "result": {
-      "messages": [],
-      "stateJson": {
-        "v": 1,
-        "n": 2,
-        "hi": 1002,
-        "lo": 1001,
-        "d": 1,
-        "o": []
-      },
-      "complete": true
-    }
+    "error": "pluginFailed"
   }
 }

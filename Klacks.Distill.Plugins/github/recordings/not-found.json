@@ -15,7 +15,6 @@
       "route": "notifications",
       "query": {
         "all": true,
-        "participating": true,
         "since": "2026-11-25T12:00:00Z",
         "per_page": 50,
         "page": 1

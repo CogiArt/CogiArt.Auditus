@@ -34,11 +34,19 @@
       ],
       "description": "Which entry point of the script is run."
     },
-    "reference": {
+    "id": {
       "type": "string",
       "minLength": 1,
       "maxLength": 98,
-      "description": "readOne only: the stored reference, `id` or `conversation|id`."
+      "description": "readOne only: the id of the stored message, the second argument of readOne."
+    },
+    "conversation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 98,
+      "description": "readOne only: the conversation of the stored message, the third argument of readOne; null (default) when it has none."
     },
     "settings": {
       "type": "object",
@@ -140,13 +148,22 @@
       },
       "then": {
         "required": [
-          "reference"
+          "id"
         ]
       },
       "else": {
         "not": {
-          "required": [
-            "reference"
+          "anyOf": [
+            {
+              "required": [
+                "id"
+              ]
+            },
+            {
+              "required": [
+                "conversation"
+              ]
+            }
           ]
         }
       }
@@ -163,7 +180,7 @@
       "properties": {
         "route": {
           "type": "string",
-          "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+          "pattern": "^[a-z][A-Za-z0-9_-]{0,39}$"
         },
         "path": {
           "type": "object",

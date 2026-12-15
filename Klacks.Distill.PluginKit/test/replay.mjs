@@ -117,7 +117,11 @@ export const lintManifest = (manifest) => {
     const own = placeholders(route.path);
     if (new Set(own).size !== own.length) errors.push(`${label}: path placeholders repeat`);
   }
-  if (manifest.openLink?.includes('{server}') && hostKey === undefined) errors.push('openLink uses {server} but there is no host field');
+  const linkHost = manifest.openLink?.match(/^https:\/\/\{([^}]+)\}/u)?.[1];
+  if (linkHost !== undefined && linkHost !== hostKey) errors.push(`openLink host {${linkHost}} is not the host field`);
+  for (const field of fields) {
+    if (field.type === 'host' && field.maxLength !== undefined) errors.push('a host field has no maxLength');
+  }
   return errors;
 };
 
@@ -356,7 +360,7 @@ export const runRecording = async (pluginDir, recording, options = {}) => {
     maxMessages: recording.maxMessages ?? MAX_MESSAGES,
   };
   const ctx = bridge.make(vm.runInContext(`(${JSON.stringify(data)})`, context));
-  const entryArguments = recording.entry === 'readOne' ? [ctx, recording.reference] : [ctx];
+  const entryArguments = recording.entry === 'readOne' ? [ctx, recording.id, recording.conversation ?? null] : [ctx];
   let outcome;
   try {
     Object.assign(context, { __run: bridge.run, __fn: namespace[recording.entry], __args: entryArguments });

@@ -15,7 +15,6 @@ const STATUS_OK = 200;
 const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
 const PAGE_SIZE = 50;
-const SEPARATOR = '|';
 const NOTE_BAD_ITEM = 'badItem';
 
 type JsonObject = { [key: string]: JsonValue };
@@ -24,6 +23,8 @@ const asObject = (value: JsonValue | undefined): JsonObject | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
 
 const asText = (value: JsonValue | undefined): string | null => (typeof value === 'string' && value.length > 0 ? value : null);
+
+const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const clamp = (time: UtcTimestamp, now: UtcTimestamp): UtcTimestamp => (time > now ? now : time);
 
@@ -71,13 +72,12 @@ export function read(ctx: ReadCtx): ReadResult {
   const messages = list
     .map((item) => toMessage(ctx, item))
     .filter((message): message is Message => message !== null && message.createdUtc > since)
-    .sort((left, right) => left.createdUtc.localeCompare(right.createdUtc));
+    .sort((left, right) => compareText(left.createdUtc, right.createdUtc));
   const newest = messages.at(-1)?.createdUtc ?? ctx.state;
   return { messages, state: newest, complete: list.length < limit };
 }
 
-export function readOne(ctx: ReadCtx, reference: string): Message | null {
-  const id = reference.split(SEPARATOR).at(-1) ?? reference;
+export function readOne(ctx: ReadCtx, id: string, _conversation: string | null): Message | null {
   const answer = ctx.call(ROUTE_MESSAGE, { path: { id } });
   if (answer.status === STATUS_NOT_FOUND) return null;
   if (answer.status !== STATUS_OK) throw new Error(`unexpected status ${answer.status}`);

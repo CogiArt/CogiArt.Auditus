@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://klacks.ch/distill/plugin-manifest-1.schema.json",
   "title": "Klacks.Distill channel plugin manifest, format 1",
-  "description": "Every rule of section 2 of the channel plugin design that a JSON Schema can express. Rules that need two parts of the manifest at once (unique keys, at most one host field, secret and user names that exist, an auth name that exists, host placeholders) are checked by `validate` of the runner and by the kit test helper `lintManifest`.",
+  "description": "The rules of the manifest as the host reads them (Klacks.Distill.Api/Domain/ChannelPlugins, PluginManifestReader), as far as a JSON Schema can express them. Rules that need two parts of the manifest at once (unique field keys and route names, at most one host field, the secret and user of a credential name fields of the right type, a route refers to a defined auth name, a host placeholder is the host field, no placeholder twice in a path) are checked by the host and by `validate` of the runner; the kit test helper lintManifest checks them too. The host also refuses any property that is not listed here.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,8 +11,6 @@
     "id",
     "version",
     "name",
-    "description",
-    "author",
     "routes"
   ],
   "properties": {
@@ -31,42 +29,42 @@
     },
     "version": {
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
-      "description": "Plugin version X.Y.Z."
+      "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",
+      "description": "Plugin version X.Y.Z, each part at most six digits."
     },
     "name": {
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "pattern": "^[^<>]+$",
+      "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
       "description": "Display name, plain text, at most 60 characters."
     },
     "description": {
       "type": "string",
       "minLength": 1,
       "maxLength": 300,
-      "pattern": "^[^<>]+$",
-      "description": "One-sentence description, plain text, at most 300 characters."
+      "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+      "description": "Short description, plain text, at most 300 characters."
     },
     "author": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 60,
-      "pattern": "^[^<>]+$",
-      "description": "Author or publisher shown in the install preview."
+      "maxLength": 80,
+      "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+      "description": "Author or publisher shown in the install preview, at most 80 characters."
     },
     "homepage": {
       "type": "string",
-      "maxLength": 200,
-      "pattern": "^https://[^\\s<>\"]+$",
-      "description": "Optional https address of the project page."
+      "maxLength": 300,
+      "pattern": "^https://[^\\s@/?#\\u0000-\\u001f\\u007f]+(?:[/?#][^\\s\\u0000-\\u001f\\u007f]*)?$",
+      "description": "Optional https address of the project page, without user information."
     },
     "licence": {
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "pattern": "^[A-Za-z0-9.+ -]+$",
-      "description": "Optional SPDX-style licence name of the plugin."
+      "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+      "description": "Optional licence name, plain text, at most 60 characters."
     },
     "minDistillApi": {
       "type": "integer",
@@ -89,24 +87,24 @@
       "items": {
         "$ref": "#/definitions/route"
       },
-      "description": "The named routes the script may call; at most 20."
+      "description": "The named routes the script may call; at most 20. (The host also accepts none; a plugin without routes cannot read anything.)"
     },
     "auth": {
       "type": "object",
       "maxProperties": 8,
       "propertyNames": {
-        "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+        "pattern": "^[a-z][A-Za-z0-9_]{0,31}$"
       },
       "additionalProperties": {
         "$ref": "#/definitions/auth"
       },
-      "description": "Named credential rules that routes refer to by name."
+      "description": "Named credential rules that routes refer to by name; at most 8."
     },
     "openLink": {
       "type": "string",
       "maxLength": 300,
-      "pattern": "^https://(?:\\{server\\}|[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(?:[/?#](?:[A-Za-z0-9._~:@!$+=&%/?#-]|\\{id\\}|\\{conversation\\})*)?$",
-      "description": "Address of the web page of a message. https only; the host is a fixed host name or `{server}` (the value of the host field); the placeholders `{id}` and `{conversation}` are percent-encoded by the host."
+      "pattern": "^https://(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(?:[/?#](?:[A-Za-z0-9._~:@!$+=&%/?#-]|\\{id\\}|\\{conversation\\})*)?$",
+      "description": "Address of the web page of a message. https only. The host part is a fixed host name or `{key}` with the key of the host field; the only other placeholders are `{id}` and `{conversation}`, which the host percent-encodes."
     }
   },
   "definitions": {
@@ -121,8 +119,8 @@
       "properties": {
         "key": {
           "type": "string",
-          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
-          "description": "Field key: a letter, then letters and digits, at most 32 characters."
+          "pattern": "^[a-z][A-Za-z0-9_]{0,31}$",
+          "description": "Field key: a lower-case letter, then letters, digits and underscores, at most 32 characters."
         },
         "type": {
           "enum": [
@@ -136,13 +134,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "pattern": "^[^<>]+$"
+          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$"
         },
         "help": {
           "type": "string",
           "minLength": 1,
           "maxLength": 400,
-          "pattern": "^[^<>]+$"
+          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$"
         },
         "required": {
           "type": "boolean"
@@ -151,7 +149,24 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 2000,
-          "description": "Longest accepted value."
+          "description": "Longest accepted value. Not allowed on a host field."
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "host"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "maxLength"
+          ]
         }
       }
     },
@@ -167,7 +182,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
+          "pattern": "^[a-z][A-Za-z0-9_-]{0,39}$",
           "description": "Route name the script passes to `ctx.call`."
         },
         "method": {
@@ -180,46 +195,46 @@
         "host": {
           "type": "string",
           "maxLength": 253,
-          "pattern": "^(?:\\{[a-z][A-Za-z0-9]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)$",
+          "pattern": "^(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)$",
           "description": "A fixed public host name (lower case, with a dot, no address literal) or exactly the `{key}` of the host field."
         },
         "path": {
           "type": "string",
           "maxLength": 200,
-          "pattern": "^(?!.*/\\.{1,2}(?:/|$))(?:/(?:[A-Za-z0-9._~:@!$+=-]+|\\{[a-z][A-Za-z0-9]{0,31}\\}[A-Za-z0-9._~:@!$+=-]*))+$",
-          "description": "Path starting with `/`. A placeholder `{x}` is one whole segment, optionally followed by literal characters (`{id}.json`)."
+          "pattern": "^(?!.*/\\.{1,2}(?:/|$))(?:/(?:[A-Za-z0-9._~:@!$+=-]{1,100}|\\{[a-z][A-Za-z0-9_]{0,31}\\}[A-Za-z0-9._~:@!$+=-]{0,40})){1,16}$",
+          "description": "Path starting with `/`, at most 16 segments, no empty segment. A placeholder `{x}` is one whole segment, optionally followed by up to 40 literal characters (`{id}.json`)."
         },
         "query": {
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 16,
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$"
+            "pattern": "^[A-Za-z0-9._~\\[\\]-]{1,40}$"
           },
-          "description": "Allowed query keys."
+          "description": "Allowed query keys. Not allowed on a POST route."
         },
         "body": {
           "type": "array",
-          "maxItems": 20,
+          "maxItems": 16,
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$"
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$"
           },
-          "description": "Allowed keys of the JSON body; POST only."
+          "description": "Allowed keys of the JSON body. POST only."
         },
         "auth": {
           "type": "string",
-          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
+          "pattern": "^[a-z][A-Za-z0-9_]{0,31}$",
           "description": "`none` or the name of an entry of the top-level `auth` object."
         },
         "reason": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 200,
-          "pattern": "^[^<>]+$",
-          "description": "POST only: why this POST only reads. Shown in the install preview."
+          "maxLength": 300,
+          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+          "description": "POST only, required: why this POST only reads. Shown in the install preview."
         }
       },
       "allOf": [
@@ -236,9 +251,13 @@
           },
           "then": {
             "required": [
-              "body",
               "reason"
-            ]
+            ],
+            "not": {
+              "required": [
+                "query"
+              ]
+            }
           },
           "else": {
             "not": {
@@ -291,8 +310,8 @@
             },
             "header": {
               "type": "string",
-              "pattern": "^(?!(?:[Hh][Oo][Ss][Tt]$|[Cc][Oo][Oo][Kk][Ii][Ee]$|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]$|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]$|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]$|[Uu][Pp][Gg][Rr][Aa][Dd][Ee]$|[Tt][Ee]$|[Tt][Rr][Aa][Ii][Ll][Ee][Rr]$|[Ee][Xx][Pp][Ee][Cc][Tt]$|[Kk][Ee][Ee][Pp]-[Aa][Ll][Ii][Vv][Ee]$|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]$|[Vv][Ii][Aa]$|[Uu][Ss][Ee][Rr]-[Aa][Gg][Ee][Nn][Tt]$|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-|[Pp][Rr][Oo][Xx][Yy]-|[Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]-))[A-Za-z0-9-]{1,40}$",
-              "description": "Header name outside the deny-list: Host, Cookie, Set-Cookie, Content-*, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Expect, Keep-Alive, Forwarded, Via, User-Agent, Proxy-*, X-Forwarded-*."
+              "pattern": "^(?!(?:[Hh][Oo][Ss][Tt]$|[Cc][Oo][Oo][Kk][Ii][Ee]$|[Cc][Oo][Oo][Kk][Ii][Ee]2$|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]$|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]$|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]$|[Kk][Ee][Ee][Pp]-[Aa][Ll][Ii][Vv][Ee]$|[Uu][Pp][Gg][Rr][Aa][Dd][Ee]$|[Tt][Ee]$|[Tt][Rr][Aa][Ii][Ll][Ee][Rr]$|[Ee][Xx][Pp][Ee][Cc][Tt]$|[Vv][Ii][Aa]$|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]$|[Uu][Ss][Ee][Rr]-[Aa][Gg][Ee][Nn][Tt]$|[Aa][Cc][Cc][Ee][Pp][Tt]$|[Rr][Aa][Nn][Gg][Ee]$|[Oo][Rr][Ii][Gg][Ii][Nn]$|[Rr][Ee][Ff][Ee][Rr][Ee][Rr]$|[Dd][Aa][Tt][Ee]$|[Mm][Aa][Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ss]$|[Pp][Rr][Aa][Gg][Mm][Aa]$|[Cc][Aa][Cc][Hh][Ee]-[Cc][Oo][Nn][Tt][Rr][Oo][Ll]$|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-|[Pp][Rr][Oo][Xx][Yy]-|[Ss][Ee][Cc]-|[Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]-|[Aa][Cc][Cc][Ee][Pp][Tt]-|[Ii][Ff]-))[A-Za-z0-9-]{1,64}$",
+              "description": "Header name of 1 to 64 letters, digits and dashes outside the deny list: Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control and everything starting with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-."
             },
             "prefix": {
               "type": "string",
@@ -318,8 +337,7 @@
               "const": "basic"
             },
             "user": {
-              "$ref": "#/definitions/fieldKey",
-              "description": "Key of the text field that holds the user name."
+              "$ref": "#/definitions/fieldKey"
             },
             "secret": {
               "$ref": "#/definitions/fieldKey"
@@ -340,7 +358,7 @@
             },
             "key": {
               "type": "string",
-              "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
               "description": "JSON key of the POST body that receives the secret. Never the query or the path."
             },
             "secret": {
@@ -352,7 +370,7 @@
     },
     "fieldKey": {
       "type": "string",
-      "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+      "pattern": "^[a-z][A-Za-z0-9_]{0,31}$"
     }
   }
 }

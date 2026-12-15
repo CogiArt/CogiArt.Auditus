@@ -46,7 +46,7 @@ for (const project of PROJECTS) {
     const pack = readJson(join(project, 'package.json'));
     assert.equal(pack.dependencies, undefined, 'a plugin has no runtime dependencies');
     for (const [dependency, version] of Object.entries(pack.devDependencies)) assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+$/u, `${dependency} must be pinned exactly`);
-    assert.match(readFileSync(join(project, 'src', 'plugin.ts'), 'utf8'), /^\/\/ Copyright \(c\) Heribert Gasparoli\. SPDX-License-Identifier: AGPL-3\.0-only\n/u);
+    assert.match(readFileSync(join(project, 'src', 'plugin.ts'), 'utf8'), /^\/\/ Copyright \(c\) Heribert Gasparoli\. SPDX-License-Identifier: AGPL-3\.0-only\r?\n/u);
   });
 
   test(`${name}: shared files are identical to the kit's copy`, () => {
@@ -105,8 +105,19 @@ test('the manifest schema refuses what the design forbids', () => {
     'no routes': (m) => { m.routes = []; },
     'method PUT': (m) => { m.routes[0] = route({ method: 'PUT' }); },
     'POST without reason': (m) => { m.routes[0] = route({ method: 'POST', body: [] }); },
-    'POST without body': (m) => { m.routes[0] = route({ method: 'POST', reason: 'reads' }); },
-    'GET with body': (m) => { m.routes[0] = route({ body: ['a'] }); },
+    'POST with query': (m) => { m.routes[0] = route({ method: 'POST', reason: 'reads', query: ['a'] }); },
+    'host field with maxLength': (m) => { m.fields[0].maxLength = 10; },
+    'text with leading space': (m) => { m.name = ' x'; },
+    'text with a control character': (m) => { m.description = 'a\u0001b'; },
+    'version with seven digits': (m) => { m.version = '1.0.1234567'; },
+    'field key with a capital first letter': (m) => { m.fields[1].key = 'Token'; },
+    'body key with a dash': (m) => { m.routes[0] = route({ method: 'POST', reason: 'reads', body: ['a-b'] }); },
+    'auth header Accept': (m) => { m.auth = { token: { type: 'header', header: 'Accept', secret: 'token' } }; },
+    'auth header If-Match': (m) => { m.auth = { token: { type: 'header', header: 'If-Match', secret: 'token' } }; },
+    'path with an empty segment': (m) => { m.routes[0] = route({ path: '/a//b' }); },
+    'path of a root slash only': (m) => { m.routes[0] = route({ path: '/' }); },
+    'path with 17 segments': (m) => { m.routes[0] = route({ path: '/a'.repeat(17) }); },
+    'homepage with user information': (m) => { m.homepage = 'https://user@example.org'; },    'GET with body': (m) => { m.routes[0] = route({ body: ['a'] }); },
     'GET with reason': (m) => { m.routes[0] = route({ reason: 'x' }); },
     'host with port': (m) => { m.routes[0] = route({ host: 'example.org:8080' }); },
     'host an address': (m) => { m.routes[0] = route({ host: '10.0.0.1' }); },
@@ -126,7 +137,7 @@ test('the manifest schema refuses what the design forbids', () => {
     'auth basic without user': (m) => { m.auth = { token: { type: 'basic', secret: 'token' } }; },
     'openLink http': (m) => { m.openLink = 'http://example.org/{id}'; },
     'openLink with a script scheme': (m) => { m.openLink = 'javascript:alert(1)'; },
-    'openLink host placeholder other than server': (m) => { m.openLink = 'https://{id}/x'; },
+    'openLink with the placeholder server in the path': (m) => { m.openLink = 'https://example.org/{server}'; },
     'homepage http': (m) => { m.homepage = 'http://example.org'; },
     'minDistillApi 2': (m) => { m.minDistillApi = 2; },
   };
@@ -159,6 +170,7 @@ test('the cross rules refuse what a schema cannot see', () => {
   assert.ok(broken((m) => { m.fields.push({ key: 'second', type: 'host', label: 'x' }); }));
   assert.ok(broken((m) => { m.fields.push({ key: 'server', type: 'text', label: 'x' }); }));
   assert.ok(broken((m) => { m.routes[0].host = '{other}'; }));
+  assert.ok(broken((m) => { m.openLink = 'https://{other}/x'; }));
   assert.ok(broken((m) => { m.routes.push(clone(m.routes[0])); }));
   assert.ok(broken((m) => { m.routes[0].path = '/a/{x}/{x}'; }));
   assert.ok(broken((m) => { m.auth.token = { type: 'body', key: 'k', secret: 'token' }; }));
@@ -174,7 +186,7 @@ test('the recording schema refuses broken recordings', () => {
   assert.ok(refusedRecording((r) => { r.format = 2; }));
   assert.ok(refusedRecording((r) => { r.entry = 'write'; }));
   assert.ok(refusedRecording((r) => { r.nowUtc = 'yesterday'; }));
-  assert.ok(refusedRecording((r) => { r.reference = 'x'; }));
+  assert.ok(refusedRecording((r) => { r.id = 'x'; }));
   assert.ok(refusedRecording((r) => { r.entry = 'readOne'; }));
   assert.ok(refusedRecording((r) => { r.stateJson = {}; r.state = 'x'; }));
   assert.ok(refusedRecording((r) => { r.expect = {}; }));

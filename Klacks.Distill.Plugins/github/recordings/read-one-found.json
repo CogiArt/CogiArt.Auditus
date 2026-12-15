@@ -9,7 +9,8 @@
   },
   "nowUtc": "2026-12-02T12:00:00Z",
   "sinceUtc": "2026-11-25T12:00:00Z",
-  "reference": "1001|2026-12-02T09:15:00Z",
+  "id": "2026-12-02T09:15:00Z",
+  "conversation": "1001",
   "calls": [
     {
       "route": "thread",

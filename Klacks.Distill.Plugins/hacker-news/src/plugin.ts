@@ -7,13 +7,12 @@
  * the work spreads over several runs, `readOne` reads one stored reply again.
  * @param ctx - What the host hands in; see types/distill-plugin.d.ts
  */
-import type { CallResult, CheckCtx, CheckResult, JsonValue, Message, ReadCtx, ReadResult, UtcTimestamp } from '../types/distill-plugin';
+import type { CallResult, CheckCtx, CheckResult, Ctx, JsonValue, Message, ReadCtx, ReadResult, UtcTimestamp } from '../types/distill-plugin';
 
 const ROUTE_USER = 'user';
 const ROUTE_ITEM = 'item';
 const SETTING_USER = 'user';
 const STATUS_OK = 200;
-const STATUS_NOT_FOUND = 404;
 const CALL_BUDGET = 20;
 const DISCOVERY_MAX_CALLS = 6;
 const REFRESH_MAX_ITEMS = 6;
@@ -28,10 +27,9 @@ const MAX_HTML_CHARS = 20000;
 const MAX_STATE_CHARS = 2000;
 const STATE_VERSION = 1;
 const WATCHED_FIELDS = 4;
-const REFERENCE_SEPARATOR = '|';
 const ISO_SECONDS_LENGTH = 19;
 const USER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/u;
-const REFERENCE_ID_PATTERN = /^[1-9][0-9]{0,14}$/u;
+const ITEM_ID_PATTERN = /^[1-9][0-9]{0,14}$/u;
 const WATCHED_TYPES: ReadonlySet<string> = new Set(['story', 'comment', 'poll']);
 const COMMENT_TYPE = 'comment';
 const NOTE_NAME_DROPPED = 'nameDropped';
@@ -94,6 +92,18 @@ const toSeconds = (time: UtcTimestamp): number => Math.floor(Date.parse(time) / 
 const toTimestamp = (seconds: number): UtcTimestamp =>
   `${new Date(seconds * MILLISECONDS_PER_SECOND).toISOString().slice(0, ISO_SECONDS_LENGTH)}Z`;
 
+/** Settings are the source of the owner name: the host keeps the account id only as a hash. */
+const ownerOf = (ctx: Ctx): string => {
+  const name = (ctx.settings[SETTING_USER] ?? '').trim();
+  if (!USER_NAME_PATTERN.test(name)) throw new Error('the setting user is not a valid Hacker News user name');
+  return name;
+};
+
+const byTimeThenId = (left: Message, right: Message): number => {
+  if (left.createdUtc !== right.createdUtc) return left.createdUtc < right.createdUtc ? -1 : 1;
+  return Number(left.id) - Number(right.id);
+};
+
 const byIdDescending = (left: number, right: number): number => right - left;
 const byIdAscending = (left: number, right: number): number => left - right;
 
@@ -123,18 +133,21 @@ const parseItem = (json: JsonValue): Item | null => {
 const fetchItem = (ctx: ReadCtx, budget: Budget, id: number): Fetched => {
   budget.left -= 1;
   const answer: CallResult = ctx.call(ROUTE_ITEM, { path: { id } });
-  if (answer.status === STATUS_NOT_FOUND || (answer.status === STATUS_OK && answer.json === null)) return { gone: true };
+  if (answer.status === STATUS_OK && answer.json === null) return { gone: true };
   if (answer.status !== STATUS_OK) throw new Error(`item ${id}: unexpected status ${answer.status}`);
   const item = parseItem(answer.json);
-  if (item === null) throw new Error(`item ${id}: unreadable answer`);
+  if (item === null || item.id !== id) throw new Error(`item ${id}: unreadable answer`);
   return { gone: false, item };
 };
 
 const readSubmitted = (ctx: ReadCtx, budget: Budget, owner: string): number[] => {
   budget.left -= 1;
   const answer = ctx.call(ROUTE_USER, { path: { user: owner } });
-  const submitted = asObject(answer.json)?.['submitted'];
-  if (answer.status !== STATUS_OK || !Array.isArray(submitted)) throw new Error(`user: no usable answer (status ${answer.status})`);
+  const record = asObject(answer.json);
+  const submitted = record?.['submitted'];
+  if (answer.status !== STATUS_OK || asText(record?.['id']) !== owner || !Array.isArray(submitted)) {
+    throw new Error(`user: no usable answer (status ${answer.status})`);
+  }
   return [...new Set(submitted.map(asId).filter((id): id is number => id !== null))];
 };
 
@@ -276,14 +289,14 @@ export function check(ctx: CheckCtx): CheckResult | null {
   const name = (ctx.settings[SETTING_USER] ?? '').trim();
   if (!USER_NAME_PATTERN.test(name)) return null;
   const answer = ctx.call(ROUTE_USER, { path: { user: name } });
-  if (answer.status === STATUS_NOT_FOUND || (answer.status === STATUS_OK && answer.json === null)) return null;
+  if (answer.status === STATUS_OK && answer.json === null) return null;
   if (answer.status !== STATUS_OK) throw new Error(`user: unexpected status ${answer.status}`);
   const id = asText(asObject(answer.json)?.['id']);
-  return id !== null && USER_NAME_PATTERN.test(id) ? { userId: id, userName: id } : null;
+  return id === name ? { userId: id, userName: id } : null;
 }
 
 export function read(ctx: ReadCtx): ReadResult {
-  const owner = ctx.account.userId;
+  const owner = ownerOf(ctx);
   const now = toSeconds(ctx.nowUtc);
   const watchStart = now - WATCH_DAYS * SECONDS_PER_DAY;
   const budget: Budget = { left: CALL_BUDGET };
@@ -317,7 +330,10 @@ export function read(ctx: ReadCtx): ReadResult {
   for (const entry of plan) {
     let kids = entry.kids;
     if (kids === null) {
-      if (budget.left <= 0) break;
+      if (budget.left <= 0) {
+        complete = false;
+        break;
+      }
       const fetched = fetchItem(ctx, budget, entry.watched.id);
       if (fetched.gone || fetched.item.deleted) {
         removed.add(entry.watched.id);
@@ -330,24 +346,19 @@ export function read(ctx: ReadCtx): ReadResult {
   }
   cursor.items = cursor.items.filter((item) => !removed.has(item.id));
 
-  messages.sort((left, right) => left.createdUtc.localeCompare(right.createdUtc) || left.id.localeCompare(right.id));
+  messages.sort(byTimeThenId);
   return { messages, state: serializeCursor(cursor), complete };
 }
 
-export function readOne(ctx: ReadCtx, reference: string): Message | null {
-  const parts = reference.split(REFERENCE_SEPARATOR);
-  const replyText = parts.at(-1) ?? '';
-  const hintText = parts.length === 2 ? parts[0] : undefined;
-  if (parts.length > 2 || !REFERENCE_ID_PATTERN.test(replyText) || (hintText !== undefined && !REFERENCE_ID_PATTERN.test(hintText))) {
-    throw new Error('malformed reference');
-  }
+export function readOne(ctx: ReadCtx, id: string, conversation: string | null): Message | null {
+  if (!ITEM_ID_PATTERN.test(id) || (conversation !== null && !ITEM_ID_PATTERN.test(conversation))) throw new Error('malformed reference');
   const budget: Budget = { left: CALL_BUDGET };
-  const owner = ctx.account.userId;
-  const reply = fetchItem(ctx, budget, Number(replyText));
+  const owner = ownerOf(ctx);
+  const reply = fetchItem(ctx, budget, Number(id));
   if (reply.gone || reply.item.parent === null) return null;
   const parentId = reply.item.parent;
-  if (hintText !== undefined && Number(hintText) !== parentId) return null;
-  if (hintText === undefined) {
+  if (conversation !== null && Number(conversation) !== parentId) return null;
+  if (conversation === null) {
     const parent = fetchItem(ctx, budget, parentId);
     if (parent.gone || !isWatchable(parent.item, owner)) return null;
   }

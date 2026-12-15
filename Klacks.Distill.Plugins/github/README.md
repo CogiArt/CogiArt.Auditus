@@ -12,7 +12,7 @@ from recorded live answers, and the recordings and the code were checked only wi
 GitHub REST API documentation, "REST API endpoints for notifications": <https://docs.github.com/en/rest/activity/notifications>
 (read on 2026-12-15). From that page the plugin uses:
 
-- `GET /notifications` with the query parameters `all`, `participating`, `since` (`YYYY-MM-DDTHH:MM:SSZ`), `per_page` (default and maximum 50) and `page`; the list is sorted by most recently updated first.
+- `GET /notifications` with the query parameters `all`, `since` (`YYYY-MM-DDTHH:MM:SSZ`), `per_page` (default and maximum 50) and `page`; the list is sorted by most recently updated first.
 - `GET /notifications/threads/{thread_id}` for one thread.
 - `GET /user` for the check (the page "Get the authenticated user" of the same REST reference; not re-read for this README).
 - The thread fields `id`, `repository` (with `full_name`), `subject` (`title`, `url`, `latest_comment_url`, `type`), `reason`, `unread`, `updated_at`, `last_read_at`, `url`, `subscription_url`.
@@ -41,13 +41,12 @@ would need more routes and calls and is left out of version 1.
 
 ## How a run works
 
-`GET /notifications?all=true&participating=true&since=<state>&per_page=50&page=N`, page after page until a page has fewer than 50
-threads, at most 20 pages (the host limit of 20 calls). `all=true` also lists threads you already read on GitHub; `participating=true`
-leaves out threads you only watch. The state is the newest `updated_at` seen in any thread, whatever its reason, so threads that are not
+`GET /notifications?all=true&since=<state>&per_page=50&page=N`, page after page until a page has fewer than 50
+threads, at most 20 pages (the host limit of 20 calls). `all=true` also lists threads you already read on GitHub. The query parameter `participating` is not used: the cited page does not say whether review requests and assignments count as participating, so the plugin selects by `reason` itself. The state is the newest `updated_at` seen in any thread, whatever its reason, so threads that are not
 delivered are not listed again. The first run starts at `sinceUtc`. The list is sorted newest first, so when more than 1,000 threads
 fall in the window, the oldest ones are skipped and `complete` is false.
 
-`readOne` reads `GET /notifications/threads/{id}` for the thread id of the stored reference `thread|time` and returns null when the thread is gone (404)
+`readOne` reads `GET /notifications/threads/{id}` for the thread id (the `conversation` argument; the `id` argument is the `updated_at` stamp of the stored message) and returns null when the thread is gone (404)
 or no longer has one of the delivered reasons.
 
 ## Limits and open points

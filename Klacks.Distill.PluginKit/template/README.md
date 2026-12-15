@@ -25,7 +25,7 @@ distill-plugin pack .             builds and writes example-inbox-1.0.0.zip
 distill-plugin sign example-inbox-1.0.0.zip --key my-signing-key.pem
 ```
 
-The three dev dependencies (TypeScript, esbuild) are pinned to exact versions; the plugin itself has no runtime dependencies.
+The two dev dependencies (TypeScript, esbuild) are pinned to exact versions; the plugin itself has no runtime dependencies.
 
 ## What the example does
 

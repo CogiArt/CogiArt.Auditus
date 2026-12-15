@@ -1,0 +1,617 @@
+{
+  "format": 1,
+  "description": "Four stale items, two busy: the 20 calls run out while the third item is refreshed, so the fourth is not reached and complete is false",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 3,
+    "hi": 1004,
+    "lo": 1000,
+    "d": 1,
+    "o": [
+      [
+        1004,
+        1796158800,
+        6000,
+        3
+      ],
+      [
+        1003,
+        1796164800,
+        7000,
+        3
+      ],
+      [
+        1002,
+        1796170800,
+        8000,
+        3
+      ],
+      [
+        1001,
+        1796176800,
+        0,
+        3
+      ]
+    ]
+  },
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            1001,
+            1002,
+            1003,
+            1004
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1004,
+          "type": "story",
+          "by": "owner",
+          "time": 1796158800,
+          "title": "Show HN: item 1004",
+          "score": 5,
+          "kids": [
+            6001,
+            6002,
+            6003,
+            6004,
+            6005,
+            6006,
+            6007,
+            6008,
+            6009
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6001,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796182800,
+          "text": "a0"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6002,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796182860,
+          "text": "a1"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6003,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796182920,
+          "text": "a2"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6004,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796182980,
+          "text": "a3"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6005
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6005,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796183040,
+          "text": "a4"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6006
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6006,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796183100,
+          "text": "a5"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6007
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6007,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796183160,
+          "text": "a6"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 6008
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 6008,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1004,
+          "time": 1796183220,
+          "text": "a7"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1003,
+          "type": "story",
+          "by": "owner",
+          "time": 1796164800,
+          "title": "Show HN: item 1003",
+          "score": 5,
+          "kids": [
+            7001,
+            7002,
+            7003,
+            7004,
+            7005,
+            7006,
+            7007,
+            7008,
+            7009
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7001,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796188800,
+          "text": "b0"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7002,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796188860,
+          "text": "b1"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7003,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796188920,
+          "text": "b2"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7004,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796188980,
+          "text": "b3"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7005
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7005,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796189040,
+          "text": "b4"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7006
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7006,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796189100,
+          "text": "b5"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7007
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7007,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796189160,
+          "text": "b6"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 7008
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 7008,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1003,
+          "time": 1796189220,
+          "text": "b7"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1002,
+          "type": "story",
+          "by": "owner",
+          "time": 1796170800,
+          "title": "Show HN: item 1002",
+          "score": 5,
+          "kids": [
+            8001
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [
+        {
+          "id": "6001",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a0",
+          "createdUtc": "2026-12-02T03:40:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6002",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a1",
+          "createdUtc": "2026-12-02T03:41:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6003",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a2",
+          "createdUtc": "2026-12-02T03:42:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6004",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a3",
+          "createdUtc": "2026-12-02T03:43:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6005",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a4",
+          "createdUtc": "2026-12-02T03:44:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6006",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a5",
+          "createdUtc": "2026-12-02T03:45:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6007",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a6",
+          "createdUtc": "2026-12-02T03:46:00Z",
+          "isBot": false
+        },
+        {
+          "id": "6008",
+          "conversation": "1004",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "a7",
+          "createdUtc": "2026-12-02T03:47:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7001",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b0",
+          "createdUtc": "2026-12-02T05:20:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7002",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b1",
+          "createdUtc": "2026-12-02T05:21:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7003",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b2",
+          "createdUtc": "2026-12-02T05:22:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7004",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b3",
+          "createdUtc": "2026-12-02T05:23:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7005",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b4",
+          "createdUtc": "2026-12-02T05:24:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7006",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b5",
+          "createdUtc": "2026-12-02T05:25:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7007",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b6",
+          "createdUtc": "2026-12-02T05:26:00Z",
+          "isBot": false
+        },
+        {
+          "id": "7008",
+          "conversation": "1003",
+          "kind": "reply",
+          "senderName": "bob",
+          "senderAddress": "bob",
+          "text": "b7",
+          "createdUtc": "2026-12-02T05:27:00Z",
+          "isBot": false
+        }
+      ],
+      "stateJson": {
+        "v": 1,
+        "n": 4,
+        "hi": 1004,
+        "lo": 1000,
+        "d": 1,
+        "o": [
+          [
+            1004,
+            1796158800,
+            6008,
+            3
+          ],
+          [
+            1003,
+            1796164800,
+            7008,
+            3
+          ],
+          [
+            1002,
+            1796170800,
+            8000,
+            3
+          ],
+          [
+            1001,
+            1796176800,
+            0,
+            3
+          ]
+        ]
+      },
+      "complete": false
+    }
+  }
+}

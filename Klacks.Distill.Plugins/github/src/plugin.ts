@@ -17,7 +17,6 @@ const STATUS_NOT_FOUND = 404;
 const PAGE_SIZE = 50;
 const MAX_PAGES = 20;
 const MAX_TEXT_CHARS = 500;
-const REFERENCE_SEPARATOR = '|';
 const NOTE_BAD_THREAD = 'badThread';
 const NOTE_TRUNCATED = 'truncated';
 const THREAD_ID_PATTERN = /^[0-9]{1,20}$/u;
@@ -41,6 +40,11 @@ interface Thread {
   readonly subjectType: string;
   readonly title: string;
 }
+
+const byTimeThenId = (left: Thread, right: Thread): number => {
+  if (left.updatedAt !== right.updatedAt) return left.updatedAt < right.updatedAt ? -1 : 1;
+  return left.id.length - right.id.length || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+};
 
 const asObject = (value: JsonValue | undefined): JsonObject | null =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
@@ -96,7 +100,7 @@ export function read(ctx: ReadCtx): ReadResult {
   let newest: UtcTimestamp | null = ctx.state;
   let reachedEnd = false;
   for (let page = 1; page <= MAX_PAGES && !reachedEnd; page += 1) {
-    const answer = ctx.call(ROUTE_NOTIFICATIONS, { query: { all: true, participating: true, since, per_page: PAGE_SIZE, page } });
+    const answer = ctx.call(ROUTE_NOTIFICATIONS, { query: { all: true, since, per_page: PAGE_SIZE, page } });
     if (answer.status !== STATUS_OK || !Array.isArray(answer.json)) throw new Error(`notifications: unexpected answer (status ${answer.status})`);
     for (const entry of answer.json) {
       const thread = parseThread(entry);
@@ -112,20 +116,19 @@ export function read(ctx: ReadCtx): ReadResult {
   }
   if (!reachedEnd) ctx.note(NOTE_TRUNCATED);
 
-  const ordered = threads.sort((left, right) => left.updatedAt.localeCompare(right.updatedAt) || left.id.localeCompare(right.id));
+  const ordered = threads.sort(byTimeThenId);
   const messages = ordered.map((thread) => toMessage(thread, ctx.nowUtc)).filter((message): message is Message => message !== null);
   if (messages.length <= ctx.maxMessages) return { messages, state: newest, complete: reachedEnd };
   const kept = messages.slice(0, ctx.maxMessages);
   return { messages: kept, state: kept.at(-1)?.createdUtc ?? newest, complete: false };
 }
 
-export function readOne(ctx: ReadCtx, reference: string): Message | null {
-  const [threadId = '', stamp = ''] = reference.split(REFERENCE_SEPARATOR);
-  if (!THREAD_ID_PATTERN.test(threadId) || !TIMESTAMP_PATTERN.test(stamp)) throw new Error('malformed reference');
-  const answer = ctx.call(ROUTE_THREAD, { path: { id: threadId } });
+export function readOne(ctx: ReadCtx, id: string, conversation: string | null): Message | null {
+  if (conversation === null || !THREAD_ID_PATTERN.test(conversation) || !TIMESTAMP_PATTERN.test(id)) throw new Error('malformed reference');
+  const answer = ctx.call(ROUTE_THREAD, { path: { id: conversation } });
   if (answer.status === STATUS_NOT_FOUND) return null;
   if (answer.status !== STATUS_OK) throw new Error(`thread: unexpected status ${answer.status}`);
   const thread = parseThread(answer.json);
   if (thread === null) throw new Error('thread: unreadable answer');
-  return toMessage({ ...thread, updatedAt: stamp }, ctx.nowUtc);
+  return toMessage({ ...thread, updatedAt: id }, ctx.nowUtc);
 }

@@ -128,7 +128,7 @@ export interface CheckResult {
  * The answer of `read`.
  * @param messages - New messages for the owner, oldest first; at most `ctx.maxMessages`
  * @param state - What the next run receives as `ctx.state` (at most 2,000 characters); `null` keeps the stored state. The host stores it only after it stored the messages
- * @param complete - Kit rule: true when the run reached the end of what was available (the next run only looks for newer things); false when a limit stopped it early and the host should read again soon
+ * @param complete - Kit rule: true when the run reached the end of what was available (the next run only looks for newer things); false when a limit cut work that the run knew about or had begun, so the host should read again soon (not looking at everything on purpose, as a rotation does, is not a cut)
  */
 export interface ReadResult {
   readonly messages: readonly Message[];
@@ -147,11 +147,11 @@ export type CheckFunction = (ctx: CheckCtx) => CheckResult | null;
 export type ReadFunction = (ctx: ReadCtx) => ReadResult;
 
 /**
- * Reads one stored message again, for example to show it in full; the host calls it with the reference exactly as it stored it.
- * Kit rule: `reference` is `id` when the message has no conversation and `conversation|id` when it has one (the separator `|`
- * is not allowed inside an id). Return the message, or `null` when it is gone or no longer addressed to the owner.
+ * Reads one stored message again, for example to show it in full. The host passes the message as it stored it: the `id` and the
+ * `conversation` of the `Message` the script once returned (`null` when it had none). Return the message, or `null` when it is
+ * gone or no longer addressed to the owner.
  */
-export type ReadOneFunction = (ctx: ReadCtx, reference: string) => Message | null;
+export type ReadOneFunction = (ctx: ReadCtx, id: string, conversation: string | null) => Message | null;
 
 /**
  * The one global object of the sandbox.

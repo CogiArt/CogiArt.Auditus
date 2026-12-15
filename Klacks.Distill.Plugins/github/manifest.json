@@ -14,7 +14,7 @@
   ],
   "routes": [
     { "name": "me", "method": "GET", "host": "api.github.com", "path": "/user", "query": [], "auth": "token" },
-    { "name": "notifications", "method": "GET", "host": "api.github.com", "path": "/notifications", "query": ["all", "participating", "since", "per_page", "page"], "auth": "token" },
+    { "name": "notifications", "method": "GET", "host": "api.github.com", "path": "/notifications", "query": ["all", "since", "per_page", "page"], "auth": "token" },
     { "name": "thread", "method": "GET", "host": "api.github.com", "path": "/notifications/threads/{id}", "query": [], "auth": "token" }
   ],
   "auth": {
