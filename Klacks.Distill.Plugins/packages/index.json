@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "id": "github",
+      "type": "channel",
+      "version": "1.0.0",
+      "name": {
+        "de": "GitHub",
+        "en": "GitHub",
+        "fr": "GitHub",
+        "it": "GitHub"
+      },
+      "description": {
+        "de": "Benachrichtigungen an dich auf GitHub: Erwähnungen, Review-Anfragen, Zuweisungen und neue Aktivität in Threads, die du gestartet hast",
+        "en": "Notifications addressed to you on GitHub: mentions, review requests, assignments and activity on threads you started",
+        "fr": "Notifications qui vous sont adressées sur GitHub : mentions, demandes de revue, attributions et activité sur les fils que vous avez ouverts",
+        "it": "Notifiche a te indirizzate su GitHub: menzioni, richieste di revisione, assegnazioni e attività sui thread che hai aperto"
+      },
+      "author": "Klacks",
+      "licence": "AGPL-3.0-only",
+      "homepage": "https://github.com/HeribertG/Klacks.Distill",
+      "sha256": "a823952f09ef33a655f0019c96a94bcf2e4f123912c9f6d8a4e95f2582f29fcb",
+      "size": 54240,
+      "signed": false,
+      "liveChecked": false,
+      "download": "github-1.0.0.zip"
+    },
+    {
+      "id": "hacker-news",
+      "type": "channel",
+      "version": "1.0.0",
+      "name": {
+        "de": "Hacker News",
+        "en": "Hacker News",
+        "fr": "Hacker News",
+        "it": "Hacker News"
+      },
+      "description": {
+        "de": "Antworten anderer auf deine eigenen Hacker-News-Beiträge, -Kommentare und -Umfragen",
+        "en": "Replies of other people to your own Hacker News stories, comments and polls",
+        "fr": "Réponses d'autres personnes à vos propres articles, commentaires et sondages sur Hacker News",
+        "it": "Risposte di altre persone ai tuoi articoli, commenti e sondaggi su Hacker News"
+      },
+      "author": "Klacks",
+      "licence": "AGPL-3.0-only",
+      "homepage": "https://github.com/HeribertG/Klacks.Distill",
+      "sha256": "f3d514878e072ab29e22ee3744cab32671b02e940e9092927013bc88efe4d38a",
+      "size": 69460,
+      "signed": false,
+      "liveChecked": true,
+      "download": "hacker-news-1.0.0.zip"
+    }
+  ]
+}
