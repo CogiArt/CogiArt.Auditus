@@ -52,4 +52,6 @@ export interface NoteListItem {
   readonly sourceReadState: SourceReadState;
   readonly sourceReadUtc: string | null;
   readonly notice: NoteNotice;
+  readonly pluginId?: string | null;
+  readonly pluginName?: string | null;
 }

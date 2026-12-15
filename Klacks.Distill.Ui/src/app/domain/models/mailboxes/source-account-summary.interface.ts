@@ -28,4 +28,6 @@ export interface SourceAccountSummary {
   readonly stepBackWhenRead?: boolean;
   readonly stepBackWhenAnswered?: boolean;
   readonly mailOpenLinksDeclined?: boolean;
+  readonly pluginId?: string | null;
+  readonly pluginName?: string | null;
 }

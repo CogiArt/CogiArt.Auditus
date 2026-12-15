@@ -102,6 +102,9 @@ export const ApiRoutes = {
   VAULT: '/api/vault',
   VAULT_PAIRING_CODE: '/api/vault/pairing-code',
   VAULT_EXTENSION: '/api/vault/extension',
+  CHANNEL_PLUGINS: '/api/channel-plugins',
+  CHANNEL_PLUGINS_PREVIEW: '/api/channel-plugins/preview',
+  PLUGIN_ACCOUNTS: '/api/plugin-accounts',
 } as const;
 
 export const ANONYMOUS_SESSION_ROUTES: readonly string[] = [
@@ -155,6 +158,9 @@ export const linkedDeviceRelinkUrl = (accountId: string): string => `${ApiRoutes
 export const linkedDeviceRestartUrl = (accountId: string): string => `${ApiRoutes.LINKED_DEVICE_SESSIONS}/${segment(accountId)}/restart`;
 export const mcpKeyUrl = (id: string): string => `${ApiRoutes.MCP_KEYS}/${segment(id)}`;
 export const slackAccountTokenUrl = (id: string): string => `${ApiRoutes.SLACK_ACCOUNTS}/${segment(id)}/token`;
+export const channelPluginUrl = (id: string): string => `${ApiRoutes.CHANNEL_PLUGINS}/${segment(id)}`;
+export const channelPluginEnabledUrl = (id: string): string => `${channelPluginUrl(id)}/enabled`;
+export const pluginAccountSecretUrl = (id: string): string => `${ApiRoutes.PLUGIN_ACCOUNTS}/${segment(id)}/secret`;
 export const microsoftRenewUrl = (accountId: string): string => `${ApiRoutes.MICROSOFT_SIGN_INS}/accounts/${segment(accountId)}`;
 export const microsoftOpenLinksUrl = (accountId: string): string => `${microsoftRenewUrl(accountId)}/open-links`;
 export const microsoftCompleteUrl = (signInId: string): string => `${ApiRoutes.MICROSOFT_SIGN_INS}/${segment(signInId)}/complete`;

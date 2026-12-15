@@ -18,6 +18,7 @@ const KIND_SET: Readonly<Record<SourceKind, true>> = {
   Misskey: true,
   HackerNews: true,
   Discourse: true,
+  Plugin: true,
 };
 
 export const SOURCE_KINDS: readonly SourceKind[] = Object.keys(KIND_SET) as SourceKind[];

@@ -15,6 +15,7 @@ export const MASTODON_KIND: SourceKind = 'Mastodon';
 export const HACKER_NEWS_KIND: SourceKind = 'HackerNews';
 export const DISCOURSE_KIND: SourceKind = 'Discourse';
 export const MISSKEY_KIND: SourceKind = 'Misskey';
+export const PLUGIN_KIND: SourceKind = 'Plugin';
 export const DISTILL_MODE: SourceProcessingMode = 'Distill';
 export const NOTIFY_ONLY_MODE: SourceProcessingMode = 'NotifyOnly';
 export const MICROSOFT_AUTH_KIND: SourceAuthKind = 'MicrosoftOAuth';

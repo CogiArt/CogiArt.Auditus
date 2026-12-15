@@ -66,4 +66,5 @@ export const CHANNEL_EXPLAIN_TOPICS: Readonly<Record<SourceKind, ExplainTopic>> 
   HackerNews: 'sources',
   Discourse: 'forum-access',
   Misskey: 'forum-access',
+  Plugin: 'sources',
 };

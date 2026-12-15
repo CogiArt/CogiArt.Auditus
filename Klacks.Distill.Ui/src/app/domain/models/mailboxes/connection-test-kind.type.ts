@@ -29,4 +29,9 @@ export type ConnectionTestKind =
   | 'HelperCrashing'
   | 'NetworkUnreachable'
   | 'NetworkTemporaryBan'
-  | 'DeviceKeysInUse';
+  | 'DeviceKeysInUse'
+  | 'PluginMissing'
+  | 'PluginFailed'
+  | 'PluginUnavailable'
+  | 'PluginRateLimited'
+  | 'PluginTimeLimit';
