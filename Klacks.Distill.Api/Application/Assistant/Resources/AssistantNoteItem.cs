@@ -7,7 +7,7 @@ namespace Klacks.Distill.Api.Application.Assistant.Resources;
 
 /// <summary>
 /// One note as the assistant model may see it: the fields the owner released (note id, received time, platform, account display name,
-/// sender, subject, topic, gist, expected action, deadline, importance, kind, reason, state, verified service key) and nothing else;
+/// the plugin name of a channel plugin note, sender, subject, topic, gist, expected action, deadline, importance, kind, reason, state, verified service key) and nothing else;
 /// no external id, message id, link, host or user name of an account. <see cref="Gist"/> is null with <see cref="GistWithheld"/> set
 /// when the gist is a preview of the other person's message. <see cref="ServiceKey"/> is set only for a verified service. The string
 /// form shows the id and the kinds, never a text.
@@ -29,6 +29,7 @@ namespace Klacks.Distill.Api.Application.Assistant.Resources;
 /// <param name="Reason">Why the note got its importance</param>
 /// <param name="State">Open, SteppedBack (shown to the owner as done with the mark "read" or "moved") or Done</param>
 /// <param name="ServiceKey">The key of the verified service the mail came from, or null</param>
+/// <param name="PluginName">For a note of a channel plugin account the untranslated name of its plugin (the channel), else null</param>
 public sealed record AssistantNoteItem(
     Guid Id,
     DateTime ReceivedUtc,
@@ -46,7 +47,8 @@ public sealed record AssistantNoteItem(
     NoteKind Kind,
     string Reason,
     NoteState State,
-    string? ServiceKey)
+    string? ServiceKey,
+    string? PluginName = null)
 {
     private const string Assignment = " = ";
     private const string Separator = ", ";

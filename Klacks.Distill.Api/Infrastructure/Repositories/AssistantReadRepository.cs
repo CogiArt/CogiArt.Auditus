@@ -206,7 +206,7 @@ public sealed class AssistantReadRepository(DistillDbContext context, IOptions<D
         return rows;
     }
 
-    private static async Task<IReadOnlyList<AssistantNoteItem>> ReadNotesAsync(
+    private async Task<IReadOnlyList<AssistantNoteItem>> ReadNotesAsync(
         IQueryable<AssistantNoteRow> rows, AssistantNoteQuery query, CancellationToken cancellationToken)
     {
         var ordered = query.Sort == NoteSort.Received
@@ -233,6 +233,7 @@ public sealed class AssistantReadRepository(DistillDbContext context, IOptions<D
                 row.Note.Kind,
                 row.Note.Reason,
                 ServiceKey = row.Message.ServiceAuthenticity == ServiceAuthenticity.Verified ? row.Message.ServiceKey : null,
+                PluginName = context.ChannelPlugins.Where(plugin => plugin.Id == row.Account.PluginId).Select(plugin => plugin.Name).FirstOrDefault(),
                 Facts = new NoteStateFacts(
                     row.Note.DoneUtc, row.Note.KeptOpenUtc, row.Note.SourceReadState, row.Account.StepBackWhenRead,
                     row.Note.ExpectedAction, row.Note.Deadline, row.Note.SourceAnswered, row.Account.StepBackWhenAnswered),
@@ -242,7 +243,7 @@ public sealed class AssistantReadRepository(DistillDbContext context, IOptions<D
         return page.Select(row => new AssistantNoteItem(
                 row.Id, row.ReceivedUtc, row.Platform, row.AccountName, row.SenderName, row.SenderAddress, ShortenSubject(row.Subject),
                 row.Topic, row.Gist, row.GistWithheld, row.ExpectedAction, row.Deadline, row.Importance, row.Kind, row.Reason,
-                NoteStateRule.Evaluate(row.Facts).State, row.ServiceKey))
+                NoteStateRule.Evaluate(row.Facts).State, row.ServiceKey, row.PluginName))
             .ToList();
     }
 
