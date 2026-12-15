@@ -166,7 +166,7 @@ internal static partial class BoundedJsonResponse
         }
     }
 
-    private static async Task<MemoryStream?> ReadBoundedAsync(
+    internal static async Task<MemoryStream?> ReadBoundedAsync(
         HttpResponseMessage response, long maxResponseBytes, CancellationToken cancellationToken)
     {
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);

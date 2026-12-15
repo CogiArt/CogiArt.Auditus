@@ -19,12 +19,41 @@ namespace Klacks.Distill.Api.Infrastructure.Network;
 /// parameter), without content encoding or chunked transfer, with a declared length from 2 bytes to the list's
 /// <see cref="ReadOnlyHttpAllowList.MaxBodyBytes"/> that equals the bytes, and the bytes must pass <see cref="RequestBodyCheck"/>. The
 /// checked bytes are what is sent: the content is replaced by a new one holding exactly those bytes. Synchronous sending is refused
-/// (it would skip this check). Nothing here logs; a refusal names neither the path nor the body.
+/// (it would skip this check). Nothing here logs; a refusal names neither the path nor the body. A handler made by
+/// <see cref="PerRequest"/> (the one shared client of the channel plugins) has no list of its own: it takes the list bound to each
+/// request under <see cref="AllowListOption"/>, with no client-wide query keys, and refuses a request without one. A handler with
+/// its own list ignores a bound list, so a request can never widen a fixed client.
 /// </summary>
-/// <param name="allowList">The allowed method and paths</param>
-/// <param name="allowedQueryKeys">The query keys a request may carry on a GET route without its own query rule</param>
-public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList, IReadOnlySet<string> allowedQueryKeys) : DelegatingHandler
+public sealed class ReadOnlyRequestGuardHandler : DelegatingHandler
 {
+    /// <summary>
+    /// The request option that carries the allow-list of one request through a <see cref="PerRequest"/> handler.
+    /// </summary>
+    public static readonly HttpRequestOptionsKey<ReadOnlyHttpAllowList> AllowListOption = new("Klacks.Distill.ReadOnlyAllowList");
+
+    private static readonly IReadOnlySet<string> NoQueryKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    private readonly ReadOnlyHttpAllowList? _allowList;
+    private readonly IReadOnlySet<string> _allowedQueryKeys;
+
+    /// <param name="allowList">The allowed method and paths</param>
+    /// <param name="allowedQueryKeys">The query keys a request may carry on a GET route without its own query rule</param>
+    public ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList, IReadOnlySet<string> allowedQueryKeys)
+    {
+        _allowList = allowList;
+        _allowedQueryKeys = allowedQueryKeys;
+    }
+
+    private ReadOnlyRequestGuardHandler()
+    {
+        _allowedQueryKeys = NoQueryKeys;
+    }
+
+    /// <summary>
+    /// A handler that checks every request against the allow-list bound to it under <see cref="AllowListOption"/>.
+    /// </summary>
+    public static ReadOnlyRequestGuardHandler PerRequest() => new();
+
     private const int QueryMarkLength = 1;
     private const char QueryJoin = '&';
     private const char QueryAssign = '=';
@@ -37,7 +66,9 @@ public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList,
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        if (request.RequestUri is not { IsAbsoluteUri: true } uri
+        var allowList = _allowList ?? (request.Options.TryGetValue(AllowListOption, out var bound) ? bound : null);
+        if (allowList is null
+            || request.RequestUri is not { IsAbsoluteUri: true } uri
             || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
             || !uri.IsDefaultPort
             || uri.UserInfo.Length > 0
@@ -45,7 +76,7 @@ public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList,
             || !allowList.IsAllowedHost(uri.IdnHost)
             || allowList.RouteOf(request.Method, uri.AbsolutePath) is not { } route
             || !QueryPasses(uri.Query, route)
-            || !await BodyPassesAsync(request, route, cancellationToken))
+            || !await BodyPassesAsync(request, route, allowList.MaxBodyBytes, cancellationToken))
         {
             throw new ReadOnlyRequestRefusedException();
         }
@@ -99,7 +130,8 @@ public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList,
         return route.Query is { } rule ? QueryMatches(query, rule) : QueryIsAllowed(query);
     }
 
-    private async Task<bool> BodyPassesAsync(HttpRequestMessage request, AllowedRoute route, CancellationToken cancellationToken)
+    private static async Task<bool> BodyPassesAsync(
+        HttpRequestMessage request, AllowedRoute route, int maxBodyBytes, CancellationToken cancellationToken)
     {
         if (route.Body is not { } rule || rule.IsEmpty)
         {
@@ -111,7 +143,7 @@ public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList,
             || request.Headers.TransferEncoding.Count > 0
             || !IsJsonUtf8(content.Headers.ContentType)
             || content.Headers.ContentEncoding.Count > 0
-            || content.Headers.ContentLength is not { } length || length < MinBodyBytes || length > allowList.MaxBodyBytes)
+            || content.Headers.ContentLength is not { } length || length < MinBodyBytes || length > maxBodyBytes)
         {
             return false;
         }
@@ -140,7 +172,7 @@ public sealed class ReadOnlyRequestGuardHandler(ReadOnlyHttpAllowList allowList,
         foreach (var part in PartsOf(query))
         {
             var key = Uri.UnescapeDataString(part.Split(QueryAssign)[0]);
-            if (!allowedQueryKeys.Contains(key) || !seen.Add(key))
+            if (!_allowedQueryKeys.Contains(key) || !seen.Add(key))
             {
                 return false;
             }

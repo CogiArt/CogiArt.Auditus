@@ -1,0 +1,149 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
+using Shouldly;
+
+namespace Klacks.Distill.Tests.ChannelPlugins;
+
+/// <summary>
+/// Hostile scripts that would exhaust the native stack or allocate in one native call outside Jint's limits must end the run, never
+/// the process: a deep structure turned into a string, flattened or serialised (also on a 1 MiB stack), a deep source expression, huge
+/// single allocations and the amplifying built-ins (stringify, replace, split, raw, concat). The bounded built-ins keep the native
+/// results, a large answer is not script memory, memory kept across calls still is.
+/// </summary>
+[TestFixture]
+public class PluginSandboxStackTests
+{
+    private const string Deep = "let a = []; for (let i = 0; i < 100000; i++) { a = [a]; } ";
+    private const long MiB = 1024 * 1024;
+    private const long MaxAllocatedMiB = 128;
+
+    private StandalonePluginHttpClientFactory _clients = null!;
+
+    [SetUp]
+    public void SetUp() => _clients = new StandalonePluginHttpClientFactory(new PluginReplayHandler(_ => PluginReplayHandler.Json("{}")));
+
+    [TearDown]
+    public void TearDown() => _clients.Dispose();
+
+    private async Task<PluginRunOutcome> CheckAsync(string body, ChannelPluginRunOptions? options = null) =>
+        (await PluginSandboxFixture.Runner(_clients, options).CheckAsync(PluginSandboxFixture.Input(PluginSandboxFixture.Module(body)), CancellationToken.None)).Outcome;
+
+    private async Task<(PluginRunOutcome Outcome, long AllocatedMiB)> MeasuredCheckAsync(string body)
+    {
+        var before = GC.GetTotalAllocatedBytes(true);
+        var outcome = await CheckAsync(body);
+        return (outcome, (GC.GetTotalAllocatedBytes(true) - before) / MiB);
+    }
+
+    [TestCase(Deep + "return { userId: String(JSON.stringify(a).length) };")]
+    [TestCase(Deep + "return { userId: String(String(a).length) };")]
+    [TestCase(Deep + "return { userId: String(a.flat(Infinity).length) };")]
+    [TestCase(Deep + "return { userId: String(a.toString().length) };")]
+    [TestCase("let o = {}; for (let i = 0; i < 100000; i++) { o = { o: o }; } return { userId: String(JSON.stringify(o).length) };")]
+    [TestCase("let f = function () { return 1; }; for (let i = 0; i < 100000; i++) { f = f.bind(null); } return { userId: String(f()) };")]
+    [TestCase(Deep + "return a;")]
+    public async Task A_deep_structure_ends_the_run_and_not_the_process(string body)
+    {
+        (await CheckAsync(body)).ShouldNotBe(PluginRunOutcome.Ok);
+    }
+
+    [TestCase(Deep + "return { userId: String(JSON.stringify(a).length) };")]
+    [TestCase("let o = {}; for (let i = 0; i < 100000; i++) { o = { o: o }; } return { userId: String(JSON.stringify(o).length) };")]
+    [TestCase("let f = function () { return 1; }; for (let i = 0; i < 100000; i++) { f = f.bind(null); } return { userId: String(f()) };")]
+    [TestCase(Deep + "return { userId: String(a.toLocaleString().length) };")]
+    public async Task A_deep_structure_ends_the_run_also_on_a_small_stack(string body)
+    {
+        (await CheckAsync(body, PluginSandboxFixture.FastOptions with { StackBytes = (int)MiB })).ShouldNotBe(PluginRunOutcome.Ok);
+    }
+
+    [Test]
+    public async Task A_deep_prototype_chain_is_walked_without_a_crash()
+    {
+        (await CheckAsync("let o = {}; for (let i = 0; i < 100000; i++) { o = Object.create(o); } return { userId: String(o.missing) };"))
+            .ShouldBe(PluginRunOutcome.Ok);
+    }
+
+    [Test]
+    public async Task A_deep_source_expression_ends_the_run()
+    {
+        (await CheckAsync("return " + new string('(', 50_000) + "1" + new string(')', 50_000) + ";")).ShouldBe(PluginRunOutcome.Failed);
+    }
+
+    [TestCase("return { userId: String('x'.repeat(2 ** 28).length) };")]
+    [TestCase("return { userId: String(''.padEnd(2 ** 28, 'ab').length) };")]
+    [TestCase("return { userId: String(new ArrayBuffer(2 ** 28).byteLength) };")]
+    [TestCase("return { userId: String(new Uint8Array(2 ** 28).length) };")]
+    [TestCase("return { userId: String(Array(1e7).join('xxxxxxxx').length) };")]
+    [TestCase("const s = 'x'.repeat(1 << 20); return { userId: String(Array(100000).fill(s).join('').length) };")]
+    [TestCase("let s = 'x'; for (;;) { s = s + s; }")]
+    [TestCase("let a = ['xxxxxxxx']; for (let i = 0; i < 22; i++) { a = [a, a]; } return { userId: String(JSON.stringify(a).length) };")]
+    [TestCase("const a = Array(90000).fill(1); return { userId: String(JSON.stringify(a, null, 10).length) };")]
+    [TestCase("let s = 'x'.repeat(12000); return { userId: String(s.replaceAll('x', s).length) };")]
+    [TestCase("let s = 'x'.repeat(12000); return { userId: String(s.replace(/x/g, () => s).length) };")]
+    [TestCase("let s = 'x'.repeat(30000); return { userId: String(s.replace(/x/g, \"$'\").length) };")]
+    [TestCase("let s = 'x'.repeat(12000); return { userId: String(/x/g[Symbol.replace](s, s).length) };")]
+    [TestCase("return { userId: String('x'.repeat(4000000).split('').length) };")]
+    [TestCase("const s = 'x'.repeat(4000000); return { userId: String(String.raw({ raw: Array(50).fill(s) }).length) };")]
+    [TestCase("const s = 'x'.repeat(4000000); return { userId: String(s.concat(s, s, s, s, s, s, s, s, s).length) };")]
+    [TestCase("const a = Array(100000).fill(1); return { userId: String(a.concat(a, a, a, a, a, a, a, a, a, a, a, a, a, a, a).length) };")]
+    public async Task A_huge_single_allocation_ends_the_run(string body)
+    {
+        var (outcome, allocatedMiB) = await MeasuredCheckAsync(body);
+
+        outcome.ShouldNotBe(PluginRunOutcome.Ok);
+        allocatedMiB.ShouldBeLessThan(MaxAllocatedMiB);
+    }
+
+    [Test]
+    public async Task The_bounded_replace_split_and_stringify_keep_the_native_results()
+    {
+        var result = await PluginSandboxFixture.Runner(_clients).ReadAsync(
+            PluginSandboxFixture.Input(PluginSandboxFixture.Module("return null;", """
+                const text = 'abc-abc'.replace(/(?<n>b)/g, "[$<n>|$1|$&|$`|$'|$$|$9]") + 'x.y'.replaceAll('.', () => '!') + 'a,b'.split(',').length
+                  + JSON.stringify({ v: 1, o: [[1, 2, 'a\n']], s: 'x' }, ['v', 'o']) + JSON.stringify([1, { a: 2 }], null, 1)
+                  + String.raw`a${1}b` + 'a'.concat('b', 1);
+                return { messages: [{ id: '1', kind: 'mention', text: text, createdUtc: '2026-12-15T10:00:00Z' }] };
+                """)),
+            null, PluginSandboxFixture.Now.AddDays(-1), 1, CancellationToken.None);
+
+        result.Messages.ShouldHaveSingleItem().Notification.Text.ShouldBe(
+            "a[b|b|b|a|c-abc|$|$9]c-a[b|b|b|abc-a|c|$|$9]cx!y2{\"v\":1,\"o\":[[1,2,\"a\\n\"]]}[\n 1,\n {\n  \"a\": 2\n }\n]a1bab1");
+    }
+
+    [Test]
+    public async Task Memory_kept_across_calls_still_counts()
+    {
+        (await CheckAsync(
+                "const keep = []; for (let i = 0; i < 6; i++) { for (let j = 0; j < 10; j++) { keep.push('y'.repeat(2000000) + i + j); } ctx.call('item', { path: { id: String(i) } }); } return { userId: 'u' + keep.length };",
+                ChannelPluginRunOptions.Default))
+            .ShouldBe(PluginRunOutcome.Failed);
+    }
+
+    [Test]
+    public async Task Twenty_large_answers_do_not_count_against_the_script_memory()
+    {
+        _clients.Dispose();
+        var answer = "{\"items\":[" + string.Join(",", Enumerable.Range(0, 9000).Select(i => "{\"id\":" + i + ",\"text\":\"" + new string('a', 80) + "\"}")) + "]}";
+        _clients = new StandalonePluginHttpClientFactory(new PluginReplayHandler(_ => PluginReplayHandler.Json(answer)));
+
+        var outcome = await CheckAsync(
+            "let n = 0; for (let i = 0; i < 20; i++) { n += ctx.call('item', { path: { id: String(i) } }).json.items.length; } return { userId: 'u' + n };",
+            ChannelPluginRunOptions.Default);
+
+        outcome.ShouldBe(PluginRunOutcome.Ok);
+    }
+
+    [Test]
+    public async Task A_module_that_awaits_forever_ends_within_the_script_time()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = await PluginSandboxFixture.Runner(_clients).CheckAsync(
+            PluginSandboxFixture.Input("await new Promise(() => {});\n" + PluginSandboxFixture.Module("return { userId: 'u' };")), CancellationToken.None);
+
+        result.Outcome.ShouldNotBe(PluginRunOutcome.Ok);
+        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(3));
+    }
+}

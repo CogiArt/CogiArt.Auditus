@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.Discourse;
 using Klacks.Distill.Api.Infrastructure.HackerNews;
 using Klacks.Distill.Api.Infrastructure.Mastodon;
@@ -58,5 +59,18 @@ internal static class ReadOnlyClientGuardCases
         ["AttemptId", "State"],
         ["POST"]);
 
-    internal static IReadOnlyList<ReadOnlyClientGuardCase> All { get; } = [Mastodon, HackerNews, Discourse, Misskey];
+    internal static readonly ReadOnlyClientGuardCase ChannelPlugin = new(
+        "ChannelPlugin",
+        "Infrastructure/ChannelPlugins/",
+        "PluginHttp",
+        "PluginHttpGateway.cs",
+        "ChannelPluginHttpConstants.cs",
+        "ChannelPluginHttpConstants.HttpClientName",
+        [],
+        ChannelPluginHttpConstants.UserAgent,
+        null,
+        ["PluginId", "Outcome", "Dropped"],
+        ["GET", "POST"]);
+
+    internal static IReadOnlyList<ReadOnlyClientGuardCase> All { get; } = [Mastodon, HackerNews, Discourse, Misskey, ChannelPlugin];
 }
