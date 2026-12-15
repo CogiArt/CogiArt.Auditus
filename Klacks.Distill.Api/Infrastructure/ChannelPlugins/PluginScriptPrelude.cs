@@ -28,6 +28,10 @@ internal static class PluginScriptPrelude
            'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array'].forEach(function (name) { delete g[name]; });
           const max = __MAX__;
           const maxItems = __MAXITEMS__;
+          const maxGap = 10;
+          const escapeWidth = 6;
+          const valueWidth = 24;
+          const punctuationWidth = 4;
           const tooLong = function () { throw new RangeError('The string would be too long.'); };
           const repeat = String.prototype.repeat;
           const padStart = String.prototype.padStart;
@@ -97,17 +101,18 @@ internal static class PluginScriptPrelude
               } else if (next === "'") {
                 out += whole.slice(position + match.length); index++;
               } else if (next >= '0' && next <= '9') {
-                const two = Number(template.slice(index + 1, index + 3));
+                const second = index + 1 + 1;
+                const two = Number(template.slice(index + 1, second + 1));
                 const one = Number(next);
-                if (template.length > index + 2 && template[index + 2] >= '0' && template[index + 2] <= '9' && two >= 1 && two <= captures.length) {
-                  out += capture(two); index += 2;
+                if (template.length > second && template[second] >= '0' && template[second] <= '9' && two >= 1 && two <= captures.length) {
+                  out += capture(two); index = second;
                 } else if (one >= 1 && one <= captures.length) {
                   out += capture(one); index++;
                 } else {
                   out += '$';
                 }
-              } else if (next === '<' && groups !== undefined && template.indexOf('>', index + 2) >= 0) {
-                const close = template.indexOf('>', index + 2);
+              } else if (next === '<' && groups !== undefined && template.indexOf('>', index + 1 + 1) >= 0) {
+                const close = template.indexOf('>', index + 1 + 1);
                 const value = groups[template.slice(index + 2, close)];
                 out += value === undefined ? '' : String(value);
                 index = close;
@@ -171,8 +176,8 @@ internal static class PluginScriptPrelude
           const stringify = JSON.stringify;
           lock(JSON, 'stringify', function (value, replacer, space) {
             const indent = space instanceof Number ? Number(space) : space instanceof String ? String(space) : space;
-            const gap = typeof indent === 'number' ? Math.min(10, Math.max(0, Math.floor(indent) || 0))
-              : typeof indent === 'string' ? Math.min(10, indent.length) : 0;
+            const gap = typeof indent === 'number' ? Math.min(maxGap, Math.max(0, Math.floor(indent) || 0))
+              : typeof indent === 'string' ? Math.min(maxGap, indent.length) : 0;
             const user = typeof replacer === 'function' ? replacer : undefined;
             let allowed;
             if (Array.isArray(replacer)) {
@@ -194,7 +199,7 @@ internal static class PluginScriptPrelude
               const result = user !== undefined ? user.call(this, key, item) : item;
               const depth = (depths.get(this) || 0) + 1;
               if (result !== null && typeof result === 'object') { depths.set(result, depth); }
-              size += key.length * 6 + depth * gap + (typeof result === 'string' ? result.length * 6 : 24) + 4;
+              size += key.length * escapeWidth + depth * gap + (typeof result === 'string' ? result.length * escapeWidth : valueWidth) + punctuationWidth;
               if (size > max) { tooLong(); }
               return result;
             };
