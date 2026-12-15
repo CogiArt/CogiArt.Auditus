@@ -20,7 +20,7 @@
  * text.
  */
 import { hostPattern, toDistillOrigin, toServiceOrigin } from '../origin/origin-rules.js';
-import { navigatorBrands, proposedLabel, readDevicePlatform } from '../shared/device-platform.js';
+import { navigatorBrands, proposedLabel, readDevicePlatform, sharesPlatform } from '../shared/device-platform.js';
 import type { EntrySummary } from '../shared/entry-summary.interface.js';
 import { MIN_VAULT_PASSWORD_LENGTH } from '../shared/limits.js';
 import { LOGIN_PRESETS } from '../shared/login-presets.js';
@@ -309,7 +309,9 @@ async function pair(event: Event): Promise<void> {
 }
 
 async function proposeLabel(): Promise<void> {
-  const proposal = proposedLabel(await readDevicePlatform(chrome.runtime, navigatorBrands(navigator)));
+  const brands = navigatorBrands(navigator);
+  if (!sharesPlatform(chrome.runtime, brands)) return;
+  const proposal = proposedLabel(await readDevicePlatform(chrome.runtime, brands));
   if (deviceNameField.value === EMPTY) deviceNameField.value = proposal;
 }
 

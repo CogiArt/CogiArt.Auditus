@@ -87,6 +87,8 @@ public class VaultPairingApiTests
     [TestCase(null)]
     [TestCase(VaultApiTestSupport.WebOrigin)]
     [TestCase("chrome-extension://abcdefghijklmnopabcdefghijklmnopq")]
+    [TestCase("moz-extension://3F2A1B4C-5D6E-4F70-8A9B-0C1D2E3F4A5B")]
+    [TestCase("moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b/")]
     public async Task Pairing_without_an_extension_origin_is_403_OriginInvalid_and_keeps_the_code(string? origin)
     {
         await VaultApiTestSupport.SeedPairingCodeAsync();
@@ -95,6 +97,27 @@ public class VaultPairingApiTests
 
         await VaultApiTestSupport.ShouldBeRefusedAsync(refused, HttpStatusCode.Forbidden, "OriginInvalid");
         (await VaultApiTestSupport.SendPairAsync(_client)).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task A_firefox_extension_pairs_and_its_token_opens_the_vault_only_from_that_install()
+    {
+        var plainKey = await VaultApiTestSupport.PairAsync(_client, VaultApiTestSupport.FirefoxOrigin);
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await context.VaultDevices.AsNoTracking().SingleAsync()).Origin.ShouldBe(VaultApiTestSupport.FirefoxOrigin);
+        }
+
+        var own = await _client.SendAsync(
+            VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, plainKey, origin: VaultApiTestSupport.FirefoxOrigin));
+        own.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var otherInstall = await _client.SendAsync(
+            VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, plainKey, origin: VaultApiTestSupport.OtherFirefoxOrigin));
+        otherInstall.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var chromium = await _client.SendAsync(
+            VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, plainKey, origin: VaultApiTestSupport.ExtensionOrigin));
+        chromium.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]

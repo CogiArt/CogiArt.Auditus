@@ -2,7 +2,7 @@
 
 Der Kanal-Tresor bewahrt die Web-Anmeldungen (Benutzername und Passwort) der Dienste auf, deren Nachrichten Distill zeigt: GitHub,
 Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Meta-Konto, Slack, Mastodon, Misskey, Hacker
-News und Discourse. Er besteht aus der Browser-Erweiterung «Distill Kanal-Tresor» (Chrome oder Edge am PC, Manifest V3, ab Chrome 120)
+News und Discourse. Er besteht aus der Browser-Erweiterung «Distill Kanal-Tresor» (Chrome, Edge oder Opera am PC ab Chromium 121 bzw. Opera 107, Firefox ab Version 153; Manifest V3)
 und einem verschlüsselten Speicher in Distill. Distill sieht nur Verschlüsseltes und kann keine Anmeldung lesen.
 
 Dieses Dokument ist für dich als Owner geschrieben. Die technischen Teile (der Vertrag zwischen der Distill-Seite und der Erweiterung,
@@ -33,7 +33,20 @@ das). Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen»:
 
 Nach einem Update von Distill lädst du die ZIP-Datei neu herunter, ersetzt den Inhalt des Ordners und klickst auf
 `chrome://extensions` bei der Erweiterung auf «Neu laden». Wer aus dem Quellcode baut: im Ordner `Klacks.Distill.Extension`
-`npm ci` und `npm run build` (Node.js 22.22.3+ oder 24.15.0+), dann den Ordner `dist` laden.
+`npm ci` und `npm run build` (Node.js 22.22.3+ oder 24.14.0+), dann den Ordner `dist` laden.
+
+**Opera** (ab Version 107): dieselbe ZIP-Datei und dieselben Schritte unter `opera://extensions` (Entwicklermodus, «Entpackte
+Erweiterung laden»).
+
+**Firefox** (ab Version 153): dieselbe ZIP-Datei. `about:debugging` öffnen, «Dieser Firefox», «Temporäres Add-on laden», die Datei
+`manifest.json` im entpackten Ordner wählen. Eine nicht von Mozilla signierte Erweiterung bleibt nur bis zum Schliessen von Firefox
+geladen; danach neu laden und, falls sie nicht mehr verbunden ist, den alten Firefox-Eintrag unter «Gekoppelte Browser» widerrufen und
+neu koppeln (Distill bindet einen Browser an die interne Adresse `moz-extension://…` der Erweiterung, die Firefox pro Installation neu
+vergibt). Eine dauerhafte Installation braucht ein von Mozilla signiertes Paket; das gibt es noch nicht. Unterschiede zu Chrome: Firefox
+meldet keine Bildschirmsperre (der Tresor sperrt nach 15 Minuten ohne Nutzung bzw. Leerlauf) und kennt `setAccessLevel` nicht (siehe
+Risiken). Beim Koppeln schlägt Firefox keinen Namen vor, und die Erweiterung schreibt weder Browser noch Betriebssystem noch Prozessor in die
+Anfrage (die übliche Browser-Kennung im Kopf jeder Anfrage speichert Distill dafür nicht); du gibst dem
+Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine technischen Daten als übertragen ausweist). Schritt-für-Schritt-Prüfung: `Klacks.Distill.Extension/docs/manual-test-firefox-opera.md`.
 
 ## Die Verwaltungsseite
 
@@ -263,7 +276,8 @@ Was die Erweiterung dem Server glauben muss (angenommene Risiken):
 - Das Geräte-Token darf nicht nur lesen, sondern auch den gewickelten Schlüssel und Einträge überschreiben und löschen. Es liegt in
   `chrome.storage.local`; dieser Speicher ist laut Chrome-Dokumentation standardmässig auch für Content-Scripts der Erweiterung
   sichtbar. Die Erweiterung schliesst ihn deshalb bei jedem Start des Service Workers für alles ausser ihren eigenen Seiten
-  (`setAccessLevel` mit `TRUSTED_CONTEXTS`); ob das im Browser greift, zeigt die Abnahme. Wer das Token hat, bekommt nur
+  (`setAccessLevel` mit `TRUSTED_CONTEXTS`); ob das im Browser greift, zeigt die Abnahme. **Firefox kennt `setAccessLevel` nicht**:
+  dort bleibt das Token für das eigene Content-Script der Erweiterung lesbar (die Webseite selbst kommt nicht heran). Wer das Token hat, bekommt nur
   Verschlüsseltes, kann den Tresor aber zerstören und das Tresor-Passwort offline raten.
 - Host-Freigaben bleiben nach "Verbindung trennen" und nach dem Löschen einer Anmeldung bestehen; die Person entzieht sie in den
   Einstellungen der Erweiterung. Eine Freigabe gilt für alle Ports des Hosts.

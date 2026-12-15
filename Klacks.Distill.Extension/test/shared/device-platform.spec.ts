@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest';
-import { browserOf, navigatorBrands, proposedLabel, readDevicePlatform } from '../../src/shared/device-platform.js';
+import { browserOf, navigatorBrands, proposedLabel, readDevicePlatform, sharesPlatform } from '../../src/shared/device-platform.js';
 
 const WINDOWS_ARM: chrome.runtime.PlatformInfo = { os: 'win', arch: 'arm64', nacl_arch: 'arm' } as chrome.runtime.PlatformInfo;
 
@@ -35,5 +35,18 @@ describe('device platform', () => {
     expect(proposedLabel({ browser: 'Edge', os: 'win', arch: 'arm64' })).toBe('Edge · Windows · arm64');
     expect(proposedLabel({ browser: 'Chrome', os: 'mac', arch: null })).toBe('Chrome · macOS');
     expect(proposedLabel({ browser: 'Chromium', os: null, arch: null })).toBe('Chromium');
+  });
+
+  it('shares the platform only when both signs say Chromium: no getBrowserInfo and brands listed', () => {
+    const chromium = { getPlatformInfo: async () => WINDOWS_ARM };
+    const firefox = { getPlatformInfo: async () => WINDOWS_ARM, getBrowserInfo: async () => ({ name: 'Firefox' }) };
+    expect(sharesPlatform(chromium, [{ brand: 'Chromium' }])).toBe(true);
+    expect(sharesPlatform(chromium, undefined)).toBe(false);
+    expect(sharesPlatform(firefox, undefined)).toBe(false);
+    expect(sharesPlatform(firefox, [{ brand: 'Chromium' }])).toBe(false);
+  });
+
+  it('names Opera by its brand', () => {
+    expect(browserOf([{ brand: 'Chromium' }, { brand: 'Not?A_Brand' }, { brand: 'Opera' }])).toBe('Opera');
   });
 });

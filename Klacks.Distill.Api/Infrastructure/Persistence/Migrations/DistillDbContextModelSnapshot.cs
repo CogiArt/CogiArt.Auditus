@@ -2107,8 +2107,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Origin")
                         .IsRequired()
-                        .HasMaxLength(51)
-                        .HasColumnType("character varying(51)")
+                        .HasMaxLength(52)
+                        .HasColumnType("character varying(52)")
                         .HasColumnName("origin");
 
                     b.Property<string>("Os")
@@ -2140,7 +2140,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_vault_device_name", "char_length(name) BETWEEN 1 AND 60");
 
-                            t.HasCheckConstraint("ck_vault_device_origin", "origin ~ '^chrome-extension://[a-p]{32}$'");
+                            t.HasCheckConstraint("ck_vault_device_origin", "origin ~ '^chrome-extension://[a-p]{32}$' OR origin ~ '^moz-extension://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'");
 
                             t.HasCheckConstraint("ck_vault_device_platform", "(os IS NULL OR os IN ('win', 'mac', 'linux', 'cros', 'android', 'openbsd', 'fuchsia')) AND (arch IS NULL OR arch IN ('x86-64', 'x86-32', 'arm64', 'arm', 'mips64', 'mips', 'riscv64'))");
                         });

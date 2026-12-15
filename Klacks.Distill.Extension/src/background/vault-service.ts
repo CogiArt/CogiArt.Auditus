@@ -2,7 +2,7 @@
 
 /**
  * The vault operations behind the extension's pages: pairing with Distill (with the owner's label of this browser, the browser
- * name and the platform the browser reports), creating and changing the vault password, unlocking with
+ * name and the platform the browser reports; in Firefox only the owner's label, sent as name and label), creating and changing the vault password, unlocking with
  * a back-off, saving, listing and deleting logins, and decrypting one login for a fill. All encryption happens here, in the browser;
  * the server only ever receives ciphertext and the wrapped key. Before any entry is read or written the unlocked session is compared
  * with the server's vault id and key version; if they differ (vault deleted, password changed elsewhere) the vault locks and nothing is
@@ -23,6 +23,7 @@
  */
 import type { DeviceVaultEntry } from '../api/device-vault-entry.interface.js';
 import type { DeviceVaultView } from '../api/device-vault-view.interface.js';
+import type { PairingDevice } from '../api/pairing-device.interface.js';
 import { VaultApiError } from '../api/vault-api-error.js';
 import type { VaultApiPort } from '../api/vault-api-port.interface.js';
 import { fromBase64, toBase64 } from '../crypto/base64.js';
@@ -44,7 +45,7 @@ import {
   MAX_USERNAME_LENGTH,
   MIN_VAULT_PASSWORD_LENGTH,
 } from '../shared/limits.js';
-import { navigatorBrands, readDevicePlatform } from '../shared/device-platform.js';
+import { navigatorBrands, readDevicePlatform, sharesPlatform } from '../shared/device-platform.js';
 import type { UserAgentBrand } from '../shared/user-agent-brand.interface.js';
 import type { PageCommandAnswer } from '../shared/page-command-answer.interface.js';
 import type { VaultStatus } from '../shared/vault-status.interface.js';
@@ -146,8 +147,7 @@ export class VaultService {
       return fail(ANSWER_ERRORS.missingPermission);
     }
     try {
-      const platform = await readDevicePlatform(this.chromeApi.runtime, this.brands);
-      const device = { deviceName: platform.browser, label: trimmedLabel, os: platform.os, arch: platform.arch };
+      const device = await this.pairingDevice(trimmedLabel);
       const result = await this.connect(distillOrigin, null).pair(trimmedCode, device);
       await this.lock.lock();
       await savePairing(this.chromeApi, { distillOrigin, deviceId: result.deviceId, token: result.token, invalid: false });
@@ -163,6 +163,12 @@ export class VaultService {
     await clearPairing(this.chromeApi);
     await this.reconcileContentScript();
     return OK;
+  }
+
+  private async pairingDevice(label: string): Promise<PairingDevice> {
+    if (!sharesPlatform(this.chromeApi.runtime, this.brands)) return { deviceName: label, label, os: null, arch: null };
+    const platform = await readDevicePlatform(this.chromeApi.runtime, this.brands);
+    return { deviceName: platform.browser, label, os: platform.os, arch: platform.arch };
   }
 
   async reconcileContentScript(): Promise<void> {

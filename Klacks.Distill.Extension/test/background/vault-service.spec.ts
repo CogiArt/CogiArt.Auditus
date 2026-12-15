@@ -45,7 +45,7 @@ beforeEach(() => {
   time = START;
   lock = new LockController(fake.api);
   backoff = new UnlockBackoff(fake.api, () => time);
-  service = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time);
+  service = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time, [{ brand: 'Chromium' }]);
 });
 
 afterEach(() => {
@@ -107,6 +107,22 @@ describe('vault service: pairing', () => {
     const named = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time, edge);
     expect(await named.pair(DISTILL, 'ABCD-EFGH', 'PC 2')).toEqual({ ok: true });
     expect(server.calls).toEqual(['pair:ABCD-EFGH:Edge:PC 2:null:null']);
+  });
+
+  it('sends in Firefox only the owner\'s label, as name and label, and neither browser nor platform', async () => {
+    fake.permissions.granted.add(DISTILL_PATTERN);
+    const runtime = fake.runtime as unknown as { getBrowserInfo?: () => Promise<{ name: string }> };
+    runtime.getBrowserInfo = async () => ({ name: 'Firefox' });
+    const named = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time, undefined);
+    expect(await named.pair(DISTILL, 'ABCD-EFGH', ' Büro-PC ')).toEqual({ ok: true });
+    expect(server.calls).toEqual(['pair:ABCD-EFGH:Büro-PC:Büro-PC:null:null']);
+  });
+
+  it('sends no platform when the browser lists no brands, even without getBrowserInfo (fails closed)', async () => {
+    fake.permissions.granted.add(DISTILL_PATTERN);
+    const unknown = new VaultService(fake.api, lock, backoff, server.connect, KDF_MIN_ITERATIONS, () => time, undefined);
+    expect(await unknown.pair(DISTILL, 'ABCD-EFGH', 'PC 3')).toEqual({ ok: true });
+    expect(server.calls).toEqual(['pair:ABCD-EFGH:PC 3:PC 3:null:null']);
   });
 
   it('refuses an empty or overlong code or name before any request', async () => {

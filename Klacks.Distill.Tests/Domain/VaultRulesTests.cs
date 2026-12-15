@@ -14,6 +14,7 @@ namespace Klacks.Distill.Tests.Domain;
 public sealed class VaultRulesTests
 {
     private const string ValidOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+    private const string FirefoxOrigin = "moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b";
     private static readonly byte[] Salt16 = new byte[VaultDefaults.SaltBytes];
 
     [Test]
@@ -56,15 +57,35 @@ public sealed class VaultRulesTests
     [TestCase("chrome-extension://qbcdefghijklmnopabcdefghijklmnop", false)]
     [TestCase("chrome-extension://abcdefghijklmnopabcdefghijklmnop/", false)]
     [TestCase("moz-extension://abcdefghijklmnopabcdefghijklmnop", false)]
+    [TestCase(FirefoxOrigin, true)]
+    [TestCase("moz-extension://3F2A1B4C-5D6E-4F70-8A9B-0C1D2E3F4A5B", false)]
+    [TestCase("moz-extension://{3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b}", false)]
+    [TestCase("moz-extension://3f2a1b4c5d6e4f708a9b0c1d2e3f4a5b", false)]
+    [TestCase("moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5", false)]
+    [TestCase("moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b/", false)]
+    [TestCase("moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5g", false)]
+    [TestCase("moz-extension://distill-channel-vault@klacks", false)]
+    [TestCase("chrome-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b", false)]
+    [TestCase("safari-web-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b", false)]
     [TestCase("https://evil.example", false)]
     [TestCase("null", false)]
     [TestCase(null, false)]
-    public void Only_a_chrome_extension_origin_is_accepted(string? origin, bool accepted) =>
+    public void Only_a_chrome_or_firefox_extension_origin_is_accepted(string? origin, bool accepted) =>
         ExtensionOriginRule.IsExtensionOrigin(origin).ShouldBe(accepted);
 
     [Test]
-    public void An_origin_with_a_trailing_line_break_is_refused() =>
+    public void An_origin_with_a_trailing_line_break_is_refused()
+    {
         ExtensionOriginRule.IsExtensionOrigin(ValidOrigin + "\n").ShouldBeFalse();
+        ExtensionOriginRule.IsExtensionOrigin(FirefoxOrigin + "\n").ShouldBeFalse();
+    }
+
+    [Test]
+    public void Both_extension_origin_shapes_fit_the_stored_origin_length()
+    {
+        ValidOrigin.Length.ShouldBeLessThanOrEqualTo(VaultDefaults.ExtensionOriginLength);
+        FirefoxOrigin.Length.ShouldBe(VaultDefaults.ExtensionOriginLength);
+    }
 
     [TestCase(VaultDefaults.MinKdfIterations, true)]
     [TestCase(VaultDefaults.MinKdfIterations - 1, false)]

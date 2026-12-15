@@ -28,6 +28,7 @@ function options(): string[] {
 }
 
 beforeEach(() => {
+  Object.defineProperty(navigator, 'userAgentData', { value: { brands: [{ brand: 'Chromium' }] }, configurable: true });
   fake = installFakeChrome();
   status = { state: 'unlocked', distillOrigin: DISTILL, initialized: true, backoffMs: 0 };
   entries = [];
@@ -41,6 +42,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Reflect.deleteProperty(navigator, 'userAgentData');
   document.body.replaceChildren();
   removeFakeChrome();
 });
@@ -88,6 +90,12 @@ describe('manage page: what it shows', () => {
     expect(element('paired-address').textContent).toBe(DISTILL);
     expect(element<HTMLInputElement>('device-name').value).toBe('Chromium · Windows · arm64');
     expect(element<HTMLInputElement>('device-name').maxLength).toBe(40);
+  });
+
+  it('proposes no label in Firefox: the owner names the device', async () => {
+    (fake.runtime as unknown as { getBrowserInfo?: () => Promise<{ name: string }> }).getBrowserInfo = async () => ({ name: 'Firefox' });
+    await loadPage('manage');
+    expect(element<HTMLInputElement>('device-name').value).toBe('');
   });
 
   it('warns that a forgotten vault password cannot be recovered', async () => {

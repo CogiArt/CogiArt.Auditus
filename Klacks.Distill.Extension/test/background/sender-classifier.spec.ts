@@ -15,8 +15,16 @@ const pairing: Pairing = {
 };
 const distillSender = { id: RUNTIME_ID, tab: { id: 7 }, frameId: 0, origin: pairing.distillOrigin, url: `${pairing.distillOrigin}/notes` };
 
+const FIREFOX_ADDON_ID = 'distill-vault@klacks.example';
+const FIREFOX_ORIGIN = 'moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b';
+const OTHER_FIREFOX_ORIGIN = 'moz-extension://99999999-5d6e-4f70-8a9b-0c1d2e3f4a5b';
+
 function classify(sender: object, withPairing: Pairing | null = pairing): string {
-  return classifySender(sender as chrome.runtime.MessageSender, withPairing, RUNTIME_ID);
+  return classifySender(sender as chrome.runtime.MessageSender, withPairing, RUNTIME_ID, `${EXTENSION_ORIGIN}/`);
+}
+
+function classifyInFirefox(sender: object): string {
+  return classifySender(sender as chrome.runtime.MessageSender, pairing, FIREFOX_ADDON_ID, `${FIREFOX_ORIGIN}/`);
 }
 
 describe('classifySender', () => {
@@ -61,5 +69,26 @@ describe('classifySender', () => {
     expect(classify({ id: RUNTIME_ID, origin: 'https://evil.example', url: `${EXTENSION_ORIGIN}/pages/manage.html` })).toBe('unknown');
     expect(classify({ id: RUNTIME_ID, origin: EXTENSION_ORIGIN, url: `${EXTENSION_ORIGIN}/pages/manage.html`, tab: { id: 3 }, frameId: 4 })).toBe('unknown');
     expect(classify({ id: RUNTIME_ID })).toBe('unknown');
+  });
+
+  it('recognises the own pages in Firefox by the per-install origin, not by the add-on id', () => {
+    expect(classifyInFirefox({ id: FIREFOX_ADDON_ID, origin: FIREFOX_ORIGIN, url: `${FIREFOX_ORIGIN}/pages/manage.html` })).toBe('extension-page');
+    expect(classifyInFirefox({ id: FIREFOX_ADDON_ID, url: `${FIREFOX_ORIGIN}/pages/popup.html` })).toBe('extension-page');
+    expect(classifyInFirefox({ ...distillSender, id: FIREFOX_ADDON_ID })).toBe('distill-page');
+  });
+
+  it('never takes another Firefox install, a rebuilt id origin or another extension for an own page in Firefox', () => {
+    expect(classifyInFirefox({ id: FIREFOX_ADDON_ID, origin: OTHER_FIREFOX_ORIGIN, url: `${OTHER_FIREFOX_ORIGIN}/x.html` })).toBe('unknown');
+    expect(classifyInFirefox({ id: FIREFOX_ADDON_ID, url: `moz-extension://${FIREFOX_ADDON_ID}/pages/manage.html` })).toBe('unknown');
+    expect(classifyInFirefox({ id: 'other@example', origin: FIREFOX_ORIGIN, url: `${FIREFOX_ORIGIN}/pages/manage.html` })).toBe('unknown');
+  });
+
+  it('never takes anything for an own page when the base address cannot be read', () => {
+    const sender = { id: RUNTIME_ID, origin: 'null', url: 'about:blank' };
+    expect(classifySender(sender as chrome.runtime.MessageSender, pairing, RUNTIME_ID, 'not a url')).toBe('unknown');
+    const web = { id: RUNTIME_ID, origin: 'https://evil.example', url: 'https://evil.example/x' };
+    expect(classifySender(web as chrome.runtime.MessageSender, null, RUNTIME_ID, 'https://evil.example/')).toBe('unknown');
+    const hostless = { id: RUNTIME_ID, url: 'moz-extension:///pages/manage.html' };
+    expect(classifySender(hostless as chrome.runtime.MessageSender, null, RUNTIME_ID, 'moz-extension:///')).toBe('unknown');
   });
 });

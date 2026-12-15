@@ -25,6 +25,8 @@ internal static class VaultApiTestSupport
 {
     internal const string ExtensionOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
     internal const string OtherExtensionOrigin = "chrome-extension://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    internal const string FirefoxOrigin = "moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b";
+    internal const string OtherFirefoxOrigin = "moz-extension://99999999-5d6e-4f70-8a9b-0c1d2e3f4a5b";
     internal const string WebOrigin = "https://evil.example";
     internal const string PairPath = "/api/vault/device/pair";
     internal const string VaultPath = "/api/vault/device/vault";

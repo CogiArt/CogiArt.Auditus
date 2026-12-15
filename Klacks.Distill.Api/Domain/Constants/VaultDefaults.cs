@@ -37,6 +37,6 @@ public static class VaultDefaults
     public const int PairingCodeLifetimeMinutes = 10;
     public const int MaxPairingFailures = 5;
     public const int LastUsedWriteIntervalSeconds = 60;
-    public const int ExtensionOriginLength = 51;
+    public const int ExtensionOriginLength = 52;
     public const int ServiceKeyLength = 32;
 }

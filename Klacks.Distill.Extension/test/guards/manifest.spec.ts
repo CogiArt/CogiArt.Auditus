@@ -43,9 +43,16 @@ function captured(pattern: RegExp, text: string): string[] {
 }
 
 describe('manifest', () => {
-  it('is a Manifest V3 extension for Chrome 120 or newer', () => {
+  it('is a Manifest V3 extension for Chromium 121 or newer (Chrome, Edge, Opera 107+) and Firefox 153 or newer', () => {
     expect(manifest['manifest_version']).toBe(3);
-    expect(manifest['minimum_chrome_version']).toBe('120');
+    expect(manifest['minimum_chrome_version']).toBe('121');
+    expect(manifest['browser_specific_settings']).toEqual({
+      gecko: {
+        id: 'distill-channel-vault@klacks-software.ch',
+        strict_min_version: '153.0',
+        data_collection_permissions: { required: ['authenticationInfo'] },
+      },
+    });
     expect(manifest['default_locale']).toBe('en');
     expect(manifest['name']).toBe('__MSG_extName__');
     expect(manifest['description']).toBe('__MSG_extDescription__');
@@ -58,8 +65,12 @@ describe('manifest', () => {
     for (const key of FORBIDDEN_KEYS) expect(Object.keys(manifest)).not.toContain(key);
   });
 
-  it('runs a module service worker, a popup and an options page', () => {
-    expect(manifest['background']).toEqual({ service_worker: 'background/service-worker.js', type: 'module' });
+  it('runs one module background file, as service worker in Chromium and as event page in Firefox, a popup and an options page', () => {
+    expect(manifest['background']).toEqual({
+      service_worker: 'background/service-worker.js',
+      scripts: ['background/service-worker.js'],
+      type: 'module',
+    });
     expect(manifest['action']).toEqual({ default_popup: 'pages/popup.html', default_title: '__MSG_extName__', default_icon: ICONS });
     expect(manifest['options_page']).toBe('pages/manage.html');
     expect(manifest['commands']).toEqual({

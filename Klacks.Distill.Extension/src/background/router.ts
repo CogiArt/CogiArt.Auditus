@@ -34,6 +34,7 @@ const UNKNOWN: PageCommandAnswer = { ok: false, error: ANSWER_ERRORS.unknownMess
 const FAILED: PageCommandAnswer = { ok: false, error: ANSWER_ERRORS.failed };
 const FILLED_OUTCOMES: readonly string[] = ['filled', 'username-only'];
 const NOT_OPENED: OpenEntryAnswer = { handled: false };
+const EXTENSION_BASE_PATH = '';
 
 function asRecord(message: unknown): Record<string, unknown> | null {
   return typeof message === 'object' && message !== null && !Array.isArray(message) ? (message as Record<string, unknown>) : null;
@@ -75,7 +76,12 @@ export class Router {
   ) {}
 
   async handle(message: unknown, sender: chrome.runtime.MessageSender): Promise<PageCommandAnswer | OpenEntryAnswer | undefined> {
-    const kind = classifySender(sender, await loadPairing(this.chromeApi), this.chromeApi.runtime.id);
+    const kind = classifySender(
+      sender,
+      await loadPairing(this.chromeApi),
+      this.chromeApi.runtime.id,
+      this.chromeApi.runtime.getURL(EXTENSION_BASE_PATH),
+    );
     if (kind === 'extension-page') return this.fromExtensionPage(message);
     return kind === 'distill-page' ? this.fromDistillPage(message, sender.tab?.id) : undefined;
   }

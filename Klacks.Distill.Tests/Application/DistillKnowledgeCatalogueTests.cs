@@ -861,6 +861,10 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("Service Worker");
         text.ShouldContain("never a user name or password");
         text.ShouldContain("edit shows the stored password masked in the form; the eye icon reveals it");
+        text.ShouldContain("opera://extensions");
+        text.ShouldContain("about:debugging");
+        text.ShouldContain("Temporäres Add-on laden");
+        text.ShouldContain("signed by Mozilla");
     }
 
     [Test]

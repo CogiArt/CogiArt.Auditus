@@ -4,9 +4,9 @@
   "description": "__MSG_extDescription__",
   "version": "0.2.0",
   "default_locale": "en",
-  "minimum_chrome_version": "120",
+  "minimum_chrome_version": "121",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "background": { "service_worker": "background/service-worker.js", "type": "module" },
+  "background": { "service_worker": "background/service-worker.js", "scripts": ["background/service-worker.js"], "type": "module" },
   "action": {
     "default_popup": "pages/popup.html",
     "default_title": "__MSG_extName__",
@@ -17,6 +17,13 @@
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "commands": {
     "fill-current-tab": { "suggested_key": { "default": "Alt+Shift+L" }, "description": "__MSG_commandFill__" }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "distill-channel-vault@klacks-software.ch",
+      "strict_min_version": "153.0",
+      "data_collection_permissions": { "required": ["authenticationInfo"] }
+    }
   },
   "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
 }

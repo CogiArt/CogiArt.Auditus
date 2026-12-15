@@ -35,6 +35,9 @@ const SERVICE_WORKER_SOURCE = 'src/background/service-worker.ts';
 const HARDENING_CALL = "chromeApi.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })";
 const HARDENING_AT_START = /^void hardenLocalStorage\(chrome\);\r?$/m;
 const IMPORT_SYNTAX = /^\s*import\b/m;
+const IN_PAGE_FOLDERS: readonly string[] = ['src/content/', 'src/fill/'];
+const STORAGE_ACCESS = /\.storage\b|\bstorage\.|\[\s*['"`]storage['"`]\s*\]|\{[^}]*\bstorage\b[^}]*\}\s*=/;
+const VALUE_IMPORT = /^\s*import\s+(?!type\b)/m;
 
 describe('forbidden APIs', () => {
   const files = listFiles('src', '.ts');
@@ -50,6 +53,22 @@ describe('forbidden APIs', () => {
     expect(readText(HARDENING_SOURCE).split(HARDENING_CALL).length - 1).toBe(1);
     expect(readText(HARDENING_SOURCE).split('setAccessLevel').length - 1).toBe(1);
     expect(HARDENING_AT_START.test(readText(SERVICE_WORKER_SOURCE))).toBe(true);
+  });
+
+  it('never reads extension storage from code that runs in a web page (Firefox cannot close local storage to content scripts)', () => {
+    const inPage = files.filter((file) => IN_PAGE_FOLDERS.some((folder) => file.startsWith(folder)));
+    expect(inPage).toContain(CONTENT_SCRIPT_SOURCE);
+    expect(inPage.filter((file) => STORAGE_ACCESS.test(readText(file)))).toEqual([]);
+    expect(inPage.filter((file) => VALUE_IMPORT.test(readText(file)))).toEqual([]);
+  });
+
+  it('recognises the storage access forms it guards', () => {
+    expect(STORAGE_ACCESS.test('chrome.storage.local.get()')).toBe(true);
+    expect(STORAGE_ACCESS.test("chrome['storage'].local")).toBe(true);
+    expect(STORAGE_ACCESS.test('const { storage } = chrome;')).toBe(true);
+    expect(STORAGE_ACCESS.test('const stored = 1;')).toBe(false);
+    expect(VALUE_IMPORT.test("import { x } from './x.js';")).toBe(true);
+    expect(VALUE_IMPORT.test("import type { X } from './x.js';")).toBe(false);
   });
 
   it('lists the Distill page script among the guarded files', () => {

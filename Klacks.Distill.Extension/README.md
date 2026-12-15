@@ -1,6 +1,7 @@
 # Distill Kanal-Tresor (browser extension)
 
-A Manifest V3 extension for Chrome and Edge (version 120 or newer) that keeps the web logins of the services whose messages Distill
+A Manifest V3 extension for Chromium-based browsers (Chrome, Edge, Opera; Chromium 121 or newer, Opera 107 or newer) and Firefox (153 or
+newer, the ESR of July 2026) that keeps the web logins of the services whose messages Distill
 shows (17 service keys, see `src/shared/vault-service-keys.ts`) in a vault that Distill stores but cannot read. It fills a login form
 once, on the owner's click, and never submits it. The owner guide (German) is `docs/channel-vault.md` in the repository root; the
 routes it talks to are in `docs/api.md` ("Browser extension (channel vault)").
@@ -22,7 +23,35 @@ npm run build
 from the Distill logo). In Chrome open `chrome://extensions` (Edge: `edge://extensions`), switch on the developer mode, choose "Load
 unpacked" ("Entpackte Erweiterung laden") and pick the folder `dist`. There is no store listing; owners get the built folder as a zip
 from Distill (Settings, "Kanal-Tresor", download icon), which `deploy/build-release.sh` packs into every release. Node.js
-`^22.22.3 || ^24.15.0`.
+`^22.22.3 || ^24.14.0` (a minimum: 24.14.0 lets the Mozilla review build, which uses Node 24.14.0, build it; CI and releases use the
+current 24.x). Opera: `opera://extensions`, the same steps. Firefox: `about:debugging`, "This Firefox", "Load Temporary
+Add-on", pick `dist/manifest.json`; an unsigned add-on lives only until Firefox closes (a lasting install needs a Mozilla-signed XPI,
+not built yet). The German manual test guide is `docs/manual-test-firefox-opera.md`.
+
+### One build for every browser
+
+There is one `dist/` and one manifest. The differences live in the manifest and in a few run-time checks:
+
+- `background` names the same module file twice: `service_worker` (Chromium; Chrome 121+ ignores `scripts` in MV3, Chrome 120 refused
+  it, hence `minimum_chrome_version` 121) and `scripts` (Firefox has no extension service worker and starts an event page from it;
+  `web-ext lint` warns `BACKGROUND_SERVICE_WORKER_IGNORED`, which is expected).
+- `browser_specific_settings.gecko`: a fixed add-on id `distill-channel-vault@klacks-software.ch` (under the owner's domain; it never changes once on AMO), `strict_min_version` 153.0 (the first Firefox
+  with `documentId` in `webNavigation`, `scripting.executeScript` and `MessageSender`; the fill stays pinned to the document, there is no
+  weaker fallback) and `data_collection_permissions` `authenticationInfo` (the encrypted logins go to the owner's Distill).
+- The extension's own pages are recognised by the origin of `runtime.getURL('')`, never by `chrome-extension://` plus the id: in
+  Firefox the id is the add-on id, while the pages run on `moz-extension://<UUID>`, a UUID that Firefox draws per install.
+- Pairing data differs (owner decision 2026-12-15). Chromium proposes a label from the brands of `navigator.userAgentData` and
+  `runtime.getPlatformInfo()` and sends browser, operating system and architecture. Firefox (recognised by its own
+  `runtime.getBrowserInfo`, which is never called, and by the missing `navigator.userAgentData`; the platform is shared only when
+  both signs say Chromium) proposes nothing and puts neither browser nor platform into the request: the owner names the
+  device, and that label goes as `deviceName` and `label`, `os` and `arch` are null. So the only data declared to Mozilla is
+  `authenticationInfo` (pairing code, device token, encrypted logins, the owner's device name), no `technicalAndInteraction`. The
+  browser's own `User-Agent` header still reaches the server with every request; Distill does not store it for a device.
+- Known Firefox gaps, accepted: `storage.local.setAccessLevel` does not exist (the call fails and is swallowed), so the pairing with
+  the device token stays readable for the extension's own content script; `idle` never reports `locked`, so the vault locks on idle
+  time and the 15-minute alarm, not at the moment the screen locks.
+- The server binds a device to the `Origin` of its pairing request: `chrome-extension://` plus 32 letters `a` to `p`, or
+  `moz-extension://` plus a lowercase UUID (`ExtensionOriginRule`, database check `ck_vault_device_origin`).
 
 The manage page (options page) shows a state card with the one next step (not connected, no vault password yet, locked, unlocked),
 a collapsed help per section, the password change under its own disclosure, the list of logins with an add form that opens on demand,
@@ -82,7 +111,7 @@ CI (`.github/workflows/extension-ci.yml`) runs `npm ci`, `typecheck`, `test`, `b
   document-level stream write, `localStorage`, `sessionStorage`, the page's main world for injected code, the external-message
   listeners, `console.log`, widening the storage access level to untrusted contexts, and any `setAccessLevel` call other than the one
   that closes local storage.
-- The manifest: Manifest V3, Chrome 120 or newer, exactly the planned permissions, no host permission up front (only optional hosts,
+- The manifest: Manifest V3, Chromium 121 or newer and Firefox 153 or newer (fixed gecko id), exactly the planned permissions, no host permission up front (only optional hosts,
   requested per exact host after a click), the CSP `script-src 'self'; object-src 'none'; base-uri 'none'`.
 - Every translation key the manifest, the code and the pages name exists in all four languages; every service key has a label; login
   suggestions exist only for known services and are HTTPS addresses.

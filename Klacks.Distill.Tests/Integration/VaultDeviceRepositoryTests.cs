@@ -23,6 +23,7 @@ public sealed class VaultDeviceRepositoryTests
     private const string SecondHash = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
     private const string ThirdHash = "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbccccccccccccccccdddddddddddddddd";
     private const string ExtensionOrigin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+    private const string FirefoxOrigin = "moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b";
     private const string DeviceName = "Work laptop";
     private const int ActiveLimit = 2;
     private const int RaceRounds = 10;
@@ -172,6 +173,24 @@ public sealed class VaultDeviceRepositoryTests
         await ShouldViolateAsync(
             context,
             $"INSERT INTO vault_device (id, name, token_hash, origin, created_utc) VALUES (gen_random_uuid(), 'x', '{FirstHash}', 'https://evil.example', now())",
+            VaultCheckConstraints.DeviceOriginName);
+    }
+
+    [Test]
+    public async Task The_database_stores_a_firefox_extension_origin_and_refuses_one_in_upper_case()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var repository = new VaultDeviceRepository(context);
+        var device = NewDevice(FirstHash, Now);
+        device.Origin = FirefoxOrigin;
+
+        (await repository.AddWithinLimitAsync(device, VaultDefaults.MaxActiveDevices, CancellationToken.None)).ShouldBeTrue();
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.VaultDevices.AsNoTracking().SingleAsync(row => row.Id == device.Id)).Origin.ShouldBe(FirefoxOrigin);
+        await ShouldViolateAsync(
+            check,
+            $"INSERT INTO vault_device (id, name, token_hash, origin, created_utc) VALUES (gen_random_uuid(), 'x', '{SecondHash}', '{FirefoxOrigin.ToUpperInvariant()}', now())",
             VaultCheckConstraints.DeviceOriginName);
     }
 
