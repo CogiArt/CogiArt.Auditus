@@ -35,9 +35,4 @@ export class ChannelPluginsStoreService {
   load(): void {
     this.resource.load();
   }
-
-  nameOf(pluginId: string | null | undefined): string | null {
-    if (!pluginId) return null;
-    return this.plugins().find((plugin) => plugin.id === pluginId)?.name ?? null;
-  }
 }
