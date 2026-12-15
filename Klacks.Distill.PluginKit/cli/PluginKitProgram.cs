@@ -8,7 +8,7 @@ namespace Klacks.Distill.PluginKit.Cli;
 /// The entry point of <c>distill-plugin</c>, the programming environment for Klacks.Distill channel plugins. It runs the server's own
 /// package reader, sandbox and guarded client; there is no second implementation.
 /// </summary>
-public static class Program
+public static class PluginKitProgram
 {
     private const string Usage = """
         distill-plugin: build and test channel plugins for Klacks.Distill
