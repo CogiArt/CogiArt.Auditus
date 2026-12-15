@@ -6,6 +6,10 @@
   overflow-wrap: anywhere;
 }
 
+.homepage {
+  color: var(--colorInfo);
+}
+
 .signed {
   margin: var(--spaceLg) 0 0;
 }
@@ -36,4 +40,10 @@
   .status-text {
     margin: 0 0 var(--spaceXs);
   }
+}
+
+.field-status:empty,
+.field-error:empty {
+  min-height: 0;
+  margin: 0;
 }
