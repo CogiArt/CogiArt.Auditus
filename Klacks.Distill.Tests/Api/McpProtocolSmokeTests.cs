@@ -4,6 +4,7 @@ using Klacks.Distill.Api.Application.Assistant.Skills;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Tests.Application;
 using Shouldly;
 
@@ -48,6 +49,7 @@ public class McpProtocolSmokeTests
         tools.Select(tool => tool.Name).ShouldBe([ToolName]);
         client.ServerInstructions.ShouldBe(McpServerTexts.Instructions);
         client.ServerInfo.Name.ShouldBe("klacks-distill");
+        client.ServerInfo.Version.ShouldBe(ProductVersion.Current);
         client.ServerCapabilities.Tools.ShouldNotBeNull();
         client.ServerCapabilities.Resources.ShouldNotBeNull();
         client.ServerCapabilities.Prompts.ShouldBeNull();

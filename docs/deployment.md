@@ -312,3 +312,22 @@ public addresses (TCP; no UDP 443); 5095 (Stt) listens on loopback only and the 
 the Caddy admin API listen on unix sockets only. Through the socket:
 `curl -sS -o /dev/null -w '%{http_code}\n' --unix-socket /run/distill/api.sock -H 'Host: <host>' http://distill/api/session` gives 200 as
 root or as `caddy` (`runuser -u caddy -- curl ...`) and "Permission denied" for any other user (`runuser -u distill-stt -- curl ...`).
+
+## Health and version on the server
+
+`/health` answers anonymously `Healthy` (200) or `Unhealthy` (503) and nothing else (`docs/api.md`, "Health and version"). Caddy has
+no path rules, so it is reachable exactly like `GET /api/session`: only from the addresses of the allowlist, every other client gets
+Caddy's 403; nothing new is exposed. On the server: `curl -sS --unix-socket /run/distill/api.sock -H 'Host: <host>' http://distill/health`.
+A Linux release of `deploy/build-release.sh` is not stamped with a product version: `GET /api/version` and the MCP server info
+answer `0.0.0-dev` there until the server gets a product version scheme.
+
+## Windows bundle (installer package P2)
+
+`deploy/windows/build-windows-bundle.ps1` (Windows PowerShell 5.1 or PowerShell 7, from a clean checkout) builds the unsigned bundle
+folder `distill-<version>-<rid>` for `win-x64` or `win-arm64`: `app\` (the API, framework-dependent, stamped with `-p:Version`, with the
+UI in `wwwroot\` and the vault extension zip), `stt\` (Klacks.Stt at `v<deploy/stt-version>`, which must be the commit of
+`deploy/stt-commit`) and `RELEASE`. No WhatsApp helper, no `distill-sm`, no updater yet (package P7). `deploy/windows/Assert-PeMachine.ps1`
+(a copy of the Klacks gate) stops the build when a PE file does not match the runtime identifier. The workflow
+`.github/workflows/distill-windows-bundle.yml` (manual only, no secrets) builds both on native runners and runs the .NET tests.
+The ZIP, its hash and the signing follow in package P6. Example:
+`powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-windows-bundle.ps1 -Rid win-arm64 -Version 1.0.0 -OutputDirectory C:\build\distill`.

@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using System.Reflection;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Domain.Constants;
+using Klacks.Distill.Api.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModelContextProtocol.AspNetCore;
@@ -11,23 +11,22 @@ using ModelContextProtocol.Protocol;
 namespace Klacks.Distill.Api.Presentation.Mcp;
 
 /// <summary>
-/// Wires the MCP server: the SDK in stateless mode with the server name, its version and the fixed instructions, the four handlers of
-/// <see cref="McpEndpointHandlers"/> (tools and resources; no prompts), the message filter that logs discover and initialize, the call
-/// gate, the pseudonym maps, the call limits and the call limit per token; the token scheme <see cref="McpClaimTypes.Scheme"/> (added
-/// without changing the default scheme, so the owner's cookie stays the fallback for every other route) and the policy
+/// Wires the MCP server: the SDK in stateless mode with the server name, the product version (<see cref="ProductVersion.Current"/>)
+/// and the fixed instructions, the four handlers of <see cref="McpEndpointHandlers"/> (tools and resources; no prompts), the message
+/// filter that logs discover and initialize, the call gate, the pseudonym maps, the call limits and the call limit per token; the token
+/// scheme <see cref="McpClaimTypes.Scheme"/> (added without changing the default scheme, so the owner's cookie stays the fallback for
+/// every other route) and the policy
 /// <see cref="McpPolicies.Token"/>, which accepts only that scheme. <see cref="MapDistillMcp"/> maps the SDK endpoint on
 /// <see cref="McpRoutes.Pattern"/>, marks it with <see cref="DistillMcpEndpointMetadata"/> and requires that policy and the rate limit.
 /// The request guard, <see cref="McpGateMiddleware"/> and the rate limiter sit around the endpoint in <c>Program</c>.
 /// </summary>
 public static class McpEndpointSetup
 {
-    private const string UnknownVersion = "0.0.0";
-
     public static IServiceCollection AddDistillMcpServer(this IServiceCollection services)
     {
         services.AddMcpServer(options =>
             {
-                options.ServerInfo = new Implementation { Name = McpDefaults.ServerName, Version = ServerVersion() };
+                options.ServerInfo = new Implementation { Name = McpDefaults.ServerName, Version = ProductVersion.Current };
                 options.ServerInstructions = McpServerTexts.Instructions;
             })
             .WithHttpTransport(transport => transport.SessionMode = HttpServerSessionMode.Stateless)
@@ -67,6 +66,4 @@ public static class McpEndpointSetup
 
     private static McpEndpointHandlers Handlers(IServiceProvider? services) =>
         (services ?? throw new InvalidOperationException(McpServerTexts.InternalError)).GetRequiredService<McpEndpointHandlers>();
-
-    private static string ServerVersion() => typeof(McpEndpointSetup).Assembly.GetName().Version?.ToString() ?? UnknownVersion;
 }

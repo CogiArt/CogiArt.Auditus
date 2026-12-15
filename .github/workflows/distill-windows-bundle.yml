@@ -1,0 +1,98 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+# Windows bundle of Distill (installer package P2) and Distill's first .NET CI. Manual only for now. The job build runs
+# deploy\windows\build-windows-bundle.ps1 under Windows PowerShell 5.1 on a native runner per runtime identifier (win-x64 on
+# windows-latest, win-arm64 on windows-11-arm) and uploads the unsigned bundle folder as an artifact; nothing is signed or published
+# (signing is package P6). The job test runs the whole Klacks.Distill.Tests suite on windows-latest against the PostgreSQL of the
+# runner image; it is independent of the bundles, so a red test never hides them and is never hidden by them. It reads no secret.
+name: distill-windows-bundle
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Product version X.Y.Z or X.Y.Z-label; empty: 0.0.0-ci.<run number>'
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: distill-windows-bundle-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+jobs:
+  build:
+    name: build (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+          - rid: win-arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: build the bundle (Windows PowerShell 5.1)
+        shell: powershell
+        env:
+          RID: ${{ matrix.rid }}
+          BUNDLE_VERSION: ${{ inputs.version != '' && inputs.version || format('0.0.0-ci.{0}', github.run_number) }}
+          BUNDLE_OUTPUT: ${{ runner.temp }}\distill-bundle
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & .\deploy\windows\build-windows-bundle.ps1 -Rid $env:RID -Version $env:BUNDLE_VERSION -OutputDirectory $env:BUNDLE_OUTPUT
+          if (-not $?) { exit 1 }
+          Get-Content (Join-Path $env:BUNDLE_OUTPUT "distill-$env:BUNDLE_VERSION-$env:RID\RELEASE")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distill-bundle-${{ matrix.rid }}
+          path: ${{ runner.temp }}/distill-bundle/distill-*-${{ matrix.rid }}
+          if-no-files-found: error
+          retention-days: 14
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      DISTILL_TEST_DB: Host=localhost;Port=5432;Database=distill_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: start the PostgreSQL of the runner image (user postgres, password root, disabled by default), create distill_test
+        shell: pwsh
+        run: |
+          $service = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          if (-not $service) { throw 'The runner image has no PostgreSQL service.' }
+          Set-Service -Name $service.Name -StartupType Manual
+          Start-Service -Name $service.Name
+          $env:PGPASSWORD = 'root'
+          $psql = Join-Path $env:PGBIN 'psql.exe'
+          & $psql -h localhost -U postgres -d postgres -Atc 'select version()'
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL does not answer.' }
+          & $psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE distill_test'
+          if ($LASTEXITCODE -ne 0) { throw 'The database distill_test could not be created.' }
+      - name: dotnet test Klacks.Distill.Tests
+        run: dotnet test Klacks.Distill.Tests --logger "trx;LogFileName=distill-tests.trx" --results-directory "${{ runner.temp }}\test-results"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: distill-test-results
+          path: ${{ runner.temp }}/test-results
+          if-no-files-found: warn
+          retention-days: 14

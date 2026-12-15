@@ -170,7 +170,7 @@ Du brauchst zwei PowerShell-7-Fenster (`pwsh`). Die Datenbank `distill` auf `loc
    Notizen je Art und je Wichtigkeit und je Postfach nur Zahlen und Merkmale (Anmeldeart Microsoft oder Passwort, ob eine neue Anmeldung nötig ist,
    Notizen, aufgegebene Mails, letzter Fehlertyp) unter dem Anzeigenamen. Wähle also Anzeigenamen, die du weitergeben darfst.
 
-Jeder Aufruf der API ausser `GET /api/session` braucht die Anmeldung; ohne sie antwortet die API mit 401 (Einzelheiten: `docs/api.md`).
+Jeder Aufruf der API ausser `GET /api/session` und der Zustandsabfrage `/health` (sagt nur «läuft» oder «Datenbank nicht erreichbar», für Installation und Aktualisierung) braucht die Anmeldung; ohne sie antwortet die API mit 401 (Einzelheiten: `docs/api.md`). Die Version des laufenden Distill nennt `GET /api/version`, nur angemeldet.
 Jede Anmeldung ist eine eigene Sitzung auf dem Server (ein Gerät, ein Browser). Abmelden beendet nur die Sitzung dieses Browsers; ein kopierter
 Anmelde-Cookie nützt danach nichts mehr. Unter «Mein Profil», «Angemeldete Geräte» siehst du alle Sitzungen (Gerät, Browser, Anmeldung,
 zuletzt benutzt, Adresse) und beendest einzelne oder alle («Überall abmelden»). Ein Passwortwechsel beendet alle anderen Sitzungen. Die

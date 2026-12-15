@@ -4909,6 +4909,15 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 
+Package: Microsoft.Extensions.Hosting.WindowsServices
+Version: 10.0.16
+License: MIT
+Source: https://dot.net/
+
+Third-party notices: the same as for Microsoft.Bcl.Cryptography.
+
+--------------------------------------------------------------------------------
+
 Package: Microsoft.IdentityModel.Abstractions
 Version: 8.19.2
 License: MIT
@@ -6033,6 +6042,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ................................................................................
+
+Third-party notices: the same as for Microsoft.Bcl.Cryptography.
+
+--------------------------------------------------------------------------------
+
+Package: System.ServiceProcess.ServiceController
+Version: 10.0.16
+License: MIT
+Source: https://dot.net/
 
 Third-party notices: the same as for Microsoft.Bcl.Cryptography.
 

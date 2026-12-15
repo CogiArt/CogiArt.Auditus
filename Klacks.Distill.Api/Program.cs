@@ -59,7 +59,9 @@ if (AiKeyCommandLine.IsRequested(args))
     return await AiKeyCommandLine.RunAsync(args, Console.In, Console.Out, Console.Error);
 }
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(
+    WindowsServiceHosting.CreateOptions(args, WindowsServiceHosting.IsWindowsService(), AppContext.BaseDirectory));
+builder.Services.AddWindowsService();
 builder.Configuration.AddDistillSecretFiles();
 builder.AddDistillDeployment();
 builder.Services.AddControllers()
@@ -73,6 +75,7 @@ builder.Services.AddDistillRequestErrorHandling();
 builder.Services.AddMediator(typeof(Program).Assembly);
 
 builder.Services.AddDistillDatabase(builder.Configuration);
+builder.Services.AddDistillHealth();
 
 builder.Services.AddDistillDataProtection(builder.Configuration);
 builder.Services.AddDistillSession();
@@ -458,6 +461,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapDistillMcp();
+app.MapDistillHealth();
 app.MapControllers();
 app.MapDistillFallbacks(uiFiles);
 app.Run();
