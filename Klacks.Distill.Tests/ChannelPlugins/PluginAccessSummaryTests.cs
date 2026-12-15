@@ -51,6 +51,21 @@ public class PluginAccessSummaryTests
         change.SecretRoutes.ShouldBe(["item", "list"]);
     }
 
+    [TestCase("\"auth\": { \"token\": { \"type\": \"header\", \"header\": \"X-Api-Key\", \"secret\": \"token\" } }")]
+    [TestCase("\"auth\": { \"token\": { \"type\": \"header\", \"header\": \"Authorization\", \"prefix\": \"Token \", \"secret\": \"token\" } }")]
+    [TestCase("\"auth\": { \"token\": { \"type\": \"bearer\", \"secret\": \"token\" }, \"other\": { \"type\": \"bearer\", \"secret\": \"token2\" } }")]
+    public void A_route_that_sends_its_secret_another_way_or_another_secret_is_named(string auth)
+    {
+        var updated = Manifest(PluginZip.Manifest
+            .Replace("\"auth\": { \"token\": { \"type\": \"bearer\", \"secret\": \"token\" } }", auth, StringComparison.Ordinal)
+            .Replace("\"auth\": \"token\", \"reason\"", auth.Contains("other", StringComparison.Ordinal) ? "\"auth\": \"other\", \"reason\"" : "\"auth\": \"token\", \"reason\"", StringComparison.Ordinal)
+            .Replace("\"help\": \"Where to get it\", \"required\": true }", "\"help\": \"Where to get it\", \"required\": true },\n    { \"key\": \"token2\", \"type\": \"secret\", \"label\": \"Second token\", \"required\": true }", StringComparison.Ordinal));
+
+        var change = PluginAccessSummary.Compare(Manifest(), updated);
+
+        change.SecretRoutes.ShouldBe(["list"]);
+    }
+
     [Test]
     public void Dropped_and_retyped_fields_are_named()
     {
