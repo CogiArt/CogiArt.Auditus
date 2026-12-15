@@ -20,7 +20,7 @@ internal static class PluginZip
           "type": "channel",
           "id": "hacker-news",
           "version": "1.0.0",
-          "name": "Hacker News",
+          "name": "Hacker News (example)",
           "description": "Replies to your posts",
           "author": "Klacks",
           "homepage": "https://example.org",

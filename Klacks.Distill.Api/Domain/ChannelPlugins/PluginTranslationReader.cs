@@ -23,6 +23,7 @@ internal static class PluginTranslationReader
         using var document = PluginManifestReader.Parse(json, Refusal);
         var root = PluginJson.Object(document.RootElement, Refusal, NameProperty, DescriptionProperty, FieldsProperty);
         var name = Text(root, NameProperty, ChannelPluginLimits.MaxNameChars);
+        PluginManifestReader.Require(!PluginManifestRules.IsBuiltInChannelName(name), Refusal);
         var description = Text(root, DescriptionProperty, ChannelPluginLimits.MaxDescriptionChars);
         var labels = new Dictionary<string, string>(StringComparer.Ordinal);
         var helps = new Dictionary<string, string>(StringComparer.Ordinal);

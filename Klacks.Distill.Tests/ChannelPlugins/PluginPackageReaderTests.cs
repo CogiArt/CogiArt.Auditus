@@ -151,19 +151,22 @@ public class PluginPackageReaderTests
     public void Translations_are_used_and_fall_back_to_the_manifest()
     {
         var entries = PluginZip.ValidEntries();
-        entries["i18n/de.json"] = Encoding.UTF8.GetBytes("""{ "name": "Hacker-News", "fields": { "token": { "label": "Zugriffsschlüssel" } } }""");
+        entries["i18n/de.json"] = Encoding.UTF8.GetBytes("""{ "name": "Hacker-News-Beispiel", "fields": { "token": { "label": "Zugriffsschlüssel" } } }""");
 
         var package = Unkeyed.Read(PluginZip.Build(entries)).Package!;
 
-        package.NameIn("de").ShouldBe("Hacker-News");
+        package.NameIn("de").ShouldBe("Hacker-News-Beispiel");
         package.DescriptionIn("de").ShouldBe("Replies to your posts");
-        package.NameIn("fr").ShouldBe("Hacker News");
+        package.NameIn("fr").ShouldBe("Hacker News (example)");
         package.FieldsIn("de").Single(field => field.Key == "token").Label.ShouldBe("Zugriffsschlüssel");
         package.FieldsIn("de").Single(field => field.Key == "token").Help.ShouldBe("Where to get it");
     }
 
     [TestCase("""{ "fields": { "unknown": { "label": "x" } } }""")]
     [TestCase("""{ "name": "<b>bold</b>" }""")]
+    [TestCase("""{ "name": "Mastodon" }""")]
+    [TestCase("""{ "name": "SLACK" }""")]
+    [TestCase("""{ "description": "Replies\u202E" }""")]
     [TestCase("""{ "title": "x" }""")]
     [TestCase("""[]""")]
     [TestCase("""{ "name": "x", "name": "y" }""")]

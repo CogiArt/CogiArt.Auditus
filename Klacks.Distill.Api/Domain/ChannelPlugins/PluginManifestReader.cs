@@ -122,6 +122,7 @@ internal static class PluginManifestReader
         Require(PluginManifestRules.IsVersion(version), PluginPackageRefusal.InvalidVersion);
 
         var name = Text(root, NameProperty, ChannelPluginLimits.MaxNameChars, required: true);
+        Require(!PluginManifestRules.IsBuiltInChannelName(name), PluginPackageRefusal.InvalidText);
         var description = Text(root, DescriptionProperty, ChannelPluginLimits.MaxDescriptionChars, required: false);
         var author = Text(root, AuthorProperty, ChannelPluginLimits.MaxAuthorChars, required: false);
         var licence = Text(root, LicenceProperty, ChannelPluginLimits.MaxLicenceChars, required: false);
