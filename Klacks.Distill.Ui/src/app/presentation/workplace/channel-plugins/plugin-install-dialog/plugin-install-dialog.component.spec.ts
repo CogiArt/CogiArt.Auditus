@@ -193,6 +193,19 @@ describe('PluginInstallDialogComponent', () => {
     expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: true });
   });
 
+  it('lists the fields of the account with whether the plugin sees each value', async () => {
+    await showPreview(previewOf({ fields: pluginOf().fields }));
+    const items = Array.from(el('#plugin-install-fields').querySelectorAll('li')).map((item) => textOf(item));
+    expect(items).toEqual(['Server The plugin can see this value.', 'Access token The plugin never sees this value.']);
+  });
+
+  it.each([undefined, null])('shows no field list and no error when the preview has no fields (%s)', async (fields) => {
+    await showPreview(previewOf({ fields }));
+    expect(el('#plugin-install-fields')).toBeNull();
+    expect(textOf(el('#plugin-install-error'))).toBe('');
+    expect(el('#plugin-install-confirm')).not.toBeNull();
+  });
+
   it('warns clearly about an older version and says so on the confirm button', async () => {
     await showPreview(previewOf({ installedVersion: '1.3.0', isDowngrade: true, newAccess: { hosts: [], postRoutes: [], secretRoutes: [] } }));
     expect(textOf(el('#plugin-install-downgrade'))).toContain('Older version: 1.3.0 is installed, the chosen package is 1.2.0');

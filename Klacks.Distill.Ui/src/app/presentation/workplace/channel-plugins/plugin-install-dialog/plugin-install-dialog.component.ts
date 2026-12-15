@@ -7,7 +7,8 @@
  * the server the owner enters, in words) with the visible warning that a plugin could pass on what it reads to these addresses and that
  * Distill cannot tell this from a normal request, every route, and every POST route with its reason under the honest statement that
  * Distill cannot prove that these only read. For an update it lists the access that is new (hosts, POST routes, routes that now send a
- * secret). A package older than the installed version gets a clear warning and a confirm button that says it goes back to the older
+ * secret). It lists the fields the account form will ask for, each with whether the plugin sees its value (a text or host field it
+ * sees, a secret field never; a missing list counts as none). A package older than the installed version gets a clear warning and a confirm button that says it goes back to the older
  * version. Only then the confirm button installs exactly the previewed bytes. A refusal is shown by its fixed reason code in words (an
  * unknown code gets a general text). All text of the plugin is untrusted and only interpolated. While a request runs the dialog cannot
  * be closed; when the session ends it closes by itself. Open it with openGuardedDialog, a static backdrop, dismissWhenOwnerEnds false
@@ -21,9 +22,11 @@ import { ChannelPluginInstallService } from '../../../../application/channel-plu
 import { PLUGIN_POST_METHOD } from '../../../../domain/constants/channel-plugins.constants';
 import { safePluginHomepage } from '../../../../domain/helpers/plugin-homepage.helper';
 import { isHostPlaceholder, orderedPluginHosts } from '../../../../domain/helpers/plugin-hosts.helper';
+import { ChannelPluginFieldType } from '../../../../domain/models/channel-plugins/channel-plugin-field-type.type';
 import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
 import { PluginInstallResult } from './plugin-install-result.interface';
 
+const SECRET_FIELD_TYPE: ChannelPluginFieldType = 'secret';
 const CONFIRM_INSTALL_KEY = 'channel-plugins.preview.confirm';
 const CONFIRM_UPDATE_KEY = 'channel-plugins.preview.confirm-update';
 const CONFIRM_DOWNGRADE_KEY = 'channel-plugins.preview.confirm-downgrade';
@@ -48,6 +51,8 @@ export class PluginInstallDialogComponent {
   readonly routes = computed(() => this.preview()?.access.routes ?? []);
   readonly postRoutes = computed(() => this.routes().filter((route) => route.method === PLUGIN_POST_METHOD));
   readonly newAccess = computed(() => this.preview()?.newAccess ?? null);
+  readonly fields = computed(() => this.preview()?.fields ?? []);
+  readonly secretType = SECRET_FIELD_TYPE;
   readonly isUpdate = computed(() => (this.preview()?.installedVersion ?? null) !== null);
   readonly confirmKey = computed(() => {
     if (this.preview()?.isDowngrade) return CONFIRM_DOWNGRADE_KEY;

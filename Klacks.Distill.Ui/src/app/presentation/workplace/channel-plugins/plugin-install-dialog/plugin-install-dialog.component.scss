@@ -47,3 +47,12 @@
   min-height: 0;
   margin: 0;
 }
+
+.field-visibility {
+  display: block;
+  color: var(--colorLabel);
+}
+
+.visible-to-plugin {
+  color: var(--alertWarningText);
+}

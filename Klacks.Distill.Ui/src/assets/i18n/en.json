@@ -519,6 +519,7 @@
   "channel-plugins.preview.confirm-update": "Update",
   "channel-plugins.preview.downgrade-warning": "Older version: {{from}} is installed, the chosen package is {{to}}. Distill goes back to the older version with it. Do this only if you want exactly this version, for example because the newer one does not work.",
   "channel-plugins.preview.entered-host": "the server you enter for the account",
+  "channel-plugins.preview.fields-title": "Fields the account asks for",
   "channel-plugins.preview.hosts-title": "Addresses the plugin reaches",
   "channel-plugins.preview.hosts-warning": "The plugin could pass on what it reads to these addresses. Distill cannot tell this apart from a normal request. So only install plugins from publishers you trust.",
   "channel-plugins.preview.installing": "The plugin is being installed.",

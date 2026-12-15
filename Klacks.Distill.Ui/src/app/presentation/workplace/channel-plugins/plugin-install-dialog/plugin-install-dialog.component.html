@@ -69,6 +69,20 @@
         }
       </ul>
 
+      @if (fields().length > 0) {
+        <h4 class="section-title h6">{{ 'channel-plugins.preview.fields-title' | translate }}</h4>
+        <ul class="access-list" id="plugin-install-fields">
+          @for (field of fields(); track $index) {
+            <li>
+              <span class="field-label">{{ field.label }}</span>
+              <small class="field-visibility" [class.visible-to-plugin]="field.type !== secretType">
+                {{ (field.type === secretType ? 'channel-plugins.account.secret-hidden' : 'channel-plugins.account.value-visible') | translate }}
+              </small>
+            </li>
+          }
+        </ul>
+      }
+
       @if (postRoutes().length > 0) {
         <h4 class="section-title h6">{{ 'channel-plugins.preview.post-title' | translate }}</h4>
         <p class="warning" id="plugin-install-post-warning" role="note">{{ 'channel-plugins.preview.post-warning' | translate }}</p>
