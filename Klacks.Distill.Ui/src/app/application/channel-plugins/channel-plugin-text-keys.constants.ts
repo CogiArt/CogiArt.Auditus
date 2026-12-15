@@ -44,8 +44,9 @@ export const PLUGIN_INSTALL_ERROR_KEYS: Readonly<Partial<Record<number, string>>
   [HttpStatus.CONFLICT]: 'channel-plugins.error.install-conflict',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'channel-plugins.refusal.too-large',
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'channel-plugins.refusal.not-zip',
-  [HttpStatus.FORBIDDEN]: 'channel-plugins.error.forbidden',
 };
+
+export const PLUGIN_INSTALL_CONFIRM_KEY = 'channel-plugins.error.forbidden';
 
 export const PLUGIN_ENABLED_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.NOT_FOUND]: PLUGIN_GONE_KEY,
@@ -68,12 +69,14 @@ export const PLUGIN_ACCOUNT_CREATE_ERROR_KEYS: Readonly<Partial<Record<number, s
   [HttpStatus.FAILED_DEPENDENCY]: 'channel-plugins.account.error.refused',
   [HttpStatus.TOO_MANY_REQUESTS]: 'channel-plugins.account.error.rate-limited',
   [HttpStatus.BAD_GATEWAY]: 'channel-plugins.account.error.unavailable',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'channel-plugins.account.error.invalid',
 };
 
 export const PLUGIN_ACCOUNT_RENEW_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.BAD_REQUEST]: 'channel-plugins.account.error.invalid',
   [HttpStatus.NOT_FOUND]: MAILBOX_GONE_KEY,
-  [HttpStatus.CONFLICT]: 'channel-plugins.account.error.other-user',
+  [HttpStatus.UNPROCESSABLE_ENTITY]: 'channel-plugins.account.error.other-user',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'channel-plugins.account.error.invalid',
   [HttpStatus.FAILED_DEPENDENCY]: 'channel-plugins.account.error.refused',
   [HttpStatus.TOO_MANY_REQUESTS]: 'channel-plugins.account.error.rate-limited',
   [HttpStatus.BAD_GATEWAY]: 'channel-plugins.account.error.unavailable',

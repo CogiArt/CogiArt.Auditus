@@ -146,6 +146,16 @@ describe('PluginAccountDialogComponent', () => {
     expect(activeModal.close).toHaveBeenCalledWith({ accountId: 'acc-7', displayName: 'My Lemmy', renewed: true });
   });
 
+  it('says that a replaced secret of another user of the channel is refused (422)', async () => {
+    await open({ mode: 'renew', plugin: pluginOf(), accountId: 'acc-7', displayName: 'My Lemmy' });
+    await type('#plugin-account-field-0', TOKEN);
+    await submit();
+    http.expectOne({ method: 'PUT', url: SECRET_URL }).flush(null, { status: 422, statusText: 'Unprocessable Entity' });
+    await settle(fixture);
+    expect(textOf(el('#plugin-account-error'))).toContain('belongs to another account at the channel');
+    expect(activeModal.close).not.toHaveBeenCalled();
+  });
+
   it('says that the plugin asks for an unknown kind of input and offers no submit', async () => {
     await open({ mode: 'new', plugin: pluginOf({ fields: [{ key: 'x', type: 'colour' as 'text', label: 'X', help: null, required: false, maxLength: null }] }) });
     expect(el('#plugin-account-unsupported')).not.toBeNull();

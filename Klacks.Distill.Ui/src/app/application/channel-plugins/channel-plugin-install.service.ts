@@ -5,11 +5,13 @@
  * (a package over the limit is refused here, the API checks again), reads the bytes once into memory and asks the API for the
  * preview (nothing is stored); confirm sends exactly these bytes with the SHA-256 of the preview, so the API installs what the owner
  * saw. A refusal becomes the i18n key of its fixed reason code (never a text of the plugin), or of the HTTP status; a 401 sets
- * sessionEnded and no text. One request at a time; an installed plugin is never sent again. After an install the shared plugin list
- * is read again. Provided by the preview dialog.
+ * sessionEnded and no text. An install needs a fresh sign-in: the fresh sign-in interceptor asks for it and sends the same bytes again;
+ * when the owner cancels that, the 403 keeps the bytes and the preview, so the owner can confirm again without choosing the file anew.
+ * One request at a time; an installed plugin is never sent again. After an install the shared plugin list is read again. Provided by
+ * the preview dialog.
  * @param phase - Where the steps stand
  * @param preview - The answer of the preview; null before
- * @param installed - The plugin as the API stored it; null before
+ * @param installed - Id and version of the plugin as the API stored it; null before
  * @param refusalKey - i18n key of why the preview or the install was refused; null when there is none
  * @param sessionEnded - True after a 401
  * @param file - The ZIP file the owner chose
@@ -21,13 +23,13 @@ import { PLUGIN_PACKAGE_MAX_BYTES, PLUGIN_PACKAGE_MEDIA_TYPE } from '../../domai
 import { HttpStatus } from '../../domain/constants/http-status.constants';
 import { errorKeyFor } from '../../domain/helpers/error-key.helper';
 import { ChannelPluginPreview } from '../../domain/models/channel-plugins/channel-plugin-preview.interface';
-import { ChannelPluginSummary } from '../../domain/models/channel-plugins/channel-plugin-summary.interface';
+import { ChannelPluginInstalled } from '../../domain/models/channel-plugins/channel-plugin-installed.interface';
 import { DataChannelPluginsService } from '../../infrastructure/api/data-channel-plugins.service';
 import { LanguageService } from '../preferences/language.service';
 import { statusOf } from '../shared/http-status.helper';
 import { ChannelPluginInstallPhase } from './channel-plugin-install-phase.type';
 import { hasRefusalReason, refusalReasonKey } from './channel-plugin-refusal.helper';
-import { PLUGIN_INSTALL_ERROR_KEYS, PLUGIN_REFUSAL_KEYS } from './channel-plugin-text-keys.constants';
+import { PLUGIN_INSTALL_CONFIRM_KEY, PLUGIN_INSTALL_ERROR_KEYS, PLUGIN_REFUSAL_KEYS } from './channel-plugin-text-keys.constants';
 import { ChannelPluginsStoreService } from './channel-plugins-store.service';
 
 const TOO_LARGE_REASON = 'tooLarge';
@@ -42,7 +44,7 @@ export class ChannelPluginInstallService {
 
   readonly phase = signal<ChannelPluginInstallPhase>('idle');
   readonly preview = signal<ChannelPluginPreview | null>(null);
-  readonly installed = signal<ChannelPluginSummary | null>(null);
+  readonly installed = signal<ChannelPluginInstalled | null>(null);
   readonly refusalKey = signal<string | null>(null);
   readonly sessionEnded = signal(false);
 
@@ -75,6 +77,7 @@ export class ChannelPluginInstallService {
     const preview = this.preview();
     const bytes = this.bytes;
     if (this.phase() !== 'preview' || preview === null || bytes === null) return;
+    this.refusalKey.set(null);
     this.phase.set('installing');
     this.api
       .install(bytes, preview.sha256)
@@ -86,12 +89,17 @@ export class ChannelPluginInstallService {
           this.phase.set('installed');
           this.store.load();
         },
-        error: (error: unknown) => this.failed(error),
+        error: (error: unknown) => (statusOf(error) === HttpStatus.FORBIDDEN ? this.confirmAgain() : this.failed(error)),
       });
   }
 
   forget(): void {
     this.bytes = null;
+  }
+
+  private confirmAgain(): void {
+    this.refusalKey.set(PLUGIN_INSTALL_CONFIRM_KEY);
+    this.phase.set('preview');
   }
 
   private failed(error: unknown): void {

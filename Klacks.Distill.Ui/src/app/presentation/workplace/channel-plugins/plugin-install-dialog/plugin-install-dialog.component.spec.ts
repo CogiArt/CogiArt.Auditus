@@ -140,7 +140,26 @@ describe('PluginInstallDialogComponent', () => {
     expect(request.request.params.get('sha256')).toBe(SHA);
     expect(await textOfBlob(request.request.body as Blob)).toBe(ZIP_TEXT);
     expect(textOf(el('#plugin-install-status'))).toContain('being installed');
-    request.flush(pluginOf());
+    request.flush({ id: 'example.lemmy', version: '1.2.0' }, { status: 201, statusText: 'Created' });
+    await settle(fixture);
+    expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: false });
+  });
+
+  it('keeps the chosen bytes and the preview when the fresh sign-in is cancelled, and installs them on the next confirm', async () => {
+    await showPreview();
+    el<HTMLButtonElement>('#plugin-install-confirm').click();
+    await settle(fixture);
+    http.expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    expect(textOf(el('#plugin-install-error'))).toContain('fresh sign-in');
+    expect(el<HTMLButtonElement>('#plugin-install-confirm').disabled).toBe(false);
+    el<HTMLButtonElement>('#plugin-install-confirm').click();
+    await settle(fixture);
+    const again = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL);
+    expect(await textOfBlob(again.request.body as Blob)).toBe(ZIP_TEXT);
+    expect(again.request.params.get('sha256')).toBe(SHA);
+    expect(textOf(el('#plugin-install-error'))).toBe('');
+    again.flush({ id: 'example.lemmy', version: '1.2.0' }, { status: 201, statusText: 'Created' });
     await settle(fixture);
     expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: false });
   });

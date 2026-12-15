@@ -17,6 +17,7 @@ import {
   PLUGIN_PACKAGE_MEDIA_TYPE,
   PLUGIN_SHA256_PARAMETER,
 } from '../../domain/constants/channel-plugins.constants';
+import { ChannelPluginInstalled } from '../../domain/models/channel-plugins/channel-plugin-installed.interface';
 import { ChannelPluginPreview } from '../../domain/models/channel-plugins/channel-plugin-preview.interface';
 import { ChannelPluginSummary } from '../../domain/models/channel-plugins/channel-plugin-summary.interface';
 import { SetChannelPluginEnabledRequest } from '../../domain/models/channel-plugins/set-channel-plugin-enabled-request.interface';
@@ -40,8 +41,8 @@ export class DataChannelPluginsService {
     });
   }
 
-  install(zip: Blob, sha256: string): Observable<ChannelPluginSummary> {
-    return this.http.post<ChannelPluginSummary>(ApiRoutes.CHANNEL_PLUGINS, zip, {
+  install(zip: Blob, sha256: string): Observable<ChannelPluginInstalled> {
+    return this.http.post<ChannelPluginInstalled>(ApiRoutes.CHANNEL_PLUGINS, zip, {
       headers: { [CONTENT_TYPE]: PLUGIN_PACKAGE_MEDIA_TYPE },
       params: new HttpParams().set(PLUGIN_SHA256_PARAMETER, sha256),
     });

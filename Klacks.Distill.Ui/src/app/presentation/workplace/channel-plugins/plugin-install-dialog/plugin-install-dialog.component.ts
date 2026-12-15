@@ -88,7 +88,7 @@ export class PluginInstallDialogComponent {
       this.activeModal.dismiss();
       return;
     }
-    const result: PluginInstallResult = { name: installed.name, updated: this.isUpdate() };
+    const result: PluginInstallResult = { name: this.preview()?.name ?? installed.id, updated: this.isUpdate() };
     this.activeModal.close(result);
   }
 }
