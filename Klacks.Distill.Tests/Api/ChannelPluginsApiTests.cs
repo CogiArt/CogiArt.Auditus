@@ -19,7 +19,7 @@ namespace Klacks.Distill.Tests.Api;
 /// <summary>
 /// The channel plugin routes end to end with a fake runner: the preview reads a raw ZIP and stores nothing, a body over the package
 /// limit is 413, the install takes only the previewed bytes and alerts the owner, an account is created through the plugin's check
-/// and keeps the plugin from being removed (409 with the count), and the list shows the plugin with its fields and accounts.
+/// and keeps the plugin from being removed (409 with the count), only a successful install, switch or removal writes the alert row, and the list shows the plugin with its fields and accounts.
 /// </summary>
 [TestFixture]
 public class ChannelPluginsApiTests
@@ -128,6 +128,22 @@ public class ChannelPluginsApiTests
 
         (await _client.PutAsJsonAsync($"{PluginsPath}/{PluginId}/enabled", new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.PutAsJsonAsync($"{PluginsPath}/unknown-plugin/enabled", new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.DeleteAsync($"{PluginsPath}/unknown-plugin")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await AlertsAsync()).ShouldBe(2);
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.SourceAccounts.Where(account => account.Kind == SourceKind.Plugin).ExecuteDeleteAsync();
+        }
+
+        (await _client.DeleteAsync($"{PluginsPath}/{PluginId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await AlertsAsync()).ShouldBe(3);
+    }
+
+    private static async Task<int> AlertsAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await context.SignInEvents.CountAsync(row => row.Kind == SignInEventKind.ChannelPluginsChanged);
     }
 
     private static ByteArrayContent Zip(byte[] bytes)
