@@ -1,0 +1,7 @@
+{
+  "name": "GitHub",
+  "description": "Notifications addressed to you on GitHub: mentions, review requests, assignments and activity on threads you started",
+  "fields": {
+    "token": { "label": "Personal access token (classic)", "help": "Create a token (classic) with the notifications scope in your GitHub settings under Developer settings" }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "description": "A thread that is gone (404) reads as null",
+  "entry": "readOne",
+  "settings": {},
+  "account": {
+    "userId": "1",
+    "userName": "octocat"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "id": "2026-12-02T09:15:00Z",
+  "conversation": "1001",
+  "calls": [
+    {
+      "route": "thread",
+      "path": {
+        "id": "1001"
+      },
+      "answer": {
+        "status": 404,
+        "json": {
+          "message": "Not Found"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": null
+  }
+}

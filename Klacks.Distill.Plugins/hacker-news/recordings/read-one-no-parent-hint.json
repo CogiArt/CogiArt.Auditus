@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "description": "A reference without the parent: the parent is fetched and must be an own item",
+  "entry": "readOne",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 2,
+    "hi": 1100,
+    "lo": 900,
+    "d": 1,
+    "o": [
+      [
+        1100,
+        1796202000,
+        5100,
+        2
+      ],
+      [
+        1001,
+        1796040000,
+        5006,
+        2
+      ]
+    ]
+  },
+  "id": "5003",
+  "conversation": null,
+  "calls": [
+    {
+      "route": "item",
+      "path": {
+        "id": 5003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5003,
+          "type": "comment",
+          "by": "bob",
+          "parent": 1001,
+          "time": 1796128800,
+          "text": "Hello"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796040000,
+          "title": "Show HN: item 1001",
+          "score": 5
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "id": "5003",
+      "conversation": "1001",
+      "kind": "reply",
+      "senderName": "bob",
+      "senderAddress": "bob",
+      "text": "Hello",
+      "createdUtc": "2026-12-01T12:40:00Z",
+      "isBot": false
+    }
+  }
+}

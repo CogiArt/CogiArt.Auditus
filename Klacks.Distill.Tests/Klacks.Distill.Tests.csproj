@@ -28,6 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Klacks.Distill.Api\Klacks.Distill.Api.csproj" />
     <ProjectReference Include="..\Klacks.Distill.FakeHelper\Klacks.Distill.FakeHelper.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Klacks.Distill.PluginKit\cli\Klacks.Distill.PluginKit.Cli.csproj" />
   </ItemGroup>
 
 </Project>

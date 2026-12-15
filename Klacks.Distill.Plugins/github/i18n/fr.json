@@ -1,0 +1,7 @@
+{
+  "name": "GitHub",
+  "description": "Notifications qui vous sont adressées sur GitHub : mentions, demandes de revue, attributions et activité sur les fils que vous avez ouverts",
+  "fields": {
+    "token": { "label": "Jeton d'accès personnel (classic)", "help": "Créez dans vos réglages GitHub, sous Developer settings, un jeton (classic) avec l'autorisation notifications" }
+  }
+}

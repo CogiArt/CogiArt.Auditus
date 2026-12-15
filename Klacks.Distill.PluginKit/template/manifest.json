@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "type": "channel",
+  "id": "example-inbox",
+  "version": "1.0.0",
+  "name": "Example Inbox",
+  "description": "Reads the messages addressed to you on an Example Inbox server",
+  "author": "Your name",
+  "homepage": "https://example.org/distill-plugin",
+  "licence": "AGPL-3.0-only",
+  "minDistillApi": 1,
+  "fields": [
+    { "key": "server", "type": "host", "label": "Server", "help": "The address of your Example Inbox server, for example inbox.example.org", "required": true },
+    { "key": "token", "type": "secret", "label": "Access token", "help": "Create a read-only token in the settings of your Example Inbox account", "required": true }
+  ],
+  "routes": [
+    { "name": "me", "method": "GET", "host": "{server}", "path": "/api/v1/me", "query": [], "auth": "token" },
+    { "name": "messages", "method": "GET", "host": "{server}", "path": "/api/v1/messages", "query": ["since", "limit"], "auth": "token" },
+    { "name": "message", "method": "GET", "host": "{server}", "path": "/api/v1/messages/{id}", "query": [], "auth": "token" }
+  ],
+  "auth": {
+    "token": { "type": "bearer", "secret": "token" }
+  },
+  "openLink": "https://{server}/messages/{id}"
+}

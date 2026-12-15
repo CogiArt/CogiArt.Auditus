@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "type": "channel",
+  "id": "misbehaving",
+  "version": "1.0.0",
+  "name": "Misbehaving",
+  "description": "Test fixture of the kit tests: a plugin that breaks the rules on purpose",
+  "author": "Klacks",
+  "fields": [
+    { "key": "mode", "type": "text", "label": "Mode", "required": true },
+    { "key": "token", "type": "secret", "label": "Token" }
+  ],
+  "routes": [
+    { "name": "ping", "method": "GET", "host": "example.org", "path": "/ping/{id}", "query": ["a"], "auth": "none" }
+  ]
+}

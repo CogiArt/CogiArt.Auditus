@@ -1,0 +1,8 @@
+{
+  "name": "Example Inbox",
+  "description": "Reads the messages addressed to you on an Example Inbox server",
+  "fields": {
+    "server": { "label": "Server", "help": "The address of your Example Inbox server, for example inbox.example.org" },
+    "token": { "label": "Access token", "help": "Create a read-only token in the settings of your Example Inbox account" }
+  }
+}

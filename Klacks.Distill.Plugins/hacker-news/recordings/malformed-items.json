@@ -1,0 +1,249 @@
+{
+  "format": 1,
+  "description": "Malformed and foreign items: no time, bad author name, a story, a moved reply, a dead one and a gone one are skipped; \"Owner\" is not \"owner\"; a future time is clamped",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 6,
+    "hi": 1001,
+    "lo": 900,
+    "d": 1,
+    "o": [
+      [
+        1001,
+        1796040000,
+        5000,
+        6
+      ]
+    ]
+  },
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            900,
+            1001
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796040000,
+          "title": "Show HN: item 1001",
+          "score": 5,
+          "kids": [
+            5008,
+            5007,
+            5006,
+            5005,
+            5004,
+            5003,
+            5002,
+            5001
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5001,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1001,
+          "text": "no time"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5002,
+          "type": "comment",
+          "by": "an na!",
+          "parent": 1001,
+          "time": 1796209200,
+          "text": "bad name"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5003,
+          "type": "story",
+          "by": "anna",
+          "time": 1796209200,
+          "title": "x"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5004,
+          "type": "comment",
+          "by": "anna",
+          "parent": 999,
+          "time": 1796209200,
+          "text": "moved"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5005
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5005,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1001,
+          "time": 1796209200,
+          "text": "dead",
+          "dead": true
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5006
+      },
+      "answer": {
+        "status": 200,
+        "json": null
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5007
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5007,
+          "type": "comment",
+          "by": "Owner",
+          "parent": 1001,
+          "time": 1796211000,
+          "text": "case matters"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5008
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5008,
+          "type": "comment",
+          "by": "anna",
+          "parent": 1001,
+          "time": 1796299200,
+          "text": "<script>alert(1)</script>Hi &amp; <b>bye</b><br>there"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "notes": [
+      "nameDropped"
+    ],
+    "result": {
+      "messages": [
+        {
+          "id": "5007",
+          "conversation": "1001",
+          "kind": "reply",
+          "senderName": "Owner",
+          "senderAddress": "Owner",
+          "text": "case matters",
+          "createdUtc": "2026-12-02T11:30:00Z",
+          "isBot": false
+        },
+        {
+          "id": "5008",
+          "conversation": "1001",
+          "kind": "reply",
+          "senderName": "anna",
+          "senderAddress": "anna",
+          "text": "Hi & bye\nthere",
+          "createdUtc": "2026-12-02T12:00:00Z",
+          "isBot": false
+        }
+      ],
+      "stateJson": {
+        "v": 1,
+        "n": 7,
+        "hi": 1001,
+        "lo": 900,
+        "d": 1,
+        "o": [
+          [
+            1001,
+            1796040000,
+            5008,
+            7
+          ]
+        ]
+      },
+      "complete": true
+    }
+  }
+}
