@@ -179,7 +179,7 @@
                   <fa-icon [icon]="icons.test" aria-hidden="true" />
                 </button>
                 @if (isPlugin(row.account)) {
-                  @if (pluginHasSecret(row.account)) {
+                  @if (pluginHasSecret(row.account) || row.account.needsSignIn) {
                     <button
                       appIconCommand
                       type="button"

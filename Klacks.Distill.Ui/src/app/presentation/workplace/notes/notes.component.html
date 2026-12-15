@@ -109,6 +109,10 @@
                         <span class="visually-hidden">{{ 'notes.mailbox' | translate: { name: accountName } }}</span>
                         <span class="mailbox-name" aria-hidden="true">{{ accountName }}</span>
                       </span>
+                      @if (note.pluginName) {
+                        <span class="meta-separator" aria-hidden="true">·</span>
+                        <span class="plugin-name">{{ 'notes.plugin-name' | translate: { name: note.pluginName } }}</span>
+                      }
                       <span class="meta-separator" aria-hidden="true">·</span>
                       @let receivedFull = note.receivedUtc | timestamp: language();
                       <time class="received" [attr.datetime]="note.receivedUtc" [title]="'notes.received' | translate: { date: receivedFull }">

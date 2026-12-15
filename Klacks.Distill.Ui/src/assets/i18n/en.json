@@ -1808,6 +1808,7 @@
   "notes.open-set-up-label": "Set up \"Open in Outlook\" for \"{{name}}\", then open \"{{topic}}\"",
   "notes.open-telegram-app": "Open Telegram (only the program, not the message)",
   "notes.open-telegram-app-label": "Open Telegram for \"{{topic}}\" (only the program, not the message)",
+  "notes.plugin-name": "through plugin \"{{name}}\"",
   "notes.preview.file": "A file",
   "notes.preview.location": "A location",
   "notes.preview.other": "A message without text",

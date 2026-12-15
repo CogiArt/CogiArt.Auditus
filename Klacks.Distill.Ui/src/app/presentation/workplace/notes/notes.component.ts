@@ -2,7 +2,8 @@
 
 /**
  * The notes page: the distilled notes as cards. A card's header starts with the account's icon in a large size, beside it
- * the topic as the title (larger than every text in the body), below it the account name and the short received time, then
+ * the topic as the title (larger than every text in the body), below it the account name (with the plugin name for a channel
+ * plugin note, only interpolated) and the short received time, then
  * importance, kind, "without AI" and deadline; the body holds sender, gist, what is expected and the reason for the rating;
  * the open link is an icon-only primary button at the bottom right (commands are icons; its name and tooltip say where it
  * opens). The page offers filters for importance, kind, account and deadline, an order and paging. A chat note
