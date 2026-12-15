@@ -1,0 +1,14 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+namespace Klacks.Distill.Api.Domain.Enums;
+
+/// <summary>
+/// The outcome of storing a channel plugin package: installed as a new plugin, updated in place, or refused because the stored plugin
+/// is not the one the caller expected (installed meanwhile, changed meanwhile, or removed meanwhile).
+/// </summary>
+public enum ChannelPluginSaveResult
+{
+    Installed = 0,
+    Updated = 1,
+    Conflict = 2,
+}

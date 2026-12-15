@@ -11,7 +11,7 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <param name="UserName">Login name; for Slack the Slack user name; for Mastodon the owner's account on the instance; for Hacker News
 /// the case-sensitive user name</param>
 /// <param name="Folder">Mail folder; empty for Slack, Mastodon, Hacker News, Discourse and Misskey</param>
-/// <param name="Kind">Mail, Slack, Telegram, WhatsApp, Signal, Mastodon, HackerNews, Discourse or Misskey</param>
+/// <param name="Kind">Mail, Slack, Telegram, WhatsApp, Signal, Mastodon, HackerNews, Discourse, Misskey or Plugin</param>
 /// <param name="ProcessingMode">The effective mode (<see cref="Domain.Services.SourceProcessingRules.EffectiveMode"/>), not the stored one</param>
 /// <param name="AiAllowed">Whether this kind may ever use AI</param>
 /// <param name="NotifyPreviewEnabled">Whether notify-only notes of this account show a text preview (only meaningful in NotifyOnly)</param>
@@ -22,6 +22,8 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <param name="Port">The stored connection port (meaningful for a mail account; the dialog to change the connection starts from it)</param>
 /// <param name="UseSsl">Whether the mail server connection is encrypted from the start</param>
 /// <param name="StepBackWhenRead">Whether the notes of this account step back once the message was read in its source (read for mail, Telegram and Slack accounts)</param>
+/// <param name="PluginId">The plugin of a channel plugin account; null for every other account</param>
+/// <param name="PluginName">The untranslated manifest name of that plugin (shown instead of the word Plugin); null when not a plugin account or the plugin is not installed</param>
 /// <param name="StepBackWhenAnswered">Whether the notes of this account step back once the owner answered the message in its source (mail, Telegram and Slack accounts)</param>
 public sealed record SourceAccountSummary(
     Guid Id,
@@ -45,4 +47,6 @@ public sealed record SourceAccountSummary(
     bool MailOpenLinksDeclined = false,
     int Port = 0,
     bool UseSsl = false,
-    bool StepBackWhenAnswered = true);
+    bool StepBackWhenAnswered = true,
+    string? PluginId = null,
+    string? PluginName = null);

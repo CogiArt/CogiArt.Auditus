@@ -9,8 +9,8 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Application;
 
 /// <summary>
-/// The channel catalogue is the only list of kinds the guide offers (design E7): every <see cref="SourceKind"/> value has exactly one
-/// entry, and every text key of every entry exists in the four UI language files, so a new kind cannot be built without the guide
+/// The channel catalogue is the only list of kinds the guide offers (design E7): every <see cref="SourceKind"/> value but the named
+/// unguided one (channel plugins, dynamic) has exactly one entry, and every text key of every entry exists in the four UI language files, so a new kind cannot be built without the guide
 /// knowing it.
 /// </summary>
 [TestFixture]
@@ -19,8 +19,16 @@ public sealed class ChannelCatalogueGuardTests
     private static readonly string[] Languages = ["de", "en", "fr", "it"];
 
     [Test]
-    public void Every_source_kind_has_exactly_one_entry() =>
-        ChannelCatalogue.Entries.Select(entry => entry.Kind).ShouldBe(Enum.GetValues<SourceKind>(), ignoreOrder: true);
+    public void Every_source_kind_but_the_named_unguided_ones_has_exactly_one_entry() =>
+        ChannelCatalogue.Entries.Select(entry => entry.Kind)
+            .ShouldBe(Enum.GetValues<SourceKind>().Except(ChannelCatalogue.NotGuided), ignoreOrder: true);
+
+    [Test]
+    public void Only_the_channel_plugin_kind_is_unguided_and_it_has_no_entry()
+    {
+        ChannelCatalogue.NotGuided.ShouldBe([SourceKind.Plugin]);
+        ChannelCatalogue.Find(SourceKind.Plugin).ShouldBeNull();
+    }
 
     [Test]
     public void No_kind_is_entered_twice() =>

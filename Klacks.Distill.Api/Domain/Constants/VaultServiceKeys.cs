@@ -7,8 +7,8 @@ namespace Klacks.Distill.Api.Domain.Constants;
 /// <summary>
 /// The non-secret service keys a vault entry may carry, the only plaintext the server keeps about an entry: every key of
 /// <see cref="KnownServices.All"/> (services recognised in mail) and the lower-case name of every chat kind that has a web login with a
-/// password (Slack, Mastodon, Misskey, Hacker News, Discourse). Telegram (sign-in by code), WhatsApp and Signal (linked by QR code) and
-/// mailboxes are not offered. The list is also the source of the database check of <c>vault_entry.service_key</c>, so a new key is a
+/// password (Slack, Mastodon, Misskey, Hacker News, Discourse). Telegram (sign-in by code), WhatsApp and Signal (linked by QR code),
+/// channel plugins (their service is dynamic, so a plugin has no vault key) and mailboxes are not offered. The list is also the source of the database check of <c>vault_entry.service_key</c>, so a new key is a
 /// pending model change that the next migration carries, and the extension keeps a mirror of it (guarded).
 /// </summary>
 public static class VaultServiceKeys

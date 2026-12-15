@@ -24,7 +24,8 @@ namespace Klacks.Distill.Api.Infrastructure.Repositories;
 /// and keyed own id (filtered unique index), and the narrow writes of a linked device (re-link, last error, last sync) touch linked-device
 /// rows only. A Mastodon account is added only once per instance host and Mastodon account id (filtered unique index), after the host and
 /// the account id passed their rules. A Hacker News account is added only once per HN user id (case-sensitive, filtered unique
-/// index), with no secret and no host.
+/// index), with no secret and no host. A channel plugin account is added only once per plugin and keyed channel user id (filtered unique
+/// index), only while its plugin is installed and enabled, and always as NotifyOnly.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class SourceAccountRepository(DistillDbContext context) : ISourceAccountRepository
@@ -38,6 +39,7 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
     private const string InvalidHackerNewsAccountMessage = "The account is not a valid Hacker News account.";
     private const string InvalidDiscourseAccountMessage = "The account is not a valid Discourse account.";
     private const string InvalidMisskeyAccountMessage = "The account is not a valid Misskey account.";
+    private const string InvalidPluginAccountMessage = "The account is not a valid channel plugin account.";
     private const string EmptyProtectedSecretMessage = "The protected secret is empty.";
     private const string ProtectedSecretTooLongMessage = "The protected secret is longer than the stored column allows.";
     private const string NotLinkedDeviceMessage = "Only a WhatsApp or Signal account can be added here.";
@@ -559,6 +561,76 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
     private IQueryable<SourceAccount> LinkedDeviceRows() =>
         context.SourceAccounts.Where(account => (account.Kind == SourceKind.WhatsApp || account.Kind == SourceKind.Signal)
             && account.AuthKind == SourceAuthKind.LinkedDevice);
+
+    public async Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken)
+    {
+        if (!SourceAccountKinds.IsPlugin(account)
+            || account.ProtectedSecret.Length == 0
+            || string.IsNullOrEmpty(account.PluginId)
+            || account.PluginSettings is null
+            || account.PluginSettings.Length > ChannelPluginColumnLimits.SettingsLength
+            || (account.Host.Length > 0 && NetworkHostRule.Normalize(account.Host) != account.Host)
+            || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
+        {
+            throw new ArgumentException(InvalidPluginAccountMessage, nameof(account));
+        }
+
+        RefuseOverlongSecret(account.ProtectedSecret, nameof(account));
+        account.ProcessingMode = SourceProcessingMode.NotifyOnly;
+        if (!await context.ChannelPlugins.AnyAsync(plugin => plugin.Id == account.PluginId && plugin.IsEnabled, cancellationToken))
+        {
+            return PluginAccountAddResult.PluginMissing;
+        }
+
+        try
+        {
+            return await TryInsertAsync(
+                account,
+                stored => stored.Kind == SourceKind.Plugin && stored.PluginId == account.PluginId && stored.ExternalUserId == account.ExternalUserId,
+                cancellationToken)
+                ? PluginAccountAddResult.Added
+                : PluginAccountAddResult.Exists;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            context.Entry(account).State = EntityState.Detached;
+            return PluginAccountAddResult.PluginMissing;
+        }
+    }
+
+    public async Task<bool> SaveRenewedPluginSecretAsync(
+        Guid accountId, string usedProtectedSecret, string protectedSecret, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(protectedSecret))
+        {
+            throw new ArgumentException(EmptyProtectedSecretMessage, nameof(protectedSecret));
+        }
+
+        RefuseOverlongSecret(protectedSecret, nameof(protectedSecret));
+        var updated = await context.SourceAccounts
+            .Where(account => account.Id == accountId
+                && account.Kind == SourceKind.Plugin
+                && account.AuthKind == SourceAuthKind.PluginCredential
+                && account.ProtectedSecret == usedProtectedSecret)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(account => account.ProtectedSecret, protectedSecret)
+                    .SetProperty(account => account.NeedsSignIn, false)
+                    .SetProperty(account => account.LastError, (string?)null),
+                cancellationToken);
+        return updated > 0;
+    }
+
+    public async Task<IReadOnlyList<string>> ListPluginSettingsAsync(string pluginId, CancellationToken cancellationToken) =>
+        await context.SourceAccounts.AsNoTracking()
+            .Where(account => account.Kind == SourceKind.Plugin && account.PluginId == pluginId && account.PluginSettings != null)
+            .Select(account => account.PluginSettings!)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken) =>
+        await context.ChannelPlugins.AsNoTracking()
+            .Select(plugin => new { plugin.Id, plugin.Name })
+            .ToDictionaryAsync(plugin => plugin.Id, plugin => plugin.Name, StringComparer.Ordinal, cancellationToken);
 
     private static void RefuseOverlongSecret(string? protectedSecret, string parameterName)
     {

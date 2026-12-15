@@ -130,7 +130,7 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
         return (await ProjectAsync(rows, cancellationToken)).SingleOrDefault();
     }
 
-    private static async Task<List<NoteListItem>> ProjectAsync(IQueryable<NoteRow> rows, CancellationToken cancellationToken)
+    private async Task<List<NoteListItem>> ProjectAsync(IQueryable<NoteRow> rows, CancellationToken cancellationToken)
     {
         var page = await rows
             .Select(row => new
@@ -145,7 +145,11 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
                     row.Message.ServiceKey == null ? null : (ServiceAuthenticity?)row.Message.ServiceAuthenticity, row.Note.Notice,
                     null,
                     row.Account.Kind == SourceKind.Imap
-                    && (row.Account.AuthKind == SourceAuthKind.Password || row.Account.AuthKind == SourceAuthKind.MicrosoftOAuth)),
+                    && (row.Account.AuthKind == SourceAuthKind.Password || row.Account.AuthKind == SourceAuthKind.MicrosoftOAuth),
+                    null, null, null, false,
+                    row.Account.PluginId,
+                    context.ChannelPlugins.Where(plugin => plugin.Id == row.Account.PluginId).Select(plugin => plugin.Name).FirstOrDefault(),
+                    context.ChannelPlugins.Where(plugin => plugin.Id == row.Account.PluginId).Select(plugin => plugin.OpenLinkHost).FirstOrDefault()),
                 Facts = new NoteStateFacts(
                     row.Note.DoneUtc, row.Note.KeptOpenUtc, row.Note.SourceReadState, row.Account.StepBackWhenRead,
                     row.Note.ExpectedAction, row.Note.Deadline, row.Note.SourceAnswered, row.Account.StepBackWhenAnswered),

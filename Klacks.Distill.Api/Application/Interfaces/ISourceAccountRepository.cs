@@ -301,4 +301,31 @@ public interface ISourceAccountRepository
     /// </summary>
     /// <returns>False when no linked-device account has this id</returns>
     Task<bool> SaveLinkedDeviceSyncAsync(Guid accountId, DateTime syncUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Inserts a channel plugin account, always stored NotifyOnly whatever the account carries (design D6), unless one with the same
+    /// plugin id and keyed external user id exists. The plugin must be installed and enabled. The filtered unique index decides a race
+    /// (the loser gets <see cref="PluginAccountAddResult.Exists"/>) and the foreign key a plugin removed meanwhile. An account of another
+    /// pair, an empty protected secret or one over <see cref="Domain.Constants.FieldLimits.MaxProtectedSecretLength"/> characters, a host
+    /// that <see cref="Domain.Services.NetworkHostRule"/> changes (an empty host is allowed), no plugin settings or settings over
+    /// <see cref="Domain.Constants.ChannelPluginColumnLimits.SettingsLength"/> characters, or an external user id that is not a keyed id is
+    /// refused with an <see cref="ArgumentException"/> before anything is written.
+    /// </summary>
+    Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replaces the protected secret (the encrypted JSON of the secret fields) of a channel plugin account and clears the "needs sign-in"
+    /// flag and the last error, only while its stored secret is still <paramref name="usedProtectedSecret"/>. Cursors, references and
+    /// notes stay. An empty protected secret or one over <see cref="Domain.Constants.FieldLimits.MaxProtectedSecretLength"/> characters
+    /// is refused with an <see cref="ArgumentException"/> before anything is written.
+    /// </summary>
+    /// <returns>False when no such plugin account exists or its secret changed meanwhile; nothing is written then</returns>
+    Task<bool> SaveRenewedPluginSecretAsync(
+        Guid accountId, string usedProtectedSecret, string protectedSecret, CancellationToken cancellationToken);
+
+    /// <summary>The stored JSON of the non-secret fields of every account of the plugin (for the check of an update).</summary>
+    Task<IReadOnlyList<string>> ListPluginSettingsAsync(string pluginId, CancellationToken cancellationToken);
+
+    /// <summary>The untranslated manifest name of every installed plugin by plugin id (shown for plugin accounts).</summary>
+    Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken);
 }

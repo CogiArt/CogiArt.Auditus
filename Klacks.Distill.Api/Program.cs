@@ -369,6 +369,7 @@ builder.Services.AddScoped<IMcpSettingsReader, McpSettingsRepository>();
 builder.Services.AddScoped<IMicrosoftSignInSettingRepository, MicrosoftSignInSettingRepository>();
 builder.Services.AddScoped<IChannelSetupRepository, ChannelSetupRepository>();
 builder.Services.AddScoped<IChannelVaultRepository, ChannelVaultRepository>();
+builder.Services.AddScoped<IChannelPluginRepository, ChannelPluginRepository>();
 builder.Services.Configure<VaultExtensionOptions>(builder.Configuration.GetSection(VaultExtensionOptions.SectionName));
 builder.Services.AddSingleton<IVaultExtensionPackage, VaultExtensionPackage>();
 builder.Services.AddScoped<IVaultDeviceRepository, VaultDeviceRepository>();
