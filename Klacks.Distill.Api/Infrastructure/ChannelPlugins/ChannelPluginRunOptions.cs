@@ -35,6 +35,12 @@ public sealed record ChannelPluginRunOptions(
     public const uint DefaultMaxArrayLength = 100_000;
     public const int DefaultMaxStringChars = 4 * 1024 * 1024;
     public const int DefaultStackBytes = 16 * 1024 * 1024;
+    public const int DefaultAbandonGraceSeconds = 5;
+
+    /// <summary>
+    /// How long past <see cref="WallTime"/> the host waits for a run's thread before it abandons it.
+    /// </summary>
+    public TimeSpan AbandonGrace { get; init; } = TimeSpan.FromSeconds(DefaultAbandonGraceSeconds);
 
     public static ChannelPluginRunOptions Default { get; } = new(
         TimeSpan.FromMilliseconds(ChannelPluginLimits.ScriptTimeMilliseconds),

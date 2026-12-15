@@ -19,8 +19,12 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// top level waits at most the script time; the
 /// trusted prelude (<see cref="PluginScriptPrelude"/>) runs first. The module must export
 /// <c>check</c>, <c>read</c> and <c>readOne</c>. The returned value is copied to plain JSON on the same thread under the same limits; a
-/// promise is a failure. A run that exceeds <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one
-/// native call past it is abandoned (a background thread) and the run still ends.
+/// promise is a failure. At most <see cref="ChannelPluginLimits.MaxConcurrentRuns"/> runs execute at once in the whole process; a
+/// waiting run respects cancellation, and its waiting counts as neither script nor wall time. A run that exceeds
+/// <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one native call past it and the grace is
+/// abandoned: its slot is freed, its cancellation has fired, its priority drops to lowest, and its engine is disposed when the native
+/// call returns. While <see cref="ChannelPluginLimits.MaxAbandonedRuns"/> abandoned threads are alive, new runs end as unavailable
+/// without running.
 /// </summary>
 /// <param name="gateway">Sends the calls</param>
 /// <param name="options">The limits</param>
@@ -31,8 +35,13 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
     private const string CheckExport = "check";
     private const string ReadExport = "read";
     private const string ReadOneExport = "readOne";
-    private const int AbandonGraceSeconds = 5;
     private const int EngineMemoryFactor = 2;
+    private const int Running = 0;
+    private const int Done = 1;
+    private const int Abandoned = 2;
+
+    private static readonly SemaphoreSlim Slots = new(ChannelPluginLimits.MaxConcurrentRuns, ChannelPluginLimits.MaxConcurrentRuns);
+    private static int _abandoned;
 
     internal async Task<PluginScriptOutcome> RunAsync(PluginRunInput input, PluginScriptRequest request, CancellationToken cancellationToken)
     {
@@ -41,8 +50,28 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
             return new PluginScriptOutcome(PluginRunOutcome.Failed, null, null, nameof(PluginSecretRules.MinSecretChars));
         }
 
+        if (Volatile.Read(ref _abandoned) >= ChannelPluginLimits.MaxAbandonedRuns)
+        {
+            return new PluginScriptOutcome(PluginRunOutcome.Unavailable, null, null, nameof(ChannelPluginLimits.MaxAbandonedRuns));
+        }
+
+        await Slots.WaitAsync(cancellationToken);
+        try
+        {
+            return await RunOnOwnThreadAsync(input, request, cancellationToken);
+        }
+        finally
+        {
+            Slots.Release();
+        }
+    }
+
+    private async Task<PluginScriptOutcome> RunOnOwnThreadAsync(
+        PluginRunInput input, PluginScriptRequest request, CancellationToken cancellationToken)
+    {
         var wall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         wall.CancelAfter(options.WallTime);
+        var state = Running;
         var completion = new TaskCompletionSource<PluginScriptOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(
             () =>
@@ -54,12 +83,22 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
                 finally
                 {
                     wall.Dispose();
+                    if (Interlocked.Exchange(ref state, Done) == Abandoned)
+                    {
+                        Interlocked.Decrement(ref _abandoned);
+                    }
                 }
             },
             options.StackBytes) { IsBackground = true, Name = ThreadName };
         thread.Start();
 
-        var finished = await Task.WhenAny(completion.Task, Task.Delay(options.WallTime + TimeSpan.FromSeconds(AbandonGraceSeconds), CancellationToken.None));
+        var finished = await Task.WhenAny(completion.Task, Task.Delay(options.WallTime + options.AbandonGrace, CancellationToken.None));
+        if (finished != completion.Task && Interlocked.CompareExchange(ref state, Abandoned, Running) == Running)
+        {
+            Interlocked.Increment(ref _abandoned);
+            thread.Priority = ThreadPriority.Lowest;
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         return finished == completion.Task ? await completion.Task : new PluginScriptOutcome(PluginRunOutcome.TimeLimit, null);
     }
