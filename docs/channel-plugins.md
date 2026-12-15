@@ -120,12 +120,12 @@ need two parts of the manifest at once (unique keys, at most one host field, sec
 | `format` | `1` |
 | `type` | `channel` |
 | `id` | `[a-z][a-z0-9-]{2,39}`. It is the identity of the plugin and cannot change |
-| `version` | `X.Y.Z` |
-| `name`, `description`, `author` | plain text, never HTML. Name at most 60 characters, description 300 |
-| `homepage` | optional, `https` only |
-| `licence` | optional, a short licence name |
+| `version` | `X.Y.Z`, each part a number of at most six digits without leading zeros |
+| `name` (required), `description`, `author` | plain text: no `<`, no `>`, no control characters, no leading or trailing space. Name at most 60 characters, description 300, author 80. Give an author anyway: the install preview shows it |
+| `homepage` | optional, `https` only, no user name in the address, at most 300 characters |
+| `licence` | optional, a short licence name, at most 60 characters |
 | `minDistillApi` | the script API the plugin needs. Only `1` exists; a higher number is refused (`apiTooNew`) |
-| `openLink` | optional. `https` only. The host is a fixed host name or `{server}` (the value of the host field). `{id}` and `{conversation}` are replaced by the host and percent-encoded |
+| `openLink` | optional. `https` only. The host part is a fixed host name or exactly `{key}` of your host field (in the example `{server}`, because the field is called `server`). The rest may only use the placeholders `{id}` and `{conversation}`, which the host replaces and percent-encodes. At most 300 characters |
 
 ### Fields
 
@@ -133,11 +133,11 @@ At most 8. A field has `key`, `type`, `label`, optional `help`, `required` and `
 
 | `type` | Meaning |
 |---|---|
-| `host` | The address of a server the owner runs. At most one. Checked as a public host name; private and local addresses are refused |
+| `host` | The address of a server the owner runs. At most one. Checked as a public host name: lower case after normalising, at least two labels, a top level of letters only (or `xn--`), no IP address, no port, and no name ending in `.local`, `.localhost`, `.internal`, `.lan`, `.home.arpa`, `.test` or `.invalid` |
 | `text` | A value stored in the clear. It reaches the script in `ctx.settings` |
 | `secret` | Stored encrypted. **It never reaches the script.** It is only used for the credential of a route |
 
-Label at most 80 characters, help at most 400. Keys are a letter followed by letters and digits, at most 32 characters.
+Label at most 80 characters, help at most 400. `maxLength` (1 to 2,000) is not allowed on a `host` field. Keys are a lower-case letter followed by letters, digits and underscores, at most 32 characters; keys are unique.
 
 ### Routes
 
@@ -145,12 +145,12 @@ At most 20. A route is the only way the script reaches the world.
 
 | Key | Rule |
 |---|---|
-| `name` | what the script passes to `ctx.call` |
+| `name` | what the script passes to `ctx.call`: a lower-case letter, then letters, digits, `_` and `-`, at most 40 characters; unique |
 | `method` | `GET`, or `POST` with a JSON body. No other method |
 | `host` | a fixed public host name, or exactly the `{key}` of the host field. Always HTTPS on port 443 |
-| `path` | starts with `/`. A placeholder `{x}` is one whole segment, optionally followed by literal characters (`{id}.json`). The value you pass must match `[A-Za-z0-9._~:@!$+=-]{1,200}` |
-| `query` | the allowed query keys |
-| `body` | the allowed keys of the JSON body (POST only) |
+| `path` | starts with `/`, at most 200 characters and 16 segments, no empty segment, no `.` or `..`. A literal segment uses `[A-Za-z0-9._~:@!$+=-]`. A placeholder `{x}` is one whole segment, optionally followed by literal characters (`{id}.json`). The value you pass must match `[A-Za-z0-9._~:@!$+=-]{1,200}` and may not be `.` or `..`. A placeholder name is used once per path |
+| `query` | the allowed query keys (GET only; at most 16, each 1 to 40 of `A-Za-z0-9._~[]-`) |
+| `body` | the allowed keys of the JSON body (POST only, optional, at most 16, each a letter or `_` followed by letters, digits and `_`) |
 | `auth` | `none` or the name of an entry of `auth` |
 | `reason` | POST only, required: why this POST only reads. The install preview lists every POST route as "Distill cannot prove that this only reads" |
 
@@ -159,7 +159,7 @@ At most 20. A route is the only way the script reaches the world.
 | `type` | Fields | What the host does |
 |---|---|---|
 | `bearer` | `secret` | sends `Authorization: Bearer <secret>` |
-| `header` | `header`, `prefix`, `secret` | sends `<header>: <prefix><secret>`. The header may not be Host, Cookie, Content-*, or another header of the deny list (the validator names it) |
+| `header` | `header`, `prefix`, `secret` | sends `<header>: <prefix><secret>`. The header name is 1 to 64 letters, digits and dashes and may not be Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control, or start with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-. The prefix is at most 40 printable ASCII characters |
 | `basic` | `user` (a text field), `secret` | sends HTTP basic authentication |
 | `body` | `key`, `secret` | puts the secret into this key of the JSON body of a POST route |
 

@@ -122,6 +122,12 @@ test('the manifest schema refuses what the design forbids', () => {
     'host with port': (m) => { m.routes[0] = route({ host: 'example.org:8080' }); },
     'host an address': (m) => { m.routes[0] = route({ host: '10.0.0.1' }); },
     'host without a dot': (m) => { m.routes[0] = route({ host: 'localhost' }); },
+    'host with a digit-only top level': (m) => { m.routes[0] = route({ host: 'example.org1' }); },
+    'host of an IP address': (m) => { m.routes[0] = route({ host: '10.0.0.1' }); },
+    'host ending in local': (m) => { m.routes[0] = route({ host: 'printer.local' }); },
+    'host ending in home.arpa': (m) => { m.routes[0] = route({ host: 'nas.home.arpa' }); },
+    'host with a leading dash': (m) => { m.routes[0] = route({ host: '-a.example.org' }); },
+    'openLink with a reserved host': (m) => { m.openLink = 'https://printer.local/{id}'; },
     'host in capitals': (m) => { m.routes[0] = route({ host: 'Example.org' }); },
     'host with a path': (m) => { m.routes[0] = route({ host: 'example.org/x' }); },
     'path without slash': (m) => { m.routes[0] = route({ path: 'x' }); },
@@ -157,6 +163,19 @@ test('the manifest schema accepts a header credential, a basic credential, a bod
   manifest.routes.push({ name: 'list', method: 'POST', host: '{server}', path: '/api/list/{id}', body: ['limit'], auth: 'inBody', reason: 'The API reads by POST' });
   assert.deepEqual(validate(manifestSchema, manifest), []);
   assert.deepEqual(lintManifest(manifest), []);
+});
+
+test('the manifest schema accepts what the host accepts', () => {
+  const accepted = (mutate) => {
+    const copy = clone(template);
+    mutate(copy);
+    return validate(manifestSchema, copy);
+  };
+  assert.deepEqual(accepted((m) => { delete m.author; delete m.description; }), []);
+  assert.deepEqual(accepted((m) => { m.fields.push({ key: 'my_key', type: 'text', label: 'A' }); }), []);
+  assert.deepEqual(accepted((m) => { m.routes.push({ name: 'my-route_2', method: 'POST', host: 'a-b.example.org', path: '/x/{id}.json', reason: 'reads' }); }), []);
+  assert.deepEqual(accepted((m) => { m.routes.push({ name: 'idn', method: 'GET', host: 'xn--bcher-kva.example', path: '/x' }); }), []);
+  assert.deepEqual(accepted((m) => { m.openLink = 'https://example.org/path.local?x={id}&c={conversation}'; }), []);
 });
 
 test('the cross rules refuse what a schema cannot see', () => {

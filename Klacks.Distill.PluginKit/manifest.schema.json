@@ -103,7 +103,7 @@
     "openLink": {
       "type": "string",
       "maxLength": 300,
-      "pattern": "^https://(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(?:[/?#](?:[A-Za-z0-9._~:@!$+=&%/?#-]|\\{id\\}|\\{conversation\\})*)?$",
+      "pattern": "^https://(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![a-z0-9.-]*\\.(?:local|localhost|internal|lan|test|invalid)(?![a-z0-9.-]))(?![a-z0-9.-]*\\.home\\.arpa(?![a-z0-9.-]))(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:xn--[a-z0-9-]*[a-z0-9]|[a-z]{2,63}))(?:[/?#](?:[A-Za-z0-9._~:@!$+=&%/?#-]|\\{id\\}|\\{conversation\\})*)?$",
       "description": "Address of the web page of a message. https only. The host part is a fixed host name or `{key}` with the key of the host field; the only other placeholders are `{id}` and `{conversation}`, which the host percent-encodes."
     }
   },
@@ -195,7 +195,7 @@
         "host": {
           "type": "string",
           "maxLength": 253,
-          "pattern": "^(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)$",
+          "pattern": "^(?:\\{[a-z][A-Za-z0-9_]{0,31}\\}|(?![a-z0-9.-]*\\.(?:local|localhost|internal|lan|test|invalid)(?![a-z0-9.-]))(?![a-z0-9.-]*\\.home\\.arpa(?![a-z0-9.-]))(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:xn--[a-z0-9-]*[a-z0-9]|[a-z]{2,63}))$",
           "description": "A fixed public host name (lower case, with a dot, no address literal) or exactly the `{key}` of the host field."
         },
         "path": {

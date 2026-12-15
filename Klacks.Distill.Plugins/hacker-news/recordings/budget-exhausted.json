@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "description": "Four stale items, two busy: the 20 calls run out while the third item is refreshed, so the fourth is not reached and complete is false",
+  "description": "Four stale items: two with eight new replies each use up the 20 calls with the third item, so the fourth is never fetched and complete is false (no single item was cut)",
   "entry": "read",
   "settings": {
     "user": "owner"
@@ -87,8 +87,7 @@
             6005,
             6006,
             6007,
-            6008,
-            6009
+            6008
           ]
         }
       }
@@ -251,8 +250,7 @@
             7005,
             7006,
             7007,
-            7008,
-            7009
+            7008
           ]
         }
       }
@@ -406,10 +404,7 @@
           "by": "owner",
           "time": 1796170800,
           "title": "Show HN: item 1002",
-          "score": 5,
-          "kids": [
-            8001
-          ]
+          "score": 5
         }
       }
     }
@@ -589,19 +584,19 @@
             1004,
             1796158800,
             6008,
-            3
+            4
           ],
           [
             1003,
             1796164800,
             7008,
-            3
+            4
           ],
           [
             1002,
             1796170800,
             8000,
-            3
+            4
           ],
           [
             1001,

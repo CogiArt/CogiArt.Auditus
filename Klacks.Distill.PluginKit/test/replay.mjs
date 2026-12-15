@@ -247,7 +247,7 @@ const createHost = (manifest, recording) => {
     const path = asText(args.path);
     if (stable(Object.keys(path).sort()) !== stable([...wantedPlaceholders].sort())) return problem(`path must have exactly ${wantedPlaceholders.join(', ') || 'no values'}`);
     for (const [name, value] of Object.entries(path)) {
-      if (!PATH_VALUE_PATTERN.test(value)) return problem(`path value ${name} has characters outside [A-Za-z0-9._~:@!$+=-]`);
+      if (!PATH_VALUE_PATTERN.test(value) || value === '.' || value === '..') return problem(`path value ${name} is not one safe segment (allowed: [A-Za-z0-9._~:@!$+=-], not . or ..)`);
     }
     const query = asText(args.query);
     for (const key of Object.keys(query)) {
