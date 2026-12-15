@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "description": "A reply whose answer has no usable id ends the run with pluginFailed and keeps the old state",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 6,
+    "hi": 1001,
+    "lo": 900,
+    "d": 1,
+    "o": [
+      [
+        1001,
+        1796040000,
+        5000,
+        6
+      ]
+    ]
+  },
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            900,
+            1001
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796040000,
+          "title": "Show HN: item 1001",
+          "score": 5,
+          "kids": [
+            5001
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "5001",
+          "type": "comment"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "pluginFailed"
+  }
+}

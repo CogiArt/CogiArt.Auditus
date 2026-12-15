@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "description": "An unknown user (null) is refused",
+  "entry": "check",
+  "settings": {
+    "user": "nobody"
+  },
+  "account": null,
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "nobody"
+      },
+      "answer": {
+        "status": 200,
+        "json": null
+      }
+    }
+  ],
+  "expect": {
+    "result": null
+  }
+}

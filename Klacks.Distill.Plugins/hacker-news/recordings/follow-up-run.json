@@ -1,0 +1,192 @@
+{
+  "format": 1,
+  "description": "Follow-up run: a new own comment is found and its reply read; the older story gets a new reply, a deleted one is noise",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 1,
+    "hi": 1001,
+    "lo": 900,
+    "d": 1,
+    "o": [
+      [
+        1001,
+        1796040000,
+        5003,
+        1
+      ]
+    ]
+  },
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            900,
+            1001,
+            1100
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1100
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1100,
+          "type": "comment",
+          "by": "owner",
+          "parent": 77,
+          "time": 1796202000,
+          "text": "My comment",
+          "kids": [
+            5100
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5100
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5100,
+          "type": "comment",
+          "by": "carol",
+          "parent": 1100,
+          "time": 1796205600,
+          "text": "Agreed"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796040000,
+          "title": "Show HN: item 1001",
+          "score": 5,
+          "kids": [
+            5003,
+            5002,
+            5001,
+            5004,
+            5006
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5004,
+          "type": "comment",
+          "by": "dave",
+          "parent": 1001,
+          "time": 1796194800,
+          "text": "Late &amp; useful"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5006
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5006,
+          "type": "comment",
+          "parent": 1001,
+          "time": 1796200800,
+          "deleted": true
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [
+        {
+          "id": "5004",
+          "conversation": "1001",
+          "kind": "reply",
+          "senderName": "dave",
+          "senderAddress": "dave",
+          "text": "Late & useful",
+          "createdUtc": "2026-12-02T07:00:00Z",
+          "isBot": false
+        },
+        {
+          "id": "5100",
+          "conversation": "1100",
+          "kind": "reply",
+          "senderName": "carol",
+          "senderAddress": "carol",
+          "text": "Agreed",
+          "createdUtc": "2026-12-02T10:00:00Z",
+          "isBot": false
+        }
+      ],
+      "stateJson": {
+        "v": 1,
+        "n": 2,
+        "hi": 1100,
+        "lo": 900,
+        "d": 1,
+        "o": [
+          [
+            1100,
+            1796202000,
+            5100,
+            2
+          ],
+          [
+            1001,
+            1796040000,
+            5006,
+            2
+          ]
+        ]
+      },
+      "complete": true
+    }
+  }
+}

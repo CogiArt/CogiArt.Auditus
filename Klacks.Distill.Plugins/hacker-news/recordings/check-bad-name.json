@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "description": "A name with characters outside letters, digits, dash and underscore is refused without any request",
+  "entry": "check",
+  "settings": {
+    "user": "bad name!"
+  },
+  "account": null,
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "calls": [],
+  "expect": {
+    "result": null
+  }
+}

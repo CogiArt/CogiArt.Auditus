@@ -1,0 +1,293 @@
+{
+  "format": 1,
+  "description": "Eight watched items, six refreshes a run: the two stalest items first; items 1003 and 1004 are not visited and keep their marks",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "stateJson": {
+    "v": 1,
+    "n": 4,
+    "hi": 1008,
+    "lo": 1000,
+    "d": 1,
+    "o": [
+      [
+        1008,
+        1796152320,
+        0,
+        4
+      ],
+      [
+        1007,
+        1796152380,
+        0,
+        4
+      ],
+      [
+        1006,
+        1796152440,
+        0,
+        4
+      ],
+      [
+        1005,
+        1796152500,
+        0,
+        4
+      ],
+      [
+        1004,
+        1796152560,
+        0,
+        4
+      ],
+      [
+        1003,
+        1796152620,
+        0,
+        4
+      ],
+      [
+        1002,
+        1796152680,
+        0,
+        3
+      ],
+      [
+        1001,
+        1796152740,
+        0,
+        3
+      ]
+    ]
+  },
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1007,
+            1008
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1002,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152680,
+          "title": "Show HN: item 1002",
+          "score": 5,
+          "kids": [
+            5900
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 5900
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 5900,
+          "type": "comment",
+          "by": "erin",
+          "parent": 1002,
+          "time": 1796211600,
+          "text": "High id reply"
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152740,
+          "title": "Show HN: item 1001",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1008
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1008,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152320,
+          "title": "Show HN: item 1008",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1007
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1007,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152380,
+          "title": "Show HN: item 1007",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1006
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1006,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152440,
+          "title": "Show HN: item 1006",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 1005
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 1005,
+          "type": "story",
+          "by": "owner",
+          "time": 1796152500,
+          "title": "Show HN: item 1005",
+          "score": 5
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [
+        {
+          "id": "5900",
+          "conversation": "1002",
+          "kind": "reply",
+          "senderName": "erin",
+          "senderAddress": "erin",
+          "text": "High id reply",
+          "createdUtc": "2026-12-02T11:40:00Z",
+          "isBot": false
+        }
+      ],
+      "stateJson": {
+        "v": 1,
+        "n": 5,
+        "hi": 1008,
+        "lo": 1000,
+        "d": 1,
+        "o": [
+          [
+            1008,
+            1796152320,
+            0,
+            5
+          ],
+          [
+            1007,
+            1796152380,
+            0,
+            5
+          ],
+          [
+            1006,
+            1796152440,
+            0,
+            5
+          ],
+          [
+            1005,
+            1796152500,
+            0,
+            5
+          ],
+          [
+            1004,
+            1796152560,
+            0,
+            4
+          ],
+          [
+            1003,
+            1796152620,
+            0,
+            4
+          ],
+          [
+            1002,
+            1796152680,
+            5900,
+            5
+          ],
+          [
+            1001,
+            1796152740,
+            0,
+            5
+          ]
+        ]
+      },
+      "complete": true
+    }
+  }
+}
