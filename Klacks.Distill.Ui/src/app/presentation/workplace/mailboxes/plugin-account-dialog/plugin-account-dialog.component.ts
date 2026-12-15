@@ -7,7 +7,9 @@
  * user name of its own in front; a field of a type this UI does not know stops the form with a sentence instead of guessing. Renewing
  * shows only the secret fields. Ids of the inputs come from the position, never from the plugin. Every text of the plugin is only
  * interpolated. Says that a new account only notifies, without AI (the owner can switch AI on per account later), and that Distill reads
- * only what is addressed to the owner. A required field left empty is named before sending. The secret values are emptied before the
+ * only what is addressed to the owner. A required field left empty is named before sending, and so is a value longer than the plugin's
+ * limit (the inputs never cut a value, so a pasted token is never shortened silently; the API checks the limit again). Values are
+ * looked up only as own entries of the field key, so a key such as `constructor` never reads an inherited member. The secret values are emptied before the
  * request leaves (so also after every answer), on cancel and when the dialog ends. A refused field is marked and named. While the request
  * runs the dialog cannot be closed or sent again; when the session ends or the page ends, it closes by itself. Open it with
  * openGuardedDialog, the page's injector, a static backdrop, dismissWhenOwnerEnds false and canLeave = allowDismiss(), and configure() it.
@@ -15,13 +17,13 @@
  * @param values - The typed value per field key
  * @param displayName - The typed name of the account; empty = the name the API chooses
  * @param missingKey - Key of the first required field left empty; null when there is none
+ * @param tooLong - Key and limit of the first value longer than its field allows; null when there is none
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { PluginAccountFlowService } from '../../../../application/channel-plugins/plugin-account-flow.service';
 import { MailboxesPageService } from '../../../../application/mailboxes/mailboxes-page.service';
-import { PLUGIN_FIELD_DEFAULT_MAX_LENGTH } from '../../../../domain/constants/channel-plugins.constants';
 import { MailboxLimits } from '../../../../domain/constants/mailbox-limits.constants';
 import { pluginSecretIdentity } from '../../../../domain/helpers/secret-identity.helper';
 import { ChannelPluginFieldType } from '../../../../domain/models/channel-plugins/channel-plugin-field-type.type';
@@ -56,6 +58,7 @@ export class PluginAccountDialogComponent {
   readonly values = signal<Readonly<Record<string, string>>>({});
   readonly displayName = signal('');
   readonly missingKey = signal<string | null>(null);
+  readonly tooLong = signal<{ readonly key: string; readonly max: number } | null>(null);
 
   readonly renewing = computed(() => this.request()?.mode === 'renew');
   readonly fields = computed(() => {
@@ -72,6 +75,7 @@ export class PluginAccountDialogComponent {
   });
   readonly refusedLabel = computed(() => this.labelOf(this.flow.refusedField()));
   readonly missingLabel = computed(() => this.labelOf(this.missingKey()));
+  readonly tooLongLabel = computed(() => this.labelOf(this.tooLong()?.key ?? null));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearSecrets());
@@ -89,22 +93,19 @@ export class PluginAccountDialogComponent {
     return FIELD_ID_PREFIX + index;
   }
 
-  maxLengthOf(field: ChannelPluginField): number {
-    return field.maxLength ?? PLUGIN_FIELD_DEFAULT_MAX_LENGTH;
-  }
-
   valueOf(key: string): string {
-    return this.values()[key] ?? '';
+    return ownValue(this.values(), key);
   }
 
   setValue(key: string, value: string): void {
     this.values.update((current) => ({ ...current, [key]: value }));
     this.missingKey.set(null);
+    this.tooLong.set(null);
     this.flow.clearRefusal();
   }
 
   isInvalid(field: ChannelPluginField): boolean {
-    return this.flow.refusedField() === field.key || this.missingKey() === field.key;
+    return this.flow.refusedField() === field.key || this.missingKey() === field.key || this.tooLong()?.key === field.key;
   }
 
   submit(event: Event): void {
@@ -112,10 +113,12 @@ export class PluginAccountDialogComponent {
     const request = this.request();
     if (request === null || this.flow.busy() || !this.supported()) return;
     const values = this.trimmedValues();
-    const missing = this.fields().find((field) => field.required && (values[field.key] ?? '') === '');
+    const missing = this.fields().find((field) => field.required && ownValue(values, field.key) === '');
+    const tooLong = missing === undefined ? this.firstTooLong(values) : null;
     this.clearSecrets();
     this.missingKey.set(missing?.key ?? null);
-    if (missing !== undefined) return;
+    this.tooLong.set(tooLong);
+    if (missing !== undefined || tooLong !== null) return;
     if (request.mode === 'renew') {
       this.flow.renew(request.accountId, values);
       return;
@@ -135,9 +138,16 @@ export class PluginAccountDialogComponent {
     if (this.allowDismiss()) this.leave();
   }
 
+  private firstTooLong(values: Readonly<Record<string, string>>): { readonly key: string; readonly max: number } | null {
+    for (const field of this.fields()) {
+      if (field.maxLength !== null && ownValue(values, field.key).length > field.maxLength) return { key: field.key, max: field.maxLength };
+    }
+    return null;
+  }
+
   private trimmedValues(): Record<string, string> {
     const current = this.values();
-    return Object.fromEntries(this.fields().map((field) => [field.key, (current[field.key] ?? '').trim()]));
+    return Object.fromEntries(this.fields().map((field) => [field.key, ownValue(current, field.key).trim()]));
   }
 
   private clearSecrets(): void {
@@ -170,4 +180,8 @@ export class PluginAccountDialogComponent {
     if (created === null) return null;
     return { accountId: created.id, displayName: this.sentName !== '' ? this.sentName : created.displayName, renewed: false };
   }
+}
+
+function ownValue(values: Readonly<Record<string, string>>, key: string): string {
+  return Object.hasOwn(values, key) ? values[key] : '';
 }

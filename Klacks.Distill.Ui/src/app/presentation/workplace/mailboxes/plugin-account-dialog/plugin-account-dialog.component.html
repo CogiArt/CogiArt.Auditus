@@ -65,7 +65,6 @@
                 autocomplete="new-password"
                 [describedBy]="fieldId(index) + '-help plugin-account-error'"
                 [passwordManagerOptOut]="true"
-                [maxLength]="maxLengthOf(field)"
                 [required]="field.required"
                 [focusOnOpen]="index === 0"
                 [disabled]="flow.busy()"
@@ -86,7 +85,6 @@
                 [name]="fieldId(index)"
                 [value]="valueOf(field.key)"
                 [disabled]="flow.busy()"
-                [attr.maxlength]="maxLengthOf(field)"
                 [attr.aria-required]="field.required ? 'true' : null"
                 [attr.aria-invalid]="isInvalid(field) ? 'true' : null"
                 [attr.aria-describedby]="fieldId(index) + '-help plugin-account-error'"
@@ -117,6 +115,9 @@
     <div class="field-error" id="plugin-account-error" role="alert" aria-live="assertive">
       @if (missingKey() !== null) {
         <p class="error-text">{{ 'channel-plugins.account.error.missing' | translate: { label: missingLabel() } }}</p>
+      }
+      @if (tooLong(); as long) {
+        <p class="error-text">{{ 'channel-plugins.account.error.too-long' | translate: { label: tooLongLabel(), max: long.max } }}</p>
       }
       @if (flow.refusalKey(); as key) {
         <p class="error-text">{{ key | translate: { label: refusedLabel() } }}</p>

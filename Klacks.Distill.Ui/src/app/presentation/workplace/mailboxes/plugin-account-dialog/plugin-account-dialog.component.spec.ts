@@ -66,7 +66,7 @@ describe('PluginAccountDialogComponent', () => {
     expect(labels()).toEqual(['Name (optional)', 'Server (required)', 'Access token (required)']);
     expect(el<HTMLInputElement>('#plugin-account-field-0').type).toBe('text');
     expect(el<HTMLInputElement>('#plugin-account-field-1').type).toBe('password');
-    expect(el<HTMLInputElement>('#plugin-account-field-1').maxLength).toBe(200);
+    expect(el<HTMLInputElement>('#plugin-account-field-1').hasAttribute('maxlength')).toBe(false);
     expect(textOf(el('#plugin-account-mode'))).toContain('takes notes without AI');
   });
 
@@ -87,6 +87,28 @@ describe('PluginAccountDialogComponent', () => {
     await type('#plugin-account-field-0', 'lemmy.example');
     await submit();
     expect(textOf(el('#plugin-account-error'))).toBe('Fill in "Access token".');
+  });
+
+  it('never cuts a value that is too long: it names the limit and sends nothing', async () => {
+    await open();
+    await type('#plugin-account-field-0', 'lemmy.example');
+    await type('#plugin-account-field-1', 'x'.repeat(201));
+    await submit();
+    expect(textOf(el('#plugin-account-error'))).toContain('"Access token" is too long: at most 200 characters.');
+    expect(el('#plugin-account-field-1').getAttribute('aria-invalid')).toBe('true');
+    expect(el<HTMLInputElement>('#plugin-account-field-1').value).toBe('');
+    http.expectNone({ method: 'POST', url: CREATE_URL });
+  });
+
+  it('reads field keys such as constructor and valueOf only as own values', async () => {
+    const field = (key: string, required: boolean) => ({ key, type: 'text' as const, label: key, help: null, required, maxLength: null });
+    await open({ mode: 'new', plugin: pluginOf({ fields: [field('constructor', true), field('valueOf', false)] }) });
+    expect(el<HTMLInputElement>('#plugin-account-field-0').value).toBe('');
+    await submit();
+    expect(textOf(el('#plugin-account-error'))).toBe('Fill in "constructor".');
+    await type('#plugin-account-field-0', ' anna ');
+    await submit();
+    expect(createRequest().request.body).toEqual({ pluginId: 'example.lemmy', values: { constructor: 'anna', valueOf: '' } });
   });
 
   it('sends the trimmed values with the plugin id, reads the lists again and closes with the name', async () => {

@@ -480,6 +480,7 @@
   "channel-plugins.account.error.plugin-missing": "Dieses Plugin ist nicht mehr installiert oder ist ausgeschaltet. Schalte es in der Karte «Kanal-Plugins» ein.",
   "channel-plugins.account.error.rate-limited": "Der Kanal bremst gerade die Anfragen. Versuch es in ein paar Minuten noch einmal.",
   "channel-plugins.account.error.refused": "Der Kanal hat den Zugang abgelehnt. Prüfe ihn und versuch es noch einmal.",
+  "channel-plugins.account.error.too-long": "«{{label}}» ist zu lang: höchstens {{max}} Zeichen. Distill kürzt nichts ab. Prüf, ob du den Wert vollständig und richtig kopiert hast.",
   "channel-plugins.account.error.unavailable": "Das Plugin konnte den Kanal nicht erreichen oder ist mit einem Fehler stehen geblieben. Versuch es später noch einmal.",
   "channel-plugins.account.help-title": "Hilfe zu «{{label}}»",
   "channel-plugins.account.name-hint": "So erscheint das Konto in Distill. Leer lassen nimmt den Namen, den der Kanal meldet.",

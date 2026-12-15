@@ -26,5 +26,5 @@ const UNKNOWN_DELETE_KEYS: readonly [string, string] = ['mailboxes.delete.confir
 
 export function accountDeleteKeys(account: SourceAccountSummary): readonly [string, string] {
   if (isLinkedDeviceKind(account.kind)) return LINKED_DEVICE_DELETE_KEYS;
-  return DELETE_KEYS[account.kind] ?? UNKNOWN_DELETE_KEYS;
+  return (Object.hasOwn(DELETE_KEYS, account.kind) ? DELETE_KEYS[account.kind] : undefined) ?? UNKNOWN_DELETE_KEYS;
 }
