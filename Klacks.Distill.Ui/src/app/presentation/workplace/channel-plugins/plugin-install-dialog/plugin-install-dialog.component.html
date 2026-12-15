@@ -22,6 +22,11 @@
       <h3 class="step-title h6" id="plugin-install-name">{{ shown.name }}</h3>
       @if (shown.installedVersion; as installedVersion) {
         <p class="meta">{{ 'channel-plugins.preview.update-version' | translate: { from: installedVersion, to: shown.version } }}</p>
+        @if (shown.isDowngrade) {
+          <p class="warning" id="plugin-install-downgrade" role="note">
+            {{ 'channel-plugins.preview.downgrade-warning' | translate: { from: installedVersion, to: shown.version } }}
+          </p>
+        }
       } @else {
         <p class="meta">{{ 'channel-plugins.version' | translate: { version: shown.version } }}</p>
       }
@@ -118,7 +123,7 @@
   </button>
   @if (install.phase() === 'preview' || install.phase() === 'installing') {
     <button type="button" class="btn save-btn" id="plugin-install-confirm" [disabled]="busy()" (click)="confirm()">
-      {{ (isUpdate() ? 'channel-plugins.preview.confirm-update' : 'channel-plugins.preview.confirm') | translate }}
+      {{ confirmKey() | translate }}
     </button>
   }
 </div>

@@ -41,12 +41,13 @@ export const PLUGIN_REFUSAL_KEYS: Readonly<Record<string, string>> = {
 export const PLUGIN_GONE_KEY = 'channel-plugins.error.gone';
 
 export const PLUGIN_INSTALL_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
-  [HttpStatus.CONFLICT]: 'channel-plugins.error.install-conflict',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'channel-plugins.refusal.too-large',
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'channel-plugins.refusal.not-zip',
 };
 
 export const PLUGIN_INSTALL_CONFIRM_KEY = 'channel-plugins.error.forbidden';
+
+export const PLUGIN_INSTALLED_CHANGED_KEY = 'channel-plugins.error.installed-changed';
 
 export const PLUGIN_ENABLED_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.NOT_FOUND]: PLUGIN_GONE_KEY,

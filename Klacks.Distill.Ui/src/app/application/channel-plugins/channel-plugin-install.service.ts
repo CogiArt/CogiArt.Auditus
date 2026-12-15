@@ -3,8 +3,9 @@
 /**
  * The steps of installing or updating a channel plugin from a ZIP file, before anything is stored and after: start checks the size
  * (a package over the limit is refused here, the API checks again), reads the bytes once into memory and asks the API for the
- * preview (nothing is stored); confirm sends exactly these bytes with the SHA-256 of the preview, so the API installs what the owner
- * saw. A refusal becomes the i18n key of its fixed reason code (never a text of the plugin), or of the HTTP status; a 401 sets
+ * preview (nothing is stored); confirm sends exactly these bytes with the SHA-256 of the preview and the SHA-256 of the installed
+ * package the preview compared with, so the API installs what the owner saw over what the owner saw installed. When the installed
+ * package changed in the meantime (409), the preview is asked again from the same bytes and says so; nothing is installed. A refusal becomes the i18n key of its fixed reason code (never a text of the plugin), or of the HTTP status; a 401 sets
  * sessionEnded and no text. An install needs a fresh sign-in: the fresh sign-in interceptor asks for it and sends the same bytes again;
  * when the owner cancels that, the 403 keeps the bytes and the preview, so the owner can confirm again without choosing the file anew.
  * One request at a time; an installed plugin is never sent again. After an install the shared plugin list is read again. Provided by
@@ -29,7 +30,12 @@ import { LanguageService } from '../preferences/language.service';
 import { statusOf } from '../shared/http-status.helper';
 import { ChannelPluginInstallPhase } from './channel-plugin-install-phase.type';
 import { hasRefusalReason, refusalReasonKey } from './channel-plugin-refusal.helper';
-import { PLUGIN_INSTALL_CONFIRM_KEY, PLUGIN_INSTALL_ERROR_KEYS, PLUGIN_REFUSAL_KEYS } from './channel-plugin-text-keys.constants';
+import {
+  PLUGIN_INSTALL_CONFIRM_KEY,
+  PLUGIN_INSTALL_ERROR_KEYS,
+  PLUGIN_INSTALLED_CHANGED_KEY,
+  PLUGIN_REFUSAL_KEYS,
+} from './channel-plugin-text-keys.constants';
 import { ChannelPluginsStoreService } from './channel-plugins-store.service';
 
 const TOO_LARGE_REASON = 'tooLarge';
@@ -65,10 +71,7 @@ export class ChannelPluginInstallService {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (preview) => {
-          this.preview.set(preview);
-          this.phase.set('preview');
-        },
+        next: (preview) => this.showPreview(preview, null),
         error: (error: unknown) => this.failed(error),
       });
   }
@@ -80,7 +83,7 @@ export class ChannelPluginInstallService {
     this.refusalKey.set(null);
     this.phase.set('installing');
     this.api
-      .install(bytes, preview.sha256)
+      .install(bytes, preview.sha256, preview.installedSha256)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (installed) => {
@@ -89,12 +92,37 @@ export class ChannelPluginInstallService {
           this.phase.set('installed');
           this.store.load();
         },
-        error: (error: unknown) => (statusOf(error) === HttpStatus.FORBIDDEN ? this.confirmAgain() : this.failed(error)),
+        error: (error: unknown) => this.installFailed(error, bytes),
       });
   }
 
   forget(): void {
     this.bytes = null;
+  }
+
+  private installFailed(error: unknown, bytes: Blob): void {
+    const status = statusOf(error);
+    if (status === HttpStatus.FORBIDDEN) this.confirmAgain();
+    else if (status === HttpStatus.CONFLICT) this.previewAgain(bytes);
+    else this.failed(error);
+  }
+
+  private previewAgain(bytes: Blob): void {
+    this.preview.set(null);
+    this.phase.set('previewing');
+    this.api
+      .preview(bytes, this.language())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preview) => this.showPreview(preview, PLUGIN_INSTALLED_CHANGED_KEY),
+        error: (error: unknown) => this.failed(error),
+      });
+  }
+
+  private showPreview(preview: ChannelPluginPreview, noticeKey: string | null): void {
+    this.preview.set(preview);
+    this.refusalKey.set(noticeKey);
+    this.phase.set('preview');
   }
 
   private confirmAgain(): void {

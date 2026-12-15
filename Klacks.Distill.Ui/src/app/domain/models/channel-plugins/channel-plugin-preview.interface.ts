@@ -15,4 +15,6 @@ export interface ChannelPluginPreview {
   readonly installedVersion: string | null;
   readonly access: ChannelPluginAccess;
   readonly newAccess: ChannelPluginNewAccess | null;
+  readonly installedSha256: string | null;
+  readonly isDowngrade: boolean;
 }

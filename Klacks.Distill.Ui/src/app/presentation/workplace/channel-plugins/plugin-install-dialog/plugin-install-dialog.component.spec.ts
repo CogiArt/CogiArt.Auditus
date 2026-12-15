@@ -29,6 +29,8 @@ const previewOf = (change: Partial<ChannelPluginPreview> = {}): ChannelPluginPre
     installedVersion: null,
     access: plugin.access,
     newAccess: null,
+    installedSha256: null,
+    isDowngrade: false,
     ...change,
   };
 };
@@ -138,6 +140,7 @@ describe('PluginInstallDialogComponent', () => {
     await settle(fixture);
     const request = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL);
     expect(request.request.params.get('sha256')).toBe(SHA);
+    expect(request.request.params.has('installedSha256')).toBe(false);
     expect(await textOfBlob(request.request.body as Blob)).toBe(ZIP_TEXT);
     expect(textOf(el('#plugin-install-status'))).toContain('being installed');
     request.flush({ id: 'example.lemmy', version: '1.2.0' }, { status: 201, statusText: 'Created' });
@@ -164,6 +167,38 @@ describe('PluginInstallDialogComponent', () => {
     expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: false });
   });
 
+  it('names the installed package it compared with, and previews the same bytes again when that package changed meanwhile', async () => {
+    const installed = 'b'.repeat(64);
+    await showPreview(previewOf({ installedVersion: '1.1.0', installedSha256: installed, newAccess: { hosts: [], postRoutes: [], secretRoutes: [] } }));
+    el<HTMLButtonElement>('#plugin-install-confirm').click();
+    await settle(fixture);
+    const first = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL);
+    expect(first.request.params.get('installedSha256')).toBe(installed);
+    first.flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    const again = previewRequest();
+    expect(await textOfBlob(again.request.body as Blob)).toBe(ZIP_TEXT);
+    const changed = 'c'.repeat(64);
+    again.flush(previewOf({ installedVersion: '1.1.5', installedSha256: changed, newAccess: { hosts: [], postRoutes: [], secretRoutes: [] } }));
+    await settle(fixture);
+    expect(textOf(el('#plugin-install-error'))).toContain('The installed plugin has changed in the meantime');
+    expect(textOf(host)).toContain('Update from version 1.1.5 to 1.2.0');
+    expect(activeModal.close).not.toHaveBeenCalled();
+    el<HTMLButtonElement>('#plugin-install-confirm').click();
+    await settle(fixture);
+    const last = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL);
+    expect(last.request.params.get('installedSha256')).toBe(changed);
+    last.flush({ id: 'example.lemmy', version: '1.2.0' }, { status: 200, statusText: 'OK' });
+    await settle(fixture);
+    expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: true });
+  });
+
+  it('warns clearly about an older version and says so on the confirm button', async () => {
+    await showPreview(previewOf({ installedVersion: '1.3.0', isDowngrade: true, newAccess: { hosts: [], postRoutes: [], secretRoutes: [] } }));
+    expect(textOf(el('#plugin-install-downgrade'))).toContain('Older version: 1.3.0 is installed, the chosen package is 1.2.0');
+    expect(textOf(el('#plugin-install-confirm'))).toBe('Install older version');
+  });
+
   it('for an update names both versions and what access is new', async () => {
     await showPreview(
       previewOf({
@@ -184,6 +219,7 @@ describe('PluginInstallDialogComponent', () => {
       'The request "inbox" now also sends an access.',
     ]);
     expect(textOf(el('#plugin-install-confirm'))).toBe('Update');
+    expect(el('#plugin-install-downgrade')).toBeNull();
   });
 
   it('says that an update brings no new access when there is none', async () => {

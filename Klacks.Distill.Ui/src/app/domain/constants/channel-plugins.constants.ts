@@ -10,4 +10,5 @@ export const PLUGIN_PACKAGE_ACCEPT = '.zip,application/zip';
 export const PLUGIN_PACKAGE_MAX_BYTES = 524288;
 export const PLUGIN_LANGUAGE_PARAMETER = 'language';
 export const PLUGIN_SHA256_PARAMETER = 'sha256';
+export const PLUGIN_INSTALLED_SHA256_PARAMETER = 'installedSha256';
 export const PLUGIN_POST_METHOD = 'POST';

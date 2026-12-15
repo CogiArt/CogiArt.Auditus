@@ -7,7 +7,8 @@
  * the server the owner enters, in words) with the visible warning that a plugin could pass on what it reads to these addresses and that
  * Distill cannot tell this from a normal request, every route, and every POST route with its reason under the honest statement that
  * Distill cannot prove that these only read. For an update it lists the access that is new (hosts, POST routes, routes that now send a
- * secret). Only then the confirm button installs exactly the previewed bytes. A refusal is shown by its fixed reason code in words (an
+ * secret). A package older than the installed version gets a clear warning and a confirm button that says it goes back to the older
+ * version. Only then the confirm button installs exactly the previewed bytes. A refusal is shown by its fixed reason code in words (an
  * unknown code gets a general text). All text of the plugin is untrusted and only interpolated. While a request runs the dialog cannot
  * be closed; when the session ends it closes by itself. Open it with openGuardedDialog, a static backdrop, dismissWhenOwnerEnds false
  * and canLeave = allowDismiss(), and configure() it with the chosen file.
@@ -22,6 +23,10 @@ import { safePluginHomepage } from '../../../../domain/helpers/plugin-homepage.h
 import { isHostPlaceholder, orderedPluginHosts } from '../../../../domain/helpers/plugin-hosts.helper';
 import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
 import { PluginInstallResult } from './plugin-install-result.interface';
+
+const CONFIRM_INSTALL_KEY = 'channel-plugins.preview.confirm';
+const CONFIRM_UPDATE_KEY = 'channel-plugins.preview.confirm-update';
+const CONFIRM_DOWNGRADE_KEY = 'channel-plugins.preview.confirm-downgrade';
 
 @Component({
   selector: 'app-plugin-install-dialog',
@@ -44,6 +49,10 @@ export class PluginInstallDialogComponent {
   readonly postRoutes = computed(() => this.routes().filter((route) => route.method === PLUGIN_POST_METHOD));
   readonly newAccess = computed(() => this.preview()?.newAccess ?? null);
   readonly isUpdate = computed(() => (this.preview()?.installedVersion ?? null) !== null);
+  readonly confirmKey = computed(() => {
+    if (this.preview()?.isDowngrade) return CONFIRM_DOWNGRADE_KEY;
+    return this.isUpdate() ? CONFIRM_UPDATE_KEY : CONFIRM_INSTALL_KEY;
+  });
   readonly nothingNew = computed(() => {
     const added = this.newAccess();
     return added === null || (added.hosts.length === 0 && added.postRoutes.length === 0 && added.secretRoutes.length === 0);

@@ -7,12 +7,14 @@
  * @param language - The UI language the plugin texts are wanted in
  * @param zip - The package file exactly as the owner chose it
  * @param sha256 - The SHA-256 the preview answered for these bytes
+ * @param installedSha256 - The SHA-256 of the installed package the preview compared with; left out when none was installed
  */
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiRoutes, channelPluginEnabledUrl, channelPluginUrl } from '../../domain/constants/api-routes.constants';
 import {
+  PLUGIN_INSTALLED_SHA256_PARAMETER,
   PLUGIN_LANGUAGE_PARAMETER,
   PLUGIN_PACKAGE_MEDIA_TYPE,
   PLUGIN_SHA256_PARAMETER,
@@ -41,10 +43,11 @@ export class DataChannelPluginsService {
     });
   }
 
-  install(zip: Blob, sha256: string): Observable<ChannelPluginInstalled> {
+  install(zip: Blob, sha256: string, installedSha256: string | null): Observable<ChannelPluginInstalled> {
+    const params = new HttpParams().set(PLUGIN_SHA256_PARAMETER, sha256);
     return this.http.post<ChannelPluginInstalled>(ApiRoutes.CHANNEL_PLUGINS, zip, {
       headers: { [CONTENT_TYPE]: PLUGIN_PACKAGE_MEDIA_TYPE },
-      params: new HttpParams().set(PLUGIN_SHA256_PARAMETER, sha256),
+      params: installedSha256 === null ? params : params.set(PLUGIN_INSTALLED_SHA256_PARAMETER, installedSha256),
     });
   }
 
