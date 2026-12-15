@@ -22,6 +22,10 @@
   color: var(--alertWarningText);
 }
 
+.plugins-title {
+  margin: var(--spaceXl) 0 var(--spaceXs);
+}
+
 .choice-state-row {
   display: flex;
   align-items: flex-start;

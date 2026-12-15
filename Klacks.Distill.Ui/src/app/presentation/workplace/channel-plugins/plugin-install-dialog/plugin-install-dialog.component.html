@@ -1,0 +1,124 @@
+<div class="modal-header">
+  <h2 class="modal-title h5" id="plugin-install-title">{{ 'channel-plugins.preview.title' | translate }}</h2>
+</div>
+
+<div class="modal-body">
+  <div class="field-status" id="plugin-install-status" role="status" aria-live="polite">
+    @if (install.phase() === 'previewing') {
+      <p class="status-text">{{ 'channel-plugins.preview.checking' | translate }}</p>
+    } @else if (install.phase() === 'installing') {
+      <p class="status-text">{{ 'channel-plugins.preview.installing' | translate }}</p>
+    }
+  </div>
+
+  <div class="field-error" id="plugin-install-error" role="alert" aria-live="assertive">
+    @if (install.refusalKey(); as key) {
+      <p class="error-text">{{ key | translate }}</p>
+    }
+  </div>
+
+  @if (preview(); as shown) {
+    <section class="preview" aria-labelledby="plugin-install-name">
+      <h3 class="step-title h6" id="plugin-install-name">{{ shown.name }}</h3>
+      @if (shown.installedVersion; as installedVersion) {
+        <p class="meta">{{ 'channel-plugins.preview.update-version' | translate: { from: installedVersion, to: shown.version } }}</p>
+      } @else {
+        <p class="meta">{{ 'channel-plugins.version' | translate: { version: shown.version } }}</p>
+      }
+      <p class="meta">{{ 'channel-plugins.author' | translate: { author: shown.author } }}</p>
+      @if (shown.description) {
+        <p class="meta description">{{ shown.description }}</p>
+      }
+      @if (homepage(); as link) {
+        <a class="homepage" [href]="link" target="_blank" rel="noopener noreferrer">{{ 'channel-plugins.homepage' | translate }}</a>
+      }
+
+      @if (shown.signed) {
+        <p class="signed" id="plugin-install-signed">{{ 'channel-plugins.preview.signed' | translate }}</p>
+      } @else {
+        <p class="warning" id="plugin-install-unsigned" role="note">{{ 'channel-plugins.preview.unsigned' | translate }}</p>
+      }
+
+      <h4 class="section-title h6">{{ 'channel-plugins.preview.hosts-title' | translate }}</h4>
+      <p class="warning" id="plugin-install-hosts-warning" role="note">{{ 'channel-plugins.preview.hosts-warning' | translate }}</p>
+      @if (hosts().length === 0) {
+        <p class="meta">{{ 'channel-plugins.preview.no-hosts' | translate }}</p>
+      } @else {
+        <ul class="access-list" id="plugin-install-hosts">
+          @for (host of hosts(); track host) {
+            <li>
+              @if (isEnteredHost(host)) {
+                {{ 'channel-plugins.preview.entered-host' | translate }}
+              } @else {
+                <code class="host">{{ host }}</code>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <h4 class="section-title h6">{{ 'channel-plugins.preview.routes-title' | translate }}</h4>
+      <ul class="access-list" id="plugin-install-routes">
+        @for (route of routes(); track route.name) {
+          <li><code class="route">{{ route.method }} {{ route.host }}{{ route.path }}</code></li>
+        }
+      </ul>
+
+      @if (postRoutes().length > 0) {
+        <h4 class="section-title h6">{{ 'channel-plugins.preview.post-title' | translate }}</h4>
+        <p class="warning" id="plugin-install-post-warning" role="note">{{ 'channel-plugins.preview.post-warning' | translate }}</p>
+        <ul class="access-list" id="plugin-install-post-routes">
+          @for (route of postRoutes(); track route.name) {
+            <li>
+              <code class="route">{{ route.method }} {{ route.host }}{{ route.path }}</code>
+              <span class="reason">{{ 'channel-plugins.preview.post-reason' | translate: { reason: route.reason ?? '' } }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (isUpdate()) {
+        <h4 class="section-title h6">{{ 'channel-plugins.preview.new-access-title' | translate }}</h4>
+        @if (nothingNew()) {
+          <p class="meta" id="plugin-install-nothing-new">{{ 'channel-plugins.preview.nothing-new' | translate }}</p>
+        } @else if (newAccess(); as added) {
+          <ul class="access-list new-access" id="plugin-install-new-access">
+            @for (host of added.hosts; track host) {
+              <li>
+                @if (isEnteredHost(host)) {
+                  {{ 'channel-plugins.preview.new-entered-host' | translate }}
+                } @else {
+                  {{ 'channel-plugins.preview.new-host' | translate: { host: host } }}
+                }
+              </li>
+            }
+            @for (route of added.postRoutes; track route.name) {
+              <li>{{ 'channel-plugins.preview.new-post' | translate: { route: route.host + route.path, reason: route.reason ?? '' } }}</li>
+            }
+            @for (name of added.secretRoutes; track name) {
+              <li>{{ 'channel-plugins.preview.new-secret' | translate: { route: name } }}</li>
+            }
+          </ul>
+        }
+      }
+
+      <app-explanation
+        explanationId="plugin-install-about"
+        [explainTopic]="'sources'"
+        [title]="'channel-plugins.preview.about-title' | translate"
+        [text]="'channel-plugins.preview.about' | translate"
+      />
+    </section>
+  }
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn cancel-btn" id="plugin-install-cancel" [disabled]="busy()" (click)="cancel()">
+    {{ (install.phase() === 'refused' ? 'common.close' : 'common.cancel') | translate }}
+  </button>
+  @if (install.phase() === 'preview' || install.phase() === 'installing') {
+    <button type="button" class="btn save-btn" id="plugin-install-confirm" [disabled]="busy()" (click)="confirm()">
+      {{ (isUpdate() ? 'channel-plugins.preview.confirm-update' : 'channel-plugins.preview.confirm') | translate }}
+    </button>
+  }
+</div>

@@ -3,6 +3,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -106,6 +107,7 @@ describe('AccountsCardComponent', () => {
     try {
       TestBed.inject(NgbModal).dismissAll();
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

@@ -10,6 +10,7 @@ import { WAIT } from '../../../application/polling/wait.token';
 import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-account-summary.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
 import { inModal, modalAccessibleName, noAnimationProvider, renderAll } from '../../../testing/real-modal.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -107,6 +108,7 @@ describe('AccountsCardComponent: Misskey accounts', () => {
       TestBed.inject(NgbModal).dismissAll();
       http.match({ method: 'DELETE' }).forEach((request) => request.flush(null, NO_CONTENT));
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

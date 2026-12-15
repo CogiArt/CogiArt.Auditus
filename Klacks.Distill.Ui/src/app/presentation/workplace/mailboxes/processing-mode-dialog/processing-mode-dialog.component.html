@@ -16,7 +16,7 @@
       [(previewEnabled)]="previewEnabled"
     />
     @if (telegramAiWarningShown()) {
-      <p class="warning" id="processing-mode-telegram-warning" role="note">{{ telegramAiWarningKey | translate }}</p>
+      <p class="warning" id="processing-mode-telegram-warning" role="note">{{ aiWarningKey() | translate }}</p>
       <div class="form-check telegram-confirm">
         <input
           #telegramConfirmBox

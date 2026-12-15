@@ -6,13 +6,14 @@
  * when the helper program of that network, which comes with Distill, is present and verified; otherwise the choice is disabled and
  * says why, also while the helper list is still being checked, and offers to check again; a usable but old helper adds the age
  * warning; for Signal, when the server can install its helper itself, the icon «Hilfsprogramm einspielen» (or «Neue Version
- * einspielen» when a newer one is published) installs it and reads the helper list again, with progress and result), a Mastodon account (the Mastodon dialog follows) a Hacker News account (the Hacker News dialog follows) a Discourse forum (the Discourse dialog follows) or a Misskey server (the Misskey dialog follows), each with one plain sentence. It closes with the choice and is dismissed on cancel, Esc or a click on the
+ * einspielen» when a newer one is published) installs it and reads the helper list again, with progress and result), a Mastodon account (the Mastodon dialog follows) a Hacker News account (the Hacker News dialog follows) a Discourse forum (the Discourse dialog follows) or a Misskey server (the Misskey dialog follows), each with one plain sentence, and then every installed and enabled channel plugin by its name and description (texts of the plugin, only interpolated; the plugin account dialog follows; the list is read again when the dialog opens). It closes with the choice and is dismissed on cancel, Esc or a click on the
  * backdrop. Open it with openGuardedDialog and the page's injector.
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
+import { ChannelPluginsStoreService } from '../../../../application/channel-plugins/channel-plugins-store.service';
 import { LinkedDevicesPageService } from '../../../../application/linked-devices/linked-devices-page.service';
 import { SIGNAL_HELPER_UPDATE_AVAILABLE_KEY } from '../../../../application/linked-devices/signal-helper-install-text-keys.constants';
 import { SIGNAL_NETWORK, WHATSAPP_NETWORK } from '../../../../domain/constants/linked-devices.constants';
@@ -22,6 +23,7 @@ import { IconCommandDirective } from '../../../shared/icon-command/icon-command.
 import { SignalHelperInstallComponent } from '../signal-helper-install/signal-helper-install.component';
 import { ACCOUNT_KIND_DIALOG_ICONS } from './account-kind-dialog-icons.constants';
 import { AccountKindChoice } from './account-kind-choice.type';
+import { PluginKindChoice } from './plugin-kind-choice.interface';
 import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
 
 const MAIL_CHOICE: AccountKindChoice = 'mail';
@@ -44,6 +46,7 @@ const MISSKEY_CHOICE: AccountKindChoice = 'misskey';
 export class AccountKindDialogComponent {
   readonly activeModal = inject(NgbActiveModal);
   protected readonly linkedDevices = inject(LinkedDevicesPageService);
+  protected readonly plugins = inject(ChannelPluginsStoreService);
   protected readonly icons = ACCOUNT_KIND_DIALOG_ICONS;
   protected readonly updateAvailableKey = SIGNAL_HELPER_UPDATE_AVAILABLE_KEY;
   readonly whatsAppNetwork = WHATSAPP_NETWORK;
@@ -57,6 +60,7 @@ export class AccountKindDialogComponent {
 
   constructor() {
     if (!this.linkedDevices.helpersAnswered()) this.linkedDevices.loadHelpers();
+    this.plugins.load();
   }
 
   checkHelpersAgain(): void {
@@ -97,6 +101,11 @@ export class AccountKindDialogComponent {
 
   chooseMisskey(): void {
     this.activeModal.close(MISSKEY_CHOICE);
+  }
+
+  choosePlugin(pluginId: string): void {
+    const choice: PluginKindChoice = { pluginId };
+    this.activeModal.close(choice);
   }
 
   private agingHelperOf(network: LinkedDeviceNetwork): LinkedDeviceHelperInfo | null {

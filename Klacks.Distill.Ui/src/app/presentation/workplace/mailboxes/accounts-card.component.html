@@ -79,7 +79,7 @@
                 </div>
                 <div class="row-meta">
                   <span class="sign-in">
-                    {{ kindKey(row.account) | translate }}
+                    {{ kindKey(row.account) | translate: { name: row.account.pluginName } }}
                     @if (isChat(row.account)) {
                       @if (isSlack(row.account) && row.account.host) {
                         <small class="server workspace">{{ 'mailboxes.workspace' | translate: { domain: row.account.host } }}</small>
@@ -92,6 +92,9 @@
                       }
                       @if (isMisskey(row.account) && row.account.host) {
                         <small class="server misskey-server">{{ 'mailboxes.misskey-server' | translate: { host: row.account.host } }}</small>
+                      }
+                      @if (isPlugin(row.account) && row.account.host) {
+                        <small class="server plugin-server">{{ 'mailboxes.plugin-server' | translate: { host: row.account.host } }}</small>
                       }
                       <small class="server mode">{{ modeKey(row.account) | translate }}</small>
                       @if (!row.account.includeBotMessages && !isHackerNews(row.account) && !isDiscourse(row.account)) {
@@ -175,7 +178,31 @@
                 >
                   <fa-icon [icon]="icons.test" aria-hidden="true" />
                 </button>
-                @if (hasKey(row.account)) {
+                @if (isPlugin(row.account)) {
+                  @if (pluginHasSecret(row.account)) {
+                    <button
+                      appIconCommand
+                      type="button"
+                      class="plugin-secret-button"
+                      [tone]="row.account.needsSignIn ? 'attention' : 'default'"
+                      [label]="'mailboxes.action.renew-plugin-secret-label' | translate: { name: name }"
+                      [disabled]="isBusy(row.account)"
+                      (click)="renewPluginSecret(row.account)"
+                    >
+                      <fa-icon [icon]="icons.renewToken" aria-hidden="true" />
+                    </button>
+                  }
+                  <button
+                    appIconCommand
+                    type="button"
+                    class="mode-button"
+                    [label]="'mailboxes.action.mode-label' | translate: { name: name }"
+                    [disabled]="isBusy(row.account)"
+                    (click)="changeMode(row.account)"
+                  >
+                    <fa-icon [icon]="icons.mode" aria-hidden="true" />
+                  </button>
+                } @else if (hasKey(row.account)) {
                   <button
                     appIconCommand
                     type="button"

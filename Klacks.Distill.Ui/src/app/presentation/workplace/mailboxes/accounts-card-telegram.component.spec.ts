@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -73,6 +74,7 @@ describe('AccountsCardComponent: Telegram accounts', () => {
       answerList([]);
       http.match(() => true).filter((request) => !request.cancelled).forEach((request) => request.flush(null, NO_CONTENT));
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

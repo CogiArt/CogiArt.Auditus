@@ -34,6 +34,7 @@ import { IconCommandDirective } from '../../shared/icon-command/icon-command.dir
 import { SettingsSectionHeaderComponent } from '../../shared/settings-section-header/settings-section-header.component';
 import { AiSettingsComponent } from '../ai-settings/ai-settings.component';
 import { AccountsCardComponent } from '../mailboxes/accounts-card.component';
+import { ChannelPluginsCardComponent } from '../channel-plugins/channel-plugins-card.component';
 import { MicrosoftAdvancedComponent } from '../mailboxes/microsoft-advanced/microsoft-advanced.component';
 import { McpSettingsCardComponent } from '../mcp/mcp-settings-card.component';
 import { OwnerNotificationSettingsCardComponent } from '../owner-notifications/owner-notification-settings-card.component';
@@ -71,6 +72,7 @@ const LOADING_SECTION_COUNT = 2;
     MicrosoftAdvancedComponent,
     SenderBlockCardComponent,
     PrivateDestinationsCardComponent,
+    ChannelPluginsCardComponent,
     SpeechSettingsCardComponent,
     SpeechGlossaryCardComponent,
     SpeechVoiceCardComponent,

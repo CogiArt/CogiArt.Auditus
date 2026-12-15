@@ -1,0 +1,72 @@
+@use "../page";
+
+:host {
+  display: block;
+}
+
+.card {
+  @include page.settings-card;
+}
+
+.card-head {
+  @include page.settings-card-head;
+}
+
+.head-commands {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+}
+
+.card-body {
+  @include page.settings-card-body;
+}
+
+.load-error {
+  @include page.inline-error;
+}
+
+.empty {
+  @include page.empty-state-single;
+}
+
+.plugin-list {
+  @include page.settings-list;
+}
+
+.plugin-row {
+  @include page.settings-list-row;
+
+  flex-wrap: wrap;
+}
+
+.plugin-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plugin-version {
+  margin-inline-start: var(--spaceMd);
+  color: var(--colorInactive);
+  font-size: var(--fontSizeLabel);
+}
+
+.plugin-meta {
+  color: var(--colorInactive);
+  font-size: var(--fontSizeLabel);
+}
+
+.plugin-unsigned {
+  color: var(--alertWarningText);
+}
+
+.plugin-homepage {
+  font-size: var(--fontSizeLabel);
+}
+
+.plugin-commands {
+  display: flex;
+  align-items: center;
+  gap: var(--spaceXs);
+}

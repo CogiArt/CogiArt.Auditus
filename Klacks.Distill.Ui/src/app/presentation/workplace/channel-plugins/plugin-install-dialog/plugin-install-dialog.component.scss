@@ -1,0 +1,39 @@
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
+
+.meta {
+  margin: 0 0 var(--spaceXs);
+  color: var(--colorLabel);
+  overflow-wrap: anywhere;
+}
+
+.signed {
+  margin: var(--spaceLg) 0 0;
+}
+
+.warning {
+  margin: var(--spaceLg) 0 0;
+  color: var(--alertWarningText);
+}
+
+.section-title {
+  margin: var(--spaceXl) 0 var(--spaceXs);
+}
+
+.access-list {
+  margin: var(--spaceXs) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  display: block;
+  color: var(--colorLabel);
+}
+
+.field-status {
+  min-height: 1.5em;
+  color: var(--colorLabel);
+
+  .status-text {
+    margin: 0 0 var(--spaceXs);
+  }
+}

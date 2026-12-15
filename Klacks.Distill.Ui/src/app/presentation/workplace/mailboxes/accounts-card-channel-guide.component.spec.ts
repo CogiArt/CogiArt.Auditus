@@ -11,6 +11,7 @@ import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-ac
 import { SourceKind } from '../../../domain/models/mailboxes/source-kind.type';
 import { settle } from '../../../testing/dom.testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { noAnimationProvider, renderAll } from '../../../testing/real-modal.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AccountsCardComponent } from './accounts-card.component';
@@ -98,6 +99,7 @@ describe('AccountsCardComponent: the channel setup guide', () => {
       answerList([]);
       http.match(() => true).filter((request) => !request.cancelled).forEach((request) => request.flush(null, NO_CONTENT));
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

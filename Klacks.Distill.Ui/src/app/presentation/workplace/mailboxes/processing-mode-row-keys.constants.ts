@@ -11,3 +11,8 @@ export const TELEGRAM_PROCESSING_MODE_ROW_KEYS: Readonly<Record<SourceProcessing
   Distill: 'mailboxes.mode.telegram-distill',
   NotifyOnly: 'mailboxes.mode.telegram',
 };
+
+export const PLUGIN_PROCESSING_MODE_ROW_KEYS: Readonly<Record<SourceProcessingMode, string>> = {
+  Distill: 'mailboxes.mode.plugin-distill',
+  NotifyOnly: 'mailboxes.mode.plugin',
+};

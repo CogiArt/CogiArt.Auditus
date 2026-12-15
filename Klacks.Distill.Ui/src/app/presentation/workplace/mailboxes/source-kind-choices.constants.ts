@@ -17,4 +17,5 @@ export const SOURCE_KIND_CHOICES: Readonly<Record<SourceKind, AccountKindChoice>
   Misskey: 'misskey',
   HackerNews: 'hacker-news',
   Discourse: 'discourse',
+  Plugin: 'plugin',
 };

@@ -25,6 +25,7 @@ import { DataSetupPlaybookService } from '../../../infrastructure/api/data-setup
 import { channelSetupEntryOf, channelSetupOverviewOf } from '../../../testing/channel-setup.testing';
 import { settle, textOf, typeInto } from '../../../testing/dom.testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
 import { nextFrame, noAnimationProvider } from '../../../testing/real-modal.testing';
 import { setupPlaybookRunOf } from '../../../testing/setup-playbook.testing';
@@ -221,6 +222,7 @@ describe('AccountsCardComponent: a Microsoft mailbox added through the channel s
       answerList([]);
       http.match(() => true).filter((request) => !request.cancelled).forEach((request) => request.flush(null, NO_CONTENT));
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

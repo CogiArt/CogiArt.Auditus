@@ -8,12 +8,12 @@
  * sentences for its five answers (connected without a count, failed, sign-in required, flood wait, unreachable); any other
  * known kind is the Telegram failure, and only "Connected" counts as working. An account of a kind this UI does not know gets
  * one neutral sentence, never a mail sentence, and never counts as working. A Hacker News account has three sentences (connected without a count,
- * Hacker News does not know the user name, failed); every other known kind is the Hacker News failure, and only "Connected" counts as working. A WhatsApp or Signal account has its own sentences (connected without a count, a new link needed, the helper program missing, refused, outdated or crashing, the network not reachable, a temporary ban, its keys used elsewhere, failed); every other known kind is its failure, and only "Connected" counts as working. A Discourse account has four sentences (connected without a count, the forum no longer accepts the key, the forum is slowing down requests, failed); every other known kind is the Discourse failure, and only "Connected" counts as working. A Misskey account has five sentences (connected without a count, the notifications work and the chat does not, the server no longer accepts the token, the server is slowing down requests, failed); every other known kind is the Misskey failure, only "Connected" counts as working, and "notifications work, chat does not" also counts as working (whatever the API flag says), because the token is valid and the notifications are read either way.
+ * Hacker News does not know the user name, failed); every other known kind is the Hacker News failure, and only "Connected" counts as working. A WhatsApp or Signal account has its own sentences (connected without a count, a new link needed, the helper program missing, refused, outdated or crashing, the network not reachable, a temporary ban, its keys used elsewhere, failed); every other known kind is its failure, and only "Connected" counts as working. A Discourse account has four sentences (connected without a count, the forum no longer accepts the key, the forum is slowing down requests, failed); every other known kind is the Discourse failure, and only "Connected" counts as working. A Misskey account has five sentences (connected without a count, the notifications work and the chat does not, the server no longer accepts the token, the server is slowing down requests, failed); every other known kind is the Misskey failure, only "Connected" counts as working, and "notifications work, chat does not" also counts as working (whatever the API flag says), because the token is valid and the notifications are read either way. A channel plugin account has its own sentences (connected without a count, failed, a new sign-in needed, the plugin removed or disabled, the plugin failed, the channel not reachable, slowed down, out of time); every other known kind is its failure, and only "Connected" counts as working.
  * @param result - Answer of POST /api/source-accounts/{id}/test
  * @param kind - Kind of the tested account; mail when not given
  * @param key - i18n key of a failed test request
  */
-import { DISCOURSE_KIND, HACKER_NEWS_KIND, MAIL_KIND, MASTODON_KIND, MISSKEY_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../domain/constants/source-kinds.constants';
+import { DISCOURSE_KIND, HACKER_NEWS_KIND, MAIL_KIND, MASTODON_KIND, MISSKEY_KIND, PLUGIN_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../domain/constants/source-kinds.constants';
 import { isLinkedDeviceKind } from '../../domain/helpers/linked-device-network.helper';
 import { ConnectionTestResult } from '../../domain/models/mailboxes/connection-test-result.interface';
 import { SourceKind } from '../../domain/models/mailboxes/source-kind.type';
@@ -31,6 +31,8 @@ import {
   MISSKEY_CONNECTION_TEST_KEYS,
   MISSKEY_TEST_FALLBACK_KEY,
   MISSKEY_CHAT_UNAVAILABLE_KIND,
+  PLUGIN_CONNECTION_TEST_KEYS,
+  PLUGIN_TEST_FALLBACK_KEY,
   SLACK_CONNECTION_TEST_KEYS,
   TELEGRAM_CONNECTION_TEST_KEYS,
   TELEGRAM_TEST_FALLBACK_KEY,
@@ -72,6 +74,11 @@ export function toOutcome(result: ConnectionTestResult, kind: SourceKind = MAIL_
     if (misskeyKey === undefined) return failureOutcome(MISSKEY_TEST_FALLBACK_KEY);
     const working = (result.ok && result.kind === 'Connected') || result.kind === MISSKEY_CHAT_UNAVAILABLE_KIND;
     return { key: misskeyKey, ok: working, messageCount: null };
+  }
+  if (kind === PLUGIN_KIND) {
+    const pluginKey = Object.hasOwn(PLUGIN_CONNECTION_TEST_KEYS, result.kind) ? PLUGIN_CONNECTION_TEST_KEYS[result.kind] : undefined;
+    if (pluginKey === undefined) return failureOutcome(PLUGIN_TEST_FALLBACK_KEY);
+    return { key: pluginKey, ok: result.ok && result.kind === 'Connected', messageCount: null };
   }
   if (isLinkedDeviceKind(kind)) {
     const linkedKey = Object.hasOwn(LINKED_DEVICE_CONNECTION_TEST_KEYS, result.kind) ? LINKED_DEVICE_CONNECTION_TEST_KEYS[result.kind] : undefined;

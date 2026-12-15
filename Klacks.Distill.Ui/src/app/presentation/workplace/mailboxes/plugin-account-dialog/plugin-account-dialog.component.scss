@@ -1,0 +1,26 @@
+@use "../../../../../assets/standard-styles/modal-buttons.scss";
+
+.hint {
+  display: block;
+  margin: var(--spaceXs) 0 var(--spaceLg);
+  color: var(--colorLabel);
+}
+
+.field {
+  margin-bottom: var(--spaceXl);
+}
+
+.required-mark {
+  margin-inline-start: var(--spaceXs);
+  color: var(--colorLabel);
+  font-size: var(--fontSizeLabel);
+}
+
+.field-status {
+  min-height: 1.5em;
+  color: var(--colorLabel);
+
+  .status-text {
+    margin: 0 0 var(--spaceXs);
+  }
+}

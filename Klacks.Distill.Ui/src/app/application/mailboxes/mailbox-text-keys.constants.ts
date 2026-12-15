@@ -33,6 +33,11 @@ export const CONNECTION_TEST_KEYS: Readonly<Record<ConnectionTestKind, string>> 
   NetworkUnreachable: 'connection-test.kind.linked-device-network-unreachable',
   NetworkTemporaryBan: 'connection-test.kind.linked-device-temporary-ban',
   DeviceKeysInUse: 'connection-test.kind.linked-device-keys-in-use',
+  PluginMissing: 'connection-test.kind.plugin-missing',
+  PluginFailed: 'connection-test.kind.plugin-script-failed',
+  PluginUnavailable: 'connection-test.kind.plugin-unavailable',
+  PluginRateLimited: 'connection-test.kind.plugin-rate-limited',
+  PluginTimeLimit: 'connection-test.kind.plugin-time-limit',
 };
 
 export const SLACK_CONNECTION_TEST_KEYS: Readonly<Partial<Record<ConnectionTestKind, string>>> = {
@@ -93,6 +98,18 @@ export const LINKED_DEVICE_CONNECTION_TEST_KEYS: Readonly<Partial<Record<Connect
   DeviceKeysInUse: 'connection-test.kind.linked-device-keys-in-use',
 };
 
+export const PLUGIN_CONNECTION_TEST_KEYS: Readonly<Partial<Record<ConnectionTestKind, string>>> = {
+  Connected: 'connection-test.kind.plugin-connected',
+  Failed: 'connection-test.kind.plugin-failed',
+  SignInRequired: 'connection-test.kind.plugin-sign-in-required',
+  PluginMissing: 'connection-test.kind.plugin-missing',
+  PluginFailed: 'connection-test.kind.plugin-script-failed',
+  PluginUnavailable: 'connection-test.kind.plugin-unavailable',
+  PluginRateLimited: 'connection-test.kind.plugin-rate-limited',
+  PluginTimeLimit: 'connection-test.kind.plugin-time-limit',
+};
+
+export const PLUGIN_TEST_FALLBACK_KEY = 'connection-test.kind.plugin-failed';
 export const LINKED_DEVICE_TEST_FALLBACK_KEY = 'connection-test.kind.linked-device-failed';
 export const DISCOURSE_TEST_FALLBACK_KEY = 'connection-test.kind.discourse-failed';
 export const MISSKEY_TEST_FALLBACK_KEY = 'connection-test.kind.misskey-failed';

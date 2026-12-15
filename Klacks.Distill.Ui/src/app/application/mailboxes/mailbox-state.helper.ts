@@ -9,10 +9,10 @@
  * also one a newer API sends, gets the one general sentence and only travels as small-print detail for support. A Telegram
  * account has its own table and its own sentence for a new sign-in; its flood wait, its time limit and an incomplete chat
  * list are warnings. A Hacker News account is a public profile: it never needs a new sign-in (the flag is ignored), has its own table for the
- * pass that could not read Hacker News or whose user name Hacker News no longer knows, and its time limit is a warning. A WhatsApp or Signal account (a linked device) has its own table (the helper program missing, refused, crashing or outdated, a temporary ban, its keys used elsewhere, the device removed on the phone) and its own sentence for a new link; a phone that has not opened Signal for a long time and a network that was not reachable for a while are warnings. A Discourse account has its own table (a forum that could not be read, a refused key) and its own sentence for a new sign-in; its rate limit and its time limit are warnings. A Misskey account has its own table (a server whose notifications could not be read, a refused token) and its own sentence for a new connection; its rate limit and its time limit are warnings (a failure of the chat part alone is never written). Then switched off, then never read, else fine.
+ * pass that could not read Hacker News or whose user name Hacker News no longer knows, and its time limit is a warning. A WhatsApp or Signal account (a linked device) has its own table (the helper program missing, refused, crashing or outdated, a temporary ban, its keys used elsewhere, the device removed on the phone) and its own sentence for a new link; a phone that has not opened Signal for a long time and a network that was not reachable for a while are warnings. A Discourse account has its own table (a forum that could not be read, a refused key) and its own sentence for a new sign-in; its rate limit and its time limit are warnings. A Misskey account has its own table (a server whose notifications could not be read, a refused token) and its own sentence for a new connection; its rate limit and its time limit are warnings (a failure of the chat part alone is never written). A channel plugin account has its own table (the plugin removed or disabled, the plugin failed, the channel not reachable, a refused credential) and its own sentence for a new sign-in; its rate limit and its time limit are warnings; the codes are the fixed ones of the API, never a text of the plugin. Then switched off, then never read, else fine.
  * @param account - The account as the API reports it
  */
-import { DISCOURSE_KIND, HACKER_NEWS_KIND, MASTODON_KIND, MISSKEY_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../domain/constants/source-kinds.constants';
+import { DISCOURSE_KIND, HACKER_NEWS_KIND, MASTODON_KIND, MISSKEY_KIND, PLUGIN_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../domain/constants/source-kinds.constants';
 import { isLinkedDeviceKind } from '../../domain/helpers/linked-device-network.helper';
 import { SourceAccountSummary } from '../../domain/models/mailboxes/source-account-summary.interface';
 import {
@@ -31,6 +31,8 @@ import {
   NOT_READ_YET_KEY,
   OK_KEY,
   OTHER_LAST_ERROR_KEY,
+  PLUGIN_LAST_ERROR_KEYS,
+  PLUGIN_NEEDS_SIGN_IN_KEY,
   SLACK_LAST_ERROR_KEYS,
   SLACK_NEEDS_TOKEN_KEY,
   TELEGRAM_LAST_ERROR_KEYS,
@@ -47,6 +49,7 @@ const lastErrorKeysOf = (account: SourceAccountSummary): Readonly<Record<string,
   if (account.kind === HACKER_NEWS_KIND) return HACKER_NEWS_LAST_ERROR_KEYS;
   if (account.kind === DISCOURSE_KIND) return DISCOURSE_LAST_ERROR_KEYS;
   if (account.kind === MISSKEY_KIND) return MISSKEY_LAST_ERROR_KEYS;
+  if (account.kind === PLUGIN_KIND) return PLUGIN_LAST_ERROR_KEYS;
   if (isLinkedDeviceKind(account.kind)) return LINKED_DEVICE_LAST_ERROR_KEYS;
   return account.kind === TELEGRAM_KIND ? TELEGRAM_LAST_ERROR_KEYS : KNOWN_LAST_ERROR_KEYS;
 };
@@ -56,6 +59,7 @@ const needsSignInKeyOf = (account: SourceAccountSummary): string => {
   if (account.kind === MASTODON_KIND) return MASTODON_NEEDS_TOKEN_KEY;
   if (account.kind === DISCOURSE_KIND) return DISCOURSE_NEEDS_SIGN_IN_KEY;
   if (account.kind === MISSKEY_KIND) return MISSKEY_NEEDS_SIGN_IN_KEY;
+  if (account.kind === PLUGIN_KIND) return PLUGIN_NEEDS_SIGN_IN_KEY;
   if (isLinkedDeviceKind(account.kind)) return LINKED_DEVICE_NEEDS_LINK_KEY;
   return account.kind === TELEGRAM_KIND ? TELEGRAM_NEEDS_SIGN_IN_KEY : NEEDS_SIGN_IN_KEY;
 };

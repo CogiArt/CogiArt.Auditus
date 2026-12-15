@@ -4,7 +4,7 @@
  * Reads the run of the setup playbook again after every request whose answer can move it on the server: the address proposal, a
  * write to the mail accounts (new account, connection test, password), the Microsoft sign-in, the linked-device links (also the
  * read of one link, which reports the link's state) and the writes of the chat kinds that create an account (Slack, Mastodon,
- * Hacker News, the polls of Misskey and Discourse, the Telegram sign-in). It also reads again after a refused request, because a
+ * Hacker News, the polls of Misskey and Discourse, the Telegram sign-in, a plugin account). It also reads again after a refused request, because a
  * failure is counted in the run. The run service is asked for only when a watched request passes, so its own requests never need it.
  */
 import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
@@ -26,6 +26,7 @@ const WRITES_WATCHED: readonly string[] = [
   ApiRoutes.MISSKEY_ACCOUNTS,
   ApiRoutes.DISCOURSE_ACCOUNTS,
   ApiRoutes.TELEGRAM_SIGN_INS,
+  ApiRoutes.PLUGIN_ACCOUNTS,
 ];
 const READS_WATCHED: readonly string[] = [ApiRoutes.LINKED_DEVICE_LINKS + SEGMENT_SEPARATOR];
 

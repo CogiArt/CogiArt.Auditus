@@ -2,7 +2,7 @@
 
 /**
  * The card "Konten" of the settings page: every source account (mailboxes, Slack, Telegram, WhatsApp, Signal, Mastodon, Hacker
- * News, Discourse, Misskey) with its kind, mode and state in plain words, the add button that first asks for the kind, and per account the
+ * News, Discourse, Misskey, a channel plugin) with its kind, mode and state in plain words, the add button that first asks for the kind, and per account the
  * actions its kind allows (connection test, new sign-in, key or link, password and connection settings, mode, appearance, delete), each an icon with a tooltip; the
  * state and the actions live in the page services the card provides, which the dialogs share through the card's injector.
  * The supervisor's sessions of the WhatsApp and Signal accounts are read when the set of those accounts changes, after each of
@@ -10,7 +10,7 @@
  * install its helper itself, and its state and test texts then point there (watchSignalAccounts, LinkedDevicesPageService). The channel setup guide can ask the card to open the add dialog of
  * one kind (it skips the kind dialog), and the button «Kanal mit Hilfe hinzufügen» starts the guide's selection. After the sign-in of
  * a new Microsoft mailbox the list is read only once its "Open in Outlook" offer is answered (and, for "Set up now", once that second
- * sign-in is closed), so the guide, which moves on when the list changes, never opens the next channel over either dialog.
+ * sign-in is closed), so the guide never opens the next channel over either dialog. A plugin account: accounts-card-plugin-dialogs.helper.
  * @param addTone - The plus is marked (attention) while the list is loaded and empty, so adding is the next step
  * @param loaded - Emits once, when the first load of the list has ended (answered or failed), so the page can scroll again after the card has grown
  */
@@ -32,7 +32,13 @@ import { accountDotOf } from '../../../application/shared/status-dot.helper';
 import { StatusDot } from '../../../application/shared/status-dot.type';
 import { accountKindKey } from '../../../application/mailboxes/account-kind-key.helper';
 import { LINKED_DEVICE_SIGN_IN_REQUIRED_ERROR, SIGNAL_NETWORK, WHATSAPP_NETWORK } from '../../../domain/constants/linked-devices.constants';
-import { DISCOURSE_KIND, HACKER_NEWS_KIND, MAIL_KIND, MASTODON_KIND, MICROSOFT_AUTH_KIND, MISSKEY_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../../domain/constants/source-kinds.constants';
+import { DISCOURSE_KIND, HACKER_NEWS_KIND, MAIL_KIND, MASTODON_KIND, MICROSOFT_AUTH_KIND, MISSKEY_KIND, PLUGIN_KIND, SLACK_KIND, TELEGRAM_KIND } from '../../../domain/constants/source-kinds.constants';
+import { ChannelPluginsStoreService } from '../../../application/channel-plugins/channel-plugins-store.service';
+import { accountDeleteKeys } from './accounts-card-delete-keys.helper';
+import { hasSecretFields, installedPluginOf, openPluginAccount } from './accounts-card-plugin-dialogs.helper';
+import { PluginDialogContext } from './plugin-dialog-context.interface';
+import { PluginKindChoice } from './account-kind-dialog/plugin-kind-choice.interface';
+import { isSourceKind } from '../../../domain/constants/source-kind-list.constants';
 import { isLinkedDeviceKind, linkedDeviceNetworkOf } from '../../../domain/helpers/linked-device-network.helper';
 import { LinkedDeviceNetwork } from '../../../domain/models/linked-devices/linked-device-network.type';
 import { accountName } from '../../../domain/helpers/account-name.helper';
@@ -69,7 +75,7 @@ import { MailboxAddDialogComponent } from './mailbox-add-dialog/mailbox-add-dial
 import { MailboxAddResult } from './mailbox-add-dialog/mailbox-add-result.type';
 import { openMailboxConnectionDialog, openMailboxPasswordDialog } from './accounts-card-mailbox-dialogs.helper';
 import { ProcessingModeDialogComponent } from './processing-mode-dialog/processing-mode-dialog.component';
-import { PROCESSING_MODE_ROW_KEYS, TELEGRAM_PROCESSING_MODE_ROW_KEYS } from './processing-mode-row-keys.constants';
+import { PLUGIN_PROCESSING_MODE_ROW_KEYS, PROCESSING_MODE_ROW_KEYS, TELEGRAM_PROCESSING_MODE_ROW_KEYS } from './processing-mode-row-keys.constants';
 import { DiscourseAddDialogComponent } from './discourse-add-dialog/discourse-add-dialog.component';
 import { DiscourseAddRequest } from './discourse-add-dialog/discourse-add-request.type';
 import { DiscourseAddResult } from './discourse-add-dialog/discourse-add-result.interface';
@@ -95,32 +101,16 @@ import { StepBackSwitchComponent } from './step-back-switch/step-back-switch.com
 import { OpenLinksAskSwitchComponent } from './open-links-ask-switch/open-links-ask-switch.component';
 import { PasswordRejectionTextPipe } from '../../shared/pipes/password-rejection-text.pipe';
 
-const DELETE_TITLE_KEY = 'mailboxes.delete.title';
-const DELETE_MESSAGE_KEY = 'mailboxes.delete.message';
-const DELETE_SLACK_TITLE_KEY = 'mailboxes.delete.title-slack';
-const DELETE_SLACK_MESSAGE_KEY = 'mailboxes.delete.message-slack';
-const DELETE_MASTODON_TITLE_KEY = 'mailboxes.delete.title-mastodon';
-const DELETE_MASTODON_MESSAGE_KEY = 'mailboxes.delete.message-mastodon';
-const DELETE_DISCOURSE_TITLE_KEY = 'mailboxes.delete.title-discourse';
-const DELETE_DISCOURSE_MESSAGE_KEY = 'mailboxes.delete.message-discourse';
 const RECONNECT_FORUM_LABEL_KEY = 'mailboxes.action.reconnect-label';
 const RECONNECT_MISSKEY_LABEL_KEY = 'mailboxes.action.reconnect-misskey-label';
 const RENEW_TOKEN_LABEL_KEY = 'mailboxes.action.renew-token-label';
-const DELETE_MISSKEY_TITLE_KEY = 'mailboxes.delete.title-misskey';
-const DELETE_MISSKEY_MESSAGE_KEY = 'mailboxes.delete.message-misskey';
-const DELETE_HACKER_NEWS_TITLE_KEY = 'mailboxes.delete.title-hacker-news';
-const DELETE_HACKER_NEWS_MESSAGE_KEY = 'mailboxes.delete.message-hacker-news';
-const DELETE_TELEGRAM_TITLE_KEY = 'mailboxes.delete.title-telegram';
-const DELETE_TELEGRAM_MESSAGE_KEY = 'mailboxes.delete.message-telegram';
-const DELETE_LINKED_DEVICE_TITLE_KEY = 'mailboxes.delete.title-linked-device';
-const DELETE_LINKED_DEVICE_MESSAGE_KEY = 'mailboxes.delete.message-linked-device';
 const LINKED_DEVICE_MODE_KEY = 'mailboxes.mode.linked-device';
 const LINKED_DEVICE_DIALOG_TITLE_ID = 'linked-device-title';
 const LINKED_DEVICE_ADDED_KEY = 'linked-device.added';
 const LINKED_DEVICE_RENEWED_KEY = 'linked-device.renewed';
 const TESTING_ACTIVITY: MailboxActivity = 'testing';
 const ID_SEPARATOR = ',';
-const DELETE_UNKNOWN_MESSAGE_KEY = 'mailboxes.delete.message-unknown';
+const PLUGIN_CHOICE: AccountKindChoice = 'plugin';
 const UNKNOWN_MODE_KEY = 'mailboxes.mode.unknown';
 const STALE_ERROR_KEY = 'mailboxes.stale-error';
 const SLACK_STALE_ERROR_KEY = 'mailboxes.stale-error-slack';
@@ -188,6 +178,7 @@ export class AccountsCardComponent implements OnInit {
   protected readonly page = inject(MailboxesPageService);
   protected readonly linkedDevices = inject(LinkedDevicesPageService);
   protected readonly channelGuide = inject(ChannelSetupGuideService);
+  private readonly pluginStore = inject(ChannelPluginsStoreService);
   private readonly linkedDeviceIds = computed(() =>
     this.page
       .accounts()
@@ -203,6 +194,12 @@ export class AccountsCardComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pluginDialogs: PluginDialogContext = {
+    modal: this.modal, injector: this.injector,
+    plugins: this.pluginStore.plugins,
+    renewed: (accountId) => this.afterTokenRenewed(accountId),
+    dismissed: () => this.reloadUnlessSignedOut(),
+  };
   private readonly addButton = viewChild.required('addButton', { read: ElementRef<HTMLButtonElement> });
 
   protected readonly addTone = computed<IconCommandTone>(() =>
@@ -244,6 +241,7 @@ export class AccountsCardComponent implements OnInit {
 
   ngOnInit(): void {
     this.page.load();
+    this.pluginStore.load();
   }
 
   protected dotOf(account: SourceAccountSummary): StatusDot {
@@ -279,15 +277,15 @@ export class AccountsCardComponent implements OnInit {
   }
 
   protected isChat(account: SourceAccountSummary): boolean {
-    return (
-      this.isSlack(account) ||
-      this.isTelegram(account) ||
-      this.isLinkedDevice(account) ||
-      this.isMastodon(account) ||
-      this.isHackerNews(account) ||
-      this.isDiscourse(account) ||
-      this.isMisskey(account)
-    );
+    return account.kind !== MAIL_KIND && isSourceKind(account.kind);
+  }
+
+  protected isPlugin(account: SourceAccountSummary): boolean {
+    return account.kind === PLUGIN_KIND;
+  }
+
+  protected pluginHasSecret(account: SourceAccountSummary): boolean {
+    return hasSecretFields(installedPluginOf(this.pluginStore.plugins(), account.pluginId));
   }
 
   protected needsRelink(account: SourceAccountSummary): boolean {
@@ -309,7 +307,7 @@ export class AccountsCardComponent implements OnInit {
 
   protected modeKey(account: SourceAccountSummary): string {
     if (this.isLinkedDevice(account)) return LINKED_DEVICE_MODE_KEY;
-    const keys = this.isTelegram(account) ? TELEGRAM_PROCESSING_MODE_ROW_KEYS : PROCESSING_MODE_ROW_KEYS;
+    const keys = this.isPlugin(account) ? PLUGIN_PROCESSING_MODE_ROW_KEYS : this.isTelegram(account) ? TELEGRAM_PROCESSING_MODE_ROW_KEYS : PROCESSING_MODE_ROW_KEYS;
     const mode = account.processingMode;
     return Object.hasOwn(keys, mode) ? keys[mode] : UNKNOWN_MODE_KEY;
   }
@@ -350,7 +348,7 @@ export class AccountsCardComponent implements OnInit {
   protected add(): void {
     this.page.clearActionError();
     openGuardedDialog(this.modal, AccountKindDialogComponent, { injector: this.injector, titleId: KIND_DIALOG_TITLE_ID }).result.then(
-      (choice: AccountKindChoice) => this.addOfKind(choice),
+      (choice: AccountKindChoice | PluginKindChoice) => (typeof choice === 'string' ? this.addOfKind(choice) : this.addPlugin(choice.pluginId)),
       () => undefined,
     );
   }
@@ -373,9 +371,21 @@ export class AccountsCardComponent implements OnInit {
       this.addDiscourse();
     } else if (choice === MISSKEY_CHOICE) {
       this.addMisskey();
+    } else if (choice === PLUGIN_CHOICE) {
+      this.add();
     } else {
       this.addMailbox();
     }
+  }
+
+  private addPlugin(pluginId: string): void {
+    if (!this.page.gone()) openPluginAccount(this.pluginDialogs, pluginId, (plugin) => ({ mode: 'new', plugin }));
+  }
+
+  protected renewPluginSecret(account: SourceAccountSummary): void {
+    this.page.clearActionError();
+    const target = { accountId: account.id, displayName: this.shownName(account) };
+    openPluginAccount(this.pluginDialogs, account.pluginId, (plugin) => ({ mode: 'renew', plugin, ...target }));
   }
 
   protected signInAgainTelegram(account: SourceAccountSummary): void {
@@ -684,23 +694,12 @@ export class AccountsCardComponent implements OnInit {
   }
 
   protected remove(account: SourceAccountSummary): void {
-    const [titleKey, messageKey] = this.deleteKeys(account);
+    const [titleKey, messageKey] = accountDeleteKeys(account);
     const name = this.shownName(account);
     this.confirm(titleKey, messageKey, DELETE_CONFIRM_KEY, name).then(
       () => this.delete(account, () => this.toast.showSuccess(this.translate.instant(DELETE_DONE_KEY, { name }))),
       () => undefined,
     );
-  }
-
-  private deleteKeys(account: SourceAccountSummary): readonly [string, string] {
-    if (this.isSlack(account)) return [DELETE_SLACK_TITLE_KEY, DELETE_SLACK_MESSAGE_KEY];
-    if (this.isMastodon(account)) return [DELETE_MASTODON_TITLE_KEY, DELETE_MASTODON_MESSAGE_KEY];
-    if (this.isDiscourse(account)) return [DELETE_DISCOURSE_TITLE_KEY, DELETE_DISCOURSE_MESSAGE_KEY];
-    if (this.isMisskey(account)) return [DELETE_MISSKEY_TITLE_KEY, DELETE_MISSKEY_MESSAGE_KEY];
-    if (this.isHackerNews(account)) return [DELETE_HACKER_NEWS_TITLE_KEY, DELETE_HACKER_NEWS_MESSAGE_KEY];
-    if (this.isTelegram(account)) return [DELETE_TELEGRAM_TITLE_KEY, DELETE_TELEGRAM_MESSAGE_KEY];
-    if (this.isLinkedDevice(account)) return [DELETE_LINKED_DEVICE_TITLE_KEY, DELETE_LINKED_DEVICE_MESSAGE_KEY];
-    return this.isMail(account) ? [DELETE_TITLE_KEY, DELETE_MESSAGE_KEY] : [DELETE_CONFIRM_KEY, DELETE_UNKNOWN_MESSAGE_KEY];
   }
 
   protected switchToMicrosoft(account: SourceAccountSummary): void {
@@ -793,7 +792,9 @@ export class AccountsCardComponent implements OnInit {
       .remove(account.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((removed) => {
-        if (removed) afterRemoved();
+        if (!removed) return;
+        this.pluginStore.load();
+        afterRemoved();
       });
   }
 }

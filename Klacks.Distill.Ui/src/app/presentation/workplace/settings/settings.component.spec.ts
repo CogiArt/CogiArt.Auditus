@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { answerMcpReads } from '../../../testing/mcp.testing';
 import { answerVaultReads } from '../../../testing/vault.testing';
 import { TestBed } from '@angular/core/testing';
@@ -109,6 +110,7 @@ describe('SettingsComponent', () => {
     try {
       TestBed.inject(NgbModal).dismissAll();
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       for (const request of http.match(LLM_ADMINISTRATION).filter((entry) => !entry.cancelled)) request.flush({ providerSettingsLocked: false });
       http.verify();
     } finally {
@@ -242,7 +244,7 @@ describe('SettingsComponent', () => {
     await open();
 
     const cards = Array.from(body('settings-section-accounts').querySelectorAll('.container-profilline > *'));
-    expect(cards.map((card) => card.tagName.toLowerCase())).toEqual(['app-accounts-card', 'app-sender-block-card', 'app-private-destinations-card']);
+    expect(cards.map((card) => card.tagName.toLowerCase())).toEqual(['app-accounts-card', 'app-sender-block-card', 'app-private-destinations-card', 'app-channel-plugins-card']);
     expect(cards[1].classList.contains('container-setting-small')).toBe(true);
     expect(textOf(cards[1].querySelector('h3'))).toBe('Hidden senders');
     expect(cards[2].className).toBe(cards[1].className);

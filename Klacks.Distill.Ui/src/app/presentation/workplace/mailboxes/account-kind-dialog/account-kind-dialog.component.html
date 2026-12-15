@@ -178,6 +178,29 @@
       [text]="'account-kind.misskey-hint' | translate"
     />
   </div>
+  @if (plugins.enabledPlugins().length > 0) {
+    <h3 class="plugins-title h6" id="account-kind-plugins-title">{{ 'account-kind.plugins-title' | translate }}</h3>
+    <p class="choice-hint">{{ 'account-kind.plugins-hint' | translate }}</p>
+    @for (plugin of plugins.enabledPlugins(); track plugin.id; let index = $index) {
+      <div class="choice">
+        <button
+          type="button"
+          class="btn normal-btn choice-button plugin-choice"
+          [id]="'account-kind-plugin-' + index"
+          [attr.aria-describedby]="'account-kind-plugin-' + index + '-hint'"
+          (click)="choosePlugin(plugin.id)"
+        >
+          {{ plugin.name }}
+        </button>
+        <p class="choice-hint" [id]="'account-kind-plugin-' + index + '-hint'">
+          {{ plugin.description }}
+          @if (!plugin.signed) {
+            <span class="choice-state-warning">{{ 'account-kind.plugin-unsigned' | translate }}</span>
+          }
+        </p>
+      </div>
+    }
+  }
 </div>
 <div class="modal-footer">
   <button type="button" class="btn cancel-btn" id="account-kind-cancel" (click)="activeModal.dismiss()">{{ 'common.cancel' | translate }}</button>

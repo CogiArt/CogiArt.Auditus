@@ -1,0 +1,110 @@
+<section class="card" aria-labelledby="channel-plugins-title">
+  <div class="card-head">
+    <h3 class="container-header" id="channel-plugins-title">{{ 'channel-plugins.title' | translate }}</h3>
+    <div class="head-commands">
+      <button appIconCommand type="button" id="channel-plugins-install" [label]="'channel-plugins.install' | translate" (click)="chooseFile()">
+        <fa-icon [icon]="icons.install" aria-hidden="true" />
+      </button>
+      <input #fileInput id="channel-plugins-file" type="file" hidden tabindex="-1" [accept]="accept" (change)="onFileChosen($event)" />
+    </div>
+  </div>
+  <div class="container-line"></div>
+
+  <div class="card-body">
+    <app-explanation
+      explanationId="channel-plugins-intro"
+      [explainTopic]="'sources'"
+      [title]="'channel-plugins.intro-title' | translate"
+      [text]="'channel-plugins.intro' | translate"
+    />
+
+    <div class="field-error" id="channel-plugins-message" role="alert" aria-live="assertive">
+      @if (message(); as shown) {
+        <p class="error-text">{{ shown.key | translate: { name: shown.name, count: shown.accounts } }}</p>
+      }
+    </div>
+
+    <div class="load-state" role="status" aria-live="polite">
+      @if (store.loading() && store.plugins().length === 0) {
+        {{ 'common.loading' | translate }}
+      }
+    </div>
+
+    @if (store.errorKey(); as key) {
+      <div class="alert alert-danger load-error" id="channel-plugins-load-error" role="alert">
+        <p class="error-text">{{ key | translate }}</p>
+        <button appIconCommand type="button" id="channel-plugins-reload" [label]="'channel-plugins.reload' | translate" (click)="store.load()">
+          <fa-icon [icon]="icons.reload" aria-hidden="true" />
+        </button>
+      </div>
+    }
+
+    @if (store.plugins().length === 0) {
+      @if (store.answered() && !store.loading()) {
+        <p class="empty" id="channel-plugins-empty">{{ 'channel-plugins.empty' | translate }}</p>
+      }
+    } @else {
+      <ul class="plugin-list" id="channel-plugins-list" aria-labelledby="channel-plugins-title">
+        @for (plugin of store.plugins(); track plugin.id) {
+          <li class="plugin-row">
+            <div class="plugin-text">
+              <div class="plugin-line">
+                <strong class="plugin-name">{{ plugin.name }}</strong>
+                <span class="plugin-version">{{ 'channel-plugins.version' | translate: { version: plugin.version } }}</span>
+              </div>
+              <div class="plugin-meta">{{ 'channel-plugins.author' | translate: { author: plugin.author } }}</div>
+              @if (plugin.signed) {
+                <div class="plugin-meta plugin-signed">{{ 'channel-plugins.signed' | translate }}</div>
+              } @else {
+                <div class="plugin-meta plugin-unsigned">{{ 'channel-plugins.unsigned' | translate }}</div>
+              }
+              <div class="plugin-meta plugin-accounts">{{ 'channel-plugins.accounts' | translate: { count: plugin.accounts } }}</div>
+              <div class="plugin-meta plugin-state">{{ (plugin.enabled ? 'channel-plugins.state-enabled' : 'channel-plugins.state-disabled') | translate }}</div>
+              @if (plugin.description) {
+                <div class="plugin-meta plugin-description">{{ plugin.description }}</div>
+              }
+              @if (homepageOf(plugin); as homepage) {
+                <a class="plugin-homepage" [href]="homepage" target="_blank" rel="noopener noreferrer">{{ 'channel-plugins.homepage' | translate }}</a>
+              }
+            </div>
+            <div class="plugin-commands">
+              <button
+                appIconCommand
+                type="button"
+                class="plugin-toggle"
+                [tone]="plugin.enabled ? 'active' : 'default'"
+                [attr.aria-pressed]="plugin.enabled"
+                [label]="(plugin.enabled ? 'channel-plugins.disable' : 'channel-plugins.enable') | translate: { name: plugin.name }"
+                [disabled]="isBusy(plugin)"
+                (click)="toggle(plugin)"
+              >
+                <fa-icon [icon]="plugin.enabled ? icons.enabled : icons.disabled" aria-hidden="true" />
+              </button>
+              <button
+                appIconCommand
+                type="button"
+                class="plugin-update"
+                [label]="'channel-plugins.update' | translate: { name: plugin.name }"
+                [disabled]="isBusy(plugin)"
+                (click)="chooseFile()"
+              >
+                <fa-icon [icon]="icons.update" aria-hidden="true" />
+              </button>
+              <button
+                appIconCommand
+                type="button"
+                class="plugin-remove"
+                tone="danger"
+                [label]="'channel-plugins.remove.label' | translate: { name: plugin.name }"
+                [disabled]="isBusy(plugin)"
+                (click)="remove(plugin)"
+              >
+                <fa-icon [icon]="icons.remove" aria-hidden="true" />
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

@@ -1,0 +1,133 @@
+<form id="plugin-account-form" (submit)="submit($event)" novalidate>
+  <div class="modal-header">
+    <h2 class="modal-title h5" id="plugin-account-title">
+      @if (request(); as current) {
+        @if (current.mode === 'renew') {
+          {{ 'channel-plugins.account.title-renew' | translate: { name: current.displayName } }}
+        } @else {
+          {{ 'channel-plugins.account.title' | translate: { name: current.plugin.name } }}
+        }
+      }
+    </h2>
+  </div>
+
+  <div class="modal-body">
+    @if (renewing()) {
+      <p class="hint">{{ 'channel-plugins.account.renew-intro' | translate }}</p>
+    } @else {
+      <app-explanation
+        explanationId="plugin-account-about"
+        [explainTopic]="'sources'"
+        [title]="'channel-plugins.account.about-title' | translate"
+        [text]="'channel-plugins.account.about' | translate"
+      />
+      <p class="hint" id="plugin-account-mode">{{ 'channel-plugins.account.notify-only' | translate }}</p>
+    }
+
+    @if (!supported()) {
+      <p class="error-text" id="plugin-account-unsupported" role="alert">{{ 'channel-plugins.account.unsupported' | translate }}</p>
+    } @else {
+      @if (!renewing()) {
+        <div class="field">
+          <label class="form-label" for="plugin-account-name">{{ 'channel-plugins.account.name-label' | translate }}</label>
+          <input
+            #nameInput
+            id="plugin-account-name"
+            class="form-control"
+            type="text"
+            name="plugin-account-name"
+            autocomplete="off"
+            [value]="displayName()"
+            [disabled]="flow.busy()"
+            [attr.maxlength]="nameMaxLength"
+            aria-describedby="plugin-account-name-hint"
+            (input)="displayName.set(nameInput.value)"
+          />
+          <small id="plugin-account-name-hint" class="hint">{{ 'channel-plugins.account.name-hint' | translate }}</small>
+        </div>
+      }
+      @for (field of fields(); track field.key; let index = $index) {
+        <div class="field">
+          @if ($index === firstSecretIndex()) {
+            <app-username-hint [username]="identity()" />
+          }
+          <label class="form-label" [attr.for]="fieldId(index)">
+            {{ field.label }}
+            @if (field.required) {
+              <span class="required-mark">{{ 'channel-plugins.account.required' | translate }}</span>
+            }
+          </label>
+          @switch (field.type) {
+            @case ('secret') {
+              <app-password-input
+                [inputId]="fieldId(index)"
+                [name]="fieldId(index)"
+                autocomplete="new-password"
+                [describedBy]="fieldId(index) + '-help plugin-account-error'"
+                [passwordManagerOptOut]="true"
+                [maxLength]="maxLengthOf(field)"
+                [required]="field.required"
+                [focusOnOpen]="index === 0"
+                [disabled]="flow.busy()"
+                [invalid]="isInvalid(field)"
+                [value]="valueOf(field.key)"
+                (valueChange)="setValue(field.key, $event)"
+              />
+            }
+            @default {
+              <input
+                #textInput
+                class="form-control"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                [id]="fieldId(index)"
+                [name]="fieldId(index)"
+                [value]="valueOf(field.key)"
+                [disabled]="flow.busy()"
+                [attr.maxlength]="maxLengthOf(field)"
+                [attr.aria-required]="field.required ? 'true' : null"
+                [attr.aria-invalid]="isInvalid(field) ? 'true' : null"
+                [attr.aria-describedby]="fieldId(index) + '-help plugin-account-error'"
+                (input)="setValue(field.key, textInput.value)"
+              />
+            }
+          }
+          <div [id]="fieldId(index) + '-help'">
+            @if (field.help; as help) {
+              <app-explanation
+                [explanationId]="fieldId(index) + '-explanation'"
+                [explainTopic]="null"
+                [title]="'channel-plugins.account.help-title' | translate: { label: field.label }"
+                [text]="help"
+              />
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <div class="field-status" id="plugin-account-status" role="status" aria-live="polite">
+      @if (flow.busy()) {
+        <p class="status-text">{{ 'channel-plugins.account.checking' | translate }}</p>
+      }
+    </div>
+
+    <div class="field-error" id="plugin-account-error" role="alert" aria-live="assertive">
+      @if (missingKey() !== null) {
+        <p class="error-text">{{ 'channel-plugins.account.error.missing' | translate: { label: missingLabel() } }}</p>
+      }
+      @if (flow.refusalKey(); as key) {
+        <p class="error-text">{{ key | translate: { label: refusedLabel() } }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn cancel-btn" id="plugin-account-cancel" [disabled]="flow.busy()" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
+    <button type="submit" class="btn save-btn" id="plugin-account-submit" [disabled]="flow.busy() || !supported()">
+      {{ (renewing() ? 'channel-plugins.account.submit-renew' : 'channel-plugins.account.submit') | translate }}
+    </button>
+  </div>
+</form>

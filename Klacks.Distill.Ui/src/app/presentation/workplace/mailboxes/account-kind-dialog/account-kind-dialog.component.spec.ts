@@ -7,6 +7,7 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { LinkedDevicesPageService } from '../../../../application/linked-devices/linked-devices-page.service';
 import { settle, textOf } from '../../../../testing/dom.testing';
 import { answerLinkedDeviceReads, helperOf } from '../../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../../testing/channel-plugins.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { AccountKindDialogComponent } from './account-kind-dialog.component';
 
@@ -37,6 +38,7 @@ describe('AccountKindDialogComponent', () => {
 
   afterEach(() => {
     answerLinkedDeviceReads(http);
+    answerChannelPluginReads(http);
     http.verify();
   });
 

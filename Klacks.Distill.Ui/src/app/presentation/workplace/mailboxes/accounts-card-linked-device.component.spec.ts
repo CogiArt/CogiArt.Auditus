@@ -12,6 +12,7 @@ import { LinkedDeviceSession } from '../../../domain/models/linked-devices/linke
 import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-account-summary.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { answerLinkedDeviceReads, helperOf } from '../../../testing/linked-devices.testing';
+import { answerChannelPluginReads } from '../../../testing/channel-plugins.testing';
 import { inModal, modalAccessibleName, noAnimationProvider, renderAll } from '../../../testing/real-modal.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
@@ -97,6 +98,7 @@ describe('AccountsCardComponent: WhatsApp and Signal accounts', () => {
     try {
       TestBed.inject(NgbModal).dismissAll();
       answerLinkedDeviceReads(http);
+      answerChannelPluginReads(http);
       http.verify({ ignoreCancelled: true });
     } finally {
       TestBed.resetTestingModule();

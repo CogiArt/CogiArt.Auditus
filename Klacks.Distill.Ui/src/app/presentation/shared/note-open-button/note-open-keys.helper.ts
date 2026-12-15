@@ -3,11 +3,11 @@
 /**
  * Picks the tooltip and the accessible-name text keys of a note's open button by what it opens: Outlook (resolved on request, also
  * once a set-up offer was completed),
- * a Gmail search, Outlook on the web at the inbox (a Microsoft mailbox whose owner said "do not ask again"), only a mailbox start page, a Mastodon post, a reply on Hacker News, a post on a Discourse forum, a note or chat message on a Misskey server, a Telegram message, the Telegram program only or, for every other exact link, a Slack message. The accessible
+ * a Gmail search, Outlook on the web at the inbox (a Microsoft mailbox whose owner said "do not ask again"), only a mailbox start page, a Mastodon post, a reply on Hacker News, a post on a Discourse forum, a note or chat message on a Misskey server, a message of a channel plugin, a Telegram message, the Telegram program only or, for every other exact link, a Slack message. The accessible
  * name takes the topic of the note as a parameter.
  * @param note - The note the button belongs to
  */
-import { DISCOURSE_PLATFORM, HACKER_NEWS_PLATFORM, MASTODON_PLATFORM, MISSKEY_PLATFORM, TELEGRAM_PLATFORM } from '../../../domain/constants/chat-platforms.constants';
+import { DISCOURSE_PLATFORM, HACKER_NEWS_PLATFORM, MASTODON_PLATFORM, MISSKEY_PLATFORM, PLUGIN_PLATFORM, TELEGRAM_PLATFORM } from '../../../domain/constants/chat-platforms.constants';
 import { OUTLOOK_INBOX_HOSTS } from '../../../domain/constants/open-link-hosts.constants';
 import { safeHttpsUrl } from '../../../domain/helpers/safe-https-url.helper';
 import { NoteListItem } from '../../../domain/models/notes/note-list-item.interface';
@@ -23,6 +23,7 @@ const MASTODON_KEYS: NoteOpenKeys = { title: 'notes.open-in-mastodon', label: 'n
 const HACKER_NEWS_KEYS: NoteOpenKeys = { title: 'notes.open-in-hacker-news', label: 'notes.open-original-label-hacker-news' };
 const DISCOURSE_KEYS: NoteOpenKeys = { title: 'notes.open-in-discourse', label: 'notes.open-original-label-discourse' };
 const MISSKEY_KEYS: NoteOpenKeys = { title: 'notes.open-in-misskey', label: 'notes.open-original-label-misskey' };
+const PLUGIN_KEYS: NoteOpenKeys = { title: 'notes.open-in-plugin', label: 'notes.open-original-label-plugin' };
 const SLACK_KEYS: NoteOpenKeys = { title: 'notes.open-in-slack', label: 'notes.open-original-label' };
 
 export function noteOpenKeys(note: NoteListItem): NoteOpenKeys {
@@ -34,6 +35,7 @@ export function noteOpenKeys(note: NoteListItem): NoteOpenKeys {
   if (note.platform === HACKER_NEWS_PLATFORM) return HACKER_NEWS_KEYS;
   if (note.platform === DISCOURSE_PLATFORM) return DISCOURSE_KEYS;
   if (note.platform === MISSKEY_PLATFORM) return MISSKEY_KEYS;
+  if (note.platform === PLUGIN_PLATFORM) return PLUGIN_KEYS;
   return note.platform === TELEGRAM_PLATFORM ? TELEGRAM_KEYS : SLACK_KEYS;
 }
 
