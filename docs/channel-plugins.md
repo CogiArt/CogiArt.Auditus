@@ -376,7 +376,7 @@ distill-plugin sign my-channel-1.0.0.zip --key signing-key.pem
 ```
 
 `pack` runs the template's `npm run build` (type check and bundle), checks the result like `validate`, and writes the ZIP.
-`sign` adds `signature.sig`. The signature (ECDSA P-256, SHA-256) covers the sorted list of `name + "\n" + sha256(content) + "\n"`
+`sign` adds `signature.sig`. The signature (ECDSA P-256, SHA-256, DER encoded as in RFC 3279) covers the list of `name + "\n" + sha256 hex (lower case) + "\n"`, sorted by name (ordinal),
 of every entry except `signature.sig`, so changing any file breaks it. An unsigned plugin installs too, with a clear warning; a
 signature only says who published the package.
 
