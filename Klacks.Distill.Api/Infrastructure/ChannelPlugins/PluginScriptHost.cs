@@ -55,6 +55,7 @@ internal sealed partial class PluginScriptHost
     private readonly JsValue _freeze;
     private readonly JsValue _parse;
     private readonly PluginSecretEcho _echo;
+    private readonly PluginAnswerBudget _budget = new();
     private int _calls;
     private int _notes;
     private bool _inCall;
@@ -138,7 +139,7 @@ internal sealed partial class PluginScriptHost
             _clock.Pause();
             try
             {
-                var reply = _gateway.SendAsync(plan, _echo, _cancellationToken).GetAwaiter().GetResult();
+                var reply = _gateway.SendAsync(plan, _echo, _budget, _cancellationToken).GetAwaiter().GetResult();
                 var answer = new JsObject(_engine);
                 answer.Set(StatusName, new JsNumber(reply.Status));
                 answer.Set(JsonResultName, reply.Json is null ? JsValue.Null : _engine.Invoke(_parse, reply.Json));

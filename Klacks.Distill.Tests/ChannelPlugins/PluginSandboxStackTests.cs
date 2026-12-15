@@ -122,17 +122,46 @@ public class PluginSandboxStackTests
     }
 
     [Test]
-    public async Task Twenty_large_answers_do_not_count_against_the_script_memory()
+    public async Task Twenty_answers_within_the_run_budget_do_not_count_against_the_script_memory()
     {
-        _clients.Dispose();
-        var answer = "{\"items\":[" + string.Join(",", Enumerable.Range(0, 9000).Select(i => "{\"id\":" + i + ",\"text\":\"" + new string('a', 80) + "\"}")) + "]}";
-        _clients = new StandalonePluginHttpClientFactory(new PluginReplayHandler(_ => PluginReplayHandler.Json(answer)));
+        UseAnswer("{\"items\":[" + string.Join(",", Enumerable.Range(0, 2000).Select(i => "{\"id\":" + i + ",\"text\":\"" + new string('a', 80) + "\"}")) + "]}");
 
         var outcome = await CheckAsync(
             "let n = 0; for (let i = 0; i < 20; i++) { n += ctx.call('item', { path: { id: String(i) } }).json.items.length; } return { userId: 'u' + n };",
             ChannelPluginRunOptions.Default);
 
         outcome.ShouldBe(PluginRunOutcome.Ok);
+    }
+
+    [Test]
+    public async Task Answers_over_four_MiB_in_one_run_end_it_as_unavailable()
+    {
+        UseAnswer("{\"text\":\"" + new string('a', 900 * 1024) + "\"}");
+
+        var outcome = await CheckAsync(
+            "for (let i = 0; i < 5; i++) { ctx.call('item', { path: { id: String(i) } }); } return { userId: 'u' };", ChannelPluginRunOptions.Default);
+
+        outcome.ShouldBe(PluginRunOutcome.Unavailable);
+    }
+
+    [Test]
+    public async Task Too_many_json_values_end_the_run_as_unavailable_and_keep_the_peak_low()
+    {
+        UseAnswer("[" + string.Join(",", Enumerable.Repeat("[]", 280_000)) + "]");
+        var before = GC.GetTotalAllocatedBytes(true);
+
+        var outcome = await CheckAsync(
+            "const keep = []; for (let i = 0; i < 20; i++) { keep.push(ctx.call('item', { path: { id: '1' } }).json); } return { userId: 'u' + keep.length };",
+            ChannelPluginRunOptions.Default);
+
+        outcome.ShouldBe(PluginRunOutcome.Unavailable);
+        ((GC.GetTotalAllocatedBytes(true) - before) / MiB).ShouldBeLessThan(MaxAllocatedMiB);
+    }
+
+    private void UseAnswer(string answer)
+    {
+        _clients.Dispose();
+        _clients = new StandalonePluginHttpClientFactory(new PluginReplayHandler(_ => PluginReplayHandler.Json(answer)));
     }
 
     [Test]

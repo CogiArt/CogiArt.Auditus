@@ -59,6 +59,7 @@ public class PluginHttpGatewayTests
         new PluginHttpGateway(_clients).SendAsync(
             PluginRequestPlanner.Plan(manifest ?? Manifest(), Settings, Secrets, call),
             PluginSecretEcho.Of(manifest ?? Manifest(), Settings, Secrets),
+            new PluginAnswerBudget(),
             cancellationToken);
 
     private async Task<PluginRunOutcome> EndOfAsync(PluginCall call, PluginManifest? manifest = null)
