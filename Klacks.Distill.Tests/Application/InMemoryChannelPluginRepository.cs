@@ -17,6 +17,8 @@ public sealed class InMemoryChannelPluginRepository : IChannelPluginRepository
 
     public Dictionary<string, int> Accounts { get; } = new(StringComparer.Ordinal);
 
+    public Dictionary<string, List<string>> Settings { get; } = new(StringComparer.Ordinal);
+
     public Task<ChannelPlugin?> FindAsync(string pluginId, CancellationToken cancellationToken) =>
         Task.FromResult(Plugins.GetValueOrDefault(pluginId));
 
@@ -51,6 +53,16 @@ public sealed class InMemoryChannelPluginRepository : IChannelPluginRepository
         Plugins[plugin.Id] = plugin;
         return Task.FromResult(ChannelPluginSaveResult.Updated);
     }
+
+    public async Task<ChannelPluginSaveResult> UpdateAsync(
+        ChannelPlugin plugin, string expectedSha256, Func<IReadOnlyList<string>, bool> fieldsInUse, CancellationToken cancellationToken) =>
+        fieldsInUse(Settings.GetValueOrDefault(plugin.Id) ?? [])
+            ? ChannelPluginSaveResult.FieldInUse
+            : await SaveAsync(plugin, expectedSha256, cancellationToken);
+
+    public Task<IReadOnlyDictionary<string, string>> ListNamesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(
+            Plugins.Values.ToDictionary(plugin => plugin.Id, plugin => plugin.Name, StringComparer.Ordinal));
 
     public Task<bool> SetEnabledAsync(string pluginId, bool enabled, DateTime updatedUtc, CancellationToken cancellationToken)
     {

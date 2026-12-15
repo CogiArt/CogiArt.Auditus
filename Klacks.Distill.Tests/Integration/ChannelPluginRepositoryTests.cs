@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Domain.Enums;
@@ -81,7 +82,7 @@ public class ChannelPluginRepositoryTests
         var plugins = new ChannelPluginRepository(context);
         await plugins.SaveAsync(Plugin(PluginId), null, CancellationToken.None);
         await plugins.SaveAsync(Plugin(OtherPluginId), null, CancellationToken.None);
-        (await new SourceAccountRepository(context).AddPluginAsync(Account(), CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
+        (await new SourceAccountRepository(context).AddPluginAsync(Account(), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
 
         var listed = await plugins.ListAsync(CancellationToken.None);
         listed.Select(entry => (entry.Plugin.Id, entry.Accounts)).ShouldBe([(OtherPluginId, 0), (PluginId, 1)], ignoreOrder: true);
@@ -111,10 +112,10 @@ public class ChannelPluginRepositoryTests
         var account = Account();
         account.ProcessingMode = SourceProcessingMode.Distill;
 
-        (await repository.AddPluginAsync(account, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
-        (await repository.AddPluginAsync(Account(), CancellationToken.None)).ShouldBe(PluginAccountAddResult.Exists);
-        (await repository.AddPluginAsync(Account(OtherPluginId), CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
-        (await repository.AddPluginAsync(Account(externalUserId: OtherKeyedId), CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
+        (await repository.AddPluginAsync(account, null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
+        (await repository.AddPluginAsync(Account(), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Exists);
+        (await repository.AddPluginAsync(Account(OtherPluginId), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
+        (await repository.AddPluginAsync(Account(externalUserId: OtherKeyedId), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
 
         await using var check = TestDatabase.CreateContext();
         (await check.SourceAccounts.CountAsync()).ShouldBe(3);
@@ -128,9 +129,9 @@ public class ChannelPluginRepositoryTests
         await using var context = TestDatabase.CreateContext();
         var repository = new SourceAccountRepository(context);
 
-        (await repository.AddPluginAsync(Account(OtherPluginId), CancellationToken.None)).ShouldBe(PluginAccountAddResult.PluginMissing);
+        (await repository.AddPluginAsync(Account(OtherPluginId), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.PluginMissing);
         await new ChannelPluginRepository(context).SetEnabledAsync(PluginId, false, Now, CancellationToken.None);
-        (await repository.AddPluginAsync(Account(), CancellationToken.None)).ShouldBe(PluginAccountAddResult.PluginMissing);
+        (await repository.AddPluginAsync(Account(), null, CancellationToken.None)).ShouldBe(PluginAccountAddResult.PluginMissing);
 
         await using var check = TestDatabase.CreateContext();
         (await check.SourceAccounts.CountAsync()).ShouldBe(0);
@@ -161,7 +162,7 @@ public class ChannelPluginRepositoryTests
 
         await using var context = TestDatabase.CreateContext();
 
-        await Should.ThrowAsync<ArgumentException>(() => new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None));
+        await Should.ThrowAsync<ArgumentException>(() => new SourceAccountRepository(context).AddPluginAsync(account, null, CancellationToken.None));
     }
 
     [Test]
@@ -171,7 +172,7 @@ public class ChannelPluginRepositoryTests
         await using var context = TestDatabase.CreateContext();
         var repository = new SourceAccountRepository(context);
         var account = Account();
-        await repository.AddPluginAsync(account, CancellationToken.None);
+        await repository.AddPluginAsync(account, null, CancellationToken.None);
         await repository.MarkNeedsSignInAsync(account.Id, StoredSecret, CancellationToken.None);
 
         (await repository.SaveRenewedPluginSecretAsync(account.Id, "other", NewSecret, CancellationToken.None)).ShouldBeFalse();
@@ -190,8 +191,8 @@ public class ChannelPluginRepositoryTests
         await InstallAsync(PluginId, OtherPluginId);
         await using var context = TestDatabase.CreateContext();
         var repository = new SourceAccountRepository(context);
-        await repository.AddPluginAsync(Account(), CancellationToken.None);
-        await repository.AddPluginAsync(Account(OtherPluginId), CancellationToken.None);
+        await repository.AddPluginAsync(Account(), null, CancellationToken.None);
+        await repository.AddPluginAsync(Account(OtherPluginId), null, CancellationToken.None);
 
         (await repository.ListPluginSettingsAsync(PluginId, CancellationToken.None)).ShouldBe([Settings]);
         (await repository.ListPluginSettingsAsync("not-installed", CancellationToken.None)).ShouldBeEmpty();
@@ -203,9 +204,9 @@ public class ChannelPluginRepositoryTests
         await InstallAsync(PluginId);
         await using var context = TestDatabase.CreateContext();
         var repository = new SourceAccountRepository(context);
-        await repository.AddPluginAsync(Account(), CancellationToken.None);
+        await repository.AddPluginAsync(Account(), null, CancellationToken.None);
 
-        var summary = (await new ListSourceAccountsQueryHandler(repository).Handle(new ListSourceAccountsQuery(), CancellationToken.None)).Single();
+        var summary = (await new ListSourceAccountsQueryHandler(repository, new ChannelPluginRepository(context)).Handle(new ListSourceAccountsQuery(), CancellationToken.None)).Single();
 
         summary.Kind.ShouldBe(SourceKind.Plugin);
         summary.PluginId.ShouldBe(PluginId);
@@ -220,7 +221,7 @@ public class ChannelPluginRepositoryTests
         await InstallAsync(PluginId);
         await using var context = TestDatabase.CreateContext();
         var account = Account();
-        await new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None);
+        await new SourceAccountRepository(context).AddPluginAsync(account, null, CancellationToken.None);
         var messageId = await AddNoteAsync(account.Id);
 
         var note = await new MessageRepository(context).FindNoteAsync(messageId, CancellationToken.None);
@@ -239,7 +240,7 @@ public class ChannelPluginRepositoryTests
         var account = Account();
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None);
+            await new SourceAccountRepository(context).AddPluginAsync(account, null, CancellationToken.None);
         }
 
         var cursor = new ChatCursor
@@ -280,7 +281,7 @@ public class ChannelPluginRepositoryTests
         var account = Account();
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None);
+            await new SourceAccountRepository(context).AddPluginAsync(account, null, CancellationToken.None);
         }
 
         var messageId = await AddNoteAsync(account.Id);
@@ -289,6 +290,78 @@ public class ChannelPluginRepositoryTests
 
         source.PluginOpenLink.ShouldBe("https://{server}/item/{id}");
         source.PluginHostFieldKey.ShouldBe("server");
+    }
+
+    [Test]
+    public async Task A_locked_update_hands_the_account_settings_to_the_check_and_a_refusal_writes_nothing()
+    {
+        await InstallAsync(PluginId);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new SourceAccountRepository(context).AddPluginAsync(Account(), Sha, CancellationToken.None);
+        }
+
+        var update = Plugin(PluginId);
+        update.Sha256 = NewSha;
+        update.Version = "2.0.0";
+        IReadOnlyList<string>? seen = null;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new ChannelPluginRepository(context).UpdateAsync(update, Sha, settings => { seen = settings; return true; }, CancellationToken.None))
+                .ShouldBe(ChannelPluginSaveResult.FieldInUse);
+        }
+
+        seen.ShouldBe([Settings]);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var repository = new ChannelPluginRepository(context);
+            (await repository.FindAsync(PluginId, CancellationToken.None))!.Sha256.ShouldBe(Sha);
+            (await repository.UpdateAsync(update, NewSha, _ => false, CancellationToken.None)).ShouldBe(ChannelPluginSaveResult.Conflict);
+            (await repository.UpdateAsync(update, Sha, _ => false, CancellationToken.None)).ShouldBe(ChannelPluginSaveResult.Updated);
+        }
+    }
+
+    [Test]
+    public async Task An_account_checked_against_an_older_package_is_refused()
+    {
+        await InstallAsync(PluginId);
+        await using var context = TestDatabase.CreateContext();
+        var repository = new SourceAccountRepository(context);
+
+        (await repository.AddPluginAsync(Account(), NewSha, CancellationToken.None)).ShouldBe(PluginAccountAddResult.PluginMissing);
+        (await repository.AddPluginAsync(Account(), Sha, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Added);
+        (await repository.AddPluginAsync(Account(), Sha, CancellationToken.None)).ShouldBe(PluginAccountAddResult.Exists);
+    }
+
+    [Test]
+    public async Task Switching_a_plugin_on_clears_plugin_missing_and_no_other_error()
+    {
+        await InstallAsync(PluginId);
+        var missing = Account();
+        var failed = Account(externalUserId: OtherKeyedId);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var accounts = new SourceAccountRepository(context);
+            await accounts.AddPluginAsync(missing, null, CancellationToken.None);
+            await accounts.AddPluginAsync(failed, null, CancellationToken.None);
+            await context.SourceAccounts.Where(account => account.Id == missing.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.LastError, SourceAccountErrors.PluginMissing));
+            await context.SourceAccounts.Where(account => account.Id == failed.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.LastError, SourceAccountErrors.PluginFailed));
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var repository = new ChannelPluginRepository(context);
+            await repository.SetEnabledAsync(PluginId, false, Now, CancellationToken.None);
+            (await context.SourceAccounts.AsNoTracking().SingleAsync(account => account.Id == missing.Id)).LastError
+                .ShouldBe(SourceAccountErrors.PluginMissing);
+            await repository.SetEnabledAsync(PluginId, true, Now, CancellationToken.None);
+        }
+
+        await using var reading = TestDatabase.CreateContext();
+        (await reading.SourceAccounts.SingleAsync(account => account.Id == missing.Id)).LastError.ShouldBeNull();
+        (await reading.SourceAccounts.SingleAsync(account => account.Id == failed.Id)).LastError.ShouldBe(SourceAccountErrors.PluginFailed);
     }
 
     private static async Task<Guid> AddNoteAsync(Guid accountId)

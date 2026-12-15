@@ -309,9 +309,14 @@ public interface ISourceAccountRepository
     /// pair, an empty protected secret or one over <see cref="Domain.Constants.FieldLimits.MaxProtectedSecretLength"/> characters, a host
     /// that <see cref="Domain.Services.NetworkHostRule"/> changes (an empty host is allowed), no plugin settings or settings over
     /// <see cref="Domain.Constants.ChannelPluginColumnLimits.SettingsLength"/> characters, or an external user id that is not a keyed id is
-    /// refused with an <see cref="ArgumentException"/> before anything is written.
+    /// refused with an <see cref="ArgumentException"/> before anything is written. The plugin row is share-locked (<c>FOR SHARE</c>) in the
+    /// insert's transaction, so an update of the plugin waits, or the insert waits for it and then finds another hash.
     /// </summary>
-    Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken);
+    /// <param name="account">The new account</param>
+    /// <param name="pluginSha256">The hash of the package the values were checked against; null skips that check</param>
+    /// <param name="cancellationToken">Cancels the insert</param>
+    /// <returns><see cref="PluginAccountAddResult.PluginMissing"/> also when the plugin was updated meanwhile</returns>
+    Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, string? pluginSha256, CancellationToken cancellationToken);
 
     /// <summary>
     /// Replaces the protected secret (the encrypted JSON of the secret fields) of a channel plugin account and clears the "needs sign-in"
@@ -325,7 +330,4 @@ public interface ISourceAccountRepository
 
     /// <summary>The stored JSON of the non-secret fields of every account of the plugin (for the check of an update).</summary>
     Task<IReadOnlyList<string>> ListPluginSettingsAsync(string pluginId, CancellationToken cancellationToken);
-
-    /// <summary>The untranslated manifest name of every installed plugin by plugin id (shown for plugin accounts).</summary>
-    Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken);
 }

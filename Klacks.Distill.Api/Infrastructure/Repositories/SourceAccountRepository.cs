@@ -562,7 +562,7 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
         context.SourceAccounts.Where(account => (account.Kind == SourceKind.WhatsApp || account.Kind == SourceKind.Signal)
             && account.AuthKind == SourceAuthKind.LinkedDevice);
 
-    public async Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken)
+    public async Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, string? pluginSha256, CancellationToken cancellationToken)
     {
         if (!SourceAccountKinds.IsPlugin(account)
             || account.ProtectedSecret.Length == 0
@@ -572,26 +572,35 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
             || string.IsNullOrEmpty(account.PluginUserId)
             || account.PluginUserId.Length > ChannelPluginColumnLimits.UserIdLength
             || (account.Host.Length > 0 && NetworkHostRule.Normalize(account.Host) != account.Host)
-            || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
+            || !PluginAccountKey.IsKey(account.ExternalUserId))
         {
             throw new ArgumentException(InvalidPluginAccountMessage, nameof(account));
         }
 
         RefuseOverlongSecret(account.ProtectedSecret, nameof(account));
         account.ProcessingMode = SourceProcessingMode.NotifyOnly;
-        if (!await context.ChannelPlugins.AnyAsync(plugin => plugin.Id == account.PluginId && plugin.IsEnabled, cancellationToken))
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var plugin = await context.Database
+            .SqlQuery<string>($"SELECT sha256 AS \"Value\" FROM channel_plugin WHERE id = {account.PluginId} AND is_enabled FOR SHARE")
+            .ToListAsync(cancellationToken);
+        if (plugin.Count == 0 || (pluginSha256 is not null && !string.Equals(plugin[0], pluginSha256, StringComparison.Ordinal)))
         {
             return PluginAccountAddResult.PluginMissing;
         }
 
         try
         {
-            return await TryInsertAsync(
+            var added = await TryInsertAsync(
                 account,
                 stored => stored.Kind == SourceKind.Plugin && stored.PluginId == account.PluginId && stored.ExternalUserId == account.ExternalUserId,
-                cancellationToken)
-                ? PluginAccountAddResult.Added
-                : PluginAccountAddResult.Exists;
+                cancellationToken);
+            if (!added)
+            {
+                return PluginAccountAddResult.Exists;
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return PluginAccountAddResult.Added;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
@@ -628,11 +637,6 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
             .Where(account => account.Kind == SourceKind.Plugin && account.PluginId == pluginId && account.PluginSettings != null)
             .Select(account => account.PluginSettings!)
             .ToListAsync(cancellationToken);
-
-    public async Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken) =>
-        await context.ChannelPlugins.AsNoTracking()
-            .Select(plugin => new { plugin.Id, plugin.Name })
-            .ToDictionaryAsync(plugin => plugin.Id, plugin => plugin.Name, StringComparer.Ordinal, cancellationToken);
 
     private static void RefuseOverlongSecret(string? protectedSecret, string parameterName)
     {
