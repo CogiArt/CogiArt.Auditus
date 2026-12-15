@@ -48,7 +48,7 @@ public class SecretToStringGuardTests
         "Klacks.Distill.Api.Infrastructure.Network", "Klacks.Distill.Api.Infrastructure.HackerNews",
         "Klacks.Distill.Api.Infrastructure.OwnerNotifications",
         "Klacks.Distill.Api.Infrastructure.Discourse", "Klacks.Distill.Api.Infrastructure.DiscourseAuthorisation",
-        "Klacks.Distill.Api.Infrastructure.Misskey",
+        "Klacks.Distill.Api.Infrastructure.Misskey", "Klacks.Distill.Api.Infrastructure.ChannelPlugins",
     ];
 
     [Test]
