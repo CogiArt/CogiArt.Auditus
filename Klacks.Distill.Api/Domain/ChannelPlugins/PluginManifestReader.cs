@@ -78,6 +78,7 @@ internal static class PluginManifestReader
     [
         "Host", "Cookie", "Cookie2", "Set-Cookie", "Transfer-Encoding", "Connection", "Keep-Alive", "Upgrade", "TE", "Trailer", "Expect",
         "Via", "Forwarded", "User-Agent", "Accept", "Range", "Origin", "Referer", "Date", "Max-Forwards", "Pragma", "Cache-Control",
+        "X-HTTP-Method-Override", "X-Method-Override", "X-HTTP-Method",
     ];
 
     private static readonly string[] DeniedHeaderPrefixes = ["Content-", "Proxy-", "Sec-", "X-Forwarded-", "Accept-", "If-"];
