@@ -28,6 +28,7 @@ public sealed class UnrestrictedRouteGuardTests
         "a display choice of the owner (colour theme, UI language); the note language follows the UI language only while the owner has not chosen one, a change PUT api/settings allows anyway";
     private const string DeviceToken = "device token only (vault extension); no session of any kind reaches it";
     private const string OwnNotice = "deletes only the asking session's own notice of what its sign-in cancelled (F47); a restricted session never has one";
+    private const string PreviewOnly = "reads an uploaded package and describes it; stores and runs nothing";
     private const string OpenPoint = "not on the owner's list of 2026-12-06; open point for the owner";
 
     private static readonly Dictionary<string, string> AllowList = new(StringComparer.Ordinal)
@@ -98,6 +99,8 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/source-accounts"] = Additive,
         ["POST api/hacker-news-accounts"] = Additive,
         ["POST api/mastodon-accounts"] = Additive,
+        ["POST api/plugin-accounts"] = Additive,
+        ["POST api/channel-plugins/preview"] = PreviewOnly,
         ["POST api/slack-accounts"] = Additive,
         ["POST api/linked-device-links"] = Additive,
         ["POST api/discourse-accounts/authorisations"] = Additive,

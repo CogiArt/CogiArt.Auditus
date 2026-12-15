@@ -141,6 +141,7 @@ public class ChannelPluginRepositoryTests
     [TestCase("no-plugin")]
     [TestCase("no-settings")]
     [TestCase("long-settings")]
+    [TestCase("no-user-id")]
     [TestCase("raw-user-id")]
     [TestCase("host-case")]
     public async Task An_invalid_plugin_account_is_refused_before_the_database(string defect)
@@ -153,6 +154,7 @@ public class ChannelPluginRepositoryTests
             case "no-plugin": account.PluginId = null; break;
             case "no-settings": account.PluginSettings = null; break;
             case "long-settings": account.PluginSettings = new string('x', 2001); break;
+            case "no-user-id": account.PluginUserId = null; break;
             case "raw-user-id": account.ExternalUserId = "anna"; break;
             case "host-case": account.Host = "Forum.Example"; break;
         }
@@ -230,6 +232,65 @@ public class ChannelPluginRepositoryTests
         note.FromMailbox.ShouldBeFalse();
     }
 
+    [Test]
+    public async Task The_plugin_state_is_written_and_replaced_by_the_normal_cursor_write()
+    {
+        await InstallAsync(PluginId);
+        var account = Account();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None);
+        }
+
+        var cursor = new ChatCursor
+        {
+            Id = Guid.NewGuid(), SourceAccountId = account.Id, CursorKind = ChatCursorKind.PluginState, PluginState = "first",
+        };
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new ChatCursorRepository(context).ReplaceAsync(account.Id, [cursor], CancellationToken.None);
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var repository = new ChatCursorRepository(context);
+            (await repository.ListAsync(account.Id, CancellationToken.None)).ShouldHaveSingleItem().PluginState.ShouldBe("first");
+            cursor.PluginState = "second";
+            await repository.ReplaceAsync(account.Id, [cursor], CancellationToken.None);
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new ChatCursorRepository(context).ListAsync(account.Id, CancellationToken.None))
+                .ShouldHaveSingleItem().PluginState.ShouldBe("second");
+        }
+    }
+
+    [Test]
+    public async Task The_link_source_of_a_plugin_note_carries_the_open_link_template_and_the_host_field()
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var plugin = Plugin(PluginId);
+            plugin.OpenLink = "https://{server}/item/{id}";
+            plugin.HostFieldKey = "server";
+            await new ChannelPluginRepository(context).SaveAsync(plugin, null, CancellationToken.None);
+        }
+
+        var account = Account();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new SourceAccountRepository(context).AddPluginAsync(account, CancellationToken.None);
+        }
+
+        var messageId = await AddNoteAsync(account.Id);
+        await using var reading = TestDatabase.CreateContext();
+        var source = (await new MessageRepository(reading).ListLinkSourcesAsync([messageId], CancellationToken.None))[messageId];
+
+        source.PluginOpenLink.ShouldBe("https://{server}/item/{id}");
+        source.PluginHostFieldKey.ShouldBe("server");
+    }
+
     private static async Task<Guid> AddNoteAsync(Guid accountId)
     {
         var messageId = Guid.NewGuid();
@@ -269,6 +330,6 @@ public class ChannelPluginRepositoryTests
     {
         Id = Guid.NewGuid(), Kind = SourceKind.Plugin, AuthKind = SourceAuthKind.PluginCredential, DisplayName = "Anna",
         Host = string.Empty, UserName = "anna", ProtectedSecret = StoredSecret, IsEnabled = true, CreatedUtc = Now,
-        ExternalUserId = externalUserId, PluginId = pluginId, PluginSettings = Settings,
+        ExternalUserId = externalUserId, PluginId = pluginId, PluginSettings = Settings, PluginUserId = "u1",
     };
 }

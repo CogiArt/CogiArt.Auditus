@@ -237,6 +237,7 @@ internal sealed class DistillApiFactory(
                 .ToList();
             services.RemoveAll<IDbContextOptionsConfiguration<DistillDbContext>>();
             services.AddDbContext<DistillDbContext>(options => TestDatabase.Configure(options));
+            services.TryAddSingleton<IChannelPluginRunner, FakeChannelPluginRunner>();
 
             services.AddHttpClient(SlackApiConstants.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SlackUnreachableInTests)));

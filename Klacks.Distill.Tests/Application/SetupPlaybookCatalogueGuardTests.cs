@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Klacks.Distill.Api.Application.ChannelSetup;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.SetupPlaybooks;
 using Klacks.Distill.Api.Domain.Enums;
@@ -29,7 +30,7 @@ public partial class SetupPlaybookCatalogueGuardTests
         "mail-telekom", "mail-posteo", "mail-mailboxorg", "mail-aol", "mail-hostpoint",
     ];
 
-    private static IEnumerable<SourceKind> Kinds() => Enum.GetValues<SourceKind>();
+    private static IEnumerable<SourceKind> Kinds() => Enum.GetValues<SourceKind>().Except(ChannelCatalogue.NotGuided);
 
     private static IEnumerable<TestCaseData> Playbooks() =>
         Catalogue.All.Select(playbook => new TestCaseData(playbook).SetArgDisplayNames(playbook.Key));

@@ -1,9 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Commands;
+using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
+using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Domain.Services;
@@ -36,6 +38,11 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// with one chat history request (Connected without a count when both work, MisskeyChatUnavailable when only the notification part
 /// works, SignInRequired and the account marked as needing a new token when the server refuses the token, MisskeyRateLimited when it
 /// rate limits, Failed for a token without the permission or any other failure). A pair
+/// channel plugin account is never handed to the mail tester: its plugin's <c>check</c> runs once with the stored settings and secret
+/// (PluginMissing without a run when the plugin is missing or switched off, PluginFailed when its stored package no longer reads;
+/// Connected without a count when the keyed hash of the answered user equals the stored external id, Failed for another user,
+/// SignInRequired and the account marked as needing a new sign-in when the plugin refuses the credential, the plugin kinds otherwise).
+/// A pair
 /// of kind and sign-in kind that <see cref="SourceAccountKinds"/> does not know answers Failed without contacting anything.
 /// </summary>
 /// <param name="repository">Finds the account</param>
@@ -49,6 +56,8 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// <param name="discourseLookup">Checks the key of a Discourse account at its forum</param>
 /// <param name="misskeyProbe">Probes the token of a Misskey account at its server</param>
 /// <param name="halts">Counts the rejected passwords per mailbox and holds the sign-in halt</param>
+/// <param name="pluginRuntime">Loads the installed package of a channel plugin account; none (Failed) when a test constructs the handler without one</param>
+/// <param name="pluginRunner">Runs the plugin's check</param>
 public sealed class TestSourceAccountConnectionCommandHandler(
     ISourceAccountRepository repository,
     IMailboxCredentialResolver credentials,
@@ -60,7 +69,9 @@ public sealed class TestSourceAccountConnectionCommandHandler(
     IHackerNewsUserLookup hackerNewsLookup,
     IDiscourseIdentityLookup discourseLookup,
     IMisskeyTokenProbe misskeyProbe,
-    SignInHaltLedger halts)
+    SignInHaltLedger halts,
+    PluginAccountRuntime? pluginRuntime = null,
+    IChannelPluginRunner? pluginRunner = null)
     : IRequestHandler<TestSourceAccountConnectionCommand, SourceConnectionTestResult?>
 {
     public async Task<SourceConnectionTestResult?> Handle(
@@ -107,6 +118,11 @@ public sealed class TestSourceAccountConnectionCommandHandler(
             return await linkedDevices.TestAsync(account.Id, cancellationToken);
         }
 
+        if (SourceAccountKinds.IsPlugin(account))
+        {
+            return await TestPluginAsync(account, cancellationToken);
+        }
+
         if (!SourceAccountKinds.IsMailbox(account))
         {
             return SourceConnectionTestResult.Failure(SourceConnectionTestKind.Failed);
@@ -150,6 +166,51 @@ public sealed class TestSourceAccountConnectionCommandHandler(
         }
 
         return result;
+    }
+
+    private async Task<SourceConnectionTestResult> TestPluginAsync(SourceAccount account, CancellationToken cancellationToken)
+    {
+        if (pluginRuntime is null || pluginRunner is null)
+        {
+            return SourceConnectionTestResult.Failure(SourceConnectionTestKind.Failed);
+        }
+
+        var load = await pluginRuntime.LoadAsync(account.PluginId, cancellationToken);
+        if (load.Package is not { } package)
+        {
+            return SourceConnectionTestResult.Failure(load.Error == SourceAccountErrors.PluginMissing
+                ? SourceConnectionTestKind.PluginMissing
+                : SourceConnectionTestKind.PluginFailed);
+        }
+
+        var resolution = await credentials.ResolveAsync(account, cancellationToken);
+        if (resolution.Credential is not { } credential)
+        {
+            return Unresolved(resolution);
+        }
+
+        if (PluginAccountRuntime.InputFor(package, account, credential.Secret) is not { } input)
+        {
+            return SourceConnectionTestResult.Failure(SourceConnectionTestKind.PluginFailed);
+        }
+
+        var check = await pluginRunner.CheckAsync(input with { Account = null }, cancellationToken);
+        switch (check.Outcome)
+        {
+            case PluginRunOutcome.Ok
+                when check.Account is { } identity
+                    && string.Equals(
+                        PluginAccountKey.Of(package.Manifest.Id, account.Host, identity.UserId ?? string.Empty), account.ExternalUserId,
+                        StringComparison.Ordinal):
+                return SourceConnectionTestResult.ConnectedWithoutCount();
+            case PluginRunOutcome.Ok:
+                return SourceConnectionTestResult.Failure(SourceConnectionTestKind.Failed);
+            case PluginRunOutcome.SignInRequired:
+                await repository.MarkNeedsSignInAsync(account.Id, account.ProtectedSecret, cancellationToken);
+                return SourceConnectionTestResult.Failure(SourceConnectionTestKind.SignInRequired);
+            default:
+                return SourceConnectionTestResult.Failure(PluginAccountChecks.TestKindOf(check.Outcome));
+        }
     }
 
     private async Task<SourceConnectionTestResult> TestSlackAsync(SourceAccount account, CancellationToken cancellationToken)
