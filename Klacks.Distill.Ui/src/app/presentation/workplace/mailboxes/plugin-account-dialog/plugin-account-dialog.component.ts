@@ -4,8 +4,9 @@
  * Dialog that adds an account of an installed channel plugin, or replaces the secret values of a plugin account that needs a new
  * sign-in. The form is built from the plugin's fields as the API delivers them in the UI language (label, help, required, longest
  * value): a host or text field is a text input, a secret field a password input that password managers leave alone, with one hidden
- * user name of its own in front; a field of a type this UI does not know stops the form with a sentence instead of guessing. Renewing
- * shows only the secret fields. Ids of the inputs come from the position, never from the plugin. Every text of the plugin is only
+ * user name of its own in front. Every field says who sees its value: a text or host field is visible to the plugin (a plugin could ask
+ * for a key in a text field), a secret field never is. A field of a type this UI does not know stops the form with a sentence instead
+ * of guessing. Renewing shows only the secret fields. Ids of the inputs come from the position, never from the plugin. Every text of the plugin is only
  * interpolated. Says that a new account only notifies, without AI (the owner can switch AI on per account later), and that Distill reads
  * only what is addressed to the owner. A required field left empty is named before sending, and so is a value longer than the plugin's
  * limit (the inputs never cut a value, so a pasted token is never shortened silently; the API checks the limit again). Values are

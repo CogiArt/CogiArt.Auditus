@@ -70,6 +70,13 @@ describe('PluginAccountDialogComponent', () => {
     expect(textOf(el('#plugin-account-mode'))).toContain('takes notes without AI');
   });
 
+  it('says for every field whether the plugin sees its value', async () => {
+    await open();
+    expect(textOf(el('#plugin-account-field-0-visibility'))).toBe('The plugin can see this value.');
+    expect(textOf(el('#plugin-account-field-1-visibility'))).toBe('The plugin never sees this value.');
+    expect(el('#plugin-account-field-0-help').contains(el('#plugin-account-field-0-visibility'))).toBe(true);
+  });
+
   it('keeps password managers away from the secret and puts one username hint before it', async () => {
     await open();
     expectPasswordManagerOptOut(host, true);

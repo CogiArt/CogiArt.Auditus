@@ -93,6 +93,9 @@
             }
           }
           <div [id]="fieldId(index) + '-help'">
+            <small class="field-visibility" [class.visible-to-plugin]="field.type !== 'secret'" [id]="fieldId(index) + '-visibility'">
+              {{ (field.type === 'secret' ? 'channel-plugins.account.secret-hidden' : 'channel-plugins.account.value-visible') | translate }}
+            </small>
             @if (field.help; as help) {
               <app-explanation
                 [explanationId]="fieldId(index) + '-explanation'"
