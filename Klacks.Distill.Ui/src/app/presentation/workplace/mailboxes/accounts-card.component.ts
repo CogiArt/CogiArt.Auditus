@@ -10,14 +10,15 @@
  * install its helper itself, and its state and test texts then point there (watchSignalAccounts, LinkedDevicesPageService). The channel setup guide can ask the card to open the add dialog of
  * one kind (it skips the kind dialog), and the button «Kanal mit Hilfe hinzufügen» starts the guide's selection. After the sign-in of
  * a new Microsoft mailbox the list is read only once its "Open in Outlook" offer is answered (and, for "Set up now", once that second
- * sign-in is closed), so the guide never opens the next channel over either dialog. A plugin account: accounts-card-plugin-dialogs.helper.
+ * sign-in is closed), so the guide never opens the next channel over either dialog. The Discourse and Misskey dialogs open through
+ * accounts-card-server-dialogs.helper, the plugin account dialog through accounts-card-plugin-dialogs.helper.
  * @param addTone - The plus is marked (attention) while the list is loaded and empty, so adding is the next step
  * @param loaded - Emits once, when the first load of the list has ended (answered or failed), so the page can scroll again after the card has grown
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, output, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ChannelSetupGuideService } from '../../../application/channel-setup/channel-setup-guide.service';
 import { LinkedDevicesPageService } from '../../../application/linked-devices/linked-devices-page.service';
@@ -76,12 +77,7 @@ import { MailboxAddResult } from './mailbox-add-dialog/mailbox-add-result.type';
 import { openMailboxConnectionDialog, openMailboxPasswordDialog } from './accounts-card-mailbox-dialogs.helper';
 import { ProcessingModeDialogComponent } from './processing-mode-dialog/processing-mode-dialog.component';
 import { PLUGIN_PROCESSING_MODE_ROW_KEYS, PROCESSING_MODE_ROW_KEYS, TELEGRAM_PROCESSING_MODE_ROW_KEYS } from './processing-mode-row-keys.constants';
-import { DiscourseAddDialogComponent } from './discourse-add-dialog/discourse-add-dialog.component';
-import { DiscourseAddRequest } from './discourse-add-dialog/discourse-add-request.type';
-import { DiscourseAddResult } from './discourse-add-dialog/discourse-add-result.interface';
-import { MisskeyAddDialogComponent } from './misskey-add-dialog/misskey-add-dialog.component';
-import { MisskeyAddRequest } from './misskey-add-dialog/misskey-add-request.type';
-import { MisskeyAddResult } from './misskey-add-dialog/misskey-add-result.interface';
+import { openDiscourseAccount, openMisskeyAccount } from './accounts-card-server-dialogs.helper';
 import { MastodonAddDialogComponent } from './mastodon-add-dialog/mastodon-add-dialog.component';
 import { MastodonAddResult } from './mastodon-add-dialog/mastodon-add-result.interface';
 import { MastodonTokenDialogComponent } from './mastodon-token-dialog/mastodon-token-dialog.component';
@@ -131,10 +127,6 @@ const SLACK_TOKEN_DIALOG_TITLE_ID = 'slack-token-title';
 const MASTODON_ADD_DIALOG_TITLE_ID = 'mastodon-add-title';
 const MASTODON_TOKEN_DIALOG_TITLE_ID = 'mastodon-token-title';
 const HACKER_NEWS_ADD_DIALOG_TITLE_ID = 'hacker-news-add-title';
-const DISCOURSE_ADD_DIALOG_TITLE_ID = 'discourse-add-title';
-const DISCOURSE_ADDED_KEY = 'discourse-add.added';
-const MISSKEY_ADD_DIALOG_TITLE_ID = 'misskey-add-title';
-const MISSKEY_ADDED_KEY = 'misskey-add.added';
 const HACKER_NEWS_ADDED_KEY = 'hacker-news-add.added';
 const MASTODON_ADDED_KEY = 'mastodon-add.added';
 const PROCESSING_MODE_DIALOG_TITLE_ID = 'processing-mode-title';
@@ -194,10 +186,13 @@ export class AccountsCardComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly pluginDialogs: PluginDialogContext = {
+  private readonly dialogs: PluginDialogContext = {
     modal: this.modal, injector: this.injector,
     plugins: this.pluginStore.plugins,
     renewed: (accountId) => this.afterTokenRenewed(accountId),
+    added: () => {
+      if (!this.page.gone()) this.page.load();
+    },
     dismissed: () => this.reloadUnlessSignedOut(),
   };
   private readonly addButton = viewChild.required('addButton', { read: ElementRef<HTMLButtonElement> });
@@ -368,9 +363,9 @@ export class AccountsCardComponent implements OnInit {
     } else if (choice === HACKER_NEWS_CHOICE) {
       this.addHackerNews();
     } else if (choice === DISCOURSE_CHOICE) {
-      this.addDiscourse();
+      openDiscourseAccount(this.dialogs, { mode: 'new' });
     } else if (choice === MISSKEY_CHOICE) {
-      this.addMisskey();
+      openMisskeyAccount(this.dialogs, { mode: 'new' });
     } else if (choice === PLUGIN_CHOICE) {
       this.add();
     } else {
@@ -379,13 +374,13 @@ export class AccountsCardComponent implements OnInit {
   }
 
   private addPlugin(pluginId: string): void {
-    if (!this.page.gone()) openPluginAccount(this.pluginDialogs, pluginId, (plugin) => ({ mode: 'new', plugin }));
+    if (!this.page.gone()) openPluginAccount(this.dialogs, pluginId, (plugin) => ({ mode: 'new', plugin }));
   }
 
   protected renewPluginSecret(account: SourceAccountSummary): void {
     this.page.clearActionError();
     const target = { accountId: account.id, displayName: this.shownName(account) };
-    openPluginAccount(this.pluginDialogs, account.pluginId, (plugin) => ({ mode: 'renew', plugin, ...target }));
+    openPluginAccount(this.dialogs, account.pluginId, (plugin) => ({ mode: 'renew', plugin, ...target }));
   }
 
   protected signInAgainTelegram(account: SourceAccountSummary): void {
@@ -492,62 +487,6 @@ export class AccountsCardComponent implements OnInit {
     if (!this.page.gone()) this.page.load();
   }
 
-  private addDiscourse(): void {
-    this.openDiscourse({ mode: 'new' }).result.then(
-      (result: DiscourseAddResult) => this.afterDiscourseAdd(result),
-      () => this.reloadUnlessSignedOut(),
-    );
-  }
-
-  private openDiscourse(request: DiscourseAddRequest): NgbModalRef {
-    return openGuardedDialog(this.modal, DiscourseAddDialogComponent, {
-      injector: this.injector,
-      titleId: DISCOURSE_ADD_DIALOG_TITLE_ID,
-      size: LARGE_DIALOG,
-      staticBackdrop: true,
-      dismissWhenOwnerEnds: false,
-      canLeave: (discourseAdd) => discourseAdd.allowDismiss(),
-      configure: (discourseAdd) => discourseAdd.configure(request),
-    });
-  }
-
-  private afterDiscourseAdd(result: DiscourseAddResult): void {
-    if (result.renewed) {
-      this.afterTokenRenewed(result.accountId);
-      return;
-    }
-    this.toast.showSuccess(this.translate.instant(DISCOURSE_ADDED_KEY, { name: shownAccountName(result.displayName, this.translate) }));
-    if (!this.page.gone()) this.page.load();
-  }
-
-  private addMisskey(): void {
-    this.openMisskey({ mode: 'new' }).result.then(
-      (result: MisskeyAddResult) => this.afterMisskeyAdd(result),
-      () => this.reloadUnlessSignedOut(),
-    );
-  }
-
-  private openMisskey(request: MisskeyAddRequest): NgbModalRef {
-    return openGuardedDialog(this.modal, MisskeyAddDialogComponent, {
-      injector: this.injector,
-      titleId: MISSKEY_ADD_DIALOG_TITLE_ID,
-      size: LARGE_DIALOG,
-      staticBackdrop: true,
-      dismissWhenOwnerEnds: false,
-      canLeave: (misskeyAdd) => misskeyAdd.allowDismiss(),
-      configure: (misskeyAdd) => misskeyAdd.configure(request),
-    });
-  }
-
-  private afterMisskeyAdd(result: MisskeyAddResult): void {
-    if (result.renewed) {
-      this.afterTokenRenewed(result.accountId);
-      return;
-    }
-    this.toast.showSuccess(this.translate.instant(MISSKEY_ADDED_KEY, { name: shownAccountName(result.displayName, this.translate) }));
-    if (!this.page.gone()) this.page.load();
-  }
-
   private addHackerNews(): void {
     const dialog = openGuardedDialog(this.modal, HackerNewsAddDialogComponent, {
       injector: this.injector,
@@ -621,17 +560,11 @@ export class AccountsCardComponent implements OnInit {
     this.page.clearActionError();
     const target = { accountId: account.id, displayName: this.shownName(account) };
     if (this.isDiscourse(account)) {
-      this.openDiscourse({ mode: 'renew', ...target, forum: account.host }).result.then(
-        (result: DiscourseAddResult) => this.afterDiscourseAdd(result),
-        () => this.reloadUnlessSignedOut(),
-      );
+      openDiscourseAccount(this.dialogs, { mode: 'renew', ...target, forum: account.host });
       return;
     }
     if (this.isMisskey(account)) {
-      this.openMisskey({ mode: 'renew', ...target, server: account.host }).result.then(
-        (result: MisskeyAddResult) => this.afterMisskeyAdd(result),
-        () => this.reloadUnlessSignedOut(),
-      );
+      openMisskeyAccount(this.dialogs, { mode: 'renew', ...target, server: account.host });
       return;
     }
     const dialog = this.isMastodon(account)
