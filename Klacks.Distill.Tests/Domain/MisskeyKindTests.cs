@@ -30,9 +30,10 @@ public class MisskeyKindTests
     }
 
     [Test]
-    public void The_pair_is_appended_after_every_existing_pair()
+    public void The_pair_keeps_its_place_and_later_pairs_are_appended_after_it()
     {
-        SourceAccountKinds.ValidPairs[^1].ShouldBe((SourceKind.Misskey, SourceAuthKind.MisskeyToken));
+        SourceAccountKinds.ValidPairs.TakeLast(2).ShouldBe(
+            [(SourceKind.Misskey, SourceAuthKind.MisskeyToken), (SourceKind.Plugin, SourceAuthKind.PluginCredential)]);
         SourceAccountKinds.ValidPairs.ShouldBeUnique();
     }
 
