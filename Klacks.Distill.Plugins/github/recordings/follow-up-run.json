@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "description": "Follow-up run: since is the state; a thread that was updated again gives a new message with a new id, a new review request too",
+  "entry": "read",
+  "settings": {},
+  "account": {
+    "userId": "1",
+    "userName": "octocat"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "state": "2026-12-02T11:00:00Z",
+  "calls": [
+    {
+      "route": "notifications",
+      "query": {
+        "all": true,
+        "participating": true,
+        "since": "2026-12-02T11:00:00Z",
+        "per_page": 50,
+        "page": 1
+      },
+      "answer": {
+        "status": 200,
+        "json": [
+          {
+            "id": "1001",
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "Hello-World",
+              "full_name": "octocat/Hello-World",
+              "private": false
+            },
+            "subject": {
+              "title": "Fix the build",
+              "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+              "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+              "type": "PullRequest"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "2026-12-02T11:45:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "id": "1009",
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "web",
+              "full_name": "octo-org/web",
+              "private": false
+            },
+            "subject": {
+              "title": "Rename the folder",
+              "url": "https://api.github.com/repos/octo-org/web/issues/1009",
+              "latest_comment_url": "https://api.github.com/repos/octo-org/web/issues/comments/1009",
+              "type": "PullRequest"
+            },
+            "reason": "review_requested",
+            "unread": true,
+            "updated_at": "2026-12-02T11:30:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1009",
+            "subscription_url": "https://api.github.com/notifications/threads/1009/subscription"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [
+        {
+          "id": "2026-12-02T11:30:00Z",
+          "conversation": "1009",
+          "kind": "direct",
+          "senderName": "octo-org/web",
+          "senderAddress": "octo-org/web",
+          "text": "PullRequest in octo-org/web: Rename the folder",
+          "createdUtc": "2026-12-02T11:30:00Z",
+          "isBot": false
+        },
+        {
+          "id": "2026-12-02T11:45:00Z",
+          "conversation": "1001",
+          "kind": "mention",
+          "senderName": "octocat/Hello-World",
+          "senderAddress": "octocat/Hello-World",
+          "text": "PullRequest in octocat/Hello-World: Fix the build",
+          "createdUtc": "2026-12-02T11:45:00Z",
+          "isBot": false
+        }
+      ],
+      "state": "2026-12-02T11:45:00Z",
+      "complete": true
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "format": 1,
+  "description": "Malformed threads (null, no repository, bad repository name, bad time, no id, no title) are skipped with a note; the valid one is kept",
+  "entry": "read",
+  "settings": {},
+  "account": {
+    "userId": "1",
+    "userName": "octocat"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "state": null,
+  "calls": [
+    {
+      "route": "notifications",
+      "query": {
+        "all": true,
+        "participating": true,
+        "since": "2026-11-25T12:00:00Z",
+        "per_page": 50,
+        "page": 1
+      },
+      "answer": {
+        "status": 200,
+        "json": [
+          null,
+          {
+            "id": "1001",
+            "subject": {
+              "title": "Fix the build",
+              "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+              "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+              "type": "PullRequest"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "2026-12-02T09:15:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "id": "1010",
+            "repository": {
+              "full_name": "no-slash"
+            },
+            "subject": {
+              "title": "Fix the build",
+              "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+              "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+              "type": "PullRequest"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "2026-12-02T09:15:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "id": "1011",
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "Hello-World",
+              "full_name": "octocat/Hello-World",
+              "private": false
+            },
+            "subject": {
+              "title": "Fix the build",
+              "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+              "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+              "type": "PullRequest"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "yesterday",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "Hello-World",
+              "full_name": "octocat/Hello-World",
+              "private": false
+            },
+            "subject": {
+              "title": "Fix the build",
+              "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+              "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+              "type": "PullRequest"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "2026-12-02T09:15:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "id": "1012",
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "Hello-World",
+              "full_name": "octocat/Hello-World",
+              "private": false
+            },
+            "subject": {
+              "type": "Issue"
+            },
+            "reason": "mention",
+            "unread": true,
+            "updated_at": "2026-12-02T09:15:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1001",
+            "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+          },
+          {
+            "id": "1003",
+            "repository": {
+              "id": 1296269,
+              "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+              "name": "api",
+              "full_name": "octo-org/api",
+              "private": false
+            },
+            "subject": {
+              "title": "Crash on start",
+              "url": "https://api.github.com/repos/octo-org/api/issues/1003",
+              "latest_comment_url": "https://api.github.com/repos/octo-org/api/issues/comments/1003",
+              "type": "Issue"
+            },
+            "reason": "assign",
+            "unread": true,
+            "updated_at": "2026-12-01T08:30:00Z",
+            "last_read_at": null,
+            "url": "https://api.github.com/notifications/threads/1003",
+            "subscription_url": "https://api.github.com/notifications/threads/1003/subscription"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "notes": [
+      "badThread",
+      "badThread",
+      "badThread",
+      "badThread",
+      "badThread",
+      "badThread"
+    ],
+    "result": {
+      "messages": [
+        {
+          "id": "2026-12-01T08:30:00Z",
+          "conversation": "1003",
+          "kind": "direct",
+          "senderName": "octo-org/api",
+          "senderAddress": "octo-org/api",
+          "text": "Issue in octo-org/api: Crash on start",
+          "createdUtc": "2026-12-01T08:30:00Z",
+          "isBot": false
+        }
+      ],
+      "state": "2026-12-01T08:30:00Z",
+      "complete": true
+    }
+  }
+}

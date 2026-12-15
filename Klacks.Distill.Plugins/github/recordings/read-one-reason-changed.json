@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "A thread that is no longer addressed to the owner reads as null",
+  "entry": "readOne",
+  "settings": {},
+  "account": {
+    "userId": "1",
+    "userName": "octocat"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "reference": "1001|2026-12-02T09:15:00Z",
+  "calls": [
+    {
+      "route": "thread",
+      "path": {
+        "id": "1001"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "1001",
+          "repository": {
+            "id": 1296269,
+            "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+            "name": "Hello-World",
+            "full_name": "octocat/Hello-World",
+            "private": false
+          },
+          "subject": {
+            "title": "Fix the build",
+            "url": "https://api.github.com/repos/octocat/Hello-World/issues/1001",
+            "latest_comment_url": "https://api.github.com/repos/octocat/Hello-World/issues/comments/1001",
+            "type": "PullRequest"
+          },
+          "reason": "subscribed",
+          "unread": true,
+          "updated_at": "2026-12-02T11:45:00Z",
+          "last_read_at": null,
+          "url": "https://api.github.com/notifications/threads/1001",
+          "subscription_url": "https://api.github.com/notifications/threads/1001/subscription"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": null
+  }
+}

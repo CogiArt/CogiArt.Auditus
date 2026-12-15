@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "description": "Empty result: nothing changed, the state stays",
+  "entry": "read",
+  "settings": {},
+  "account": {
+    "userId": "1",
+    "userName": "octocat"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "state": "2026-12-02T11:45:00Z",
+  "calls": [
+    {
+      "route": "notifications",
+      "query": {
+        "all": true,
+        "participating": true,
+        "since": "2026-12-02T11:45:00Z",
+        "per_page": 50,
+        "page": 1
+      },
+      "answer": {
+        "status": 200,
+        "json": []
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [],
+      "state": "2026-12-02T11:45:00Z",
+      "complete": true
+    }
+  }
+}
