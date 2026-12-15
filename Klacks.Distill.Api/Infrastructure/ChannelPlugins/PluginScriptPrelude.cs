@@ -9,7 +9,9 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// <c>toString</c> uses), <c>flat</c> and <c>String.raw</c> become script versions, so their work is counted step by step and their
 /// recursion is script recursion under the recursion limit; <c>repeat</c>, <c>padStart</c>, <c>padEnd</c> and <c>concat</c> check the
 /// length first; <c>replace</c>, <c>replaceAll</c> and the regular expression's replace get a counting replacement function (the
-/// <c>$</c> patterns are expanded in script); <c>split</c> is capped by its limit; <c>JSON.stringify</c> runs with a counting
+/// <c>$</c> patterns are expanded in script); <c>split</c> is capped by its limit; <c>Object.keys</c>, <c>values</c>, <c>entries</c>, <c>getOwnPropertyNames</c>,
+/// <c>getOwnPropertyDescriptors</c>, <c>assign</c> and <c>Reflect.ownKeys</c> refuse a string longer than <c>__MAXITEMS__</c>, which they
+/// would turn into one property per character; <c>JSON.stringify</c> runs with a counting
 /// replacer that applies the caller's replacer and estimates the output size. The replacements cannot be replaced or removed by the
 /// plugin. The placeholder <c>__MAX__</c> is the longest string these may build, <c>__MAXITEMS__</c> the most parts of a split.
 /// </summary>
@@ -172,6 +174,31 @@ internal static class PluginScriptPrelude
               if (out.length > max) { tooLong(); }
             }
             return out;
+          });
+          const stringValueOf = String.prototype.valueOf;
+          const checkKeyed = function (value) {
+            let length = typeof value === 'string' ? value.length : -1;
+            if (length < 0 && value !== null && typeof value === 'object') {
+              try { length = stringValueOf.call(value).length; } catch (error) { length = -1; }
+            }
+            if (length > maxItems) { tooLong(); }
+          };
+          ['keys', 'values', 'entries', 'getOwnPropertyNames', 'getOwnPropertyDescriptors'].forEach(function (name) {
+            const native = Object[name];
+            lock(Object, name, function (target) {
+              checkKeyed(target);
+              return native.call(Object, target);
+            });
+          });
+          const assign = Object.assign;
+          lock(Object, 'assign', function (target) {
+            for (let index = 1; index < arguments.length; index++) { checkKeyed(arguments[index]); }
+            return assign.apply(Object, arguments);
+          });
+          const ownKeys = Reflect.ownKeys;
+          lock(Reflect, 'ownKeys', function (target) {
+            checkKeyed(target);
+            return ownKeys.call(Reflect, target);
           });
           const stringify = JSON.stringify;
           lock(JSON, 'stringify', function (value, replacer, space) {

@@ -16,14 +16,15 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// and the plugin's name.
 /// </summary>
 /// <param name="repository">Reads the accounts</param>
-public sealed class ListSourceAccountsQueryHandler(ISourceAccountRepository repository)
+/// <param name="plugins">Reads the names of the installed channel plugins</param>
+public sealed class ListSourceAccountsQueryHandler(ISourceAccountRepository repository, IChannelPluginRepository plugins)
     : IRequestHandler<ListSourceAccountsQuery, List<SourceAccountSummary>>
 {
     public async Task<List<SourceAccountSummary>> Handle(ListSourceAccountsQuery request, CancellationToken cancellationToken)
     {
         var accounts = await repository.ListAsync(cancellationToken);
         var pluginNames = accounts.Any(SourceAccountKinds.IsPlugin)
-            ? await repository.ListPluginNamesAsync(cancellationToken)
+            ? await plugins.ListNamesAsync(cancellationToken)
             : new Dictionary<string, string>();
         return accounts
             .Select(account => new SourceAccountSummary(

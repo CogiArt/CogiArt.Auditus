@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "description": "A refused token (401) ends the check as sign-in required",
+  "entry": "check",
+  "settings": {},
+  "account": null,
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "calls": [
+    {
+      "route": "me",
+      "answer": {
+        "status": 401,
+        "json": {
+          "message": "Bad credentials"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "signInRequired"
+  }
+}

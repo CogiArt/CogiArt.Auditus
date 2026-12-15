@@ -13,8 +13,8 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// Sends one <see cref="PluginRequestPlan"/> through the shared named client (<see cref="ChannelPluginHttpConstants.HttpClientName"/>)
 /// with the plan's allow-list bound to the request, so <see cref="ReadOnlyRequestGuardHandler"/> checks method, host, path, query and
 /// body again before a connection opens. It ends the run itself (design section 3): 401 as sign-in required, 429 as rate limited
-/// (with the numeric <c>Retry-After</c>), a redirect, a 5xx, a transport failure, a timeout or an answer over
-/// <see cref="ChannelPluginLimits.MaxAnswerBytes"/> as unavailable, a refused request or an answer that repeats a secret as failed. Every other status reaches
+/// (with the numeric <c>Retry-After</c>), a redirect, a 5xx, a transport failure, a timeout, an answer over
+/// <see cref="ChannelPluginLimits.MaxAnswerBytes"/> or over the run's <see cref="PluginAnswerBudget"/> as unavailable, a refused request or an answer that repeats a secret (see <see cref="PluginSecretEcho"/>) as failed. Every other status reaches
 /// the script with the JSON text of a JSON body (null for any other or invalid body). Only a cancellation by the caller propagates.
 /// Nothing here logs.
 /// </summary>
@@ -24,7 +24,8 @@ public sealed class PluginHttpGateway(IHttpClientFactory clients)
     private const string HttpsPrefix = "https://";
     private const int MinServerError = 500;
 
-    internal async Task<PluginHttpReply> SendAsync(PluginRequestPlan plan, PluginSecretValues secrets, CancellationToken cancellationToken)
+    internal async Task<PluginHttpReply> SendAsync(
+        PluginRequestPlan plan, PluginSecretEcho echo, PluginAnswerBudget budget, CancellationToken cancellationToken)
     {
         using var client = clients.CreateClient(ChannelPluginHttpConstants.HttpClientName);
         using var request = new HttpRequestMessage(plan.Method == PluginRouteMethod.Post ? HttpMethod.Post : HttpMethod.Get, BuildUri(plan));
@@ -46,7 +47,7 @@ public sealed class PluginHttpGateway(IHttpClientFactory clients)
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             using var bodyLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             bodyLimit.CancelAfter(client.Timeout);
-            return await ReadAsync(response, secrets, bodyLimit.Token);
+            return await ReadAsync(response, echo, budget, bodyLimit.Token);
         }
         catch (ReadOnlyRequestRefusedException)
         {
@@ -61,7 +62,8 @@ public sealed class PluginHttpGateway(IHttpClientFactory clients)
 
     private static Uri BuildUri(PluginRequestPlan plan) => new(HttpsPrefix + plan.Host + plan.PathAndQuery, UriKind.Absolute);
 
-    private static async Task<PluginHttpReply> ReadAsync(HttpResponseMessage response, PluginSecretValues secrets, CancellationToken cancellationToken)
+    private static async Task<PluginHttpReply> ReadAsync(
+        HttpResponseMessage response, PluginSecretEcho echo, PluginAnswerBudget budget, CancellationToken cancellationToken)
     {
         var status = (int)response.StatusCode;
         switch (response.StatusCode)
@@ -93,26 +95,26 @@ public sealed class PluginHttpGateway(IHttpClientFactory clients)
         }
 
         var text = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
-        if (secrets.Values.Any(secret => secret.Length >= ChannelPluginHttpConstants.MinEchoCheckChars
-            && text.Contains(secret, StringComparison.Ordinal)))
+        using var document = ParseOrNull(buffer);
+        budget.Charge(buffer.Length, document);
+        if (echo.IsIn(text, document))
         {
             throw new PluginRunEndedException(PluginRunOutcome.Failed);
         }
 
-        return new PluginHttpReply(status, IsJson(buffer) ? text : null);
+        return new PluginHttpReply(status, document is null ? null : text);
     }
 
-    private static bool IsJson(MemoryStream buffer)
+    private static JsonDocument? ParseOrNull(MemoryStream buffer)
     {
         try
         {
-            using var document = JsonDocument.Parse(
+            return JsonDocument.Parse(
                 buffer.GetBuffer().AsMemory(0, (int)buffer.Length), new JsonDocumentOptions { MaxDepth = ChannelPluginHttpConstants.MaxJsonDepth });
-            return true;
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
     }
 }

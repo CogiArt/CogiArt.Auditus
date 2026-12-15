@@ -54,7 +54,8 @@ public static class ChannelPluginDescriptions
                 : PluginAccessSummary.Compare(installedPackage.Manifest, manifest);
         return new ChannelPluginPreview(
             manifest.Id, manifest.Version, package.NameIn(language), package.DescriptionIn(language), manifest.Author, manifest.Homepage,
-            package.IsSigned, package.Sha256, installed?.Version, access, change);
+            package.IsSigned, package.Sha256, installed?.Version, FieldsOf(package, language), access, change, installed?.Sha256,
+            installed is not null && IsOlder(manifest.Version, installed.Version));
     }
 
     /// <param name="package">The read package</param>
@@ -82,6 +83,9 @@ public static class ChannelPluginDescriptions
     private static List<ChannelPluginFieldSummary> FieldsOf(ChannelPluginPackage package, string? language) =>
         package.FieldsIn(language)
             .Select(field => new ChannelPluginFieldSummary(
-                field.Key, field.Type.ToString().ToLowerInvariant(), field.Label, field.Help, field.Required, field.MaxLength))
+                field.Key, field.Type.ToString().ToLowerInvariant(), field.Label, field.Help, field.Required, field.MaxLength ?? ChannelPluginLimits.MaxFieldValueChars))
             .ToList();
+
+    private static bool IsOlder(string version, string installedVersion) =>
+        Version.TryParse(version, out var candidate) && Version.TryParse(installedVersion, out var current) && candidate < current;
 }

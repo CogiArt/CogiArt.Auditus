@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "description": "First run: two messages arrive, one in a thread; the state becomes the time of the newest one",
+  "entry": "read",
+  "settings": { "server": "inbox.example.org" },
+  "account": { "userId": "u-17", "userName": "Anna Example" },
+  "state": null,
+  "nowUtc": "2026-12-15T10:00:00Z",
+  "sinceUtc": "2026-12-08T10:00:00Z",
+  "calls": [
+    {
+      "route": "messages",
+      "query": { "since": "2026-12-08T10:00:00Z", "limit": 50 },
+      "answer": {
+        "status": 200,
+        "json": {
+          "items": [
+            { "id": "m-2", "thread": "t-9", "from": { "name": "Bob", "address": "bob@example.org" }, "html": "Second<p>paragraph &amp; more", "createdAt": "2026-12-14T08:30:00Z" },
+            { "id": "m-1", "from": { "name": "Mailer", "address": "noreply@example.org", "bot": true }, "html": "<b>Hello</b> Anna", "createdAt": "2026-12-13T07:00:00Z" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [
+        { "id": "m-1", "kind": "direct", "senderName": "Mailer", "senderAddress": "noreply@example.org", "text": "Hello Anna", "createdUtc": "2026-12-13T07:00:00Z", "isBot": true },
+        { "id": "m-2", "conversation": "t-9", "kind": "direct", "senderName": "Bob", "senderAddress": "bob@example.org", "text": "Second\n\nparagraph & more", "createdUtc": "2026-12-14T08:30:00Z", "isBot": false }
+      ],
+      "state": "2026-12-14T08:30:00Z",
+      "complete": true
+    }
+  }
+}

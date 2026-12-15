@@ -23,7 +23,7 @@ public class SourceAccountListHackerNewsTests
         };
         (await repository.AddHackerNewsAsync(account, CancellationToken.None)).ShouldBeTrue();
 
-        var summaries = await new ListSourceAccountsQueryHandler(repository).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
+        var summaries = await new ListSourceAccountsQueryHandler(repository, new InMemoryChannelPluginRepository()).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
 
         var summary = summaries.Single();
         summary.Kind.ShouldBe(SourceKind.HackerNews);

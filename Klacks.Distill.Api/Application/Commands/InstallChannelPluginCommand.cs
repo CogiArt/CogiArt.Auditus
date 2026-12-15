@@ -10,7 +10,8 @@ namespace Klacks.Distill.Api.Application.Commands;
 /// </summary>
 /// <param name="Package">The ZIP bytes</param>
 /// <param name="Sha256">The hex SHA-256 the preview answered</param>
+/// <param name="InstalledSha256">The hash of the installed package the preview compared with, or null when none was installed</param>
 /// <param name="Device">The device and address of the request, for the sign-in log</param>
 /// <param name="SessionId">The session of the request, or null</param>
-public sealed record InstallChannelPluginCommand(byte[] Package, string Sha256, SignInDevice Device, Guid? SessionId)
+public sealed record InstallChannelPluginCommand(byte[] Package, string Sha256, string? InstalledSha256, SignInDevice Device, Guid? SessionId)
     : IRequest<ChannelPluginInstallOutcome>;

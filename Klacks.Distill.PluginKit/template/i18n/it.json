@@ -1,0 +1,8 @@
+{
+  "name": "Example Inbox",
+  "description": "Legge i messaggi a te indirizzati su un server Example Inbox",
+  "fields": {
+    "server": { "label": "Server", "help": "L'indirizzo del tuo server Example Inbox, ad esempio inbox.example.org" },
+    "token": { "label": "Token di accesso", "help": "Crea nelle impostazioni del tuo account Example Inbox un token di sola lettura" }
+  }
+}

@@ -1,0 +1,4 @@
+Replace this file with the licence text of your plugin before you publish it.
+
+The build copies this file into the package as LICENSE. The "licence" field of manifest.json names the licence in one short
+SPDX-style word, for example "MIT" or "AGPL-3.0-only"; this file holds its full text.

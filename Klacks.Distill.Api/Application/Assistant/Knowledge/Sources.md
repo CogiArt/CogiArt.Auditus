@@ -8,6 +8,7 @@
 - Misskey: the owner's account on a Misskey server (13.14.0 or newer), connected through a confirmation on that server that allows reading only; mentions, replies, quotes of his notes, direct notes and one-to-one chat messages. Distill mode or notify-only.
 - Hacker News: only the user name, no password; Distill reads through the public read-only interface the direct replies of others to his own comments and stories. Distill mode or notify-only.
 - Discourse: one forum per account, connected through a code the owner confirms in the forum (read-only key); mentions, replies, quotes of his posts and private messages. Distill mode or notify-only.
+- Channel plugins: channels Distill does not know itself, added by the owner as a plugin (a ZIP file) in the card "Kanal-Plugins"; one account per plugin and user. Notify-only unless the owner switches that account to Distill mode himself, per account. See channel_plugins and channel_plugin_safety.
 
 For every source, Distill reads messages addressed to the owner and keeps a note per message; it never sends anything to a source.
 

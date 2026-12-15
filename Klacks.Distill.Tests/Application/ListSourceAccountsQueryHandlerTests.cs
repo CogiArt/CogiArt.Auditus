@@ -24,7 +24,7 @@ public class ListSourceAccountsQueryHandlerTests
         await repository.AddAsync(mail, CancellationToken.None);
         await repository.AddAsync(slack, CancellationToken.None);
 
-        var summaries = await new ListSourceAccountsQueryHandler(repository).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
+        var summaries = await new ListSourceAccountsQueryHandler(repository, new InMemoryChannelPluginRepository()).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
 
         var mailSummary = summaries.Single(summary => summary.Id == mail.Id);
         mailSummary.Kind.ShouldBe(SourceKind.Imap);
@@ -63,7 +63,7 @@ public class ListSourceAccountsQueryHandlerTests
         await repository.AddAsync(renewal, CancellationToken.None);
         await repository.AddAsync(password, CancellationToken.None);
 
-        var summaries = await new ListSourceAccountsQueryHandler(repository).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
+        var summaries = await new ListSourceAccountsQueryHandler(repository, new InMemoryChannelPluginRepository()).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
 
         summaries.Single(summary => summary.Id == microsoft.Id).MailOpenLinkState.ShouldBe(MailOpenLinkState.Enabled);
         summaries.Single(summary => summary.Id == renewal.Id).MailOpenLinkState.ShouldBe(MailOpenLinkState.NeedsRenewal);

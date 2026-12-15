@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "description": "The API answers a record whose id is spelled differently: refused, user names are case sensitive",
+  "entry": "check",
+  "settings": {
+    "user": "OWNER"
+  },
+  "account": null,
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "OWNER"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "submitted": [
+            1
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": null
+  }
+}

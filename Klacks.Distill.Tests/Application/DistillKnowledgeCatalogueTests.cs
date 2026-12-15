@@ -1321,4 +1321,80 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("do not widen, soften or add to it");
         text.ShouldNotContain("Klacksy");
     }
+
+    [Test]
+    public void The_channel_plugins_nugget_explains_the_life_of_a_plugin_its_accounts_the_errors_and_what_is_not_possible_yet()
+    {
+        _knowledge.NameOf(DistillKnowledgeTopic.ChannelPlugins).ShouldBe("channel_plugins");
+        var text = _knowledge.Read(DistillKnowledgeTopic.ChannelPlugins);
+
+        text.ShouldContain("only reads what is addressed to the owner");
+        text.ShouldContain("Kanal-Plugins");
+        text.ShouldContain("shows a preview and stores nothing yet");
+        text.ShouldContain("keeps its switch");
+        text.ShouldContain("Delete is refused while accounts use the plugin");
+        text.ShouldContain("not older than 15 minutes");
+        text.ShouldContain("security alert");
+        text.ShouldContain("never installs or changes a plugin");
+        text.ShouldContain("before it stores anything");
+        text.ShouldContain("starts notify-only, without AI");
+        text.ShouldContain("Only the owner switches an account to Distill mode");
+        text.ShouldContain("only when it belongs to the same user");
+        foreach (var code in new[]
+                 {
+                     SourceAccountErrors.PluginMissing, SourceAccountErrors.PluginFailed, SourceAccountErrors.PluginUnavailable,
+                     SourceAccountErrors.PluginRateLimited, SourceAccountErrors.PluginTimeLimit,
+                 })
+        {
+            text.ShouldContain($"- {code}:");
+        }
+
+        text.ShouldContain("stores no messages and keeps the old state");
+        text.ShouldContain("sign-in flow of the service");
+        text.ShouldContain("live connections");
+        text.ShouldContain("end-to-end encrypted");
+        text.ShouldContain("servers in the own network");
+        text.ShouldContain("written in TypeScript");
+        text.ShouldContain("Klacks.Distill.PluginKit");
+        text.ShouldContain("planned and not public");
+        text.ShouldContain("languages may follow later");
+        text.ShouldContain(_knowledge.NameOf(DistillKnowledgeTopic.ChannelPluginSafety));
+    }
+
+    [Test]
+    public void The_channel_plugin_safety_nugget_names_the_preview_what_protects_and_what_does_not()
+    {
+        _knowledge.NameOf(DistillKnowledgeTopic.ChannelPluginSafety).ShouldBe("channel_plugin_safety");
+        var text = _knowledge.Read(DistillKnowledgeTopic.ChannelPluginSafety);
+
+        text.ShouldContain("nothing is stored until the owner confirms");
+        text.ShouldContain("every request that uses POST");
+        text.ShouldContain("How to judge it");
+        text.ShouldContain("every package shows as unsigned");
+        text.ShouldContain("never what it does");
+        text.ShouldContain("closed environment");
+        text.ShouldContain("HTTPS only, no redirect, no cookies, no proxy, never an address in a private network");
+        text.ShouldContain("the script never sees it");
+        text.ShouldContain("A plugin sees the messages of its channel");
+        text.ShouldContain("pass on what it reads to the addresses it names");
+        text.ShouldContain("POST cannot be proven read-only");
+        text.ShouldContain("not caught");
+        text.ShouldContain(_knowledge.NameOf(DistillKnowledgeTopic.ChannelPlugins));
+    }
+
+    [Test]
+    public void The_channel_plugins_are_named_in_the_nuggets_on_sources_the_guide_alerts_the_recovery_way_and_the_mode()
+    {
+        var plugins = _knowledge.NameOf(DistillKnowledgeTopic.ChannelPlugins);
+
+        _knowledge.Read(DistillKnowledgeTopic.Sources).ShouldContain("Channel plugins:");
+        _knowledge.Read(DistillKnowledgeTopic.Sources).ShouldContain(plugins);
+        _knowledge.Read(DistillKnowledgeTopic.ChannelSetupGuide).ShouldContain("Channel plugins are not in the guide");
+        _knowledge.Read(DistillKnowledgeTopic.ChannelSetupGuide).ShouldContain(plugins);
+        _knowledge.Read(DistillKnowledgeTopic.SecurityAlerts).ShouldContain("a channel plugin installed, updated, switched on or off or deleted");
+        _knowledge.Read(DistillKnowledgeTopic.RecoveryWay).ShouldContain("install, update, switch or delete a channel plugin");
+        _knowledge.Read(DistillKnowledgeTopic.AiExclusionAndNotifyOnly).ShouldContain("A channel plugin account starts in notify-only mode too");
+        _knowledge.Read(DistillKnowledgeTopic.ApprovedPrivateDestinations).ShouldContain("Telegram and channel plugins are always on the internet");
+        _knowledge.Read(DistillKnowledgeTopic.SetupPlaybooks).ShouldContain("channel plugin accounts have none");
+    }
 }

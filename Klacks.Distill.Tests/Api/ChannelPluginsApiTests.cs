@@ -63,6 +63,11 @@ public class ChannelPluginsApiTests
         body.GetProperty("id").GetString().ShouldBe(PluginId);
         body.GetProperty("sha256").GetString().ShouldBe(PluginPackageReader.HashOf(PluginZip.Valid()));
         body.GetProperty("installedVersion").ValueKind.ShouldBe(JsonValueKind.Null);
+        body.GetProperty("isDowngrade").GetBoolean().ShouldBeFalse();
+        body.GetProperty("fields").EnumerateArray()
+            .Select(field => (field.GetProperty("key").GetString(), field.GetProperty("type").GetString(), field.GetProperty("maxLength").GetInt32()))
+            .ShouldBe([("server", "host", ChannelPluginLimits.MaxFieldValueChars), ("user", "text", 100), ("token", "secret", ChannelPluginLimits.MaxFieldValueChars)]);
+        body.GetProperty("installedSha256").ValueKind.ShouldBe(JsonValueKind.Null);
         body.GetProperty("access").GetProperty("routes").GetArrayLength().ShouldBe(2);
         await using var context = TestDatabase.CreateContext();
         (await context.ChannelPlugins.CountAsync()).ShouldBe(0);
@@ -80,7 +85,7 @@ public class ChannelPluginsApiTests
     }
 
     [Test]
-    public async Task Only_the_previewed_bytes_install_and_the_owner_is_alerted()
+    public async Task Only_the_previewed_bytes_over_the_previewed_installation_install_and_the_owner_is_alerted()
     {
         var package = PluginZip.Valid();
         var mismatch = await _client.PostAsync($"{PluginsPath}?sha256={new string('0', 64)}", Zip(package));
@@ -89,7 +94,11 @@ public class ChannelPluginsApiTests
 
         var installed = await _client.PostAsync($"{PluginsPath}?sha256={PluginPackageReader.HashOf(package)}", Zip(package));
         installed.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var again = await _client.PostAsync($"{PluginsPath}?sha256={PluginPackageReader.HashOf(package)}", Zip(package));
+        var hash = PluginPackageReader.HashOf(package);
+        (await _client.PostAsync($"{PluginsPath}?sha256={hash}", Zip(package))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await _client.PostAsync($"{PluginsPath}?sha256={hash}&installedSha256={new string('0', 64)}", Zip(package)))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var again = await _client.PostAsync($"{PluginsPath}?sha256={hash}&installedSha256={hash}", Zip(package));
         again.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         await using var context = TestDatabase.CreateContext();
@@ -105,11 +114,17 @@ public class ChannelPluginsApiTests
         (await _client.PostAsync($"{PluginsPath}?sha256={PluginPackageReader.HashOf(package)}", Zip(package)))
             .StatusCode.ShouldBe(HttpStatusCode.Created);
         _runner.Check = new PluginCheckResult(PluginRunOutcome.Ok, new PluginAccountIdentity("u1", "Owner"));
-        var values = new Dictionary<string, string> { ["server"] = "example.org", ["user"] = "me", ["token"] = "secret" };
+        var values = new Dictionary<string, string> { ["server"] = "example.org", ["user"] = "me", ["token"] = "secret-token" };
+
+        var shortSecret = await _client.PostAsJsonAsync(
+            AccountsPath, new { pluginId = PluginId, values = new Dictionary<string, string>(values) { ["token"] = "short" } });
+        shortSecret.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        JsonDocument.Parse(await shortSecret.Content.ReadAsStringAsync()).RootElement.GetProperty("field").GetString().ShouldBe("token");
+        _runner.Checks.ShouldBeEmpty();
 
         var created = await _client.PostAsJsonAsync(AccountsPath, new { pluginId = PluginId, values });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
-        (await created.Content.ReadAsStringAsync()).ShouldNotContain("secret");
+        (await created.Content.ReadAsStringAsync()).ShouldNotContain("secret-token");
         (await _client.PostAsJsonAsync(AccountsPath, new { pluginId = PluginId, values })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
         _runner.Check = new PluginCheckResult(PluginRunOutcome.SignInRequired, null);
@@ -125,6 +140,8 @@ public class ChannelPluginsApiTests
         var plugin = list.EnumerateArray().Single();
         plugin.GetProperty("accounts").GetInt32().ShouldBe(1);
         plugin.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("type").GetString()).ShouldBe(["host", "text", "secret"]);
+        plugin.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("maxLength").GetInt32())
+            .ShouldBe([ChannelPluginLimits.MaxFieldValueChars, 100, ChannelPluginLimits.MaxFieldValueChars]);
 
         (await _client.PutAsJsonAsync($"{PluginsPath}/{PluginId}/enabled", new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.PutAsJsonAsync($"{PluginsPath}/unknown-plugin/enabled", new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -138,6 +155,28 @@ public class ChannelPluginsApiTests
 
         (await _client.DeleteAsync($"{PluginsPath}/{PluginId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await AlertsAsync()).ShouldBe(3);
+    }
+
+    [Test]
+    public async Task An_older_package_is_shown_as_a_downgrade_and_an_update_keeps_a_switched_off_plugin_off()
+    {
+        var package = PluginZip.Valid();
+        (await _client.PostAsync($"{PluginsPath}?sha256={PluginPackageReader.HashOf(package)}", Zip(package)))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await _client.PutAsJsonAsync($"{PluginsPath}/{PluginId}/enabled", new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var older = PluginZip.WithManifest(PluginZip.Manifest.Replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"", StringComparison.Ordinal));
+
+        var preview = JsonDocument.Parse(await (await _client.PostAsync(PreviewPath, Zip(older))).Content.ReadAsStringAsync()).RootElement;
+        (preview.GetProperty("version").GetString(), preview.GetProperty("installedVersion").GetString()).ShouldBe(("0.9.0", "1.0.0"));
+        preview.GetProperty("isDowngrade").GetBoolean().ShouldBeTrue();
+        preview.GetProperty("installedSha256").GetString().ShouldBe(PluginPackageReader.HashOf(package));
+
+        (await _client.PostAsync(
+                $"{PluginsPath}?sha256={PluginPackageReader.HashOf(older)}&installedSha256={PluginPackageReader.HashOf(package)}", Zip(older)))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        await using var context = TestDatabase.CreateContext();
+        var stored = await context.ChannelPlugins.SingleAsync();
+        (stored.Version, stored.IsEnabled).ShouldBe(("0.9.0", false));
     }
 
     private static async Task<int> AlertsAsync()

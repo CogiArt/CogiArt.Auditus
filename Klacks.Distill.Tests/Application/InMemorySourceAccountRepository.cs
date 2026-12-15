@@ -587,7 +587,7 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
         return Task.FromResult(true);
     }
 
-    public Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken)
+    public Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, string? pluginSha256, CancellationToken cancellationToken)
     {
         if (!SourceAccountKinds.IsPlugin(account) || account.ProtectedSecret.Length == 0 || account.PluginSettings is null
             || string.IsNullOrEmpty(account.PluginUserId) || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
@@ -636,9 +636,6 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
             .Where(account => account.Kind == SourceKind.Plugin && account.PluginId == pluginId && account.PluginSettings is not null)
             .Select(account => account.PluginSettings!)
             .ToList());
-
-    public Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal));
 
     private static SourceAccount Copy(SourceAccount account) => new()
     {

@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -14,6 +15,9 @@ namespace Klacks.Distill.Api.Domain.Services;
 public static class PluginAccountKey
 {
     private const char LengthEnd = ':';
+
+    /// <summary>True for a value of the shape <see cref="Of"/> gives: <see cref="LinkedDeviceMessageId.KeyLength"/> upper-case Base32 characters.</summary>
+    public static bool IsKey([NotNullWhen(true)] string? value) => LinkedDeviceMessageId.IsKey(value);
 
     /// <param name="pluginId">The plugin id</param>
     /// <param name="host">The normalised host field value, empty without one</param>

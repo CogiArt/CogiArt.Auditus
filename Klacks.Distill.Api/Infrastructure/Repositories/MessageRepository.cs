@@ -306,15 +306,15 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
 
         var rows = await (from message in withNote
                           join account in context.SourceAccounts.AsNoTracking() on message.SourceAccountId equals account.Id
+                          join plugin in context.ChannelPlugins.AsNoTracking() on account.PluginId equals plugin.Id into plugins
+                          from plugin in plugins.DefaultIfEmpty()
                           select new
                           {
                               message.Id, account.Kind, account.SlackWorkspaceUrl, message.ExternalId, message.ChatThreadTs,
                               AccountId = account.Id, account.AuthKind, account.UserName, account.Host, message.InternetMessageId,
                               account.MailOpenLinkState, message.ServiceAuthenticity, account.MailOpenLinksDeclined,
-                              PluginOpenLink = context.ChannelPlugins
-                                  .Where(plugin => plugin.Id == account.PluginId).Select(plugin => plugin.OpenLink).FirstOrDefault(),
-                              PluginHostFieldKey = context.ChannelPlugins
-                                  .Where(plugin => plugin.Id == account.PluginId).Select(plugin => plugin.HostFieldKey).FirstOrDefault(),
+                              PluginOpenLink = plugin == null ? null : plugin.OpenLink,
+                              PluginHostFieldKey = plugin == null ? null : plugin.HostFieldKey,
                           })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(row => row.Id, row => new NoteLinkSource(

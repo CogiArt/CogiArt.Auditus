@@ -26,7 +26,7 @@ public class SourceAccountListMastodonTests
         };
         await repository.AddAsync(account, CancellationToken.None);
 
-        var summaries = await new ListSourceAccountsQueryHandler(repository).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
+        var summaries = await new ListSourceAccountsQueryHandler(repository, new InMemoryChannelPluginRepository()).Handle(new ListSourceAccountsQuery(), CancellationToken.None);
 
         var summary = summaries.Single();
         summary.Kind.ShouldBe(SourceKind.Mastodon);
