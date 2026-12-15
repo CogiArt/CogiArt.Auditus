@@ -538,6 +538,7 @@
   "channel-plugins.preview.title": "Plugin prüfen, bevor es installiert wird",
   "channel-plugins.preview.unsigned": "Unbekannter Herausgeber: Das Paket ist nicht signiert. Dieser Code wird die Nachrichten dieses Kanals lesen. Installiere ihn nur, wenn du weisst, von wem er kommt.",
   "channel-plugins.preview.update-version": "Aktualisierung von Version {{from}} auf {{to}}",
+  "channel-plugins.preview.widened-route": "Die Anfrage «{{name}}» ({{route}}) kann jetzt mehr Daten mitschicken als bisher.",
   "channel-plugins.refusal.api-too-new": "Das Plugin braucht eine neuere Version von Distill. Aktualisiere zuerst Distill.",
   "channel-plugins.refusal.field-in-use": "Diese Version entfernt oder ändert ein Eingabefeld, das ein Konto nutzt. Distill installiert sie deshalb nicht.",
   "channel-plugins.refusal.format-unsupported": "Dieses Paketformat kennt diese Version von Distill nicht.",

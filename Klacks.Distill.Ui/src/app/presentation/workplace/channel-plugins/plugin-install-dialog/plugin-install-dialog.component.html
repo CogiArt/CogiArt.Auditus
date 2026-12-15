@@ -111,11 +111,14 @@
                 }
               </li>
             }
-            @for (route of added.postRoutes; track route.name) {
-              <li>{{ 'channel-plugins.preview.new-post' | translate: { route: route.host + route.path, reason: route.reason ?? '' } }}</li>
+            @for (route of addedPostRoutes(); track route.name) {
+              <li>{{ 'channel-plugins.preview.new-post' | translate: { route: route.address, reason: route.reason } }}</li>
             }
             @for (name of added.secretRoutes; track name) {
               <li>{{ 'channel-plugins.preview.new-secret' | translate: { route: name } }}</li>
+            }
+            @for (route of widenedRoutes(); track route.name) {
+              <li>{{ 'channel-plugins.preview.widened-route' | translate: { name: route.name, route: route.address } }}</li>
             }
           </ul>
         }

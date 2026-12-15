@@ -7,7 +7,8 @@
  * the server the owner enters, in words) with the visible warning that a plugin could pass on what it reads to these addresses and that
  * Distill cannot tell this from a normal request, every route, and every POST route with its reason under the honest statement that
  * Distill cannot prove that these only read. For an update it lists the access that is new (hosts, POST routes, routes that now send a
- * secret). It lists the fields the account form will ask for, each with whether the plugin sees its value (a text or host field it
+ * secret, routes that may now carry new query or body keys; the API names routes, the dialog shows their address and reason from the
+ * package's own access, and a missing list counts as none). It lists the fields the account form will ask for, each with whether the plugin sees its value (a text or host field it
  * sees, a secret field never; a missing list counts as none). A package older than the installed version gets a clear warning and a confirm button that says it goes back to the older
  * version. Only then the confirm button installs exactly the previewed bytes. A refusal is shown by its fixed reason code in words (an
  * unknown code gets a general text). All text of the plugin is untrusted and only interpolated. While a request runs the dialog cannot
@@ -25,6 +26,7 @@ import { isHostPlaceholder, orderedPluginHosts } from '../../../../domain/helper
 import { ChannelPluginFieldType } from '../../../../domain/models/channel-plugins/channel-plugin-field-type.type';
 import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
 import { PluginInstallResult } from './plugin-install-result.interface';
+import { ShownRoute } from './shown-route.interface';
 
 const SECRET_FIELD_TYPE: ChannelPluginFieldType = 'secret';
 const CONFIRM_INSTALL_KEY = 'channel-plugins.preview.confirm';
@@ -58,9 +60,14 @@ export class PluginInstallDialogComponent {
     if (this.preview()?.isDowngrade) return CONFIRM_DOWNGRADE_KEY;
     return this.isUpdate() ? CONFIRM_UPDATE_KEY : CONFIRM_INSTALL_KEY;
   });
+  readonly addedPostRoutes = computed(() => (this.newAccess()?.postRoutes ?? []).map((name) => this.routeNamed(name)));
+  readonly widenedRoutes = computed(() => (this.newAccess()?.widenedRoutes ?? []).map((name) => this.routeNamed(name)));
   readonly nothingNew = computed(() => {
     const added = this.newAccess();
-    return added === null || (added.hosts.length === 0 && added.postRoutes.length === 0 && added.secretRoutes.length === 0);
+    return (
+      added === null ||
+      (added.hosts.length === 0 && added.postRoutes.length === 0 && added.secretRoutes.length === 0 && this.widenedRoutes().length === 0)
+    );
   });
 
   constructor() {
@@ -104,5 +111,10 @@ export class PluginInstallDialogComponent {
     }
     const result: PluginInstallResult = { name: this.preview()?.name ?? installed.id, updated: this.isUpdate() };
     this.activeModal.close(result);
+  }
+
+  private routeNamed(name: string): ShownRoute {
+    const route = this.routes().find((candidate) => candidate.name === name);
+    return { name, address: route === undefined ? name : route.host + route.path, reason: route?.reason ?? '' };
   }
 }

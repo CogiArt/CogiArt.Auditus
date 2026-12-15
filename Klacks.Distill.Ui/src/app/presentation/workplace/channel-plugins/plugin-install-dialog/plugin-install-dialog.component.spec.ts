@@ -218,8 +218,9 @@ describe('PluginInstallDialogComponent', () => {
         installedVersion: '1.1.0',
         newAccess: {
           hosts: ['new.example.org', '{server}'],
-          postRoutes: [{ name: 'search', method: 'POST', host: 'api.example.org', path: '/search', reason: 'Search needs POST.' }],
+          postRoutes: ['search'],
           secretRoutes: ['inbox'],
+          widenedRoutes: ['inbox'],
         },
       }),
     );
@@ -228,11 +229,22 @@ describe('PluginInstallDialogComponent', () => {
     expect(added).toEqual([
       'New address: new.example.org',
       'New: the server you enter for the account',
-      'New POST request to api.example.org/search. Reason given by the plugin: Search needs POST.',
+      'New POST request to api.example.org/search. Reason given by the plugin: The service only answers searches over POST.',
       'The request "inbox" now also sends an access.',
+      'The request "inbox" ({server}/api/v3/inbox) can now carry more data than before.',
     ]);
     expect(textOf(el('#plugin-install-confirm'))).toBe('Update');
     expect(el('#plugin-install-downgrade')).toBeNull();
+  });
+
+  it('treats a missing list of widened routes as empty', async () => {
+    await showPreview(previewOf({ installedVersion: '1.1.0', newAccess: { hosts: [], postRoutes: [], secretRoutes: [], widenedRoutes: null } }));
+    expect(el('#plugin-install-nothing-new')).not.toBeNull();
+  });
+
+  it('names a widened route only by its name when the package has no route of that name', async () => {
+    await showPreview(previewOf({ installedVersion: '1.1.0', newAccess: { hosts: [], postRoutes: [], secretRoutes: [], widenedRoutes: ['gone'] } }));
+    expect(textOf(el('#plugin-install-new-access'))).toBe('The request "gone" (gone) can now carry more data than before.');
   });
 
   it('says that an update brings no new access when there is none', async () => {
