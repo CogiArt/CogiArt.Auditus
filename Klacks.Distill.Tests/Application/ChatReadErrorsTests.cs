@@ -44,6 +44,11 @@ public class ChatReadErrorsTests
         [SourceAccountErrors.MisskeyUnavailable] = false,
         [SourceAccountErrors.MisskeyRateLimited] = false,
         [SourceAccountErrors.MisskeyTimeLimit] = false,
+        [SourceAccountErrors.PluginMissing] = false,
+        [SourceAccountErrors.PluginFailed] = false,
+        [SourceAccountErrors.PluginUnavailable] = false,
+        [SourceAccountErrors.PluginRateLimited] = false,
+        [SourceAccountErrors.PluginTimeLimit] = false,
         [SourceAccountErrors.UnsupportedSourceKind] = false,
         [SourceAccountErrors.MailSkippedAfterFailedPasses] = false,
         [SourceAccountErrors.HelperMissing] = false,
@@ -113,6 +118,18 @@ public class ChatReadErrorsTests
     [Test]
     public void The_time_limit_of_misskey_is_its_own() =>
         ChatReadErrors.TimeLimitFor(SourceKind.Misskey).ShouldBe(SourceAccountErrors.MisskeyTimeLimit);
+
+    [Test]
+    public void The_time_limit_of_a_channel_plugin_is_its_own() =>
+        ChatReadErrors.TimeLimitFor(SourceKind.Plugin).ShouldBe(SourceAccountErrors.PluginTimeLimit);
+
+    [TestCase(SourceAccountErrors.PluginMissing)]
+    [TestCase(SourceAccountErrors.PluginFailed)]
+    [TestCase(SourceAccountErrors.PluginUnavailable)]
+    [TestCase(SourceAccountErrors.PluginRateLimited)]
+    [TestCase(SourceAccountErrors.PluginTimeLimit)]
+    public void No_plugin_error_leaves_the_source_usable(string error) =>
+        ChatReadErrors.LeavesSourceUsable(error).ShouldBeFalse();
 
     [TestCase(SourceAccountErrors.MisskeyUnavailable)]
     [TestCase(SourceAccountErrors.MisskeyRateLimited)]

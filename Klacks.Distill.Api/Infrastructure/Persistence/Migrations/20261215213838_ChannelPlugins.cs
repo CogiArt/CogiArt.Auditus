@@ -16,6 +16,10 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                 table: "source_account");
 
             migrationBuilder.DropCheckConstraint(
+                name: "ck_sign_in_event_kind",
+                table: "sign_in_event");
+
+            migrationBuilder.DropCheckConstraint(
                 name: "ck_setup_fallback_use_kind",
                 table: "setup_fallback_use");
 
@@ -38,6 +42,13 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
+                name: "plugin_user_id",
+                table: "source_account",
+                type: "character varying(200)",
+                maxLength: 200,
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
                 name: "plugin_state",
                 table: "chat_cursor",
                 type: "character varying(2000)",
@@ -56,6 +67,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                     is_signed = table.Column<bool>(type: "boolean", nullable: false),
                     is_enabled = table.Column<bool>(type: "boolean", nullable: false),
                     open_link_host = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
+                    open_link = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    host_field_key = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
                     installed_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -80,7 +93,12 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
             migrationBuilder.AddCheckConstraint(
                 name: "ck_source_account_plugin_columns",
                 table: "source_account",
-                sql: "(kind = 9 AND coalesce(plugin_id, '') ~ '^[a-z][a-z0-9-]{2,39}$' AND plugin_settings IS NOT NULL AND length(plugin_settings) <= 2000 AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$' AND length(protected_secret) > 0) OR (kind <> 9 AND plugin_id IS NULL AND plugin_settings IS NULL)");
+                sql: "(kind = 9 AND coalesce(plugin_id, '') ~ '^[a-z][a-z0-9-]{2,39}$' AND plugin_settings IS NOT NULL AND length(plugin_settings) <= 2000 AND length(coalesce(plugin_user_id, '')) BETWEEN 1 AND 200 AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$' AND length(protected_secret) > 0) OR (kind <> 9 AND plugin_id IS NULL AND plugin_settings IS NULL AND plugin_user_id IS NULL)");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_sign_in_event_kind",
+                table: "sign_in_event",
+                sql: "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_setup_fallback_use_kind",
@@ -115,6 +133,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
             migrationBuilder.Sql("DELETE FROM source_account WHERE kind = 9;");
             migrationBuilder.Sql("DELETE FROM channel_setup_choice WHERE kind = 9;");
             migrationBuilder.Sql("DELETE FROM setup_fallback_use WHERE kind = 9;");
+            migrationBuilder.Sql("DELETE FROM sign_in_event WHERE kind = 25;");
 
             migrationBuilder.DropForeignKey(
                 name: "fk_source_account_channel_plugin_plugin_id",
@@ -134,6 +153,10 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
             migrationBuilder.DropCheckConstraint(
                 name: "ck_source_account_plugin_columns",
                 table: "source_account");
+
+            migrationBuilder.DropCheckConstraint(
+                name: "ck_sign_in_event_kind",
+                table: "sign_in_event");
 
             migrationBuilder.DropCheckConstraint(
                 name: "ck_setup_fallback_use_kind",
@@ -156,6 +179,10 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                 table: "source_account");
 
             migrationBuilder.DropColumn(
+                name: "plugin_user_id",
+                table: "source_account");
+
+            migrationBuilder.DropColumn(
                 name: "plugin_state",
                 table: "chat_cursor");
 
@@ -163,6 +190,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                 name: "ck_source_account_kind_auth_kind",
                 table: "source_account",
                 sql: "(kind = 0 AND auth_kind = 0) OR (kind = 0 AND auth_kind = 1) OR (kind = 1 AND auth_kind = 2) OR (kind = 2 AND auth_kind = 3) OR (kind = 3 AND auth_kind = 4) OR (kind = 4 AND auth_kind = 4) OR (kind = 5 AND auth_kind = 5) OR (kind = 7 AND auth_kind = 8) OR (kind = 8 AND auth_kind = 7) OR (kind = 6 AND auth_kind = 6)");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_sign_in_event_kind",
+                table: "sign_in_event",
+                sql: "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_setup_fallback_use_kind",

@@ -65,7 +65,7 @@ public class ChannelPluginMigrationTests
         (await Count(context, "SELECT count(*)::int AS \"Value\" FROM message_note")).ShouldBe(0);
         (await Count(context, "SELECT count(*)::int AS \"Value\" FROM chat_cursor")).ShouldBe(0);
         (await Count(context, "SELECT count(*)::int AS \"Value\" FROM pg_tables WHERE tablename = 'channel_plugin'")).ShouldBe(0);
-        (await Count(context, "SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE column_name IN ('plugin_id', 'plugin_settings', 'plugin_state')")).ShouldBe(0);
+        (await Count(context, "SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE column_name IN ('plugin_id', 'plugin_settings', 'plugin_user_id', 'plugin_state', 'open_link', 'host_field_key')")).ShouldBe(0);
 
         await context.GetService<IMigrator>().MigrateAsync();
 
@@ -94,7 +94,7 @@ public class ChannelPluginMigrationTests
         {
             Id = Guid.NewGuid(), Kind = SourceKind.Plugin, AuthKind = SourceAuthKind.PluginCredential, DisplayName = "Anna",
             UserName = "anna", ProtectedSecret = "p", IsEnabled = true, CreatedUtc = Now, ExternalUserId = "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-            PluginId = PluginId, PluginSettings = "{}", ProcessingMode = SourceProcessingMode.NotifyOnly,
+            PluginId = PluginId, PluginSettings = "{}", PluginUserId = "u1", ProcessingMode = SourceProcessingMode.NotifyOnly,
         };
         var reference = new MessageRef
         {

@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(DistillDbContext))]
-    [Migration("20261215210422_ChannelPlugins")]
+    [Migration("20261215213838_ChannelPlugins")]
     partial class ChannelPlugins
     {
         /// <inheritdoc />
@@ -204,6 +204,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("id");
 
+                    b.Property<string>("HostFieldKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("host_field_key");
+
                     b.Property<DateTime>("InstalledUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("installed_utc");
@@ -221,6 +226,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
+
+                    b.Property<string>("OpenLink")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("open_link");
 
                     b.Property<string>("OpenLinkHost")
                         .HasMaxLength(255)
@@ -1828,7 +1838,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_sign_in_event_device_platform", "device_platform IN (0, 1, 2, 3, 4, 5, 6)");
 
-                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)");
+                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)");
 
                             t.HasCheckConstraint("ck_sign_in_event_method", "method IS NULL OR method IN (0, 1, 2, 3)");
 
@@ -1956,6 +1966,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("plugin_settings");
 
+                    b.Property<string>("PluginUserId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("plugin_user_id");
+
                     b.Property<int>("Port")
                         .HasColumnType("integer")
                         .HasColumnName("port");
@@ -2063,7 +2078,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_source_account_misskey_ids", "kind <> 6 OR (length(btrim(host)) > 0 AND use_ssl = true AND port = 443 AND coalesce(external_user_id, '') ~ '^[0-9A-Za-z]{10,26}$' AND length(protected_secret) > 0)");
 
-                            t.HasCheckConstraint("ck_source_account_plugin_columns", "(kind = 9 AND coalesce(plugin_id, '') ~ '^[a-z][a-z0-9-]{2,39}$' AND plugin_settings IS NOT NULL AND length(plugin_settings) <= 2000 AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$' AND length(protected_secret) > 0) OR (kind <> 9 AND plugin_id IS NULL AND plugin_settings IS NULL)");
+                            t.HasCheckConstraint("ck_source_account_plugin_columns", "(kind = 9 AND coalesce(plugin_id, '') ~ '^[a-z][a-z0-9-]{2,39}$' AND plugin_settings IS NOT NULL AND length(plugin_settings) <= 2000 AND length(coalesce(plugin_user_id, '')) BETWEEN 1 AND 200 AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$' AND length(protected_secret) > 0) OR (kind <> 9 AND plugin_id IS NULL AND plugin_settings IS NULL AND plugin_user_id IS NULL)");
 
                             t.HasCheckConstraint("ck_source_account_slack_ids", "kind <> 1 OR (length(btrim(coalesce(external_team_id, ''))) > 0 AND length(btrim(coalesce(external_user_id, ''))) > 0)");
 

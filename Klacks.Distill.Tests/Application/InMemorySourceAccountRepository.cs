@@ -590,7 +590,7 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
     public Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken)
     {
         if (!SourceAccountKinds.IsPlugin(account) || account.ProtectedSecret.Length == 0 || account.PluginSettings is null
-            || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
+            || string.IsNullOrEmpty(account.PluginUserId) || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
         {
             throw new ArgumentException("Not a valid channel plugin account.", nameof(account));
         }
@@ -652,6 +652,6 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
         ChatBacklogClosedUtc = account.ChatBacklogClosedUtc, IncludeBotMessages = account.IncludeBotMessages,
         TelegramApiId = account.TelegramApiId, FailingMailExternalId = account.FailingMailExternalId,
         FailingMailPasses = account.FailingMailPasses, MailOpenLinkState = account.MailOpenLinkState, MailOpenLinksDeclined = account.MailOpenLinksDeclined,
-        PluginId = account.PluginId, PluginSettings = account.PluginSettings,
+        PluginId = account.PluginId, PluginSettings = account.PluginSettings, PluginUserId = account.PluginUserId,
     };
 }

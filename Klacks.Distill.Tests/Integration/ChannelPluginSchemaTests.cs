@@ -20,6 +20,7 @@ public class ChannelPluginSchemaTests
     private const string CheckViolation = "23514";
     private const string UniqueViolation = "23505";
     private const string ForeignKeyViolation = "23503";
+    private const string RestrictViolation = "23001";
     private const string PluginId = "hacker-news";
     private const string OtherPluginId = "github";
     private const string KeyedId = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -30,7 +31,8 @@ public class ChannelPluginSchemaTests
     private static readonly string ColumnsRefused = $"{CheckViolation}/{SourceAccountCheckConstraints.PluginColumnsName}";
     private static readonly string SameAccountRefused = $"{UniqueViolation}/{SourceAccountCheckConstraints.PluginUserIndexName}";
     private static readonly string PluginValuesRefused = $"{CheckViolation}/{ChannelPluginTables.ValuesName}";
-    private static readonly string PluginInUse = $"{ForeignKeyViolation}/{ChannelPluginTables.AccountForeignKeyName}";
+    private static readonly string PluginUnknown = $"{ForeignKeyViolation}/{ChannelPluginTables.AccountForeignKeyName}";
+    private static readonly string PluginInUse = $"{RestrictViolation}/{ChannelPluginTables.AccountForeignKeyName}";
     private static readonly string StateRefused = $"{CheckViolation}/{ChannelPluginTables.CursorStateOnlyPluginRowName}";
 
     [SetUp]
@@ -58,6 +60,8 @@ public class ChannelPluginSchemaTests
     [TestCase("plugin_id", "''")]
     [TestCase("plugin_id", "'Hacker-News'")]
     [TestCase("plugin_settings", "NULL")]
+    [TestCase("plugin_user_id", "NULL")]
+    [TestCase("plugin_user_id", "''")]
     [TestCase("external_user_id", "NULL")]
     [TestCase("external_user_id", "'abcdefghijklmnopqrstuvwxyz'")]
     [TestCase("external_user_id", "'ABCDEFGHIJKLMNOPQRSTUVWXY'")]
@@ -76,7 +80,8 @@ public class ChannelPluginSchemaTests
     }
 
     [TestCase("plugin_id", "'hacker-news'")]
-    [TestCase("plugin_settings", "'{}'")]
+    [TestCase("plugin_settings", "'{{}}'")]
+    [TestCase("plugin_user_id", "'u1'")]
     public async Task Another_kind_never_carries_a_plugin_column(string column, string value) =>
         (await FailureOfAsync(Insert(Guid.NewGuid(), With(MastodonRow(), column, value)))).ShouldBe(ColumnsRefused);
 
@@ -94,7 +99,7 @@ public class ChannelPluginSchemaTests
 
     [Test]
     public async Task An_account_of_a_plugin_that_is_not_installed_is_refused() =>
-        (await FailureOfAsync(Insert(Guid.NewGuid(), With(Row(), "plugin_id", "'not-installed'")))).ShouldBe(PluginInUse);
+        (await FailureOfAsync(Insert(Guid.NewGuid(), With(Row(), "plugin_id", "'not-installed'")))).ShouldBe(PluginUnknown);
 
     [Test]
     public async Task A_plugin_with_accounts_cannot_be_deleted_and_one_without_can()
@@ -154,7 +159,8 @@ public class ChannelPluginSchemaTests
         ["external_user_id"] = $"'{KeyedId}'",
         ["protected_secret"] = "'p'",
         ["plugin_id"] = $"'{PluginId}'",
-        ["plugin_settings"] = "'{}'",
+        ["plugin_settings"] = "'{{}}'",
+        ["plugin_user_id"] = "'u1'",
         ["processing_mode"] = ((int)SourceProcessingMode.NotifyOnly).ToString(),
     };
 

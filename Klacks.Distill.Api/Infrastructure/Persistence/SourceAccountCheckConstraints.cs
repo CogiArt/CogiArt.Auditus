@@ -108,8 +108,9 @@ public static class SourceAccountCheckConstraints
     public static string PluginColumns { get; } =
         $"(kind = {(int)SourceKind.Plugin} AND coalesce(plugin_id, '') ~ '{ChannelPluginColumnLimits.IdPattern}' AND plugin_settings IS NOT NULL " +
         $"AND length(plugin_settings) <= {ChannelPluginColumnLimits.SettingsLength} " +
+        $"AND length(coalesce(plugin_user_id, '')) BETWEEN 1 AND {ChannelPluginColumnLimits.UserIdLength} " +
         $"AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{{{LinkedDeviceMessageId.KeyLength}}}$' AND length(protected_secret) > 0) " +
-        $"OR (kind <> {(int)SourceKind.Plugin} AND plugin_id IS NULL AND plugin_settings IS NULL)";
+        $"OR (kind <> {(int)SourceKind.Plugin} AND plugin_id IS NULL AND plugin_settings IS NULL AND plugin_user_id IS NULL)";
 
     public static string PluginUserFilter { get; } = $"\"kind\" = {(int)SourceKind.Plugin}";
 }

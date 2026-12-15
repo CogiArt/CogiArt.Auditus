@@ -569,6 +569,8 @@ public sealed class SourceAccountRepository(DistillDbContext context) : ISourceA
             || string.IsNullOrEmpty(account.PluginId)
             || account.PluginSettings is null
             || account.PluginSettings.Length > ChannelPluginColumnLimits.SettingsLength
+            || string.IsNullOrEmpty(account.PluginUserId)
+            || account.PluginUserId.Length > ChannelPluginColumnLimits.UserIdLength
             || (account.Host.Length > 0 && NetworkHostRule.Normalize(account.Host) != account.Host)
             || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
         {

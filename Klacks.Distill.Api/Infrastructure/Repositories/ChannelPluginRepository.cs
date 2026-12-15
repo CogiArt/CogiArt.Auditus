@@ -43,9 +43,16 @@ public sealed class ChannelPluginRepository(DistillDbContext context) : IChannel
                         .SetProperty(stored => stored.Sha256, plugin.Sha256)
                         .SetProperty(stored => stored.IsSigned, plugin.IsSigned)
                         .SetProperty(stored => stored.OpenLinkHost, plugin.OpenLinkHost)
+                        .SetProperty(stored => stored.OpenLink, plugin.OpenLink)
+                        .SetProperty(stored => stored.HostFieldKey, plugin.HostFieldKey)
                         .SetProperty(stored => stored.UpdatedUtc, plugin.UpdatedUtc),
                     cancellationToken);
             return updated > 0 ? ChannelPluginSaveResult.Updated : ChannelPluginSaveResult.Conflict;
+        }
+
+        if (await context.ChannelPlugins.AnyAsync(stored => stored.Id == plugin.Id, cancellationToken))
+        {
+            return ChannelPluginSaveResult.Conflict;
         }
 
         var row = new ChannelPlugin
@@ -58,6 +65,8 @@ public sealed class ChannelPluginRepository(DistillDbContext context) : IChannel
             IsSigned = plugin.IsSigned,
             IsEnabled = true,
             OpenLinkHost = plugin.OpenLinkHost,
+            OpenLink = plugin.OpenLink,
+            HostFieldKey = plugin.HostFieldKey,
             InstalledUtc = plugin.InstalledUtc,
             UpdatedUtc = plugin.UpdatedUtc,
         };
@@ -110,5 +119,6 @@ public sealed class ChannelPluginRepository(DistillDbContext context) : IChannel
     }
 
     private static bool IsForeignKeyViolation(Exception exception) =>
-        (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState == PostgresErrorCodes.ForeignKeyViolation;
+        (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState
+            is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation;
 }
