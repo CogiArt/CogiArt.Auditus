@@ -22,7 +22,7 @@ After that Distill reads what arrives new: Slack, Mastodon and Hacker News at mo
 
 Distill never deletes, moves or marks anything as read in a mailbox or chat account. This page lists two things:
 - Stored ("Abgelegt"): advertising, newsletters and other automatic mails that Distill put aside without a note. "wird nachgeprüft" means Distill has not decided yet and a later pass looks again; "wichtig, wartet" means it judged the mail important after all and writes a note at one of the next passes; "erledigt" means it stays without a note.
-- Given up ("Aufgegeben"): a mail that failed in three passes in a row is skipped and listed here, so the mails behind it are still read; it stays unchanged in the mailbox and the owner reads it there. A Slack, Telegram, Mastodon, Hacker News, Discourse or Misskey message lands here when Distill could not write a note for it after three tries, or at once when a waiting message no longer exists there.
+- Given up ("Aufgegeben"): a mail that failed in three passes in a row is skipped and listed here, so the mails behind it are still read; it stays unchanged in the mailbox and the owner reads it there. A Slack, Telegram, Mastodon, Hacker News, Discourse, Misskey or channel plugin message lands here when Distill could not write a note for it after three tries, or at once when a waiting message no longer exists there.
 
 The id under an entry helps to find it again: for a mail the number after the colon is the mail's number in its folder on the mail server (UID). Many mail programs do not show it; sender and subject, where stored, are the easier way.
 
