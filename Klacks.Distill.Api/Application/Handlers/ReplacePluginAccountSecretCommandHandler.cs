@@ -61,6 +61,11 @@ public sealed class ReplacePluginAccountSecretCommandHandler(
             return new ReplacePluginSecretOutcome(ReplacePluginSecretResult.Invalid, values.Field, null);
         }
 
+        if (PluginSecretRules.TooShortField(package.Manifest, values.Secrets) is { } tooShort)
+        {
+            return new ReplacePluginSecretOutcome(ReplacePluginSecretResult.Invalid, tooShort, null);
+        }
+
         var check = await runner.CheckAsync(
             new PluginRunInput(package, settings, new PluginSecretValues(values.Secrets), null), cancellationToken);
         if (check.Outcome != PluginRunOutcome.Ok || check.Account is not { } identity || !PluginAccountChecks.IsUserId(identity.UserId))

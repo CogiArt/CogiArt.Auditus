@@ -50,12 +50,14 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
     /// <response code="201">Installed, switched on. Body: <c>id</c>, <c>version</c>.</response>
     /// <response code="200">Updated; the switch is kept. Body: <c>id</c>, <c>version</c>.</response>
     /// <response code="400">Refused (hashMismatch, fieldInUse or a package reason). Body: <c>reason</c>.</response>
-    /// <response code="409">The plugin was installed or changed in between; preview again.</response>
+    /// <response code="409">The installed package is not the one the preview compared with (installed, changed or removed in between);
+    /// preview again.</response>
     /// <response code="413">The body is larger than a package may be.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost]
     [RequestSizeLimit(ChannelPluginLimits.MaxPackageBytes)]
-    public async Task<IActionResult> Install([FromQuery] string? sha256, CancellationToken cancellationToken)
+    public async Task<IActionResult> Install(
+        [FromQuery] string? sha256, [FromQuery] string? installedSha256, CancellationToken cancellationToken)
     {
         if (await ReadPackageAsync(cancellationToken) is not { } package)
         {
@@ -64,7 +66,7 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
 
         var outcome = await mediator.Send(
             new InstallChannelPluginCommand(
-                package, sha256 ?? string.Empty, SignInDeviceReader.Read(HttpContext), OwnerSessionFeature.Of(HttpContext)?.Id),
+                package, sha256 ?? string.Empty, string.IsNullOrEmpty(installedSha256) ? null : installedSha256, SignInDeviceReader.Read(HttpContext), OwnerSessionFeature.Of(HttpContext)?.Id),
             cancellationToken);
         return outcome.Result switch
         {

@@ -62,6 +62,11 @@ public sealed class CreatePluginAccountCommandHandler(
             return new CreatePluginAccountOutcome(CreatePluginAccountResult.Invalid, null, values.Field, null);
         }
 
+        if (PluginSecretRules.TooShortField(package.Manifest, values.Secrets) is { } tooShort)
+        {
+            return new CreatePluginAccountOutcome(CreatePluginAccountResult.Invalid, null, tooShort, null);
+        }
+
         var check = await runner.CheckAsync(
             new PluginRunInput(package, values.Settings, new PluginSecretValues(values.Secrets), null), cancellationToken);
         if (check.Outcome != PluginRunOutcome.Ok || check.Account is not { } identity || !PluginAccountChecks.IsUserId(identity.UserId))
@@ -99,7 +104,7 @@ public sealed class CreatePluginAccountCommandHandler(
         PluginAccountAddResult added;
         using (await creationLock.AcquireAsync(cancellationToken))
         {
-            added = await repository.AddPluginAsync(account, cancellationToken);
+            added = await repository.AddPluginAsync(account, package.Sha256, cancellationToken);
         }
 
         if (added != PluginAccountAddResult.Added)

@@ -155,6 +155,56 @@ public sealed class PluginChatReaderTests
             .Status.ShouldBe(ChatStoredStatus.Unavailable);
     }
 
+    [TestCase(PluginRunOutcome.Ok, ChatStoredStatus.Gone)]
+    [TestCase(PluginRunOutcome.Failed, ChatStoredStatus.Failed)]
+    [TestCase(PluginRunOutcome.Unavailable, ChatStoredStatus.Unavailable)]
+    [TestCase(PluginRunOutcome.RateLimited, ChatStoredStatus.Unavailable)]
+    [TestCase(PluginRunOutcome.TimeLimit, ChatStoredStatus.Unavailable)]
+    [TestCase(PluginRunOutcome.SignInRequired, ChatStoredStatus.SignInRequired)]
+    public async Task Every_read_one_outcome_without_a_message_has_its_stored_status(PluginRunOutcome outcome, ChatStoredStatus expected)
+    {
+        _runner.ReadOne = new PluginReadOneResult(outcome, null);
+
+        (await FetchStoredAsync()).Status.ShouldBe(expected);
+        _runner.ReadOnes.ShouldHaveSingleItem().ShouldBe(("1", "c"));
+    }
+
+    [Test]
+    public async Task A_cancelled_read_one_is_unavailable()
+    {
+        _runner.Throws = new OperationCanceledException();
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        (await _reader.FetchStoredAsync(Account(), Credential(), StoredReference(), new HashSet<string>(), cancelled.Token))
+            .Status.ShouldBe(ChatStoredStatus.Unavailable);
+    }
+
+    [Test]
+    public async Task A_missing_or_switched_off_plugin_is_unavailable_without_a_run()
+    {
+        _plugins.Plugins[PluginId].IsEnabled = false;
+        (await FetchStoredAsync()).Status.ShouldBe(ChatStoredStatus.Unavailable);
+
+        _plugins.Plugins.Clear();
+        (await FetchStoredAsync()).Status.ShouldBe(ChatStoredStatus.Unavailable);
+        _runner.ReadOnes.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task An_unusable_secret_is_failed_without_a_run()
+    {
+        (await _reader.FetchStoredAsync(
+                Account(), MailboxCredential.AccessToken("not json"), StoredReference(), new HashSet<string>(), CancellationToken.None))
+            .Status.ShouldBe(ChatStoredStatus.Failed);
+        _runner.ReadOnes.ShouldBeEmpty();
+    }
+
+    private Task<ChatStoredFetch> FetchStoredAsync() =>
+        _reader.FetchStoredAsync(Account(), Credential(), StoredReference(), new HashSet<string>(), CancellationToken.None);
+
+    private static MessageRef StoredReference() => new() { ExternalId = "c|1", Subject = "Hacker News" };
+
     private static DateTime Boundary => Now.AddDays(-1);
 
     private Task<ChatFetchResult> FetchAsync(SourceAccount account, IReadOnlyList<ChatCursor> cursors, string[]? known = null) =>

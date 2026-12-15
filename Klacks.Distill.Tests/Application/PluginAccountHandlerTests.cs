@@ -62,7 +62,7 @@ public sealed class PluginAccountHandlerTests
         account.PluginUserId.ShouldBe("u1");
         account.ExternalUserId.ShouldBe(PluginAccountKey.Of(PluginId, "example.org", "u1"));
         PluginFieldValues.Read(account.PluginSettings).ShouldBe(new Dictionary<string, string> { ["server"] = "example.org", ["user"] = "me" });
-        PluginFieldValues.Read(_protector.Unprotect(account.ProtectedSecret)).ShouldBe(new Dictionary<string, string> { ["token"] = "secret" });
+        PluginFieldValues.Read(_protector.Unprotect(account.ProtectedSecret)).ShouldBe(new Dictionary<string, string> { ["token"] = "secret-token" });
         _runner.Checks.ShouldHaveSingleItem().Account.ShouldBeNull();
         (await CreateAsync(Values())).Result.ShouldBe(CreatePluginAccountResult.AlreadyExists);
     }
@@ -83,6 +83,11 @@ public sealed class PluginAccountHandlerTests
         values["unknown"] = "x";
         var unknown = await CreateAsync(values);
         (unknown.Result, unknown.Field).ShouldBe((CreatePluginAccountResult.Invalid, null));
+
+        values = Values();
+        values["token"] = new string('k', PluginSecretRules.MinSecretChars - 1);
+        var tooShort = await CreateAsync(values);
+        (tooShort.Result, tooShort.Field).ShouldBe((CreatePluginAccountResult.Invalid, "token"));
         _runner.Checks.ShouldBeEmpty();
     }
 
@@ -111,11 +116,17 @@ public sealed class PluginAccountHandlerTests
         var id = created.Created!.Id;
         var handler = new ReplacePluginAccountSecretCommandHandler(
             _accounts, Runtime(), _runner, _protector, NullLogger<ReplacePluginAccountSecretCommandHandler>.Instance);
-        var input = new PluginSecretInput { Values = new Dictionary<string, string> { ["token"] = "renewed" } };
+        var input = new PluginSecretInput { Values = new Dictionary<string, string> { ["token"] = "renewed-token" } };
 
         _runner.Check = new PluginCheckResult(PluginRunOutcome.Ok, new PluginAccountIdentity("u2", "Other"));
         (await handler.Handle(new ReplacePluginAccountSecretCommand(id, input), CancellationToken.None)).Result
             .ShouldBe(ReplacePluginSecretResult.WrongUser);
+
+        var shortSecret = new PluginSecretInput { Values = new Dictionary<string, string> { ["token"] = "short" } };
+        var checks = _runner.Checks.Count;
+        var refused = await handler.Handle(new ReplacePluginAccountSecretCommand(id, shortSecret), CancellationToken.None);
+        (refused.Result, refused.Field).ShouldBe((ReplacePluginSecretResult.Invalid, "token"));
+        _runner.Checks.Count.ShouldBe(checks);
 
         var notSecret = new PluginSecretInput { Values = new Dictionary<string, string> { ["user"] = "x" } };
         (await handler.Handle(new ReplacePluginAccountSecretCommand(id, notSecret), CancellationToken.None)).Result
@@ -125,7 +136,7 @@ public sealed class PluginAccountHandlerTests
         (await handler.Handle(new ReplacePluginAccountSecretCommand(id, input), CancellationToken.None)).Result
             .ShouldBe(ReplacePluginSecretResult.Replaced);
         var account = (await _accounts.FindAsync(id, CancellationToken.None))!;
-        PluginFieldValues.Read(_protector.Unprotect(account.ProtectedSecret))!["token"].ShouldBe("renewed");
+        PluginFieldValues.Read(_protector.Unprotect(account.ProtectedSecret))!["token"].ShouldBe("renewed-token");
         _runner.Checks[^1].Settings["user"].ShouldBe("me");
     }
 
@@ -141,6 +152,6 @@ public sealed class PluginAccountHandlerTests
     {
         ["server"] = "Example.org",
         ["user"] = " me ",
-        ["token"] = "secret",
+        ["token"] = "secret-token",
     };
 }
