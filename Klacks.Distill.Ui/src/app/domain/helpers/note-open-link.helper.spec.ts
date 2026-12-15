@@ -102,6 +102,22 @@ describe('note open links', () => {
       expect(directOpenLink(direct('Exact', 'javascript:alert(1)', { platform: 'Plugin' }), 'lemmy.example')).toBeNull();
     });
 
+    it('accepts the exact link of a channel plugin note on the fixed open host of its plugin, exactly that host, and nothing else', () => {
+      const fixed = (openUrl: string): NoteListItem => direct('Exact', openUrl, { platform: 'Plugin', chatContext: 'Reply', pluginOpenLinkHost: 'news.example.com' });
+
+      expect(directOpenLink(fixed('https://news.example.com/item?id=7'), null)).toBe('https://news.example.com/item?id=7');
+      expect(directOpenLink(fixed('https://NEWS.example.com/item?id=7'), 'lemmy.example')).toBe('https://news.example.com/item?id=7');
+      expect(noteOpenAction(fixed('https://news.example.com/item?id=7'), null)).toBe('direct');
+      expect(directOpenLink(fixed('https://evil.news.example.com/item'), null)).toBeNull();
+      expect(directOpenLink(fixed('https://news.example.com.evil.org/item'), null)).toBeNull();
+      expect(directOpenLink(fixed('https://news.example.com:8443/item'), null)).toBeNull();
+      expect(directOpenLink(fixed('https://user:pw@news.example.com/item'), null)).toBeNull();
+      expect(directOpenLink(fixed('http://news.example.com/item'), null)).toBeNull();
+      expect(directOpenLink(fixed('https://other.example/item'), null)).toBeNull();
+      expect(directOpenLink(direct('Exact', 'https://news.example.com/item', { platform: 'Mastodon', pluginOpenLinkHost: 'news.example.com' }), null)).toBeNull();
+      expect(directOpenLink(direct('Exact', 'https://news.example.com/item', { platform: 'Plugin', pluginOpenLinkHost: '' }), null)).toBeNull();
+    });
+
     it('never takes a Misskey address for another note, nor another address for a Misskey note', () => {
       expect(directOpenLink(direct('Exact', MISSKEY_NOTE, { platform: 'Mastodon' }), MISSKEY_SERVER)).toBeNull();
       expect(directOpenLink(direct('Exact', MISSKEY_NOTE, { platform: 'Discourse' }), MISSKEY_SERVER)).toBeNull();

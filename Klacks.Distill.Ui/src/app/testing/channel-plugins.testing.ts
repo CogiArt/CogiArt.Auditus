@@ -22,6 +22,7 @@ export const pluginOf = (change: Partial<ChannelPluginSummary> = {}): ChannelPlu
   description: 'Mentions and replies from a Lemmy server.',
   author: 'Example Publisher',
   homepage: 'https://example.org/lemmy',
+  openLinkHost: null,
   signed: true,
   enabled: true,
   accounts: 0,

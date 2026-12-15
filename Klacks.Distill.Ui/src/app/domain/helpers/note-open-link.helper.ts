@@ -5,7 +5,7 @@
  * the API names a link kind (openLinkKind); without one there is no button. directOpenLink returns the address of a direct link
  * only when it passes the allow-list of its kind and platform: an exact link must be a Slack permalink on a Slack note, a
  * Telegram supergroup link on a Telegram note, a post of the account's own instance on a Mastodon note (the host of the instance
- * comes from the account list; without it a Mastodon note has no link), an item of news.ycombinator.com on a Hacker News note, a post of the account's own forum on a Discourse note (the host comes from the account list as for Mastodon) or a note or chat message on the account's own server on a Misskey note (the host likewise), an https address on the host of the account on a channel plugin note (a plugin with a fixed open host gets no link here yet), a search link must be on Gmail, a mailbox link on Gmail, a webmail host of the
+ * comes from the account list; without it a Mastodon note has no link), an item of news.ycombinator.com on a Hacker News note, a post of the account's own forum on a Discourse note (the host comes from the account list as for Mastodon) or a note or chat message on the account's own server on a Misskey note (the host likewise), an https address (default port, no user info) on the host of the account or on the fixed open host of its plugin (pluginOpenLinkHost of the note) on a channel plugin note, a search link must be on Gmail, a mailbox link on Gmail, a webmail host of the
  * table or an Outlook on the web start page, an app link must be "tg://user?id=<id>" on a Telegram note (it starts the program only); anything else, and every link resolved on request, gives null. noteOpenAction says which button a note gets ('set-up' for a Microsoft mail whose open links in Outlook must be set up first); hasOpenControl says whether a note has any open control, the button's action, a service entry link or the neutral link of an unconfirmed service mail. safeOutlookUrl
  * accepts an address the API resolved only on an Outlook on the web host, path "/owa/", with a query and without a fragment.
  * @param note - The note from the list
@@ -72,6 +72,11 @@ function exactChatLink(note: NoteListItem, openUrl: string, instanceHost: string
   if (note.platform === HACKER_NEWS_PLATFORM) return safeHackerNewsOpenUrl(openUrl);
   if (note.platform === DISCOURSE_PLATFORM) return safeDiscourseOpenUrl(openUrl, instanceHost);
   if (note.platform === MISSKEY_PLATFORM) return safeMisskeyOpenUrl(openUrl, instanceHost);
-  if (note.platform === PLUGIN_PLATFORM) return instanceHost ? safeHttpsUrl(openUrl, [instanceHost]) : null;
+  if (note.platform === PLUGIN_PLATFORM) return safePluginOpenUrl(openUrl, [instanceHost, note.pluginOpenLinkHost]);
   return null;
+}
+
+function safePluginOpenUrl(openUrl: string, hosts: readonly (string | null | undefined)[]): string | null {
+  const allowed = hosts.filter((host): host is string => typeof host === 'string' && host !== '').map((host) => host.toLowerCase());
+  return allowed.length === 0 ? null : safeHttpsUrl(openUrl, allowed);
 }

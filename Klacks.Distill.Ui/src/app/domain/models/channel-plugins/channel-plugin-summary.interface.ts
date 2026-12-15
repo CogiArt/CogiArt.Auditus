@@ -10,6 +10,7 @@ export interface ChannelPluginSummary {
   readonly description: string;
   readonly author: string;
   readonly homepage: string | null;
+  readonly openLinkHost: string | null;
   readonly signed: boolean;
   readonly enabled: boolean;
   readonly accounts: number;

@@ -54,4 +54,5 @@ export interface NoteListItem {
   readonly notice: NoteNotice;
   readonly pluginId?: string | null;
   readonly pluginName?: string | null;
+  readonly pluginOpenLinkHost?: string | null;
 }
