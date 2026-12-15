@@ -11,7 +11,8 @@ The programming environment for channel plugins of Klacks.Distill. The guide is 
 | `cli/` | The .NET command-line tool `distill-plugin`: `new`, `validate`, `run --replay\|--live`, `pack`, `sign`. It runs the server's own package reader, sandbox and guarded client. |
 | `test/` | Node tests of the kit files, and a quick replay that plays recordings without .NET. |
 
-Plugins that ship with Distill live in `../Klacks.Distill.Plugins/` (`hacker-news`, `github`).
+Plugins that ship with Distill live in `../Klacks.Distill.Plugins/` (`hacker-news`, `github`). `hacker-news` is only a runnable example
+("Hacker News (example)", `"example": true` in `packages/index.json`): Distill has a built-in Hacker News channel.
 
 ## The tool
 

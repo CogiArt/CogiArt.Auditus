@@ -102,9 +102,9 @@ export const lintManifest = (manifest) => {
     if (!fieldOfType(rule.secret, 'secret')) errors.push(`auth ${name}: secret ${rule.secret} is not a secret field`);
     if (rule.type === 'basic' && !fieldOfType(rule.user, 'text')) errors.push(`auth ${name}: user ${rule.user} is not a text field`);
   }
-  const names = manifest.routes.map((route) => route.name);
+  const names = (manifest.routes ?? []).map((route) => route.name);
   if (new Set(names).size !== names.length) errors.push('route names are not unique');
-  for (const route of manifest.routes) {
+  for (const route of manifest.routes ?? []) {
     const label = `route ${route.name}`;
     const authName = route.auth ?? 'none';
     if (authName !== 'none' && !(authName in auth)) errors.push(`${label}: unknown auth ${authName}`);

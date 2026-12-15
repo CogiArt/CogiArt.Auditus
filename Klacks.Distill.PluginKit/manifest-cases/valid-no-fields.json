@@ -1,0 +1,30 @@
+{
+  "verdict": "valid",
+  "why": "No fields at all is allowed.",
+  "manifest": {
+    "format": 1,
+    "type": "channel",
+    "id": "example-inbox",
+    "version": "1.0.0",
+    "name": "Example Inbox",
+    "description": "Reads messages",
+    "author": "Example",
+    "licence": "AGPL-3.0-only",
+    "minDistillApi": 1,
+    "fields": [],
+    "routes": [
+      {
+        "name": "messages",
+        "method": "GET",
+        "host": "api.example.org",
+        "path": "/api/v1/messages",
+        "query": [
+          "since",
+          "limit"
+        ],
+        "auth": "none"
+      }
+    ],
+    "auth": {}
+  }
+}

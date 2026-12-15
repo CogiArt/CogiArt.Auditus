@@ -31,10 +31,10 @@
       "type": "channel",
       "version": "1.0.0",
       "name": {
-        "de": "Hacker News",
-        "en": "Hacker News",
-        "fr": "Hacker News",
-        "it": "Hacker News"
+        "de": "Hacker News (Beispiel)",
+        "en": "Hacker News (example)",
+        "fr": "Hacker News (exemple)",
+        "it": "Hacker News (esempio)"
       },
       "description": {
         "de": "Antworten anderer auf deine eigenen Hacker-News-Beiträge, -Kommentare und -Umfragen",
@@ -45,9 +45,10 @@
       "author": "Klacks",
       "licence": "AGPL-3.0-only",
       "homepage": "https://github.com/HeribertG/Klacks.Distill",
-      "sha256": "f3d514878e072ab29e22ee3744cab32671b02e940e9092927013bc88efe4d38a",
-      "size": 69460,
+      "sha256": "7c3056a7bbd43a7bf0edd9ea4df2993ec8522b475a557529535735f906e03181",
+      "size": 69932,
       "signed": false,
+      "example": true,
       "liveChecked": true,
       "download": "hacker-news-1.0.0.zip"
     }

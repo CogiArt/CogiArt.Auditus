@@ -1,4 +1,8 @@
-# Hacker News plugin for Klacks.Distill
+# Hacker News (example) plugin for Klacks.Distill
+
+**This plugin is an example.** Distill already has a built-in Hacker News channel, and a plugin may not take the name of a built-in channel,
+so this one is called "Hacker News (example)". It exists to be a runnable example that needs no account, no key and no sign-in: you can
+run it, replay its recordings and read its source while you learn to write your own plugin. For real use, take the built-in channel.
 
 Reads the direct replies of other people to your own Hacker News stories, comments and polls, with the same rules as the built-in
 Hacker News reader of Distill. It reads only what Hacker News shows to everybody, through the official read-only API

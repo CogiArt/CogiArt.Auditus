@@ -1,0 +1,84 @@
+{
+  "verdict": "invalidField",
+  "why": "Nine fields are too many.",
+  "manifest": {
+    "format": 1,
+    "type": "channel",
+    "id": "example-inbox",
+    "version": "1.0.0",
+    "name": "Example Inbox",
+    "description": "Reads messages",
+    "author": "Example",
+    "licence": "AGPL-3.0-only",
+    "minDistillApi": 1,
+    "fields": [
+      {
+        "key": "server",
+        "type": "host",
+        "label": "Server",
+        "required": true
+      },
+      {
+        "key": "token",
+        "type": "secret",
+        "label": "Access token",
+        "required": true
+      },
+      {
+        "key": "f0",
+        "type": "text",
+        "label": "Field 0"
+      },
+      {
+        "key": "f1",
+        "type": "text",
+        "label": "Field 1"
+      },
+      {
+        "key": "f2",
+        "type": "text",
+        "label": "Field 2"
+      },
+      {
+        "key": "f3",
+        "type": "text",
+        "label": "Field 3"
+      },
+      {
+        "key": "f4",
+        "type": "text",
+        "label": "Field 4"
+      },
+      {
+        "key": "f5",
+        "type": "text",
+        "label": "Field 5"
+      },
+      {
+        "key": "f6",
+        "type": "text",
+        "label": "Field 6"
+      }
+    ],
+    "routes": [
+      {
+        "name": "messages",
+        "method": "GET",
+        "host": "{server}",
+        "path": "/api/v1/messages",
+        "query": [
+          "since",
+          "limit"
+        ],
+        "auth": "token"
+      }
+    ],
+    "auth": {
+      "token": {
+        "type": "bearer",
+        "secret": "token"
+      }
+    },
+    "openLink": "https://{server}/messages/{id}"
+  }
+}

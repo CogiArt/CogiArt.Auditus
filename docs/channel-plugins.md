@@ -5,7 +5,10 @@ only reads. A plugin keeps it that way: it can ask for things, it can never writ
 
 This guide is for people who write plugins. The design decisions behind it are in
 `docs/superpowers/specs/2026-12-15-klacks-distill-channel-plugins-design.md`. The kit is in `Klacks.Distill.PluginKit/`,
-two finished examples are in `Klacks.Distill.Plugins/` (`hacker-news`, `github`).
+two finished examples are in `Klacks.Distill.Plugins/` (`hacker-news`, `github`). The `hacker-news` plugin is called "Hacker News (example)":
+Distill has a built-in Hacker News channel and refuses a plugin that takes the name of a built-in channel, so this one only serves as a
+runnable example that needs no account, no key and no sign-in. `packages/index.json` marks it with `"example": true`, so that a download
+page can leave it out or label it. Use the built-in channel for real use.
 
 ## 1. What a plugin can and cannot do
 
@@ -146,8 +149,8 @@ At most 8. A field has `key`, `type`, `label`, optional `help`, `required` and `
 | `type` | Meaning |
 |---|---|
 | `host` | The address of a server the owner runs. At most one. Checked as a public host name: lower case after normalising, at least two labels, a top level of letters only (or `xn--`), no IP address, no port, and no name ending in `.local`, `.localhost`, `.internal`, `.lan`, `.home.arpa`, `.test` or `.invalid` |
-| `text` | A value stored in the clear. It reaches the script in `ctx.settings` |
-| `secret` | Stored encrypted. **It never reaches the script.** It is only used for the credential of a route |
+| `text` | A value stored in the clear. It reaches the script in `ctx.settings`, so the plugin can see it, and Distill tells the owner so when the account is set up. **Never ask for a key, token or password in a text field; use `secret`** |
+| `secret` | Stored encrypted. **It never reaches the script.** It is only used for the credential of a route. Distill refuses a value shorter than 8 characters (the host could not recognise it when an answer repeats it) |
 
 Label at most 80 characters, help at most 400. `maxLength` (1 to 2,000) is not allowed on a `host` field. Keys are a lower-case letter followed by letters, digits and underscores, at most 32 characters; keys are unique.
 
@@ -280,8 +283,9 @@ with one mark per watched item and a rotation.
 ### `readOne(ctx, id, conversation)`
 
 Called to read one stored message again. `id` and `conversation` are exactly the values of the `Message` your script returned before;
-`conversation` is `null` when the message had none. Nothing has to be split or parsed. Return the message, or `null` when it is gone or
-no longer addressed to the owner.
+`conversation` is `null` when the message had none. Nothing has to be split or parsed. Return the message, or `null` **only when the message is really gone** (or no longer
+addressed to the owner). Anything else that is not a valid message (a malformed object, a missing or wrong field) counts as a failed run
+(`pluginFailed`), not as "gone".
 
 ### A message
 
@@ -318,6 +322,7 @@ cleaned like every text and cut at 3,000 characters. What this function returns 
 |---|---|
 | route calls | 20 |
 | size of one answer | 1 MiB |
+| all answers of one run together | 4 MiB and 250,000 JSON values |
 | script time (not counting the wait for the network) | 5 s |
 | one route call (network) | 20 s |
 | the whole run, network waits included | 120 s |
@@ -330,6 +335,10 @@ cleaned like every text and cut at 3,000 characters. What this function returns 
 | POST body | 4,096 bytes |
 | one array, one string a built-in builds (`repeat`, `join`, `padStart` ...) | 100,000 items, 4 MiB |
 | the value a script returns or passes to `ctx.call` | 16 levels, 10,000 items, 4 MiB |
+
+Distill runs at most **two plugin runs at once** in the whole process; further runs wait for a free place, and the wait counts as neither
+script time nor wall time. A run that is stuck in one native call past its time limit is abandoned and its place is freed; while two
+abandoned runs are still alive, new runs end as `pluginUnavailable` without running.
 
 There are no typed arrays, `ArrayBuffer`, `Proxy`, `WeakRef` or `Atomics`. A limit that is not a time limit ends the run with `pluginFailed`;
 a script time, regular expression or wall-clock limit ends it with `pluginTimeLimit`.

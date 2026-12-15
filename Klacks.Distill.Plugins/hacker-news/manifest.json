@@ -3,7 +3,7 @@
   "type": "channel",
   "id": "hacker-news",
   "version": "1.0.0",
-  "name": "Hacker News",
+  "name": "Hacker News (example)",
   "description": "Replies of other people to your own Hacker News stories, comments and polls",
   "author": "Klacks",
   "homepage": "https://github.com/HeribertG/Klacks.Distill",

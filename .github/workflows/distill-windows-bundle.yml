@@ -3,7 +3,8 @@
 # deploy\windows\build-windows-bundle.ps1 under Windows PowerShell 5.1 on a native runner per runtime identifier (win-x64 on
 # windows-latest, win-arm64 on windows-11-arm) and uploads the unsigned bundle folder as an artifact; nothing is signed or published
 # (signing is package P6). The job test runs the whole Klacks.Distill.Tests suite on windows-latest against the PostgreSQL of the
-# runner image; it is independent of the bundles, so a red test never hides them and is never hidden by them. It reads no secret.
+# runner image and then builds and tests the plugin kit (Node tests of Klacks.Distill.PluginKit, type check of the template and
+# both reference plugins); it is independent of the bundles, so a red test never hides them and is never hidden by them. It reads no secret.
 # The job install (package P3) takes the bundle of its runtime identifier, stages PostgreSQL and vc_redist with
 # deploy\windows\Save-DistillPayload.ps1, installs with Install-DistillPackage.ps1 under Windows PowerShell 5.1 and checks: the three
 # services run under their accounts, /health on 127.0.0.1:5080 answers, the secrets folder is closed to other users, a second install
@@ -94,6 +95,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The database distill_test could not be created.' }
       - name: dotnet test Klacks.Distill.Tests
         run: dotnet test Klacks.Distill.Tests --logger "trx;LogFileName=distill-tests.trx" --results-directory "${{ runner.temp }}\test-results"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: plugin kit - npm ci, type check and build of the template and both reference plugins
+        if: ${{ !cancelled() }}
+        working-directory: Klacks.Distill.PluginKit
+        run: npm run build-all
+      - name: plugin kit - node tests
+        working-directory: Klacks.Distill.PluginKit
+        run: npm test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
