@@ -291,6 +291,13 @@ wer gerade angemeldet ist, ist sofort abgemeldet, und alle Sperren nach falschen
 bekommt dazu einen Eintrag und bleibt sonst stehen). Wer auf die Datenbank dieses Rechners zugreifen kann, kann Distill also übernehmen:
 schütze den Rechner entsprechend. Mit `-Pruefen` prüft das Skript nur die Verbindung und ändert nichts.
 
+## Windows-PC (in Vorbereitung)
+
+Entwurf: Distill soll auf einem Windows-PC mit einem Setup-Programm laufen, als Dienst unter `http://127.0.0.1:5080/`, mit eigener
+Datenbank und eigener Spracherkennung. Das Setup gibt es noch nicht; vorhanden sind die Installationsskripte in `deploy/windows`
+(Installieren, Deinstallieren mit Erhalt der Daten, Diagnose, Zugang zurücksetzen), noch nicht auf einem echten PC geprüft. Was sie
+einrichten und wie sie arbeiten: [`docs/windows-installation.md`](docs/windows-installation.md).
+
 ## Betrieb im Internet (in Vorbereitung)
 
 Standard ist der lokale Modus: Distill läuft auf deinem Rechner unter `http://127.0.0.1:5080`, daran ändert sich nichts. Für einen

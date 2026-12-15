@@ -331,3 +331,4 @@ UI in `wwwroot\` and the vault extension zip), `stt\` (Klacks.Stt at `v<deploy/s
 `.github/workflows/distill-windows-bundle.yml` (manual only, no secrets) builds both on native runners and runs the .NET tests.
 The ZIP, its hash and the signing follow in package P6. Example:
 `powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-windows-bundle.ps1 -Rid win-arm64 -Version 1.0.0 -OutputDirectory C:\build\distill`.
+The install scripts for such a bundle (package P3) and what they set up: [`windows-installation.md`](windows-installation.md).

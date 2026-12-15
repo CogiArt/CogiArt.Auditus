@@ -420,6 +420,13 @@ public sealed class SignalHelperInstallerTests
             new HelperBinaryVerifier(new UnixFileWriteAccessInspector()), Microsoft.Extensions.Options.Options.Create(_options), _managed,
             _discovery);
 
+        if (Environment.IsPrivilegedProcess)
+        {
+            // Root may write every file, so no binary passes the write check of D8 (the Hostinger runner runs as root).
+            locator.Verify(HelperNetwork.Signal).Reason.ShouldBe(HelperUnavailableReason.Writable);
+            return;
+        }
+
         locator.Verify(HelperNetwork.Signal).IsUsable.ShouldBeTrue();
 
         UnlockTagFolder();

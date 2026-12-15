@@ -8,7 +8,8 @@ namespace Klacks.Distill.Tests.Architecture;
 /// <summary>
 /// The supply chain of the Windows bundle (installer package P2): every action of every workflow of this repository is pinned to a full
 /// commit SHA; the bundle workflow starts only by hand, reads the repository and nothing more, uses no secret, builds both Windows
-/// runtime identifiers on native runners and runs the .NET tests; the bundle script builds neither the WhatsApp nor the Signal helper.
+/// runtime identifiers on native runners and runs the .NET tests; the bundle script builds neither the WhatsApp nor the Signal helper;
+/// the install job (P3) installs the built bundle of each target under Windows PowerShell 5.1, checks /health and uninstalls it.
 /// Comment lines (<c>#</c>) of the workflow and the script are ignored, so a sentence about a step never stands in for the step.
 /// </summary>
 [TestFixture]
@@ -66,6 +67,43 @@ public partial class WindowsBundleWorkflowGuardTests
         ScriptCall().IsMatch(workflow).ShouldBeTrue("a run line that calls the bundle script");
         TestCall().IsMatch(workflow).ShouldBeTrue("a run line that starts with dotnet test Klacks.Distill.Tests");
     }
+
+    [Test]
+    public void The_install_job_installs_the_built_bundle_checks_it_and_uninstalls_it_under_windows_powershell()
+    {
+        var workflow = WithoutCommentLines(Workflow());
+        var job = workflow[workflow.IndexOf("\n  install:\n", StringComparison.Ordinal)..];
+
+        job.ShouldContain("    needs: build\n");
+        job.ShouldContain("name: distill-bundle-${{ matrix.rid }}");
+        job.ShouldContain("runner: windows-11-arm");
+        job.ShouldNotContain("shell: pwsh");
+        foreach (var script in new[] { "Install-DistillPackage.ps1", "Get-DistillDiagnostics.ps1" }.Concat(CiScriptSteps.Keys))
+        {
+            job.ShouldContain(script, Case.Sensitive);
+        }
+
+        job.ShouldNotContain("Get-FileHash", Case.Sensitive, "the state of a re-install is taken by ci/Get-DistillInstallState.ps1");
+        var ciFolder = Path.Combine(RepositoryRoot(), "deploy", "windows", "ci");
+        foreach (var (script, marks) in CiScriptSteps)
+        {
+            var text = WithoutCommentLines(File.ReadAllText(Path.Combine(ciFolder, script)));
+            foreach (var mark in marks)
+            {
+                text.ShouldContain(mark, Case.Sensitive, script);
+            }
+        }
+    }
+
+    /// <summary>The CI scripts the install job runs, each with what it must do (the step logic lives there, not inline).</summary>
+    private static readonly Dictionary<string, string[]> CiScriptSteps = new(StringComparer.Ordinal)
+    {
+        ["New-DistillCiPackage.ps1"] = ["Save-DistillPayload.ps1"],
+        ["Test-DistillInstallation.ps1"] = ["Get-DistillHealthUrl", "Win32_Service", "rolsuper"],
+        ["Get-DistillInstallState.ps1"] = ["Get-FileHash", "Get-DistillClusterPort"],
+        ["Test-DistillReinstall.ps1"] = ["Install-DistillPackage.ps1", "Get-DistillInstallState.ps1", "Get-DistillHealthUrl"],
+        ["Test-DistillUninstall.ps1"] = ["Uninstall-Distill.ps1", "-RemoveData"],
+    };
 
     [Test]
     public void The_bundle_script_builds_no_helper_program()

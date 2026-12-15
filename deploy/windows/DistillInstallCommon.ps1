@@ -1,0 +1,482 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Shared names and helpers of the Distill install scripts (Install-Distill.ps1, Install-DistillPackage.ps1, Uninstall-Distill.ps1,
+# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1). Dot-sourced, never run on its own; it changes
+# nothing when loaded. The names, folders and ports are the table of spec section 5
+# (docs/superpowers/specs/2026-12-14-klacks-distill-windows-installer-design.md in the super repository), kept apart from Klacks so
+# both products run side by side on one PC. Every variable starts with "Distill" so a dot-sourcing script never collides with it
+# or with an automatic variable of PowerShell (Klacks lesson 2026-10-13).
+# Several helpers are copies of Klacks.Api deploy/native/windows/Install-Klacks.ps1 (origin noted at each), renamed.
+#
+# Windows PowerShell 5.1 compatible on purpose: it is the only PowerShell every Windows 10/11 machine has.
+
+$DistillDisplayName = 'Distill'
+$DistillFolderName = 'KlacksDistill'
+$DistillApiServiceName = 'KlacksDistill'
+$DistillPostgresServiceName = 'KlacksDistillPostgres'
+$DistillSttServiceName = 'KlacksDistillStt'
+# Reserved for the updater of package P7; no script registers it yet, the uninstaller removes it when present.
+$DistillUpdaterServiceName = 'KlacksDistillUpdater'
+$DistillServiceNames = @($DistillUpdaterServiceName, $DistillApiServiceName, $DistillSttServiceName, $DistillPostgresServiceName)
+$DistillHttpPort = 5080
+$DistillPostgresFirstPort = 5470
+$DistillPostgresPortSearchCount = 100
+$DistillSttPort = 5095
+$DistillLoopbackAddress = '127.0.0.1'
+# Event log sources: the API logs under its ApplicationName; Klacks.Stt under its own (shared with Klacks, never removed).
+$DistillApiEventSource = 'Klacks.Distill.Api'
+$DistillUpdaterEventSource = 'Klacks.Distill.Updater'
+$DistillSttEventSource = 'Klacks.Stt'
+$DistillEventLogName = 'Application'
+$DistillDatabaseName = 'distill'
+$DistillDatabaseUser = 'distill'
+# Superuser of the cluster (initdb); its password lives only in the administrators' folder <DataRoot>\admin.
+$DistillSuperUser = 'postgres'
+$DistillAdminFolderName = 'admin'
+$DistillSuperUserPasswordFile = 'postgres-superuser-password'
+$DistillApiExecutable = 'app\Klacks.Distill.Api.exe'
+$DistillSttExecutable = 'stt\Klacks.Stt.exe'
+$DistillReleaseFileName = 'RELEASE'
+$DistillSecretsFolderName = 'secrets'
+$DistillConnectionStringSecret = 'ConnectionStrings__Default'
+$DistillCertificatePasswordSecret = 'Security__KeyRingCertificatePassword'
+$DistillCertificateFileName = 'keyring-certificate.pfx'
+$DistillCertificateSubject = 'CN=Klacks Distill key ring'
+$DistillCertificateKeyBits = 4096
+$DistillCertificateValidYears = 20
+$DistillRequiredFrameworks = @('Microsoft.NETCore.App', 'Microsoft.AspNetCore.App')
+$DistillSupportedRids = @('win-x64', 'win-arm64')
+# Folder layout (spec section 5): <ProgramRoot>\versions\<x.y.z>, <ProgramRoot>\current (junction to the active version),
+# <ProgramRoot>\pgsql; below <DataRoot>: config (with secrets and the key ring certificate), keyring, helpers, logs, backups, admin,
+# pgdata, stt-models. Get-DistillLayout turns them into absolute paths.
+$DistillVersionsFolderName = 'versions'
+$DistillCurrentLinkName = 'current'
+$DistillStagingFolderName = 'staging'
+$DistillPostgresFolderName = 'pgsql'
+$DistillConfigFolderName = 'config'
+$DistillKeyRingFolderName = 'keyring'
+$DistillHelpersFolderName = 'helpers'
+$DistillLogsFolderName = 'logs'
+$DistillBackupsFolderName = 'backups'
+$DistillPgDataFolderName = 'pgdata'
+$DistillSttModelsFolderName = 'stt-models'
+$DistillHealthPath = '/health'
+# Package folder of Install-DistillPackage.ps1: bundle\, pgsql\ (the PostgreSQL folder name above), vc_redist.<arch>.exe, scripts\.
+$DistillPackageBundleFolderName = 'bundle'
+# The last progress line of a successful install (Setup.exe of P4 and Install-DistillPackage.ps1 read it).
+$DistillReadyMarker = 'READY'
+$DistillServiceStopTimeout = [TimeSpan]::FromMinutes(2)
+
+$DistillLocalSystemSid = 'S-1-5-18'
+$DistillAdministratorsSid = 'S-1-5-32-544'
+$DistillNetworkServiceSid = 'S-1-5-20'
+$DistillAuthenticatedUsersSid = 'S-1-5-11'
+$DistillTrustedInstallerSid = 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+$DistillTrustedOwnerSids = @($DistillLocalSystemSid, $DistillAdministratorsSid, $DistillTrustedInstallerSid)
+
+# Win32_Processor.Architecture: 9 = x64, 12 = ARM64. PE machine: 0x8664 = x64, 0xAA64 = arm64.
+$DistillProcessorArchitectures = @{ 9 = 'win-x64'; 12 = 'win-arm64' }
+$DistillPeMachines = @{ 0x8664 = 'win-x64'; 0xAA64 = 'win-arm64' }
+$DistillPeHeaderBytes = 4096
+# vc_redist.<arch> registers itself below these keys (subkey x64 or arm64), depending on the installer under the 64-bit or the
+# WOW6432Node view (origin: Install-Klacks.ps1).
+$DistillVcRuntimeKeyRoots = @(
+    'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes')
+# 1638: a newer version is already installed; 3010: installed, a restart is pending.
+$DistillVcRedistSuccessCodes = @(0, 1638, 3010)
+$DistillMicrosoftPublisher = 'Microsoft Corporation'
+$DistillVcRedistOriginalName = 'VC_redist'
+
+function Write-DistillStep([string]$Message) {
+    Write-Host "==> $Message" -ForegroundColor Cyan
+    # DISTILL_STATUS_FILE is set by a wrapper (Setup.exe of P4) that shows the last line; best effort, a lost line never aborts.
+    if ($env:DISTILL_STATUS_FILE) { try { Add-Content -Path $env:DISTILL_STATUS_FILE -Value $Message -Encoding Ascii } catch { } }
+}
+
+function Test-DistillAdministrator {
+    $principal = New-Object System.Security.Principal.WindowsPrincipal([System.Security.Principal.WindowsIdentity]::GetCurrent())
+    return $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Get-DistillProgramRoot { return (Join-Path $env:ProgramFiles $DistillFolderName) }
+
+function Get-DistillDataRoot { return (Join-Path $env:ProgramData $DistillFolderName) }
+
+# The address of Distill on this PC, without a trailing slash, and its health check.
+function Get-DistillBaseUrl { return "http://${DistillLoopbackAddress}:$DistillHttpPort" }
+
+function Get-DistillHealthUrl { return (Get-DistillBaseUrl) + $DistillHealthPath }
+
+# Every absolute path of an installation, from the two roots and the folder names above.
+function Get-DistillLayout {
+    $programRoot = Get-DistillProgramRoot
+    $dataRoot = Get-DistillDataRoot
+    $config = Join-Path $dataRoot $DistillConfigFolderName
+    $secrets = Join-Path $config $DistillSecretsFolderName
+    $admin = Join-Path $dataRoot $DistillAdminFolderName
+    $postgres = Join-Path $programRoot $DistillPostgresFolderName
+    return [pscustomobject]@{
+        ProgramRoot = $programRoot
+        Versions = Join-Path $programRoot $DistillVersionsFolderName
+        Current = Join-Path $programRoot $DistillCurrentLinkName
+        Staging = Join-Path $programRoot $DistillStagingFolderName
+        Postgres = $postgres
+        PostgresBin = Join-Path $postgres 'bin'
+        DataRoot = $dataRoot
+        Config = $config
+        Secrets = $secrets
+        Certificate = Join-Path $config $DistillCertificateFileName
+        ConnectionSecret = Join-Path $secrets $DistillConnectionStringSecret
+        CertificatePasswordSecret = Join-Path $secrets $DistillCertificatePasswordSecret
+        KeyRing = Join-Path $dataRoot $DistillKeyRingFolderName
+        Helpers = Join-Path $dataRoot $DistillHelpersFolderName
+        Logs = Join-Path $dataRoot $DistillLogsFolderName
+        Backups = Join-Path $dataRoot $DistillBackupsFolderName
+        Admin = $admin
+        SuperUserSecret = Join-Path $admin $DistillSuperUserPasswordFile
+        PgData = Join-Path $dataRoot $DistillPgDataFolderName
+        SttModels = Join-Path $dataRoot $DistillSttModelsFolderName
+    }
+}
+
+# The command line of a script relaunch (powershell.exe -File <script> ...) that hands over the given bound parameters: a switch as its
+# name, every other value as name and quoted value. Start-Process of Windows PowerShell 5.1 joins the list with spaces and quotes
+# nothing itself, so each value is quoted by the rules Windows splits a command line with (CommandLineToArgvW).
+function ConvertTo-DistillRelaunchArguments([string]$ScriptPath, [System.Collections.IDictionary]$BoundParameters) {
+    $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-DistillQuotedArgument $ScriptPath))
+    foreach ($name in @($BoundParameters.Keys | Sort-Object)) {
+        $value = $BoundParameters[$name]
+        if ($value -is [System.Management.Automation.SwitchParameter]) {
+            if ($value.IsPresent) { $arguments += "-$name" }
+            continue
+        }
+        $arguments += @("-$name", (ConvertTo-DistillQuotedArgument ([string]$value)))
+    }
+    return $arguments
+}
+
+# One argument in double quotes: a double quote becomes \", backslashes in front of a double quote or of the closing quote are doubled.
+function ConvertTo-DistillQuotedArgument([string]$Value) {
+    $builder = New-Object System.Text.StringBuilder
+    [void]$builder.Append('"')
+    $backslashes = 0
+    foreach ($character in $Value.ToCharArray()) {
+        if ($character -eq [char]92) { $backslashes++; continue }
+        if ($character -eq [char]34) {
+            [void]$builder.Append([string][char]92 * (2 * $backslashes + 1))
+        }
+        elseif ($backslashes -gt 0) {
+            [void]$builder.Append([string][char]92 * $backslashes)
+        }
+        $backslashes = 0
+        [void]$builder.Append($character)
+    }
+    [void]$builder.Append([string][char]92 * (2 * $backslashes))
+    [void]$builder.Append('"')
+    return $builder.ToString()
+}
+
+# Origin: Install-Klacks.ps1 Invoke-Native.
+function Invoke-DistillNative([string]$FilePath, [string[]]$ArgumentList) {
+    & $FilePath @ArgumentList
+    if ($LASTEXITCODE -ne 0) { throw "'$FilePath $($ArgumentList -join ' ')' exited with $LASTEXITCODE." }
+}
+
+# The per-service SID Windows derives from the name: S-1-5-80 plus the five little-endian DWORDs of the SHA-1 of the upper-cased
+# UTF-16 name; equal to "sc.exe showsid <name>", so no account lookup is needed (origin: Install-Klacks.ps1 Get-ServiceSid).
+function Get-DistillServiceSid([string]$ServiceName) {
+    $sha1 = [System.Security.Cryptography.SHA1]::Create()
+    try { $hash = $sha1.ComputeHash([System.Text.Encoding]::Unicode.GetBytes($ServiceName.ToUpperInvariant())) } finally { $sha1.Dispose() }
+    $subAuthorities = for ($index = 0; $index -lt 5; $index++) { [BitConverter]::ToUInt32($hash, $index * 4) }
+    return 'S-1-5-80-' + ($subAuthorities -join '-')
+}
+
+# The rights of a folder as an explicit list of well-known or service SIDs (account names are localised, e.g.
+# VORDEFINIERT\Administratoren on German Windows), owned by the Administrators group, nothing inherited. FullControl, ReadAndExecute
+# and Modify apply to the folder and everything below; ListSids may only open the folder itself (to reach a subfolder). A missing
+# folder is created with these rights in one step, so no other account ever holds it (C:\ProgramData lets every user create folders);
+# an existing one gets them replaced. Origin: Install-Klacks.ps1 Set-DirectoryAccess, extended by owner and creation.
+function Set-DistillDirectoryAccess([string]$Path, [string[]]$FullControlSids, [string[]]$ReadSids = @(), [string[]]$ModifySids = @(),
+    [string[]]$ListSids = @()) {
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.SetOwner((New-Object System.Security.Principal.SecurityIdentifier($DistillAdministratorsSid)))
+    $entries = @(
+        @{ Sids = $FullControlSids; Rights = 'FullControl'; Inheritance = 'ContainerInherit,ObjectInherit' },
+        @{ Sids = $ReadSids; Rights = 'ReadAndExecute'; Inheritance = 'ContainerInherit,ObjectInherit' },
+        @{ Sids = $ModifySids; Rights = 'Modify'; Inheritance = 'ContainerInherit,ObjectInherit' },
+        @{ Sids = $ListSids; Rights = 'ReadAndExecute'; Inheritance = 'None' })
+    foreach ($entry in $entries) {
+        foreach ($sid in $entry.Sids) {
+            $identity = New-Object System.Security.Principal.SecurityIdentifier($sid)
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+                $identity, $entry.Rights, $entry.Inheritance, 'None', 'Allow')
+            $acl.AddAccessRule($rule)
+        }
+    }
+    if (Test-Path -LiteralPath $Path) {
+        Set-Acl -LiteralPath $Path -AclObject $acl
+    }
+    else {
+        [System.IO.Directory]::CreateDirectory($Path, $acl) | Out-Null
+    }
+}
+
+# Throws when an existing folder is a link (junction or symbolic link) or is owned by anybody but SYSTEM, the Administrators group
+# or TrustedInstaller: a folder another user created beforehand (C:\ProgramData lets every user create folders) would let that user
+# take its rights back, and a link would make the elevated installer change rights or write secrets elsewhere.
+function Assert-DistillSafeFolder([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return }
+    if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "'$Path' is a link. Distill does not install into a linked folder; remove the link and run the installation again. Nothing was changed."
+    }
+    $owner = (Get-Acl -LiteralPath $Path).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+    if ($DistillTrustedOwnerSids -notcontains $owner) {
+        throw "'$Path' belongs to another account ($owner). Distill only uses folders that belong to the administrators; remove it (back up its content first) and run the installation again. Nothing was changed."
+    }
+}
+
+# Deletes a folder tree without following links: rd removes a junction or symbolic link below the folder as a link and never enters
+# its target (Remove-Item of Windows PowerShell 5.1 may). A file handle can outlive its process for a moment (virus scanners,
+# emulation), so a folder that is still there is retried (origin: Uninstall-Klacks.ps1 Remove-DirectoryWithRetry).
+function Remove-DistillTree([string]$Path, [int]$Attempts, [int]$DelaySeconds) {
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        if (-not (Test-Path -LiteralPath $Path)) { return }
+        & "$env:SystemRoot\System32\cmd.exe" /d /c rd /s /q $Path | Out-Null
+        if (-not (Test-Path -LiteralPath $Path)) { return }
+        if ($attempt -lt $Attempts) {
+            Write-Warning "Files in $Path are still in use, retrying ($attempt/$Attempts)."
+            Start-Sleep -Seconds $DelaySeconds
+        }
+    }
+    throw "Could not delete $Path completely."
+}
+
+# The lines of a bundle's RELEASE file ("version 1.0.0", "rid win-x64", "runtime Microsoft.NETCore.App 10.0.0", ...) as an object
+# with Version, Rid and Runtimes (framework name -> minimum version). Unknown lines are ignored; a missing version or rid throws.
+function Read-DistillRelease([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "The bundle has no $DistillReleaseFileName file ($Path)." }
+    $release = [pscustomobject]@{ Version = ''; Rid = ''; Runtimes = @{} }
+    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+        $parts = $line.Trim().Split(' ')
+        if ($parts.Count -eq 2 -and $parts[0] -eq 'version') { $release.Version = $parts[1] }
+        elseif ($parts.Count -eq 2 -and $parts[0] -eq 'rid') { $release.Rid = $parts[1] }
+        elseif ($parts.Count -eq 3 -and $parts[0] -eq 'runtime') { $release.Runtimes[$parts[1]] = $parts[2] }
+    }
+    if ($release.Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') { throw "$Path names no valid version ('$($release.Version)')." }
+    if ($DistillSupportedRids -notcontains $release.Rid) { throw "$Path names no supported runtime identifier ('$($release.Rid)')." }
+    return $release
+}
+
+# The numeric part of a runtime folder name ("10.0.16", "10.0.0-rc.2.25502.107" -> 10.0.0); $null when it is no version.
+function ConvertTo-DistillRuntimeVersion([string]$Text) {
+    $numeric = $Text.Split('-')[0]
+    $parsed = $null
+    if ([System.Version]::TryParse($numeric, [ref]$parsed)) { return $parsed }
+    return $null
+}
+
+# The folder the apphost of a framework-dependent app takes the runtimes from: the registered install location of this
+# architecture, else <Program Files>\dotnet.
+function Get-DistillDotnetRoot([string]$Rid) {
+    $architecture = $Rid.Substring('win-'.Length)
+    $registered = (Get-ItemProperty -Path "HKLM:\SOFTWARE\dotnet\Setup\InstalledVersions\$architecture" -Name 'InstallLocation' -ErrorAction SilentlyContinue).InstallLocation
+    if ($registered -and (Test-Path -LiteralPath $registered)) { return $registered.TrimEnd([char]92) }
+    return (Join-Path $env:ProgramFiles 'dotnet')
+}
+
+# The frameworks (name -> minimum) that have no installed version of the same major version at or above the minimum.
+function Get-DistillMissingRuntimes([string]$DotnetRoot, [hashtable]$Minimums) {
+    $missing = @{}
+    foreach ($name in $Minimums.Keys) {
+        $minimum = ConvertTo-DistillRuntimeVersion $Minimums[$name]
+        if (-not $minimum) { throw "'$($Minimums[$name])' is no runtime version." }
+        $folder = Join-Path $DotnetRoot "shared\$name"
+        $found = $false
+        if (Test-Path -LiteralPath $folder) {
+            foreach ($directory in Get-ChildItem -LiteralPath $folder -Directory) {
+                $installed = ConvertTo-DistillRuntimeVersion $directory.Name
+                if ($installed -and $installed.Major -eq $minimum.Major -and $installed -ge $minimum) { $found = $true }
+            }
+        }
+        if (-not $found) { $missing[$name] = $Minimums[$name] }
+    }
+    return $missing
+}
+
+# The higher of two minimum versions as text (the bundle's runtimeconfig minimum, or a pin of the setup).
+function Select-DistillHigherVersion([string]$First, [string]$Second) {
+    if (-not $Second) { return $First }
+    if ((ConvertTo-DistillRuntimeVersion $Second) -gt (ConvertTo-DistillRuntimeVersion $First)) { return $Second }
+    return $First
+}
+
+# PE machine of a file as a runtime identifier; throws when it is no PE file or an unsupported machine (origin: Install-Klacks.ps1
+# Read-PeMachine, reading the file instead of a ZIP entry).
+function Get-DistillPeRid([string]$Path) {
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $header = New-Object byte[] $DistillPeHeaderBytes
+        $read = 0
+        while ($read -lt $header.Length) {
+            $count = $stream.Read($header, $read, $header.Length - $read)
+            if ($count -le 0) { break }
+            $read += $count
+        }
+    }
+    finally {
+        $stream.Dispose()
+    }
+    if ($read -lt 64 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) { throw "'$Path' is not a Windows program file." }
+    $peOffset = [BitConverter]::ToInt32($header, 0x3C)
+    if ($peOffset -le 0 -or $peOffset + 6 -gt $read -or [BitConverter]::ToUInt32($header, $peOffset) -ne 0x4550) {
+        throw "'$Path' is not a Windows program file."
+    }
+    $machine = [int][BitConverter]::ToUInt16($header, $peOffset + 4)
+    if (-not $DistillPeMachines.ContainsKey($machine)) { throw ("'{0}' has the unsupported machine type 0x{1:X4}." -f $Path, $machine) }
+    return $DistillPeMachines[$machine]
+}
+
+# The runtime identifier of this PC's processor (Win32_Processor reports the real processor, also from an emulated process).
+function Get-DistillProcessorRid {
+    $architecture = [int](Get-CimInstance Win32_Processor | Select-Object -First 1).Architecture
+    if (-not $DistillProcessorArchitectures.ContainsKey($architecture)) { return "unsupported ($architecture)" }
+    return $DistillProcessorArchitectures[$architecture]
+}
+
+# The process that listens on a TCP port as @{ Id; Name; Path }, or $null when nobody listens.
+function Get-DistillPortOwner([int]$Port) {
+    $connection = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $connection) { return $null }
+    $process = Get-Process -Id $connection.OwningProcess -ErrorAction SilentlyContinue
+    $path = $null
+    if ($process) { try { $path = $process.Path } catch { } }
+    $name = 'unknown'
+    if ($process) { $name = $process.ProcessName }
+    return [pscustomobject]@{ Id = [int]$connection.OwningProcess; Name = $name; Path = $path }
+}
+
+# Free = nobody listens on it and it can be bound (Hyper-V/WSL excluded port ranges refuse the bind without a listener).
+# Origin: Install-Klacks.ps1 Test-PortFree.
+function Test-DistillPortFree([int]$Port) {
+    if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) { return $false }
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
+    try { $listener.Start(); return $true } catch { return $false } finally { $listener.Stop() }
+}
+
+function Select-DistillFreePort([int]$FirstPort, [int]$Count) {
+    for ($port = $FirstPort; $port -lt $FirstPort + $Count; $port++) {
+        if (Test-DistillPortFree $port) { return $port }
+    }
+    throw "No free port for PostgreSQL between $FirstPort and $($FirstPort + $Count - 1)."
+}
+
+# The process id of a running service, or 0.
+function Get-DistillServiceProcessId([string]$ServiceName) {
+    $service = Get-CimInstance Win32_Service -Filter "Name='$ServiceName'" -ErrorAction SilentlyContinue
+    if ($service) { return [int]$service.ProcessId }
+    return 0
+}
+
+# Port of an existing cluster (last "port =" line of postgresql.conf), or $null. Origin: Install-Klacks.ps1 Get-ClusterPort.
+function Get-DistillClusterPort([string]$DataDirectory) {
+    $conf = Join-Path $DataDirectory 'postgresql.conf'
+    if (-not (Test-Path -LiteralPath $conf)) { return $null }
+    $port = $null
+    foreach ($line in Get-Content -LiteralPath $conf) {
+        if ($line -match '^\s*port\s*=\s*(\d+)') { $port = [int]$Matches[1] }
+    }
+    return $port
+}
+
+# Major version a cluster was created with, or $null without a cluster. Origin: Install-Klacks.ps1 Get-ClusterMajor.
+function Get-DistillClusterMajor([string]$DataDirectory) {
+    $versionFile = Join-Path $DataDirectory 'PG_VERSION'
+    if (-not (Test-Path -LiteralPath $versionFile)) { return $null }
+    $text = "$(Get-Content -LiteralPath $versionFile -TotalCount 1)".Trim()
+    if ($text -notmatch '^\d+$') { throw "Unexpected content '$text' in '$versionFile'." }
+    return [int]$text
+}
+
+# Major version of the PostgreSQL binaries, read from the version resource of postgres.exe (works before the Visual C++ runtime is
+# installed, unlike running the binary). Origin: Install-Klacks.ps1 Get-PostgresBinaryMajor.
+function Get-DistillPostgresBinaryMajor([string]$BinDirectory) {
+    $postgresExe = Join-Path $BinDirectory 'postgres.exe'
+    if (-not (Test-Path -LiteralPath $postgresExe)) { throw "postgres.exe is missing below '$BinDirectory'." }
+    $major = (Get-Item -LiteralPath $postgresExe).VersionInfo.ProductMajorPart
+    if (-not $major) { throw "Cannot read the PostgreSQL version of '$postgresExe'." }
+    return [int]$major
+}
+
+function Test-DistillVcRuntime([string]$Rid) {
+    $architecture = $Rid.Substring('win-'.Length)
+    foreach ($root in $DistillVcRuntimeKeyRoots) {
+        $entry = Get-ItemProperty -Path (Join-Path $root $architecture) -ErrorAction SilentlyContinue
+        if ($entry -and $entry.Installed -eq 1) { return $true }
+    }
+    return $false
+}
+
+# Throws unless the file is a Visual C++ redistributable (its original file name) with a valid Authenticode signature whose signer
+# is Microsoft Corporation (the simple name of the certificate, not a part of its subject).
+function Assert-DistillVcRedistSignature([string]$Path) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($signature.Status -ne 'Valid') { throw "'$Path' has no valid signature ($($signature.Status)); it was not run." }
+    $signer = $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+    if ($signer -ne $DistillMicrosoftPublisher) { throw "'$Path' is signed by '$signer', not by $DistillMicrosoftPublisher; it was not run." }
+    $original = (Get-Item -LiteralPath $Path).VersionInfo.OriginalFilename
+    if (-not $original -or -not $original.StartsWith($DistillVcRedistOriginalName, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "'$Path' is no Visual C++ redistributable (original name '$original'); it was not run."
+    }
+}
+
+# A random secret of the given number of bytes, base64 without the characters that need quoting in a connection string.
+function New-DistillSecret([int]$Bytes) {
+    $buffer = New-Object byte[] $Bytes
+    $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $generator.GetBytes($buffer) } finally { $generator.Dispose() }
+    return [Convert]::ToBase64String($buffer).Replace('+', 'A').Replace('/', 'B').Replace('=', '')
+}
+
+# Writes a self-signed RSA certificate with its private key as a password-protected PKCS#12 file, the key ring certificate of
+# Security:KeyRingCertificatePath (subject, key size as deploy/create-keyring-certificate.sh; origin of the code:
+# Install-Klacks.ps1 New-DataProtectionCertificate, written to a file instead of base64).
+function New-DistillKeyRingCertificate([string]$Path, [string]$Password) {
+    $rsa = [System.Security.Cryptography.RSA]::Create($DistillCertificateKeyBits)
+    try {
+        $request = New-Object System.Security.Cryptography.X509Certificates.CertificateRequest(
+            $DistillCertificateSubject, $rsa,
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $certificate = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddYears($DistillCertificateValidYears))
+        try {
+            $pfx = $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $Password)
+        }
+        finally {
+            $certificate.Dispose()
+        }
+    }
+    finally {
+        $rsa.Dispose()
+    }
+    [System.IO.File]::WriteAllBytes($Path, $pfx)
+}
+
+# Writes a secret file (key-per-file): the value alone, ASCII, no line break.
+function Write-DistillSecretFile([string]$Path, [string]$Value) {
+    [System.IO.File]::WriteAllText($Path, $Value, (New-Object System.Text.ASCIIEncoding))
+}
+
+# The value of one key of a connection string ("Password", "Port", ...), or $null.
+function Get-DistillConnectionValue([string]$ConnectionString, [string]$Key) {
+    $builder = New-Object System.Data.Common.DbConnectionStringBuilder
+    $builder.set_ConnectionString($ConnectionString)
+    if ($builder.ContainsKey($Key)) { return [string]$builder[$Key] }
+    return $null
+}
+
+function New-DistillConnectionString([int]$Port, [string]$Password) {
+    return "Host=$DistillLoopbackAddress;Port=$Port;Database=$DistillDatabaseName;Username=$DistillDatabaseUser;Password=$Password"
+}

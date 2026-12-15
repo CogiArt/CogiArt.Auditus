@@ -7,7 +7,8 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Infrastructure;
 
 /// <summary>
-/// The Unix inspector on real files (Linux only; the build machine skips it). Must run as a non-root user: root may write anything.
+/// The Unix inspector on real files (Linux only; the build machine skips it). Root may write anything, so for root (the Hostinger runner)
+/// the file test checks the opposite: the inspector calls the read-only file writable.
 /// </summary>
 [TestFixture]
 [Platform(Include = "Linux")]
@@ -52,8 +53,9 @@ public class UnixFileWriteAccessInspectorTests
             inspector.IsWritable(file).ShouldBeTrue();
             File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-            inspector.IsWritable(file).ShouldBeFalse();
-            inspector.IsWritable(folder).ShouldBeFalse();
+            var root = Environment.IsPrivilegedProcess;
+            inspector.IsWritable(file).ShouldBe(root);
+            inspector.IsWritable(folder).ShouldBe(root);
             File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
             inspector.IsWritable(folder).ShouldBeTrue();
         }

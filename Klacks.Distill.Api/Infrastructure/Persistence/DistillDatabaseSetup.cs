@@ -12,6 +12,11 @@ public static class DistillDatabaseSetup
 {
     public const string ConnectionStringName = "Default";
 
+    private const string ConnectionStringsSection = "ConnectionStrings";
+
+    /// <summary>The full configuration key of the connection string (the Windows installer writes its secret file under this name).</summary>
+    public static readonly string ConnectionSettingKey = ConfigurationPath.Combine(ConnectionStringsSection, ConnectionStringName);
+
     /// <param name="services">The service collection that receives the context</param>
     /// <param name="configuration">Application configuration; supplies the connection string</param>
     public static IServiceCollection AddDistillDatabase(this IServiceCollection services, IConfiguration configuration) =>

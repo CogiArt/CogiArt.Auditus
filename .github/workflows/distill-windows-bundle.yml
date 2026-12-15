@@ -4,6 +4,11 @@
 # windows-latest, win-arm64 on windows-11-arm) and uploads the unsigned bundle folder as an artifact; nothing is signed or published
 # (signing is package P6). The job test runs the whole Klacks.Distill.Tests suite on windows-latest against the PostgreSQL of the
 # runner image; it is independent of the bundles, so a red test never hides them and is never hidden by them. It reads no secret.
+# The job install (package P3) takes the bundle of its runtime identifier, stages PostgreSQL and vc_redist with
+# deploy\windows\Save-DistillPayload.ps1, installs with Install-DistillPackage.ps1 under Windows PowerShell 5.1 and checks: the three
+# services run under their accounts, /health on 127.0.0.1:5080 answers, the secrets folder is closed to other users, a second install
+# keeps the database port, the secrets and the key ring certificate, the uninstaller removes the services and the program folder and
+# keeps the data, -RemoveData removes it. Reports and diagnostics are uploaded as an artifact.
 name: distill-windows-bundle
 on:
   workflow_dispatch:
@@ -94,5 +99,69 @@ jobs:
         with:
           name: distill-test-results
           path: ${{ runner.temp }}/test-results
+          if-no-files-found: warn
+          retention-days: 14
+  install:
+    name: install (${{ matrix.rid }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+          - rid: win-arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      RID: ${{ matrix.rid }}
+      DISTILL_NO_PAUSE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distill-bundle-${{ matrix.rid }}
+          path: ${{ runner.temp }}/artifact
+      - name: stage the package (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'reports') | Out-Null
+          & .\deploy\windows\ci\New-DistillCiPackage.ps1 -Rid $env:RID -ArtifactDirectory (Join-Path $env:RUNNER_TEMP 'artifact') -PackageDirectory (Join-Path $env:RUNNER_TEMP 'package')
+      - name: install (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $global:LASTEXITCODE = 0
+          & (Join-Path $env:RUNNER_TEMP 'package\scripts\Install-DistillPackage.ps1') -Unattended -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\install-1.txt')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: check services, accounts, health, rights and the database role
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillInstallation.ps1
+          & .\deploy\windows\ci\Get-DistillInstallState.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'state-1.json')
+      - name: install again (keeps port, secrets and certificate)
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'package') -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\install-2.txt')
+      - name: diagnostics
+        if: always()
+        shell: powershell
+        run: |
+          & .\deploy\windows\Get-DistillDiagnostics.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
+          Get-Content (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
+      - name: uninstall keeps the data, -RemoveData removes it
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillUninstall.ps1 -ReportDirectory (Join-Path $env:RUNNER_TEMP 'reports')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: distill-install-reports-${{ matrix.rid }}
+          path: ${{ runner.temp }}/reports
           if-no-files-found: warn
           retention-days: 14

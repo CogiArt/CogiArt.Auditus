@@ -63,6 +63,9 @@ var builder = WebApplication.CreateBuilder(
     WindowsServiceHosting.CreateOptions(args, WindowsServiceHosting.IsWindowsService(), AppContext.BaseDirectory));
 builder.Services.AddWindowsService();
 builder.Configuration.AddDistillSecretFiles();
+WindowsServicePathCheck.ThrowIfRelative(
+    builder.Configuration, Environment.GetEnvironmentVariable(SecretFilesConfiguration.DirectoryVariable),
+    WindowsServiceHosting.IsWindowsService());
 builder.AddDistillDeployment();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

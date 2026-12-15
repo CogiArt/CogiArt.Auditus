@@ -250,16 +250,34 @@ public class SpeechTranscribeApiTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    [Test]
-    public async Task A_body_over_the_limit_by_its_content_length_is_413_and_nothing_is_forwarded()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task A_body_over_the_limit_by_its_content_length_is_413_and_nothing_is_forwarded(bool expectContinue)
     {
         await ConfigureAsync();
         var wav = TestWav.Pcm16Mono(SpeechRules.MaxAudioBytes, AudioMarker);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{TranscribePath}?language=de") { Content = WavContent(wav) };
+        // With Expect: 100-continue (as curl sends for a large upload) Kestrel answers 413 before the body is sent. Without it the early
+        // answer may reset a connection that is still uploading, and the client may see the reset instead of the 413 (seen on Linux).
+        request.Headers.ExpectContinue = expectContinue;
 
-        var response = await PostAsync(wav);
+        HttpResponseMessage? response = null;
+        try
+        {
+            response = await _client.SendAsync(request);
+        }
+        catch (Exception exception) when (!expectContinue && exception is HttpRequestException or IOException)
+        {
+        }
 
-        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
-        (await response.Content.ReadAsStringAsync()).ShouldNotContain(AudioMarker);
+        if (expectContinue || response is not null)
+        {
+            response.ShouldNotBeNull();
+            response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+            (await response.Content.ReadAsStringAsync()).ShouldNotContain(AudioMarker);
+            response.Dispose();
+        }
+
         _service.Requests.ShouldBeEmpty();
         _factory.Logs.ErrorCount.ShouldBe(0);
     }
