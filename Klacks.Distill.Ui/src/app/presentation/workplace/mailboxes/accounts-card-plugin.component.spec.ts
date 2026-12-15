@@ -126,6 +126,8 @@ describe('AccountsCardComponent: channel plugin accounts', () => {
   ])('says what %s means', async (lastError, text) => {
     await open([pluginAccount({ lastError })]);
     expect(textOf(state(rows()[0]))).toContain(text);
+    if (lastError !== 'PluginMissing') expect(textOf(state(rows()[0]))).toContain('Distill stored nothing from that pass');
+    expect(textOf(state(rows()[0]))).not.toContain('kept what');
   });
 
   it.each([
