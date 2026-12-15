@@ -1,0 +1,358 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://klacks.ch/distill/plugin-manifest-1.schema.json",
+  "title": "Klacks.Distill channel plugin manifest, format 1",
+  "description": "Every rule of section 2 of the channel plugin design that a JSON Schema can express. Rules that need two parts of the manifest at once (unique keys, at most one host field, secret and user names that exist, an auth name that exists, host placeholders) are checked by `validate` of the runner and by the kit test helper `lintManifest`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "type",
+    "id",
+    "version",
+    "name",
+    "description",
+    "author",
+    "routes"
+  ],
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Manifest format; only 1 exists."
+    },
+    "type": {
+      "const": "channel",
+      "description": "Package type. `language` is reserved and refused by the host with its own error."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{2,39}$",
+      "description": "Plugin id: 3 to 40 characters, lower-case letters, digits and dashes, starting with a letter."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
+      "description": "Plugin version X.Y.Z."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^<>]+$",
+      "description": "Display name, plain text, at most 60 characters."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^<>]+$",
+      "description": "One-sentence description, plain text, at most 300 characters."
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^<>]+$",
+      "description": "Author or publisher shown in the install preview."
+    },
+    "homepage": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^https://[^\\s<>\"]+$",
+      "description": "Optional https address of the project page."
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[A-Za-z0-9.+ -]+$",
+      "description": "Optional SPDX-style licence name of the plugin."
+    },
+    "minDistillApi": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "description": "Lowest script API the plugin needs. The host refuses a plugin that needs a higher one (apiTooNew)."
+    },
+    "fields": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/definitions/field"
+      },
+      "description": "Settings the owner fills in when connecting an account; at most 8."
+    },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/route"
+      },
+      "description": "The named routes the script may call; at most 20."
+    },
+    "auth": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/auth"
+      },
+      "description": "Named credential rules that routes refer to by name."
+    },
+    "openLink": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^https://(?:\\{server\\}|[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)(?:[/?#](?:[A-Za-z0-9._~:@!$+=&%/?#-]|\\{id\\}|\\{conversation\\})*)?$",
+      "description": "Address of the web page of a message. https only; the host is a fixed host name or `{server}` (the value of the host field); the placeholders `{id}` and `{conversation}` are percent-encoded by the host."
+    }
+  },
+  "definitions": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
+          "description": "Field key: a letter, then letters and digits, at most 32 characters."
+        },
+        "type": {
+          "enum": [
+            "host",
+            "text",
+            "secret"
+          ],
+          "description": "`host` (at most one) is checked as a public host name; `text` is stored in the clear; `secret` is encrypted and never given to the script."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[^<>]+$"
+        },
+        "help": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "pattern": "^[^<>]+$"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Longest accepted value."
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "method",
+        "host",
+        "path"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
+          "description": "Route name the script passes to `ctx.call`."
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "POST"
+          ],
+          "description": "GET, or POST with a JSON body of declared keys. No other method exists."
+        },
+        "host": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:\\{[a-z][A-Za-z0-9]{0,31}\\}|(?![0-9.]+$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+)$",
+          "description": "A fixed public host name (lower case, with a dot, no address literal) or exactly the `{key}` of the host field."
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^(?!.*/\\.{1,2}(?:/|$))(?:/(?:[A-Za-z0-9._~:@!$+=-]+|\\{[a-z][A-Za-z0-9]{0,31}\\}[A-Za-z0-9._~:@!$+=-]*))+$",
+          "description": "Path starting with `/`. A placeholder `{x}` is one whole segment, optionally followed by literal characters (`{id}.json`)."
+        },
+        "query": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$"
+          },
+          "description": "Allowed query keys."
+        },
+        "body": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$"
+          },
+          "description": "Allowed keys of the JSON body; POST only."
+        },
+        "auth": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$",
+          "description": "`none` or the name of an entry of the top-level `auth` object."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^<>]+$",
+          "description": "POST only: why this POST only reads. Shown in the install preview."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "POST"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "required": [
+              "body",
+              "reason"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "body"
+                  ]
+                },
+                {
+                  "required": [
+                    "reason"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "auth": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "secret"
+          ],
+          "properties": {
+            "type": {
+              "const": "bearer"
+            },
+            "secret": {
+              "$ref": "#/definitions/fieldKey"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "header",
+            "secret"
+          ],
+          "properties": {
+            "type": {
+              "const": "header"
+            },
+            "header": {
+              "type": "string",
+              "pattern": "^(?!(?:[Hh][Oo][Ss][Tt]$|[Cc][Oo][Oo][Kk][Ii][Ee]$|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]$|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]$|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]$|[Uu][Pp][Gg][Rr][Aa][Dd][Ee]$|[Tt][Ee]$|[Tt][Rr][Aa][Ii][Ll][Ee][Rr]$|[Ee][Xx][Pp][Ee][Cc][Tt]$|[Kk][Ee][Ee][Pp]-[Aa][Ll][Ii][Vv][Ee]$|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]$|[Vv][Ii][Aa]$|[Uu][Ss][Ee][Rr]-[Aa][Gg][Ee][Nn][Tt]$|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-|[Pp][Rr][Oo][Xx][Yy]-|[Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]-))[A-Za-z0-9-]{1,40}$",
+              "description": "Header name outside the deny-list: Host, Cookie, Set-Cookie, Content-*, Transfer-Encoding, Connection, Upgrade, TE, Trailer, Expect, Keep-Alive, Forwarded, Via, User-Agent, Proxy-*, X-Forwarded-*."
+            },
+            "prefix": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[ -~]*$",
+              "description": "Literal text put before the secret, for example `token `."
+            },
+            "secret": {
+              "$ref": "#/definitions/fieldKey"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "user",
+            "secret"
+          ],
+          "properties": {
+            "type": {
+              "const": "basic"
+            },
+            "user": {
+              "$ref": "#/definitions/fieldKey",
+              "description": "Key of the text field that holds the user name."
+            },
+            "secret": {
+              "$ref": "#/definitions/fieldKey"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "key",
+            "secret"
+          ],
+          "properties": {
+            "type": {
+              "const": "body"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,39}$",
+              "description": "JSON key of the POST body that receives the secret. Never the query or the path."
+            },
+            "secret": {
+              "$ref": "#/definitions/fieldKey"
+            }
+          }
+        }
+      ]
+    },
+    "fieldKey": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+    }
+  }
+}

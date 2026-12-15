@@ -1,0 +1,251 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://klacks.ch/distill/plugin-recording-1.schema.json",
+  "title": "Klacks.Distill channel plugin recording, format 1",
+  "description": "A replay test of one run of a plugin: the inputs of the run, the route calls the plugin is expected to make with the answers to give, and the expected result. The runner plays the answers instead of the network, so the test needs no account and no secret. A recording never contains a secret: `settings` holds only non-secret fields, `account` only the ids the channel shows, and call bodies only declared keys without credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "description",
+    "entry",
+    "settings",
+    "account",
+    "nowUtc",
+    "sinceUtc",
+    "calls",
+    "expect"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What this recording shows, for the person reading a failed test."
+    },
+    "entry": {
+      "enum": [
+        "check",
+        "read",
+        "readOne"
+      ],
+      "description": "Which entry point of the script is run."
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 98,
+      "description": "readOne only: the stored reference, `id` or `conversation|id`."
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "description": "Values of the non-secret fields, by field key."
+    },
+    "account": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "userId",
+            "userName"
+          ],
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "userName": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "description": "The account of the run; null for `check`."
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000,
+      "description": "The state the run starts with, as the string the plugin returned last time; null for a first run."
+    },
+    "stateJson": {
+      "description": "Instead of `state`: a JSON value that the runner turns into the state string (compact JSON)."
+    },
+    "nowUtc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "The time of the run (ctx.nowUtc)."
+    },
+    "sinceUtc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "description": "The earliest time that matters (ctx.sinceUtc)."
+    },
+    "maxMessages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "ctx.maxMessages; 100 when absent."
+    },
+    "callOrder": {
+      "enum": [
+        "ordered",
+        "keyed"
+      ],
+      "description": "`ordered` (default): the plugin must make exactly these calls in exactly this order. `keyed`: the calls may come in any order; each is matched by route, path, query and body, and each listed call is used once."
+    },
+    "calls": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/call"
+      },
+      "description": "The expected route calls with the answers to give. Calls that are not made, and calls that are not listed, fail the test."
+    },
+    "expect": {
+      "$ref": "#/definitions/expect"
+    }
+  },
+  "allOf": [
+    {
+      "not": {
+        "required": [
+          "state",
+          "stateJson"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "entry": {
+            "const": "readOne"
+          }
+        },
+        "required": [
+          "entry"
+        ]
+      },
+      "then": {
+        "required": [
+          "reference"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "reference"
+          ]
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "answer"
+      ],
+      "properties": {
+        "route": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,31}$"
+        },
+        "path": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "description": "Placeholder values; numbers are compared as their text."
+        },
+        "query": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Query values; compared as text."
+        },
+        "body": {
+          "type": "object",
+          "description": "JSON body without any secret."
+        },
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            "json": {
+              "description": "The parsed body; null (or absent) for an empty or non-JSON body. A status of 401, 429, 5xx or a redirect ends the run in the host, so the plugin never sees it."
+            }
+          }
+        }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "description": "The value the entry point returns: for `check` an object with userId and userName or null; for `read` an object with messages, complete and `state` or `stateJson`; for `readOne` a message or null."
+        },
+        "error": {
+          "enum": [
+            "signInRequired",
+            "pluginRateLimited",
+            "pluginUnavailable",
+            "pluginFailed",
+            "pluginTimeLimit"
+          ],
+          "description": "Instead of a result: the run must end with this code (a status of 401, 429 or 5xx in an answer, a thrown error, an undeclared call, the 21st call)."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes the plugin passes to ctx.note, in order; absent means not checked."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "result"
+          ]
+        },
+        {
+          "required": [
+            "error"
+          ]
+        }
+      ]
+    }
+  }
+}
