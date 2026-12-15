@@ -1,0 +1,23 @@
+{
+  "verdict": "valid",
+  "why": "The smallest useful manifest: one GET route on a fixed host.",
+  "manifest": {
+    "format": 1,
+    "type": "channel",
+    "id": "example-inbox",
+    "version": "1.0.0",
+    "name": "Example Inbox",
+    "fields": [],
+    "routes": [
+      {
+        "name": "messages",
+        "method": "GET",
+        "host": "api.example.org",
+        "path": "/messages",
+        "query": [],
+        "auth": "none"
+      }
+    ],
+    "auth": {}
+  }
+}

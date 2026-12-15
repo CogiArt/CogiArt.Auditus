@@ -195,6 +195,26 @@ test('the cross rules refuse what a schema cannot see', () => {
   assert.ok(broken((m) => { m.auth.token = { type: 'body', key: 'k', secret: 'token' }; }));
 });
 
+const CASES = join(KIT, 'manifest-cases');
+const caseFiles = readdirSync(CASES).filter((file) => file.endsWith('.json')).sort();
+
+test('the shared manifest cases hold every refusal word of the host and a valid case', () => {
+  const verdicts = new Set(caseFiles.map((file) => readJson(join(CASES, file)).verdict));
+  for (const word of ['valid', 'manifestInvalid', 'formatUnsupported', 'typeLanguage', 'typeUnknown', 'apiTooNew', 'invalidId', 'invalidVersion', 'invalidText', 'invalidField', 'invalidRoute', 'invalidHost', 'invalidAuth', 'invalidOpenLink']) {
+    assert.ok(verdicts.has(word), `no case with the verdict ${word}`);
+  }
+});
+
+for (const file of caseFiles) {
+  test(`manifest case ${file.replace(/\.json$/u, '')}: the schema and the cross rules give the verdict of the host`, () => {
+    const { verdict, kit, manifest } = readJson(join(CASES, file));
+    const shape = validate(manifestSchema, manifest);
+    const errors = shape.length > 0 ? shape : lintManifest(manifest);
+    const expected = kit ?? verdict;
+    assert.equal(errors.length === 0, expected === 'valid', `expected ${expected}, got: ${errors.join('; ') || 'valid'}`);
+  });
+}
+
 test('the recording schema refuses broken recordings', () => {
   const sample = readJson(join(KIT, 'template', 'recordings', 'read-first-run.json'));
   const refusedRecording = (mutate) => {
