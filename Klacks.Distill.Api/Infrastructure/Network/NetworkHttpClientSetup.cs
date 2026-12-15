@@ -56,19 +56,26 @@ public static class NetworkHttpClientSetup
                     ApplyDefaultHeaders(client, options);
                 })
             .AddHttpMessageHandler(guard)
-            .ConfigurePrimaryHttpMessageHandler(provider =>
-            {
-                var callback = new PrivateNetworkBlockingConnectCallback(provider.GetRequiredService<IHostAddressResolver>());
-                return new SocketsHttpHandler
-                {
-                    AllowAutoRedirect = false,
-                    UseCookies = false,
-                    UseProxy = false,
-                    ConnectCallback = callback.ConnectAsync,
-                };
-            })
+            .ConfigurePrimaryHttpMessageHandler(provider => CreatePrimaryHandler(provider.GetRequiredService<IHostAddressResolver>()))
             .RemoveAllLoggers();
         return services;
+    }
+
+    /// <summary>
+    /// The hardened network handler of every web-source client: no redirect, no cookies, no proxy, private addresses refused at
+    /// connect time.
+    /// </summary>
+    /// <param name="resolver">Resolves host names for the connect-time check</param>
+    public static SocketsHttpHandler CreatePrimaryHandler(IHostAddressResolver resolver)
+    {
+        var callback = new PrivateNetworkBlockingConnectCallback(resolver);
+        return new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            ConnectCallback = callback.ConnectAsync,
+        };
     }
 
     /// <summary>

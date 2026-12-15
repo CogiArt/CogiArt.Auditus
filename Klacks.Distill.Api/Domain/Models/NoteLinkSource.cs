@@ -22,6 +22,8 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// <param name="OpenLinkState">Whether the open link in Outlook is set up (Microsoft mailboxes only)</param>
 /// <param name="ServiceAuthenticity">The service verdict stored on the reference at capture (Failed: a forged service mail)</param>
 /// <param name="OpenLinksDeclined">The owner's "do not ask again" for the open links in Outlook (Microsoft mailboxes only)</param>
+/// <param name="PluginOpenLink">The open-link template of the account's channel plugin, or null (other kinds, no link, plugin removed)</param>
+/// <param name="PluginHostFieldKey">The key of that plugin's host field, or null</param>
 public sealed record NoteLinkSource(
     SourceKind Kind,
     string? WorkspaceUrl,
@@ -34,7 +36,9 @@ public sealed record NoteLinkSource(
     string? InternetMessageId = null,
     MailOpenLinkState OpenLinkState = MailOpenLinkState.NotSetUp,
     ServiceAuthenticity ServiceAuthenticity = ServiceAuthenticity.None,
-    bool OpenLinksDeclined = false)
+    bool OpenLinksDeclined = false,
+    string? PluginOpenLink = null,
+    string? PluginHostFieldKey = null)
 {
     private const string MemberSeparator = ", ";
     private const string Assignment = " = ";

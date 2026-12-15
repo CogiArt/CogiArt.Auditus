@@ -8,7 +8,8 @@ namespace Klacks.Distill.Api.Domain.Enums;
 /// store, or with a stored Mastodon access token that the owner created in his own instance. <see cref="PublicProfile"/> is no
 /// credential at all: the account stores only a public user name (Hacker News). <see cref="DiscourseUserApiKey"/> is a Discourse
 /// user API key with the scope <c>read</c> only, obtained through the forum's device authorisation. <see cref="MisskeyToken"/> is a Misskey access token with exactly the
-/// permissions <c>read:notifications</c> and <c>read:chat</c>, obtained through MiAuth with polling. Stored as a number: append new values at the end, never renumber.
+/// permissions <c>read:notifications</c> and <c>read:chat</c>, obtained through MiAuth with polling. <see cref="PluginCredential"/> is the encrypted JSON object of the secret fields a channel plugin
+/// declares (an empty object when it declares none); the plugin's script never sees it, the host injects it. Stored as a number: append new values at the end, never renumber.
 /// </summary>
 public enum SourceAuthKind
 {
@@ -21,4 +22,5 @@ public enum SourceAuthKind
     MisskeyToken = 6,
     DiscourseUserApiKey = 7,
     PublicProfile = 8,
+    PluginCredential = 9,
 }

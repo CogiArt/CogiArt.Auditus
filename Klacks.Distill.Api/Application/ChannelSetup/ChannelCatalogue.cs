@@ -7,7 +7,10 @@ namespace Klacks.Distill.Api.Application.ChannelSetup;
 /// <summary>
 /// The channel catalogue (design E7): one entry per <see cref="SourceKind"/>, in the order the guide offers and walks them. A new kind
 /// adds its entry here and its texts in the four UI language files; <c>ChannelCatalogueGuardTests</c> fails until both exist. The
-/// guide reads this list at run time and keeps no list of its own.
+/// guide reads this list at run time and keeps no list of its own. <see cref="NotGuided"/> names the kinds the guide does not offer:
+/// <see cref="SourceKind.Plugin"/>, because the channels of plugins are the plugins the owner installed (dynamic, named by their
+/// manifest, offered by the plugin card), not one fixed channel with fixed texts. Such a kind has no entry, so <see cref="Find"/> answers
+/// null and the guide, its availability answers, a channel choice and the assistant's add dialog refuse it.
 /// </summary>
 public static class ChannelCatalogue
 {
@@ -23,6 +26,8 @@ public static class ChannelCatalogue
         new(SourceKind.HackerNews, ChannelSetupTextKeys.HackerNewsName, ChannelSetupTextKeys.HackerNewsNeed, ChannelSetupTextKeys.HackerNewsHelp, null),
         new(SourceKind.Discourse, ChannelSetupTextKeys.DiscourseName, ChannelSetupTextKeys.DiscourseNeed, ChannelSetupTextKeys.DiscourseHelp, null),
     ];
+
+    public static IReadOnlyList<SourceKind> NotGuided { get; } = [SourceKind.Plugin];
 
     public static ChannelCatalogueEntry? Find(SourceKind kind) => Entries.FirstOrDefault(entry => entry.Kind == kind);
 

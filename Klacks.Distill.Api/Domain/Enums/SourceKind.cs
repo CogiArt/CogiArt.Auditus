@@ -11,7 +11,9 @@ namespace Klacks.Distill.Api.Domain.Enums;
 /// Discourse is a chat account per forum (the host the owner typed), read with a read-only user API key: only mentions, replies,
 /// quotes of the owner's posts and private messages count; it may use AI like Mastodon. Misskey is a chat account per server (the host
 /// the owner typed), read with a read-only access token: only mentions, replies, quotes of the owner's notes, direct notes and 1:1
-/// chat messages count; it may use AI like Mastodon.
+/// chat messages count; it may use AI like Mastodon. Plugin is a chat account read by an installed channel plugin (a script in the
+/// sandbox, the plugin id is data on the account): only what the plugin reports as addressed to the owner counts; it may use AI, but a
+/// new account is stored NotifyOnly like Telegram, so foreign code plus AI is the owner's own choice per account.
 /// </summary>
 public enum SourceKind
 {
@@ -24,4 +26,5 @@ public enum SourceKind
     Misskey = 6,
     HackerNews = 7,
     Discourse = 8,
+    Plugin = 9,
 }

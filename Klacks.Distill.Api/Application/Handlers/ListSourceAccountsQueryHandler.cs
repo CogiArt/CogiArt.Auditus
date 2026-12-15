@@ -12,7 +12,8 @@ namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
 /// Lists the source accounts of every kind without their secrets, with the effective processing mode and, for a Microsoft mailbox
-/// only, the state of its open links in Outlook (every other account lists as not set up).
+/// only, the state of its open links in Outlook (every other account lists as not set up). A channel plugin account carries its plugin id
+/// and the plugin's name.
 /// </summary>
 /// <param name="repository">Reads the accounts</param>
 public sealed class ListSourceAccountsQueryHandler(ISourceAccountRepository repository)
@@ -21,6 +22,9 @@ public sealed class ListSourceAccountsQueryHandler(ISourceAccountRepository repo
     public async Task<List<SourceAccountSummary>> Handle(ListSourceAccountsQuery request, CancellationToken cancellationToken)
     {
         var accounts = await repository.ListAsync(cancellationToken);
+        var pluginNames = accounts.Any(SourceAccountKinds.IsPlugin)
+            ? await repository.ListPluginNamesAsync(cancellationToken)
+            : new Dictionary<string, string>();
         return accounts
             .Select(account => new SourceAccountSummary(
                 account.Id, account.DisplayName, account.Host, account.UserName, account.Folder,
@@ -36,7 +40,9 @@ public sealed class ListSourceAccountsQueryHandler(ISourceAccountRepository repo
                 SourceAccountKinds.IsMicrosoftMailbox(account) && account.MailOpenLinksDeclined,
                 account.Port,
                 account.UseSsl,
-                account.StepBackWhenAnswered))
+                account.StepBackWhenAnswered,
+                account.PluginId,
+                account.PluginId is { } pluginId ? pluginNames.GetValueOrDefault(pluginId) : null))
             .ToList();
     }
 }

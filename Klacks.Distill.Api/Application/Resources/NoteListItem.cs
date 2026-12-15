@@ -22,6 +22,9 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <see cref="UnconfirmedServiceEntryUrl"/> name the service a mailbox mail only claims by its sender domain while no verdict proved
 /// or refuted it (<see cref="ServiceAuthenticity"/> null): a client may offer that fixed entry page as a second, plainly labelled
 /// command next to the mail, never as a label, never with a vault login; null for a Verified, a Failed, a chat or an ordinary note.
+/// <see cref="PluginId"/>, <see cref="PluginName"/> (the untranslated manifest name) and <see cref="PluginOpenLinkHost"/> (the fixed
+/// host of the plugin's open link, null when it opens on the account's own host or has none) are set only for a note of a channel plugin
+/// account whose plugin is installed (the id also when it is not).
 /// </summary>
 public sealed record NoteListItem(
     Guid MessageRefId,
@@ -61,7 +64,10 @@ public sealed record NoteListItem(
     string? UnconfirmedServiceKey = null,
     string? UnconfirmedServiceName = null,
     string? UnconfirmedServiceEntryUrl = null,
-    bool ServiceEntryIsSecurityPage = false)
+    bool ServiceEntryIsSecurityPage = false,
+    string? PluginId = null,
+    string? PluginName = null,
+    string? PluginOpenLinkHost = null)
 {
     public bool KnownServiceDomain => SenderBlockMatcher.IsKnownServiceDomain(SenderAddress);
 
@@ -106,6 +112,9 @@ public sealed record NoteListItem(
         Append(builder, nameof(UnconfirmedServiceKey), UnconfirmedServiceKey);
         Append(builder, nameof(UnconfirmedServiceName), UnconfirmedServiceName);
         Append(builder, nameof(ServiceEntryIsSecurityPage), ServiceEntryIsSecurityPage);
+        Append(builder, nameof(PluginId), PluginId);
+        Append(builder, nameof(PluginName), PluginName);
+        Append(builder, nameof(PluginOpenLinkHost), PluginOpenLinkHost);
         return true;
     }
 

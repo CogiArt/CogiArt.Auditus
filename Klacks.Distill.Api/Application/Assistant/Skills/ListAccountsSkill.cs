@@ -19,7 +19,7 @@ namespace Klacks.Distill.Api.Application.Assistant.Skills;
 public sealed class ListAccountsSkill(IRequestHandler<ListSourceAccountsQuery, List<SourceAccountSummary>> accounts) : IAssistantSkill
 {
     private const string Text =
-        "List the source accounts (mailboxes, Slack, Telegram, WhatsApp, Signal, Mastodon, Hacker News, Discourse forums, Misskey accounts) with display name, kind, whether they are read, the last sync, the last error code, whether they need a new sign-in, and their mode (Distill or NotifyOnly).";
+        "List the source accounts (mailboxes, Slack, Telegram, WhatsApp, Signal, Mastodon, Hacker News, Discourse forums, Misskey accounts, channel plugin accounts with the name of their plugin) with display name, kind, whether they are read, the last sync, the last error code, whether they need a new sign-in, and their mode (Distill or NotifyOnly).";
 
     public string Name => AssistantSkillNames.ListAccounts;
 
@@ -37,7 +37,7 @@ public sealed class ListAccountsSkill(IRequestHandler<ListSourceAccountsQuery, L
         IReadOnlyList<AssistantAccountItem> items = summaries
             .Select(account => new AssistantAccountItem(
                 account.Id, account.DisplayName, account.Kind, account.IsEnabled, account.LastSyncUtc,
-                AssistantAccountErrorRule.Normalize(account.LastError), account.NeedsSignIn, account.ProcessingMode))
+                AssistantAccountErrorRule.Normalize(account.LastError), account.NeedsSignIn, account.ProcessingMode, account.PluginName))
             .ToList();
         return SkillResult.Ok(AssistantListResult<AssistantAccountItem>.Of(items), containsExternalContent: true);
     }

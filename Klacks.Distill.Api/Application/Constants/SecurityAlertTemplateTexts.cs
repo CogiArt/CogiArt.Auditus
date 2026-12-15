@@ -62,6 +62,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.RecoveryPathLocked] = "Distill hat die Anmeldung mit Wiederherstellungscode nach vielen Fehlversuchen gesperrt",
                     [SignInEventKind.PendingChangesCancelled] = "Bei Distill wurden die angekündigten Änderungen abgebrochen",
                     [SignInEventKind.PrivateDestinationsChanged] = "Bei Distill wurde die Liste der freigegebenen privaten Ziele geändert; sie bestimmt, mit welchen Adressen in einem privaten Netz sich Distill verbindet",
+                    [SignInEventKind.ChannelPluginsChanged] = "Bei Distill wurde ein Kanal-Plugin installiert, aktualisiert, ein- oder ausgeschaltet oder entfernt; ein Plugin liest die Nachrichten seines Kanals",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Sicherheitsereignis bei Distill",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -90,6 +91,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.LlmProviderEndpointChanged] = "Nicht du? Prüfe in den Einstellungen, Bereich «KI», die Anbieter und ihre Adressen, lösche unbekannte und ändere das Passwort.",
                     [SignInEventKind.PendingChangesCancelled] = "Nicht du? Dann konnte jemand anderes abbrechen: mit einem Passkey, mit Passwort und App-Code oder mit einem Code deiner Authenticator-App. Prüfe unter «Mein Profil» die Passkeys und die App und ändere das Passwort.",
                     [SignInEventKind.PrivateDestinationsChanged] = "Nicht du? Prüfe in den Einstellungen, Bereich «Konten», die Karte «Freigegebene private Ziele», entferne unbekannte Einträge und ändere das Passwort.",
+                    [SignInEventKind.ChannelPluginsChanged] = "Nicht du? Prüfe in den Einstellungen die Karte «Kanal-Plugins», schalte unbekannte Plugins aus oder entferne sie und ändere das Passwort.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Jemand probiert Passwörter aus. Details unter «Mein Profil», «Sicherheit: Anmeldungen».",
                 RecoveryLockAdvice: "Jemand kennt dein Passwort und hat falsche Wiederherstellungscodes probiert. Ändere sofort dein Passwort unter «Mein Profil».",
@@ -131,6 +133,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.RecoveryPathLocked] = "Distill locked the recovery-code sign-in after many failed attempts",
                     [SignInEventKind.PendingChangesCancelled] = "Announced changes at Distill were cancelled",
                     [SignInEventKind.PrivateDestinationsChanged] = "The list of approved private destinations was changed in Distill; it decides which addresses in a private network Distill connects to",
+                    [SignInEventKind.ChannelPluginsChanged] = "A channel plugin was installed, updated, switched on or off, or removed in Distill; a plugin reads the messages of its channel",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Security event at Distill",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -159,6 +162,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.LlmProviderEndpointChanged] = "Not you? Check the providers and their addresses in the settings, section \"AI\", delete unknown ones and change the password.",
                     [SignInEventKind.PendingChangesCancelled] = "Not you? Then somebody else could cancel: with a passkey, with the password and an app code, or with a code of your authenticator app. Check the passkeys and the app under \"My Profile\" and change the password.",
                     [SignInEventKind.PrivateDestinationsChanged] = "Not you? Check the card \"Approved private destinations\" in the settings, section \"Accounts\", remove unknown entries and change the password.",
+                    [SignInEventKind.ChannelPluginsChanged] = "Not you? Check the card \"Channel plugins\" in the settings, switch off or remove unknown plugins and change the password.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Somebody is trying passwords. Details in \"My Profile\", \"Security: sign-ins\".",
                 RecoveryLockAdvice: "Somebody knows your password and tried wrong recovery codes. Change your password at once in \"My Profile\".",
@@ -200,6 +204,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.RecoveryPathLocked] = "Distill a bloqué la connexion par code de récupération après de nombreux échecs",
                     [SignInEventKind.PendingChangesCancelled] = "Les modifications annoncées chez Distill ont été annulées",
                     [SignInEventKind.PrivateDestinationsChanged] = "La liste des destinations privées approuvées a été modifiée dans Distill ; elle détermine à quelles adresses d'un réseau privé Distill se connecte",
+                    [SignInEventKind.ChannelPluginsChanged] = "Un plugin de canal a été installé, mis à jour, activé, désactivé ou supprimé dans Distill ; un plugin lit les messages de son canal",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Événement de sécurité chez Distill",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -228,6 +233,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.LlmProviderEndpointChanged] = "Ce n'est pas vous ? Vérifiez les fournisseurs et leurs adresses dans les paramètres, section « IA », supprimez les inconnus et changez le mot de passe.",
                     [SignInEventKind.PendingChangesCancelled] = "Ce n'est pas vous ? Quelqu'un d'autre a alors pu annuler : avec une clé d'accès, avec le mot de passe et un code d'application, ou avec un code de votre application d'authentification. Vérifiez les clés d'accès et l'application sous « Mon profil » et changez le mot de passe.",
                     [SignInEventKind.PrivateDestinationsChanged] = "Ce n'est pas vous ? Vérifiez la carte « Destinations privées approuvées » dans les paramètres, section « Comptes », supprimez les entrées inconnues et changez le mot de passe.",
+                    [SignInEventKind.ChannelPluginsChanged] = "Ce n'est pas vous ? Vérifiez la carte « Plugins de canal » dans les paramètres, désactivez ou supprimez les plugins inconnus et changez le mot de passe.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Quelqu'un essaie des mots de passe. Détails dans « Mon profil », « Sécurité : connexions ».",
                 RecoveryLockAdvice: "Quelqu'un connaît votre mot de passe et a essayé de faux codes de récupération. Changez tout de suite votre mot de passe dans « Mon profil ».",
@@ -269,6 +275,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.RecoveryPathLocked] = "Distill ha bloccato l'accesso con codice di recupero dopo molti tentativi falliti",
                     [SignInEventKind.PendingChangesCancelled] = "Le modifiche annunciate in Distill sono state annullate",
                     [SignInEventKind.PrivateDestinationsChanged] = "In Distill è stato cambiato l'elenco delle destinazioni private approvate; decide a quali indirizzi di una rete privata Distill si collega",
+                    [SignInEventKind.ChannelPluginsChanged] = "In Distill è stato installato, aggiornato, attivato, disattivato o rimosso un plugin di canale; un plugin legge i messaggi del suo canale",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Evento di sicurezza in Distill",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -297,6 +304,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.LlmProviderEndpointChanged] = "Non sei tu? Controlla i fornitori e i loro indirizzi nelle impostazioni, sezione «IA», elimina quelli sconosciuti e cambia la password.",
                     [SignInEventKind.PendingChangesCancelled] = "Non sei tu? Allora qualcun altro ha potuto annullare: con una passkey, con la password e un codice dell'app, o con un codice della tua app di autenticazione. Controlla le passkey e l'app in «Il mio profilo» e cambia la password.",
                     [SignInEventKind.PrivateDestinationsChanged] = "Non sei tu? Controlla la scheda «Destinazioni private approvate» nelle impostazioni, sezione «Account», rimuovi le voci sconosciute e cambia la password.",
+                    [SignInEventKind.ChannelPluginsChanged] = "Non sei tu? Controlla la scheda «Plugin di canale» nelle impostazioni, disattiva o rimuovi i plugin sconosciuti e cambia la password.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Qualcuno sta provando delle password. Dettagli in «Il mio profilo», «Sicurezza: accessi».",
                 RecoveryLockAdvice: "Qualcuno conosce la tua password e ha provato codici di recupero sbagliati. Cambia subito la password in «Il mio profilo».",

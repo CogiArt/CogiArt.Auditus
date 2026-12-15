@@ -7,8 +7,8 @@ namespace Klacks.Distill.Tests.Architecture;
 
 /// <summary>
 /// For the network-source code only (every API file in <c>Infrastructure/Mastodon</c>, <c>Infrastructure/HackerNews</c>,
-/// <c>Infrastructure/Discourse</c>, <c>Infrastructure/DiscourseAuthorisation</c>, <c>Infrastructure/Misskey</c> and
-/// <c>Infrastructure/Network</c>, every API file whose name holds <c>Mastodon</c>, <c>HackerNews</c>, <c>Discourse</c> or
+/// <c>Infrastructure/Discourse</c>, <c>Infrastructure/DiscourseAuthorisation</c>, <c>Infrastructure/Misskey</c>,
+/// <c>Infrastructure/Network</c>, <c>Domain/ChannelPlugins</c> and <c>Infrastructure/ChannelPlugins</c>, every API file whose name holds <c>Mastodon</c>, <c>HackerNews</c>, <c>Discourse</c> or
 /// <c>Misskey</c>, and the scaffold files named below): exactly one top-level type per file, named like the
 /// file (<c>Name{T}.cs</c> for a generic type), and no numeric literal (decimal, hex or binary, with or without a type suffix) other
 /// than 0 and 1 outside a <c>const</c> declaration and an enum member (the code-policy rules "one type per file" and "no magic
@@ -25,7 +25,7 @@ public partial class NetworkSourceCodeShapeGuardTests
     private static readonly string[] Folders =
     [
         "Infrastructure/Mastodon/", "Infrastructure/HackerNews/", "Infrastructure/Discourse/", "Infrastructure/DiscourseAuthorisation/",
-        "Infrastructure/Misskey/", "Infrastructure/Network/",
+        "Infrastructure/Misskey/", "Infrastructure/Network/", "Domain/ChannelPlugins/", "Infrastructure/ChannelPlugins/",
     ];
 
     private static readonly string[] Markers = ["Mastodon", "HackerNews", "Discourse", "Misskey"];

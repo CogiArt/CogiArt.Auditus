@@ -587,6 +587,59 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
         return Task.FromResult(true);
     }
 
+    public Task<PluginAccountAddResult> AddPluginAsync(SourceAccount account, CancellationToken cancellationToken)
+    {
+        if (!SourceAccountKinds.IsPlugin(account) || account.ProtectedSecret.Length == 0 || account.PluginSettings is null
+            || string.IsNullOrEmpty(account.PluginUserId) || !LinkedDeviceMessageId.IsKey(account.ExternalUserId))
+        {
+            throw new ArgumentException("Not a valid channel plugin account.", nameof(account));
+        }
+
+        var exists = _accounts.Values.Any(stored => stored.Kind == SourceKind.Plugin
+            && stored.PluginId == account.PluginId
+            && stored.ExternalUserId == account.ExternalUserId);
+        if (!exists)
+        {
+            var stored = Copy(account);
+            stored.ProcessingMode = SourceProcessingMode.NotifyOnly;
+            _accounts[account.Id] = stored;
+        }
+
+        Calls.Add($"AddPlugin:{!exists}");
+        return Task.FromResult(exists ? PluginAccountAddResult.Exists : PluginAccountAddResult.Added);
+    }
+
+    public Task<bool> SaveRenewedPluginSecretAsync(
+        Guid accountId, string usedProtectedSecret, string protectedSecret, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(protectedSecret))
+        {
+            throw new ArgumentException("The protected secret is empty.", nameof(protectedSecret));
+        }
+
+        var found = _accounts.TryGetValue(accountId, out var account)
+            && account.Kind == SourceKind.Plugin
+            && (!conditionalWrites || account.ProtectedSecret == usedProtectedSecret);
+        if (found)
+        {
+            account!.ProtectedSecret = protectedSecret;
+            account.NeedsSignIn = false;
+            account.LastError = null;
+        }
+
+        Calls.Add($"RenewPlugin:{found}");
+        return Task.FromResult(found);
+    }
+
+    public Task<IReadOnlyList<string>> ListPluginSettingsAsync(string pluginId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(_accounts.Values
+            .Where(account => account.Kind == SourceKind.Plugin && account.PluginId == pluginId && account.PluginSettings is not null)
+            .Select(account => account.PluginSettings!)
+            .ToList());
+
+    public Task<IReadOnlyDictionary<string, string>> ListPluginNamesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.Ordinal));
+
     private static SourceAccount Copy(SourceAccount account) => new()
     {
         Id = account.Id, Kind = account.Kind, AuthKind = account.AuthKind, DisplayName = account.DisplayName, Host = account.Host,
@@ -599,5 +652,6 @@ internal sealed class InMemorySourceAccountRepository(bool conditionalWrites) : 
         ChatBacklogClosedUtc = account.ChatBacklogClosedUtc, IncludeBotMessages = account.IncludeBotMessages,
         TelegramApiId = account.TelegramApiId, FailingMailExternalId = account.FailingMailExternalId,
         FailingMailPasses = account.FailingMailPasses, MailOpenLinkState = account.MailOpenLinkState, MailOpenLinksDeclined = account.MailOpenLinksDeclined,
+        PluginId = account.PluginId, PluginSettings = account.PluginSettings, PluginUserId = account.PluginUserId,
     };
 }

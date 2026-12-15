@@ -130,7 +130,7 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
         return (await ProjectAsync(rows, cancellationToken)).SingleOrDefault();
     }
 
-    private static async Task<List<NoteListItem>> ProjectAsync(IQueryable<NoteRow> rows, CancellationToken cancellationToken)
+    private async Task<List<NoteListItem>> ProjectAsync(IQueryable<NoteRow> rows, CancellationToken cancellationToken)
     {
         var page = await rows
             .Select(row => new
@@ -145,7 +145,11 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
                     row.Message.ServiceKey == null ? null : (ServiceAuthenticity?)row.Message.ServiceAuthenticity, row.Note.Notice,
                     null,
                     row.Account.Kind == SourceKind.Imap
-                    && (row.Account.AuthKind == SourceAuthKind.Password || row.Account.AuthKind == SourceAuthKind.MicrosoftOAuth)),
+                    && (row.Account.AuthKind == SourceAuthKind.Password || row.Account.AuthKind == SourceAuthKind.MicrosoftOAuth),
+                    null, null, null, false,
+                    row.Account.PluginId,
+                    context.ChannelPlugins.Where(plugin => plugin.Id == row.Account.PluginId).Select(plugin => plugin.Name).FirstOrDefault(),
+                    context.ChannelPlugins.Where(plugin => plugin.Id == row.Account.PluginId).Select(plugin => plugin.OpenLinkHost).FirstOrDefault()),
                 Facts = new NoteStateFacts(
                     row.Note.DoneUtc, row.Note.KeptOpenUtc, row.Note.SourceReadState, row.Account.StepBackWhenRead,
                     row.Note.ExpectedAction, row.Note.Deadline, row.Note.SourceAnswered, row.Account.StepBackWhenAnswered),
@@ -307,11 +311,16 @@ public sealed class MessageRepository(DistillDbContext context) : IMessageReposi
                               message.Id, account.Kind, account.SlackWorkspaceUrl, message.ExternalId, message.ChatThreadTs,
                               AccountId = account.Id, account.AuthKind, account.UserName, account.Host, message.InternetMessageId,
                               account.MailOpenLinkState, message.ServiceAuthenticity, account.MailOpenLinksDeclined,
+                              PluginOpenLink = context.ChannelPlugins
+                                  .Where(plugin => plugin.Id == account.PluginId).Select(plugin => plugin.OpenLink).FirstOrDefault(),
+                              PluginHostFieldKey = context.ChannelPlugins
+                                  .Where(plugin => plugin.Id == account.PluginId).Select(plugin => plugin.HostFieldKey).FirstOrDefault(),
                           })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(row => row.Id, row => new NoteLinkSource(
             row.Kind, row.SlackWorkspaceUrl, row.ExternalId, row.ChatThreadTs, row.AccountId, row.AuthKind, row.UserName, row.Host,
-            row.InternetMessageId, row.MailOpenLinkState, row.ServiceAuthenticity, row.MailOpenLinksDeclined));
+            row.InternetMessageId, row.MailOpenLinkState, row.ServiceAuthenticity, row.MailOpenLinksDeclined, row.PluginOpenLink,
+            row.PluginHostFieldKey));
     }
 
     public async Task<NotifiedRefWrite> AddNotifiedRefAsync(MessageRef messageRef, MessageNote note, CancellationToken cancellationToken)

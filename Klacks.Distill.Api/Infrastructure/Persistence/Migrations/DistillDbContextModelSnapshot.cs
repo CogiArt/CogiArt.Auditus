@@ -194,6 +194,76 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.ChannelPlugin", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("HostFieldKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("host_field_key");
+
+                    b.Property<DateTime>("InstalledUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("installed_utc");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<bool>("IsSigned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_signed");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("OpenLink")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("open_link");
+
+                    b.Property<string>("OpenLinkHost")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("open_link_host");
+
+                    b.Property<byte[]>("Package")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("package");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_channel_plugin");
+
+                    b.ToTable("channel_plugin", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_channel_plugin_values", "id ~ '^[a-z][a-z0-9-]{2,39}$' AND version ~ '^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$' AND length(btrim(name)) > 0 AND sha256 ~ '^[0-9a-f]{64}$' AND length(package) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.ChannelSetupChoice", b =>
                 {
                     b.Property<int>("Kind")
@@ -213,7 +283,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("channel_setup_choice", null, t =>
                         {
-                            t.HasCheckConstraint("ck_channel_setup_choice_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8)");
+                            t.HasCheckConstraint("ck_channel_setup_choice_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)");
                         });
                 });
 
@@ -355,6 +425,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("last_ts");
 
+                    b.Property<string>("PluginState")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("plugin_state");
+
                     b.Property<Guid>("SourceAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("source_account_id");
@@ -372,7 +447,10 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_chat_cursor_source_account_id_cursor_kind_conversation_id_t");
 
-                    b.ToTable("chat_cursor", (string)null);
+                    b.ToTable("chat_cursor", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chat_cursor_plugin_state", "plugin_state IS NULL OR cursor_kind = 6");
+                        });
                 });
 
             modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.DistillSetting", b =>
@@ -1656,7 +1734,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("setup_fallback_use", null, t =>
                         {
-                            t.HasCheckConstraint("ck_setup_fallback_use_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8)");
+                            t.HasCheckConstraint("ck_setup_fallback_use_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)");
 
                             t.HasCheckConstraint("ck_setup_fallback_use_reason", "reason IN (0, 1, 2, 3, 4)");
 
@@ -1757,7 +1835,7 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_sign_in_event_device_platform", "device_platform IN (0, 1, 2, 3, 4, 5, 6)");
 
-                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)");
+                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)");
 
                             t.HasCheckConstraint("ck_sign_in_event_method", "method IS NULL OR method IN (0, 1, 2, 3)");
 
@@ -1875,6 +1953,21 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("notify_preview_enabled");
 
+                    b.Property<string>("PluginId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("plugin_id");
+
+                    b.Property<string>("PluginSettings")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("plugin_settings");
+
+                    b.Property<string>("PluginUserId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("plugin_user_id");
+
                     b.Property<int>("Port")
                         .HasColumnType("integer")
                         .HasColumnName("port");
@@ -1957,13 +2050,18 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_source_account_misskey_user")
                         .HasFilter("\"kind\" = 6");
 
+                    b.HasIndex(new[] { "PluginId", "ExternalUserId" }, "ix_source_account_plugin_user")
+                        .IsUnique()
+                        .HasDatabaseName("ix_source_account_plugin_user")
+                        .HasFilter("\"kind\" = 9");
+
                     b.ToTable("source_account", null, t =>
                         {
                             t.HasCheckConstraint("ck_source_account_discourse_ids", "kind <> 8 OR (length(btrim(host)) > 0 AND use_ssl = true AND port = 443 AND coalesce(external_user_id, '') ~ '^[1-9][0-9]{0,17}$' AND coalesce(external_team_id, '') ~ '^[0-9a-f]{32}$' AND length(protected_secret) > 0)");
 
                             t.HasCheckConstraint("ck_source_account_hacker_news_ids", "kind <> 7 OR (protected_secret = '' AND host = '' AND coalesce(external_user_id, '') ~ '^[A-Za-z0-9_-]{1,32}$' AND user_name = external_user_id)");
 
-                            t.HasCheckConstraint("ck_source_account_kind_auth_kind", "(kind = 0 AND auth_kind = 0) OR (kind = 0 AND auth_kind = 1) OR (kind = 1 AND auth_kind = 2) OR (kind = 2 AND auth_kind = 3) OR (kind = 3 AND auth_kind = 4) OR (kind = 4 AND auth_kind = 4) OR (kind = 5 AND auth_kind = 5) OR (kind = 7 AND auth_kind = 8) OR (kind = 8 AND auth_kind = 7) OR (kind = 6 AND auth_kind = 6)");
+                            t.HasCheckConstraint("ck_source_account_kind_auth_kind", "(kind = 0 AND auth_kind = 0) OR (kind = 0 AND auth_kind = 1) OR (kind = 1 AND auth_kind = 2) OR (kind = 2 AND auth_kind = 3) OR (kind = 3 AND auth_kind = 4) OR (kind = 4 AND auth_kind = 4) OR (kind = 5 AND auth_kind = 5) OR (kind = 7 AND auth_kind = 8) OR (kind = 8 AND auth_kind = 7) OR (kind = 6 AND auth_kind = 6) OR (kind = 9 AND auth_kind = 9)");
 
                             t.HasCheckConstraint("ck_source_account_linked_device_ids", "kind NOT IN (3, 4) OR coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$'");
 
@@ -1976,6 +2074,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_source_account_mastodon_ids", "kind <> 5 OR (length(btrim(host)) > 0 AND use_ssl = true AND port = 443 AND coalesce(external_user_id, '') ~ '^[0-9]{1,24}$')");
 
                             t.HasCheckConstraint("ck_source_account_misskey_ids", "kind <> 6 OR (length(btrim(host)) > 0 AND use_ssl = true AND port = 443 AND coalesce(external_user_id, '') ~ '^[0-9A-Za-z]{10,26}$' AND length(protected_secret) > 0)");
+
+                            t.HasCheckConstraint("ck_source_account_plugin_columns", "(kind = 9 AND coalesce(plugin_id, '') ~ '^[a-z][a-z0-9-]{2,39}$' AND plugin_settings IS NOT NULL AND length(plugin_settings) <= 2000 AND length(coalesce(plugin_user_id, '')) BETWEEN 1 AND 200 AND coalesce(external_user_id, '') ~ '^[A-Z2-7]{26}$' AND length(protected_secret) > 0) OR (kind <> 9 AND plugin_id IS NULL AND plugin_settings IS NULL AND plugin_user_id IS NULL)");
 
                             t.HasCheckConstraint("ck_source_account_slack_ids", "kind <> 1 OR (length(btrim(coalesce(external_team_id, ''))) > 0 AND length(btrim(coalesce(external_user_id, ''))) > 0)");
 
@@ -2348,6 +2448,15 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sign_in_cancel_notice_owner_session_session_id");
+                });
+
+            modelBuilder.Entity("Klacks.Distill.Api.Domain.Models.SourceAccount", b =>
+                {
+                    b.HasOne("Klacks.Distill.Api.Domain.Models.ChannelPlugin", null)
+                        .WithMany()
+                        .HasForeignKey("PluginId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_source_account_channel_plugin_plugin_id");
                 });
 #pragma warning restore 612, 618
         }

@@ -96,6 +96,8 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
 
     public DbSet<SetupFallbackUse> SetupFallbackUses => Set<SetupFallbackUse>();
 
+    public DbSet<ChannelPlugin> ChannelPlugins => Set<ChannelPlugin>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDbFunction(typeof(PostgresFunctions).GetMethod(nameof(PostgresFunctions.Md5))!)
@@ -118,6 +120,7 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 table.HasCheckConstraint(SourceAccountCheckConstraints.HackerNewsIdsName, SourceAccountCheckConstraints.HackerNewsIds);
                 table.HasCheckConstraint(SourceAccountCheckConstraints.DiscourseIdsName, SourceAccountCheckConstraints.DiscourseIds);
                 table.HasCheckConstraint(SourceAccountCheckConstraints.MisskeyIdsName, SourceAccountCheckConstraints.MisskeyIds);
+                table.HasCheckConstraint(SourceAccountCheckConstraints.PluginColumnsName, SourceAccountCheckConstraints.PluginColumns);
             });
             entity.HasIndex(account => new { account.Kind, account.ExternalTeamId, account.ExternalUserId })
                 .IsUnique()
@@ -146,11 +149,26 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 .IsUnique()
                 .HasFilter(SourceAccountCheckConstraints.MisskeyUserFilter)
                 .HasDatabaseName(SourceAccountCheckConstraints.MisskeyUserIndexName);
+            entity.HasIndex(account => new { account.PluginId, account.ExternalUserId }, SourceAccountCheckConstraints.PluginUserIndexName)
+                .IsUnique()
+                .HasFilter(SourceAccountCheckConstraints.PluginUserFilter)
+                .HasDatabaseName(SourceAccountCheckConstraints.PluginUserIndexName);
+            entity.HasOne<ChannelPlugin>()
+                .WithMany()
+                .HasForeignKey(account => account.PluginId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName(ChannelPluginTables.AccountForeignKeyName);
+        });
+
+        modelBuilder.Entity<ChannelPlugin>(entity =>
+        {
+            entity.ToTable(ChannelPluginTables.Table, table => table.HasCheckConstraint(ChannelPluginTables.ValuesName, ChannelPluginTables.Values));
         });
 
         modelBuilder.Entity<ChatCursor>(entity =>
         {
-            entity.ToTable("chat_cursor");
+            entity.ToTable("chat_cursor", table =>
+                table.HasCheckConstraint(ChannelPluginTables.CursorStateOnlyPluginRowName, ChannelPluginTables.CursorStateOnlyPluginRow));
             entity.HasIndex(cursor => new { cursor.SourceAccountId, cursor.CursorKind, cursor.ConversationId, cursor.ThreadTs }).IsUnique();
             entity.HasOne<SourceAccount>()
                 .WithMany()

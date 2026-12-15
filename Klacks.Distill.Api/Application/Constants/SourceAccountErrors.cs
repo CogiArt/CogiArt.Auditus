@@ -25,7 +25,11 @@ namespace Klacks.Distill.Api.Application.Constants;
 /// the source usable, and a refused key marks the account as needing sign-in instead. For Misskey accounts a pass writes
 /// <c>MisskeyRateLimited</c> and <c>MisskeyTimeLimit</c> (warnings: the next pass tries again) and <c>MisskeyUnavailable</c> (any other
 /// failure of the server, a 403 on the notification list included); none of them leaves the source usable, a refused token marks the
-/// account as needing sign-in, and a failure of the chat part alone writes nothing. An account whose pair of source kind
+/// account as needing sign-in, and a failure of the chat part alone writes nothing. For channel plugin accounts a pass writes fixed codes only, never a text of the plugin:
+/// <c>PluginMissing</c> (the plugin was removed or is disabled; the account is not read), <c>PluginFailed</c> (the script threw, broke a
+/// limit or answered malformed data), <c>PluginUnavailable</c> (transport error, 5xx or a redirect), <c>PluginRateLimited</c> and
+/// <c>PluginTimeLimit</c> (warnings: the next pass tries again); none of them leaves the source usable, and a 401 marks the account as
+/// needing a new sign-in (<c>SignInRequired</c>). An account whose pair of source kind
 /// and sign-in kind no pass reads gets <c>UnsupportedSourceKind</c> and is neither resolved nor read. A mailbox gets
 /// <c>MailSkippedAfterFailedPasses</c> in the pass that gave up one mail because that many passes in a row failed while it was processed
 /// (<c>PipelineDefaults.MaxFailedPassesPerMail</c>): the mail is listed under the failed messages without its text and the mailbox moved
@@ -63,6 +67,11 @@ public static class SourceAccountErrors
     public const string MisskeyUnavailable = "MisskeyUnavailable";
     public const string MisskeyRateLimited = "MisskeyRateLimited";
     public const string MisskeyTimeLimit = "MisskeyTimeLimit";
+    public const string PluginMissing = "PluginMissing";
+    public const string PluginFailed = "PluginFailed";
+    public const string PluginUnavailable = "PluginUnavailable";
+    public const string PluginRateLimited = "PluginRateLimited";
+    public const string PluginTimeLimit = "PluginTimeLimit";
     public const string UnsupportedSourceKind = "UnsupportedSourceKind";
     public const string MailSkippedAfterFailedPasses = "MailSkippedAfterFailedPasses";
     public const string HelperMissing = "HelperMissing";
