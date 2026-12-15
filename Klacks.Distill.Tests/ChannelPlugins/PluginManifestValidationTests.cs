@@ -48,6 +48,8 @@ public class PluginManifestValidationTests
     [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"header\", \"header\": \"X-HTTP-Method-Override\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
     [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"header\", \"header\": \"x-method-override\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
     [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"header\", \"header\": \"X-HTTP-Method\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
+    [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"header\", \"header\": \"X-Original-URL\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
+    [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"header\", \"header\": \"x-rewrite-url\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
     [TestCase("\"auth\": \"token\"", "\"auth\": \"other\"", PluginPackageRefusal.InvalidAuth)]
     [TestCase("\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"body\", \"key\": \"limit\", \"secret\": \"token\"", PluginPackageRefusal.InvalidAuth)]
     [TestCase("\"reason\": \"The API reads by POST\"", "\"note\": \"x\"", PluginPackageRefusal.InvalidRoute)]
