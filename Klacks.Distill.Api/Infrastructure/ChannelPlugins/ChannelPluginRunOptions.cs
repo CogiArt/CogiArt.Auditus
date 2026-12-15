@@ -10,7 +10,8 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// </summary>
 /// <param name="ScriptTime">Script time, network waits not counted</param>
 /// <param name="WallTime">The whole run at most, network waits included</param>
-/// <param name="MemoryBytes">What the script may allocate (Jint counts allocations of the run's thread)</param>
+/// <param name="MemoryBytes">What the script may allocate (allocations of the run's thread, the host's work excluded); Jint's own limit, which
+/// also charges string concatenations, is twice this</param>
 /// <param name="MaxRecursion">The deepest script call stack</param>
 /// <param name="RegexTimeout">The longest one regular expression may run</param>
 /// <param name="MaxCalls">The most <c>ctx.call</c> of one run</param>

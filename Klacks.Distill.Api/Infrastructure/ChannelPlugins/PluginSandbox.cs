@@ -13,7 +13,10 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// Runs one exported function of a plugin (design section 3) in a fresh Jint engine on its own thread (synchronous calls block only
 /// that thread, and the memory count covers that thread's allocations). The engine is strict, has no CLR access, no string
 /// compilation (<c>eval</c>, <c>Function</c>), no module loader (an <c>import</c> fails), the recursion, array and regex limits
-/// and the pausable script clock with its memory count; a module that awaits at top level waits at most the script time; the
+/// and the pausable script clock with its memory count of script allocations; Jint's own memory limit, at twice that because it also
+/// counts the host's parsing of answers (bounded by <see cref="PluginAnswerBudget"/>), is the backstop that charges string
+/// concatenations when they are made, so a lazily joined string cannot grow past it inside one expression; a module that awaits at
+/// top level waits at most the script time; the
 /// trusted prelude (<see cref="PluginScriptPrelude"/>) runs first. The module must export
 /// <c>check</c>, <c>read</c> and <c>readOne</c>. The returned value is copied to plain JSON on the same thread under the same limits; a
 /// promise is a failure. A run that exceeds <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one
@@ -29,6 +32,7 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
     private const string ReadExport = "read";
     private const string ReadOneExport = "readOne";
     private const int AbandonGraceSeconds = 5;
+    private const int EngineMemoryFactor = 2;
 
     internal async Task<PluginScriptOutcome> RunAsync(PluginRunInput input, PluginScriptRequest request, CancellationToken cancellationToken)
     {
@@ -109,6 +113,7 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
         new(engineOptions =>
         {
             engineOptions.Strict();
+            engineOptions.LimitMemory(options.MemoryBytes * EngineMemoryFactor);
             engineOptions.LimitRecursion(options.MaxRecursion);
             engineOptions.RegexTimeoutInterval(options.RegexTimeout);
             engineOptions.CancellationToken(cancellationToken);
