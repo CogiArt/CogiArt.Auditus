@@ -32,6 +32,11 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
 
     internal async Task<PluginScriptOutcome> RunAsync(PluginRunInput input, PluginScriptRequest request, CancellationToken cancellationToken)
     {
+        if (PluginSecretRules.TooShortField(input.Package.Manifest, input.Secrets.ByKey) is not null)
+        {
+            return new PluginScriptOutcome(PluginRunOutcome.Failed, null, null, nameof(PluginSecretRules.MinSecretChars));
+        }
+
         var wall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         wall.CancelAfter(options.WallTime);
         var completion = new TaskCompletionSource<PluginScriptOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);

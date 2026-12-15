@@ -54,6 +54,7 @@ internal sealed partial class PluginScriptHost
     private readonly CancellationToken _cancellationToken;
     private readonly JsValue _freeze;
     private readonly JsValue _parse;
+    private readonly PluginSecretEcho _echo;
     private int _calls;
     private int _notes;
     private bool _inCall;
@@ -70,6 +71,7 @@ internal sealed partial class PluginScriptHost
         _cancellationToken = cancellationToken;
         _freeze = engine.GetValue(ObjectName).AsObject().Get(FreezeName);
         _parse = engine.GetValue(JsonName).AsObject().Get(ParseName);
+        _echo = PluginSecretEcho.Of(input.Package.Manifest, input.Settings, input.Secrets);
     }
 
     /// <summary>
@@ -136,7 +138,7 @@ internal sealed partial class PluginScriptHost
             _clock.Pause();
             try
             {
-                var reply = _gateway.SendAsync(plan, _input.Secrets, _cancellationToken).GetAwaiter().GetResult();
+                var reply = _gateway.SendAsync(plan, _echo, _cancellationToken).GetAwaiter().GetResult();
                 var answer = new JsObject(_engine);
                 answer.Set(StatusName, new JsNumber(reply.Status));
                 answer.Set(JsonResultName, reply.Json is null ? JsValue.Null : _engine.Invoke(_parse, reply.Json));
