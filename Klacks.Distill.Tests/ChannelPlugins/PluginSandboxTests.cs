@@ -348,6 +348,20 @@ public class PluginSandboxTests
     }
 
     [Test]
+    public async Task A_secret_shorter_than_eight_characters_is_refused_before_any_run()
+    {
+        var input = Input(Module("ctx.call('item', { path: { id: '1' } }); return { userId: 'u' };")) with
+        {
+            Secrets = new PluginSecretValues(new Dictionary<string, string> { ["token"] = "short" }),
+        };
+
+        PluginSecretRules.TooShortField(input.Package.Manifest, new Dictionary<string, string> { ["token"] = "short" }).ShouldBe("token");
+        PluginSecretRules.TooShortField(input.Package.Manifest, new Dictionary<string, string> { ["token"] = "longenough" }).ShouldBeNull();
+        (await Runner(_clients).CheckAsync(input, CancellationToken.None)).Outcome.ShouldBe(PluginRunOutcome.Failed);
+        _transport.Requests.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task Notes_reach_the_sink_of_the_dev_runner_only_with_valid_codes()
     {
         var notes = new List<string>();

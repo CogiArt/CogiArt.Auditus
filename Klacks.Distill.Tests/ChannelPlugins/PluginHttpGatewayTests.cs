@@ -57,7 +57,10 @@ public class PluginHttpGatewayTests
 
     private Task<PluginHttpReply> SendAsync(PluginCall call, PluginManifest? manifest = null, CancellationToken cancellationToken = default) =>
         new PluginHttpGateway(_clients).SendAsync(
-            PluginRequestPlanner.Plan(manifest ?? Manifest(), Settings, Secrets, call), Secrets, cancellationToken);
+            PluginRequestPlanner.Plan(manifest ?? Manifest(), Settings, Secrets, call),
+            PluginSecretEcho.Of(manifest ?? Manifest(), Settings, Secrets),
+            new PluginAnswerBudget(),
+            cancellationToken);
 
     private async Task<PluginRunOutcome> EndOfAsync(PluginCall call, PluginManifest? manifest = null)
     {
@@ -290,6 +293,28 @@ public class PluginHttpGatewayTests
         _answer = _ => PluginReplayHandler.Json("""{"echo":"Bearer """ + Secret + "\"}");
 
         (await EndOfAsync(Call("list"))).ShouldBe(PluginRunOutcome.Failed);
+    }
+
+    [TestCase("{\"echo\":\"\\u0073ecret-token-marker-0123456789\"}")]
+    [TestCase("{\"\\u0073ecret-token-marker-0123456789\":1}")]
+    [TestCase("{\"echo\":[\"Token %73ecret-token-marker-0123456789\"]}")]
+    [TestCase("{\"echo\":\"secret%2Dtoken%2dmarker-0123456789\"}")]
+    public async Task An_answer_that_echoes_the_secret_in_an_escaped_form_ends_the_run(string answer)
+    {
+        _answer = _ => PluginReplayHandler.Json(answer);
+
+        (await EndOfAsync(Call("item", path: [("id", "1")]))).ShouldBe(PluginRunOutcome.Failed);
+    }
+
+    [Test]
+    public async Task An_answer_that_echoes_the_basic_value_of_another_route_ends_the_run()
+    {
+        var basic = Manifest(PluginZip.Manifest.Replace(
+            "\"type\": \"bearer\", \"secret\": \"token\"", "\"type\": \"basic\", \"user\": \"user\", \"secret\": \"token\"", StringComparison.Ordinal));
+        var value = Convert.ToBase64String(Encoding.UTF8.GetBytes("owner:" + Secret));
+        _answer = _ => PluginReplayHandler.Json("{\"echo\":\"" + value.Replace("/", "\\/", StringComparison.Ordinal) + "\"}");
+
+        (await EndOfAsync(Call("item", path: [("id", "1")]), basic)).ShouldBe(PluginRunOutcome.Failed);
     }
 
     [Test]

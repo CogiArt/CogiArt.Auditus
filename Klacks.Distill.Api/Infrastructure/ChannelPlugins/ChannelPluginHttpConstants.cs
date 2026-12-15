@@ -16,7 +16,6 @@ public static class ChannelPluginHttpConstants
     public const int TimeoutSeconds = 20;
     public const int MaxJsonDepth = 64;
     public const int MaxQueryValueChars = 1000;
-    public const int MinEchoCheckChars = 8;
 
     public static readonly NetworkClientOptions ClientOptions =
         new(TimeoutSeconds, ChannelPluginLimits.MaxAnswerBytes, MaxJsonDepth, UserAgent, null);

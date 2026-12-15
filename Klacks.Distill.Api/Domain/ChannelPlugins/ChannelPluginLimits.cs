@@ -41,6 +41,10 @@ public static class ChannelPluginLimits
     public const int MaxStateChars = 2000;
     public const int MaxMessageKeyChars = 98;
     public const int ScriptTimeMilliseconds = 5000;
+    public const int MaxConcurrentRuns = 2;
+    public const int MaxAbandonedRuns = 2;
+    public const long MaxRunAnswerBytes = 4L * 1024 * 1024;
+    public const int MaxRunAnswerValues = 250_000;
     public const long ScriptMemoryBytes = 64L * 1024 * 1024;
     public const int MaxRecursion = 100;
     public const int RegexTimeoutMilliseconds = 1000;
