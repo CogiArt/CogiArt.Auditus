@@ -317,7 +317,7 @@ if (-not (Get-Service -Name $DistillPostgresServiceName -ErrorAction SilentlyCon
 # pg_ctl register without -U runs the service as LocalSystem; a service from an older run is moved to NetworkService as well.
 if ((Get-CimInstance -ClassName Win32_Service -Filter "Name='$DistillPostgresServiceName'").StartName -ne $DistillNetworkServiceAccount) {
     Stop-Service -Name $DistillPostgresServiceName -ErrorAction SilentlyContinue
-    Invoke-DistillNative 'sc.exe' @('config', $DistillPostgresServiceName, 'obj=', $DistillNetworkServiceAccount, 'password=', '') | Out-Null
+    Invoke-DistillNative 'sc.exe' @('config', $DistillPostgresServiceName, 'obj=', $DistillNetworkServiceAccount) | Out-Null
 }
 if ((Get-Service -Name $DistillPostgresServiceName).Status -ne 'Running') { Start-Service -Name $DistillPostgresServiceName }
 
