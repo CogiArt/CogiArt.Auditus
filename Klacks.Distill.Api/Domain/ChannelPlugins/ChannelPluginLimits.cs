@@ -44,4 +44,11 @@ public static class ChannelPluginLimits
     public const long ScriptMemoryBytes = 64L * 1024 * 1024;
     public const int MaxRecursion = 100;
     public const int RegexTimeoutMilliseconds = 1000;
+    public const int MaxSenderNameChars = 80;
+    public const int MaxSenderAddressChars = 255;
+    public const int MaxTextChars = 3000;
+    public const int MaxUserIdChars = 200;
+    public const int MaxUserNameChars = 100;
+    public const int FutureToleranceMinutes = 5;
+    public const int MaxOutputMessages = 1000;
 }

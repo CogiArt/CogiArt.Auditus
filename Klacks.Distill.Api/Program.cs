@@ -167,7 +167,7 @@ builder.Services.AddSingleton<IMisskeyTokenProbe, MisskeyTokenProbe>();
 builder.Services.AddSingleton<IMisskeyAuthorisation, MisskeyAuthorisationService>();
 builder.Services.AddGuardedNetworkHttpClient(
     ChannelPluginHttpConstants.HttpClientName, ChannelPluginHttpConstants.ClientOptions, ReadOnlyRequestGuardHandler.PerRequest);
-builder.Services.AddSingleton<PluginHttpGateway>();
+builder.Services.AddSingleton<IChannelPluginRunner, ChannelPluginRunner>();
 builder.Services.AddSingleton<SlackChatReader>();
 builder.Services.AddSingleton<IChatSourceKindReader>(provider => provider.GetRequiredService<SlackChatReader>());
 builder.Services.AddScoped<TelegramChatReader>();

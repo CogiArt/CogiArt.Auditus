@@ -280,7 +280,7 @@ public class PluginHttpGatewayTests
     {
         _answer = _ => PluginReplayHandler.Json("\"" + new string('a', 1024 * 1024) + "\"");
 
-        (await EndOfAsync(Call("item", path: [("id", "1")]))).ShouldBe(PluginRunOutcome.Failed);
+        (await EndOfAsync(Call("item", path: [("id", "1")]))).ShouldBe(PluginRunOutcome.Unavailable);
     }
 
     [Test]
