@@ -69,6 +69,8 @@ const NUGET_UPSTREAM = [
   ['DnsClient', 'MichaCo_DnsClient.NET.txt'],
   ['EFCore.NamingConventions', 'efcore_EFCore.NamingConventions.txt'],
   ['Fido2', 'passwordless-lib_fido2-net-lib.txt'],
+  ['Jint', 'sebastienros_jint.txt'],
+  ['Acornima', 'adams85_acornima.txt'],
   ['MailKit', 'jstedfast_MailKit.txt'],
   ['MimeKit', 'jstedfast_MimeKit.txt'],
   ['Microsoft.AspNetCore.', 'dotnet_aspnetcore.txt'],
