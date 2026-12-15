@@ -1,5 +1,5 @@
 {
-  "name": "Hacker News",
+  "name": "Hacker News (example)",
   "description": "Replies of other people to your own Hacker News stories, comments and polls",
   "fields": {
     "user": { "label": "User name", "help": "Your Hacker News user name, spelled exactly as there; capital letters count" }

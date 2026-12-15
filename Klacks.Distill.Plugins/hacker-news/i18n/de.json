@@ -1,5 +1,5 @@
 {
-  "name": "Hacker News",
+  "name": "Hacker News (Beispiel)",
   "description": "Antworten anderer auf deine eigenen Hacker-News-Beiträge, -Kommentare und -Umfragen",
   "fields": {
     "user": { "label": "Benutzername", "help": "Dein Hacker-News-Benutzername, genau wie dort geschrieben; Gross- und Kleinschreibung zählt" }

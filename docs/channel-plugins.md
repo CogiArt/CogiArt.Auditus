@@ -5,7 +5,10 @@ only reads. A plugin keeps it that way: it can ask for things, it can never writ
 
 This guide is for people who write plugins. The design decisions behind it are in
 `docs/superpowers/specs/2026-12-15-klacks-distill-channel-plugins-design.md`. The kit is in `Klacks.Distill.PluginKit/`,
-two finished examples are in `Klacks.Distill.Plugins/` (`hacker-news`, `github`).
+two finished examples are in `Klacks.Distill.Plugins/` (`hacker-news`, `github`). The `hacker-news` plugin is called "Hacker News (example)":
+Distill has a built-in Hacker News channel and refuses a plugin that takes the name of a built-in channel, so this one only serves as a
+runnable example that needs no account, no key and no sign-in. `packages/index.json` marks it with `"example": true`, so that a download
+page can leave it out or label it. Use the built-in channel for real use.
 
 ## 1. What a plugin can and cannot do
 
