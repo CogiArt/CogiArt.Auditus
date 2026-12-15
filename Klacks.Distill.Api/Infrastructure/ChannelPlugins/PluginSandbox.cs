@@ -19,7 +19,7 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// top level waits at most the script time; the
 /// trusted prelude (<see cref="PluginScriptPrelude"/>) runs first. The module must export
 /// <c>check</c>, <c>read</c> and <c>readOne</c>. The returned value is copied to plain JSON on the same thread under the same limits; a
-/// promise is a failure. At most <see cref="ChannelPluginLimits.MaxConcurrentRuns"/> runs execute at once in the whole process; a
+/// promise or undefined is a failure. At most <see cref="ChannelPluginLimits.MaxConcurrentRuns"/> runs execute at once in the whole process; a
 /// waiting run respects cancellation, and its waiting counts as neither script nor wall time. A run that exceeds
 /// <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one native call past it and the grace is
 /// abandoned: its slot is freed, its cancellation has fired, its priority drops to lowest, and its engine is disposed when the native
@@ -36,6 +36,10 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
     private const string ReadExport = "read";
     private const string ReadOneExport = "readOne";
     private const int EngineMemoryFactor = 2;
+    private const string SecretTooShortReason = "SecretTooShort";
+    private const string TooManyAbandonedRunsReason = "TooManyAbandonedRuns";
+    private const string UndefinedResultReason = "UndefinedResult";
+    private const string PromiseResultReason = "PromiseResult";
     private const int Running = 0;
     private const int Done = 1;
     private const int Abandoned = 2;
@@ -47,12 +51,12 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
     {
         if (PluginSecretRules.TooShortField(input.Package.Manifest, input.Secrets.ByKey) is not null)
         {
-            return new PluginScriptOutcome(PluginRunOutcome.Failed, null, null, nameof(PluginSecretRules.MinSecretChars));
+            return new PluginScriptOutcome(PluginRunOutcome.Failed, null, null, SecretTooShortReason);
         }
 
         if (Volatile.Read(ref _abandoned) >= ChannelPluginLimits.MaxAbandonedRuns)
         {
-            return new PluginScriptOutcome(PluginRunOutcome.Unavailable, null, null, nameof(ChannelPluginLimits.MaxAbandonedRuns));
+            return new PluginScriptOutcome(PluginRunOutcome.Unavailable, null, null, TooManyAbandonedRunsReason);
         }
 
         await Slots.WaitAsync(cancellationToken);
@@ -96,7 +100,13 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
         if (finished != completion.Task && Interlocked.CompareExchange(ref state, Abandoned, Running) == Running)
         {
             Interlocked.Increment(ref _abandoned);
-            thread.Priority = ThreadPriority.Lowest;
+            try
+            {
+                thread.Priority = ThreadPriority.Lowest;
+            }
+            catch (ThreadStateException)
+            {
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -129,9 +139,9 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
                 : [context];
             var result = engine.Invoke(exports.Get(ExportOf(request.Function)), (object?[])arguments);
             clock.Check();
-            if (result.IsPromise())
+            if (result.IsUndefined() || result.IsPromise())
             {
-                return new PluginScriptOutcome(PluginRunOutcome.Failed, null);
+                return new PluginScriptOutcome(PluginRunOutcome.Failed, null, null, result.IsUndefined() ? UndefinedResultReason : PromiseResultReason);
             }
 
             using var snapshot = PluginJsSnapshot.Of(result);

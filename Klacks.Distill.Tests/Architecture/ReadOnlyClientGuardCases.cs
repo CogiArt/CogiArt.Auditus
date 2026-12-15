@@ -69,7 +69,7 @@ internal static class ReadOnlyClientGuardCases
         [],
         ChannelPluginHttpConstants.UserAgent,
         null,
-        ["PluginId", "Outcome", "Dropped"],
+        ["PluginId", "Outcome", "Dropped", "Reason"],
         ["GET", "POST"]);
 
     internal static IReadOnlyList<ReadOnlyClientGuardCase> All { get; } = [Mastodon, HackerNews, Discourse, Misskey, ChannelPlugin];
