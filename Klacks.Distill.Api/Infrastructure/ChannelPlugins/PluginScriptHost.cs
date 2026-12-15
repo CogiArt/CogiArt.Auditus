@@ -14,7 +14,7 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// <summary>
 /// The host side of one run: builds the frozen <c>ctx</c> and the frozen global <c>distill</c> before the plugin is loaded, and serves
 /// <c>ctx.call</c>, <c>ctx.note</c> and <c>distill.htmlToText</c>. A call is copied into plain values once, planned only from the
-/// manifest's routes and sent through the guarded client while the script clock is paused; its answer reaches the script as
+/// manifest's routes and sent through the guarded client and parsed while the script clock and memory count are paused; its answer reaches the script as
 /// <c>{ status, json }</c>, parsed by the engine's own <c>JSON.parse</c> taken before the plugin could replace it. Every end the host
 /// decides (a 401, a 429, a transport failure, a refused or the 21st call, a call from inside a call) is latched on the clock and
 /// thrown as a CLR exception, which the script cannot catch. No secret is ever put into the engine.
@@ -134,20 +134,18 @@ internal sealed partial class PluginScriptHost
             var call = Snapshot(route.ToString(), arguments.Length > 1 ? arguments[1] : JsValue.Undefined);
             var plan = PluginRequestPlanner.Plan(_input.Package.Manifest, _input.Settings, _input.Secrets, call);
             _clock.Pause();
-            PluginHttpReply reply;
             try
             {
-                reply = _gateway.SendAsync(plan, _input.Secrets, _cancellationToken).GetAwaiter().GetResult();
+                var reply = _gateway.SendAsync(plan, _input.Secrets, _cancellationToken).GetAwaiter().GetResult();
+                var answer = new JsObject(_engine);
+                answer.Set(StatusName, new JsNumber(reply.Status));
+                answer.Set(JsonResultName, reply.Json is null ? JsValue.Null : _engine.Invoke(_parse, reply.Json));
+                return answer;
             }
             finally
             {
                 _clock.Resume();
             }
-
-            var answer = new JsObject(_engine);
-            answer.Set(StatusName, new JsNumber(reply.Status));
-            answer.Set(JsonResultName, reply.Json is null ? JsValue.Null : _engine.Invoke(_parse, reply.Json));
-            return answer;
         }
         catch (PluginRunEndedException ended)
         {

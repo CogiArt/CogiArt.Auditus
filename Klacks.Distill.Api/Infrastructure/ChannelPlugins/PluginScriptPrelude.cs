@@ -5,14 +5,19 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// <summary>
 /// The trusted script that runs in every fresh engine before the plugin is loaded. It removes what a plugin does not need and what
 /// could allocate or recurse outside Jint's limits (binary buffers, typed arrays, atomics, proxies, weak references), and replaces the
-/// built-ins that build one large string or walk nested arrays in a single native call (<c>repeat</c>, <c>padStart</c>,
-/// <c>padEnd</c>, <c>join</c>, which <c>toString</c> uses, and <c>flat</c>) with script versions, so their work is counted step by step and their
-/// recursion is script recursion under the recursion limit. The replacements cannot be replaced or removed by the plugin.
-/// The placeholder <c>__MAX__</c> is the longest string these may build.
+/// built-ins that build one large string, a long array or walk nested arrays in a single native call: <c>join</c> (which
+/// <c>toString</c> uses), <c>flat</c> and <c>String.raw</c> become script versions, so their work is counted step by step and their
+/// recursion is script recursion under the recursion limit; <c>repeat</c>, <c>padStart</c>, <c>padEnd</c> and <c>concat</c> check the
+/// length first; <c>replace</c>, <c>replaceAll</c> and the regular expression's replace get a counting replacement function (the
+/// <c>$</c> patterns are expanded in script); <c>split</c> is capped by its limit; <c>JSON.stringify</c> runs with a counting
+/// replacer that applies the caller's replacer and estimates the output size. The replacements cannot be replaced or removed by the
+/// plugin. The placeholder <c>__MAX__</c> is the longest string these may build, <c>__MAXITEMS__</c> the most parts of a split.
 /// </summary>
 internal static class PluginScriptPrelude
 {
     internal const string MaxPlaceholder = "__MAX__";
+
+    internal const string MaxItemsPlaceholder = "__MAXITEMS__";
 
     internal const string Source = """
         (function () {
@@ -22,6 +27,7 @@ internal static class PluginScriptPrelude
            'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
            'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array'].forEach(function (name) { delete g[name]; });
           const max = __MAX__;
+          const maxItems = __MAXITEMS__;
           const tooLong = function () { throw new RangeError('The string would be too long.'); };
           const repeat = String.prototype.repeat;
           const padStart = String.prototype.padStart;
@@ -65,6 +71,134 @@ internal static class PluginScriptPrelude
           };
           lock(Array.prototype, 'flat', function (depth) {
             return flatInto([], Object(this), depth === undefined ? 1 : Math.floor(Number(depth)) || 0);
+          });
+          const substitute = function (template, args, budget) {
+            const named = typeof args[args.length - 1] !== 'string';
+            const groups = named ? args[args.length - 1] : undefined;
+            const whole = args[args.length - (named ? 2 : 1)];
+            const position = args[args.length - (named ? 3 : 2)];
+            const captures = Array.prototype.slice.call(args, 1, args.length - (named ? 3 : 2));
+            const match = String(args[0]);
+            const capture = function (number) {
+              const value = captures[number - 1];
+              return value === undefined ? '' : String(value);
+            };
+            let out = '';
+            for (let index = 0; index < template.length; index++) {
+              const next = template[index + 1];
+              if (template[index] !== '$' || next === undefined) {
+                out += template[index];
+              } else if (next === '$') {
+                out += '$'; index++;
+              } else if (next === '&') {
+                out += match; index++;
+              } else if (next === '`') {
+                out += whole.slice(0, position); index++;
+              } else if (next === "'") {
+                out += whole.slice(position + match.length); index++;
+              } else if (next >= '0' && next <= '9') {
+                const two = Number(template.slice(index + 1, index + 3));
+                const one = Number(next);
+                if (template.length > index + 2 && template[index + 2] >= '0' && template[index + 2] <= '9' && two >= 1 && two <= captures.length) {
+                  out += capture(two); index += 2;
+                } else if (one >= 1 && one <= captures.length) {
+                  out += capture(one); index++;
+                } else {
+                  out += '$';
+                }
+              } else if (next === '<' && groups !== undefined && template.indexOf('>', index + 2) >= 0) {
+                const close = template.indexOf('>', index + 2);
+                const value = groups[template.slice(index + 2, close)];
+                out += value === undefined ? '' : String(value);
+                index = close;
+              } else {
+                out += '$';
+              }
+              if (out.length > budget) { tooLong(); }
+            }
+            return out;
+          };
+          const boundedReplace = function (native) {
+            return function (pattern, replacement) {
+              const text = String(this);
+              let budget = max - text.length;
+              const user = typeof replacement === 'function' ? replacement : undefined;
+              const template = user === undefined ? String(replacement) : '';
+              const produce = function () {
+                const value = user !== undefined ? String(user.apply(undefined, arguments)) : substitute(template, arguments, budget);
+                budget -= value.length;
+                if (budget < 0) { tooLong(); }
+                return value;
+              };
+              return native.call(this, pattern, produce);
+            };
+          };
+          lock(String.prototype, 'replace', boundedReplace(String.prototype.replace));
+          lock(String.prototype, 'replaceAll', boundedReplace(String.prototype.replaceAll));
+          lock(RegExp.prototype, Symbol.replace, boundedReplace(RegExp.prototype[Symbol.replace]));
+          const boundedSplit = function (native) {
+            return function (separator, limit) {
+              const cap = limit === undefined ? maxItems + 1 : Math.min(limit >>> 0, maxItems + 1);
+              const parts = native.call(this, separator, cap);
+              if (parts.length > maxItems) { tooLong(); }
+              return parts;
+            };
+          };
+          lock(String.prototype, 'split', boundedSplit(String.prototype.split));
+          lock(RegExp.prototype, Symbol.split, boundedSplit(RegExp.prototype[Symbol.split]));
+          const concat = String.prototype.concat;
+          lock(String.prototype, 'concat', function () {
+            const parts = [];
+            let length = String(this).length;
+            for (let index = 0; index < arguments.length; index++) {
+              parts.push(String(arguments[index]));
+              length += parts[index].length;
+              if (length > max) { tooLong(); }
+            }
+            return concat.apply(String(this), parts);
+          });
+          lock(String, 'raw', function (strings) {
+            const raw = Object(Object(strings).raw);
+            const length = raw.length >>> 0;
+            let out = '';
+            for (let index = 0; index < length; index++) {
+              out += String(raw[index]);
+              if (index + 1 < length && index + 1 < arguments.length) { out += String(arguments[index + 1]); }
+              if (out.length > max) { tooLong(); }
+            }
+            return out;
+          });
+          const stringify = JSON.stringify;
+          lock(JSON, 'stringify', function (value, replacer, space) {
+            const indent = space instanceof Number ? Number(space) : space instanceof String ? String(space) : space;
+            const gap = typeof indent === 'number' ? Math.min(10, Math.max(0, Math.floor(indent) || 0))
+              : typeof indent === 'string' ? Math.min(10, indent.length) : 0;
+            const user = typeof replacer === 'function' ? replacer : undefined;
+            let allowed;
+            if (Array.isArray(replacer)) {
+              allowed = new Set();
+              for (let index = 0; index < replacer.length; index++) {
+                const key = replacer[index];
+                if (typeof key === 'string' || typeof key === 'number' || key instanceof String || key instanceof Number) { allowed.add(String(key)); }
+              }
+            }
+            const depths = new Map();
+            let size = 0;
+            let root = true;
+            const counted = function (key, item) {
+              if (root) {
+                root = false;
+              } else if (allowed !== undefined && !Array.isArray(this) && !allowed.has(key)) {
+                return undefined;
+              }
+              const result = user !== undefined ? user.call(this, key, item) : item;
+              const depth = (depths.get(this) || 0) + 1;
+              if (result !== null && typeof result === 'object') { depths.set(result, depth); }
+              size += key.length * 6 + depth * gap + (typeof result === 'string' ? result.length * 6 : 24) + 4;
+              if (size > max) { tooLong(); }
+              return result;
+            };
+            return stringify.call(JSON, value, counted, indent);
           });
         })();
         """;

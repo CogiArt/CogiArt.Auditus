@@ -11,9 +11,10 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 
 /// <summary>
 /// Runs one exported function of a plugin (design section 3) in a fresh Jint engine on its own thread (synchronous calls block only
-/// that thread, and Jint's memory limit counts that thread's allocations). The engine is strict, has no CLR access, no string
-/// compilation (<c>eval</c>, <c>Function</c>), no module loader (an <c>import</c> fails), the recursion, memory, array and regex limits
-/// and the pausable script clock; the trusted prelude (<see cref="PluginScriptPrelude"/>) runs first. The module must export
+/// that thread, and the memory count covers that thread's allocations). The engine is strict, has no CLR access, no string
+/// compilation (<c>eval</c>, <c>Function</c>), no module loader (an <c>import</c> fails), the recursion, array and regex limits
+/// and the pausable script clock with its memory count; a module that awaits at top level waits at most the script time; the
+/// trusted prelude (<see cref="PluginScriptPrelude"/>) runs first. The module must export
 /// <c>check</c>, <c>read</c> and <c>readOne</c>. The returned value is copied to plain JSON on the same thread under the same limits; a
 /// promise is a failure. A run that exceeds <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one
 /// native call past it is abandoned (a background thread) and the run still ends.
@@ -56,12 +57,13 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
 
     private PluginScriptOutcome Run(PluginRunInput input, PluginScriptRequest request, CancellationToken cancellationToken)
     {
-        var clock = new PluginScriptClock(options.ScriptTime);
+        var clock = new PluginScriptClock(options.ScriptTime, options.MemoryBytes);
         try
         {
             using var engine = CreateEngine(clock, cancellationToken);
-            engine.Execute(PluginScriptPrelude.Source.Replace(
-                PluginScriptPrelude.MaxPlaceholder, options.MaxStringChars.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+            engine.Execute(PluginScriptPrelude.Source
+                .Replace(PluginScriptPrelude.MaxPlaceholder, options.MaxStringChars.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                .Replace(PluginScriptPrelude.MaxItemsPlaceholder, options.MaxArrayLength.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
             var host = new PluginScriptHost(engine, input, gateway, clock, options, cancellationToken);
             host.InstallGlobals();
             var context = host.Context(request);
@@ -102,7 +104,6 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
         new(engineOptions =>
         {
             engineOptions.Strict();
-            engineOptions.LimitMemory(options.MemoryBytes);
             engineOptions.LimitRecursion(options.MaxRecursion);
             engineOptions.RegexTimeoutInterval(options.RegexTimeout);
             engineOptions.CancellationToken(cancellationToken);
@@ -110,6 +111,7 @@ internal sealed class PluginSandbox(PluginHttpGateway gateway, ChannelPluginRunO
             engineOptions.Constraint(clock);
             engineOptions.Constraints.MaxArraySize = options.MaxArrayLength;
             engineOptions.Constraints.StackOverflowGuard = true;
+            engineOptions.Constraints.PromiseTimeout = options.ScriptTime;
         });
 
     private static string ExportOf(PluginScriptFunction function) => function switch

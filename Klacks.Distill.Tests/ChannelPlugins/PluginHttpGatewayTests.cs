@@ -104,7 +104,8 @@ public class PluginHttpGatewayTests
         sent.Method.ShouldBe(HttpMethod.Get);
         sent.Uri.ToString().ShouldBe("https://hacker-news.firebaseio.com/v0/item/8863.json");
         sent.Headers.ShouldNotContain("Authorization");
-        sent.Headers.ShouldContain("Klacks.Distill");
+        sent.Headers.ShouldContain("User-Agent: Klacks.Distill");
+        sent.Headers.ShouldContain("Accept: application/json");
     }
 
     [Test]
