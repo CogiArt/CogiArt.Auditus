@@ -70,6 +70,7 @@ $DistillServiceStopTimeout = [TimeSpan]::FromMinutes(2)
 $DistillLocalSystemSid = 'S-1-5-18'
 $DistillAdministratorsSid = 'S-1-5-32-544'
 $DistillNetworkServiceSid = 'S-1-5-20'
+$DistillNetworkServiceAccount = 'NT AUTHORITY\NetworkService'
 $DistillAuthenticatedUsersSid = 'S-1-5-11'
 $DistillTrustedInstallerSid = 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
 $DistillTrustedOwnerSids = @($DistillLocalSystemSid, $DistillAdministratorsSid, $DistillTrustedInstallerSid)

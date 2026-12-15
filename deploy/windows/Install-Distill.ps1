@@ -312,7 +312,12 @@ if (-not (Test-Path -LiteralPath $connectionSecret) -or [System.IO.File]::ReadAl
 $pgCtl = Join-Path $postgresBin 'pg_ctl.exe'
 if (-not (Get-Service -Name $DistillPostgresServiceName -ErrorAction SilentlyContinue)) {
     Write-DistillStep "Registering service $DistillPostgresServiceName"
-    Invoke-DistillNative $pgCtl @('register', '-N', $DistillPostgresServiceName, '-D', $pgData, '-S', 'auto', '-w')
+    Invoke-DistillNative $pgCtl @('register', '-N', $DistillPostgresServiceName, '-U', $DistillNetworkServiceAccount, '-D', $pgData, '-S', 'auto', '-w')
+}
+# pg_ctl register without -U runs the service as LocalSystem; a service from an older run is moved to NetworkService as well.
+if ((Get-CimInstance -ClassName Win32_Service -Filter "Name='$DistillPostgresServiceName'").StartName -ne $DistillNetworkServiceAccount) {
+    Stop-Service -Name $DistillPostgresServiceName -ErrorAction SilentlyContinue
+    Invoke-DistillNative 'sc.exe' @('config', $DistillPostgresServiceName, 'obj=', $DistillNetworkServiceAccount, 'password=', '') | Out-Null
 }
 if ((Get-Service -Name $DistillPostgresServiceName).Status -ne 'Running') { Start-Service -Name $DistillPostgresServiceName }
 

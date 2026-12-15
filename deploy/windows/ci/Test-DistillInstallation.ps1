@@ -24,7 +24,7 @@ function Assert-OnlyGranted([string]$Path, [string[]]$AllowedSids) {
 
 $layout = Get-DistillLayout
 $accounts = @{
-    $DistillPostgresServiceName = 'NT AUTHORITY\NetworkService'
+    $DistillPostgresServiceName = $DistillNetworkServiceAccount
     $DistillSttServiceName = "NT SERVICE\$DistillSttServiceName"
     $DistillApiServiceName = "NT SERVICE\$DistillApiServiceName"
 }
