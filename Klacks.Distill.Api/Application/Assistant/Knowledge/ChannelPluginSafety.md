@@ -7,12 +7,12 @@ How to judge it: Are the addresses the channel's own, and few? An address that h
 What protects the owner:
 - The script runs in a closed environment inside Distill: no files, no network of its own, no database, none of Distill's keys, and only the time Distill gives it.
 - It can only call requests its package names. Distill builds the address, checks it against the named addresses and sends it itself: HTTPS only, no redirect, no cookies, no proxy, never an address in a private network. Only GET, or POST with a JSON body of named fields.
-- The key is inserted by Distill into the request; the script never sees it. When an answer contains the key (keys of 8 characters or more), the run stops and the account shows PluginFailed.
+- The key is inserted by Distill into the request; the script never sees it. A key shorter than 8 characters is refused when the account is saved. When an answer contains the key, also escaped, percent-encoded or in Basic form, the run stops and the account shows PluginFailed.
 - Limits per run: 20 requests, 1 MiB per answer, a few seconds of script time. Every run starts fresh. Distill cleans and cuts every message text itself; mode, preview, bot switch and retention work as for every chat source.
 
 What does not protect:
 - A plugin sees the messages of its channel; that is its job.
 - It can pass on what it reads to the addresses it names, inside a path, a query or a POST body. Distill cannot tell that from a normal request. This is why the preview lists the addresses.
 - POST cannot be proven read-only; the reason is only the plugin's claim.
-- Only the key itself is recognised in an answer. A service that sends it back changed (split, reversed, re-encoded, hashed) is not caught, and a key shorter than 8 characters is not looked for.
+- Only the key itself and these three forms are recognised in an answer. A part of the key, or a key sent back otherwise changed (split, reversed, hashed, encoded another way), is not caught.
 - A notify-only account keeps its messages from every model, but the plugin still reads them.
