@@ -11,6 +11,8 @@ describe('noteSourceKind', () => {
     ['Discourse', 'DirectMessage', 'Discourse'],
     ['Misskey', 'Mention', 'Misskey'],
     ['Misskey', 'DirectMessage', 'Misskey'],
+    ['Plugin', 'Mention', 'Plugin'],
+    ['Plugin', 'DirectMessage', 'Plugin'],
     ['Slack', 'DirectMessage', 'Slack'],
     ['Telegram', 'Reply', 'Slack'],
     ['Mail', null, 'Imap'],

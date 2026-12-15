@@ -344,6 +344,16 @@ describe('NotesComponent', () => {
   });
 
   describe('the header of a card', () => {
+    it('names the plugin of a channel plugin note as plain text, with the plug icon, and no plugin for other notes', async () => {
+      await open(pageOf([note({ platform: 'Plugin', chatContext: 'Mention', pluginId: 'example.lemmy', pluginName: '<b>Lemmy</b>' }), note({ messageRefId: 'ref-2' })]), []);
+
+      const [plugin, mail] = articles();
+      expect(text(plugin.querySelector('.plugin-name'))).toBe('through plugin "<b>Lemmy</b>"');
+      expect(plugin.querySelector('.plugin-name b')).toBeNull();
+      expect(plugin.querySelector('.note-account-icon svg')?.getAttribute('data-icon')).toBe('plugin-plug');
+      expect(mail.querySelector('.plugin-name')).toBeNull();
+    });
+
     it('holds the account with its icon, the short received time with the full one as tooltip, and importance, kind and deadline', async () => {
       const previous = process.env['TZ'];
       process.env['TZ'] = 'UTC';

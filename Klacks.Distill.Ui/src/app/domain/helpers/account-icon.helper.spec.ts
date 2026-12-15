@@ -23,6 +23,12 @@ describe('account icon', () => {
     expect(shownAccountIconKey(null, 'Slack')).toBe('chat-dots');
   });
 
+  it('shows the plug for a channel plugin account when none is chosen, and the chosen one when there is one', () => {
+    expect(shownAccountIconKey(null, 'Plugin')).toBe('plugin-plug');
+    expect(shownAccountIconKey('plugin-plug', 'Imap')).toBe('mail-envelope');
+    expect(shownAccountIconKey('chat-smile', 'Plugin')).toBe('chat-smile');
+  });
+
   it('shows the forum icon for a Discourse account when none is chosen, and the chosen one when there is one', () => {
     expect(shownAccountIconKey(null, 'Discourse')).toBe('network-forum');
     expect(shownAccountIconKey('rocket', 'Discourse')).toBe('network-forum');

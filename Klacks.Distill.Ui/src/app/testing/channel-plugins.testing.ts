@@ -7,6 +7,7 @@
  * @param change - The fields that differ from the default plugin
  * @param http - The testing backend of the spec
  * @param plugins - The list to answer with (none by default)
+ * @param bytes - The content of a package file for the install specs (jsdom has no Blob.arrayBuffer, so the file brings its own)
  */
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ApiRoutes } from '../domain/constants/api-routes.constants';
@@ -44,3 +45,16 @@ export const pendingPluginReads = (http: HttpTestingController): ReturnType<Http
 export const answerChannelPluginReads = (http: HttpTestingController, plugins: readonly ChannelPluginSummary[] = []): void => {
   pendingPluginReads(http).forEach((request) => request.flush(plugins));
 };
+
+export const zipFileOf = (bytes: Uint8Array<ArrayBuffer>): Blob =>
+  Object.assign(new Blob([bytes]), { arrayBuffer: (): Promise<ArrayBuffer> => Promise.resolve(bytes.slice().buffer) });
+
+export const zipTextFileOf = (text: string): Blob => zipFileOf(new Uint8Array(new TextEncoder().encode(text)));
+
+export const textOfBlob = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (): void => resolve(String(reader.result));
+    reader.onerror = (): void => reject(reader.error);
+    reader.readAsText(blob);
+  });

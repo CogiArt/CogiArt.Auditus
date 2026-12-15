@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { OWNER_USERNAME } from '../constants/owner-username.constants';
-import { apiKeyIdentity, mailboxIdentity, slackTokenIdentity } from './secret-identity.helper';
+import { apiKeyIdentity, mailboxIdentity, pluginSecretIdentity, slackTokenIdentity } from './secret-identity.helper';
 
 describe('secret identity', () => {
   describe('mailboxIdentity', () => {
@@ -20,6 +20,13 @@ describe('secret identity', () => {
     it('does not turn an empty user name into the owner', () => {
       expect(mailboxIdentity('')).toBe('mailbox:');
       expect(mailboxIdentity('   ')).toBe('mailbox:');
+    });
+  });
+
+  describe('pluginSecretIdentity', () => {
+    it('names the plugin and the account, never the owner', () => {
+      expect(pluginSecretIdentity('example.lemmy', 'My Lemmy')).toBe('plugin-secret:example.lemmy:My Lemmy');
+      expect(pluginSecretIdentity('example.lemmy', 'owner').toLowerCase()).not.toBe(OWNER_USERNAME);
     });
   });
 

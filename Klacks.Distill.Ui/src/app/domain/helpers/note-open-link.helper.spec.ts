@@ -92,6 +92,16 @@ describe('note open links', () => {
       expect(noteOpenAction(mention, null)).toBe('none');
     });
 
+    it('accepts the exact link of a channel plugin note only over https on the server of its account, and needs that server', () => {
+      const plugin = direct('Exact', 'https://lemmy.example/post/42', { platform: 'Plugin', chatContext: 'Mention' });
+
+      expect(directOpenLink(plugin, 'lemmy.example')).toBe('https://lemmy.example/post/42');
+      expect(directOpenLink(plugin, 'other.example')).toBeNull();
+      expect(directOpenLink(plugin, null)).toBeNull();
+      expect(directOpenLink(direct('Exact', 'http://lemmy.example/post/42', { platform: 'Plugin' }), 'lemmy.example')).toBeNull();
+      expect(directOpenLink(direct('Exact', 'javascript:alert(1)', { platform: 'Plugin' }), 'lemmy.example')).toBeNull();
+    });
+
     it('never takes a Misskey address for another note, nor another address for a Misskey note', () => {
       expect(directOpenLink(direct('Exact', MISSKEY_NOTE, { platform: 'Mastodon' }), MISSKEY_SERVER)).toBeNull();
       expect(directOpenLink(direct('Exact', MISSKEY_NOTE, { platform: 'Discourse' }), MISSKEY_SERVER)).toBeNull();
