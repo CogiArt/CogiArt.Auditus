@@ -28,5 +28,7 @@ public sealed class PluginSecretValues
 
     internal IEnumerable<string> Values => _values.Values;
 
+    internal IReadOnlyDictionary<string, string> ByKey => _values;
+
     public override string ToString() => Printed;
 }
