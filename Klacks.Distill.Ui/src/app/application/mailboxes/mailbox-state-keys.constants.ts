@@ -39,8 +39,8 @@ export const WARNING_LAST_ERROR_KEYS: Readonly<Record<string, string>> = {
   DiscourseTimeLimit: 'last-error.discourse-time-limit',
   MisskeyRateLimited: 'last-error.misskey-rate-limited',
   MisskeyTimeLimit: 'last-error.misskey-time-limit',
-  pluginRateLimited: 'last-error.plugin-rate-limited',
-  pluginTimeLimit: 'last-error.plugin-time-limit',
+  PluginRateLimited: 'last-error.plugin-rate-limited',
+  PluginTimeLimit: 'last-error.plugin-time-limit',
   MailSkippedAfterFailedPasses: 'last-error.mail-skipped-after-failed-passes',
   PrimaryDeviceIdle: 'last-error.linked-device-primary-idle',
   NetworkUnreachable: 'last-error.linked-device-network-unreachable',
@@ -83,9 +83,9 @@ export const MISSKEY_LAST_ERROR_KEYS: Readonly<Record<string, string>> = {
 
 export const PLUGIN_LAST_ERROR_KEYS: Readonly<Record<string, string>> = {
   SignInRequired: 'last-error.plugin-sign-in-required',
-  pluginMissing: 'last-error.plugin-missing',
-  pluginFailed: 'last-error.plugin-failed',
-  pluginUnavailable: 'last-error.plugin-unavailable',
+  PluginMissing: 'last-error.plugin-missing',
+  PluginFailed: 'last-error.plugin-failed',
+  PluginUnavailable: 'last-error.plugin-unavailable',
 };
 export const PLUGIN_NEEDS_SIGN_IN_KEY = 'mailboxes.state.plugin-needs-sign-in';
 export const MISSKEY_NEEDS_SIGN_IN_KEY = 'mailboxes.state.misskey-needs-sign-in';

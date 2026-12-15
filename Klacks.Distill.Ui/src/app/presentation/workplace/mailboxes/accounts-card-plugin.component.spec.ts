@@ -118,11 +118,11 @@ describe('AccountsCardComponent: channel plugin accounts', () => {
   });
 
   it.each([
-    ['pluginMissing', 'removed or is switched off'],
-    ['pluginFailed', 'the plugin stopped with an error'],
-    ['pluginUnavailable', 'the channel could not be read'],
-    ['pluginRateLimited', 'the channel slowed Distill down'],
-    ['pluginTimeLimit', 'reading this account took too long'],
+    ['PluginMissing', 'removed or is switched off'],
+    ['PluginFailed', 'the plugin stopped with an error'],
+    ['PluginUnavailable', 'the channel could not be read'],
+    ['PluginRateLimited', 'the channel slowed Distill down'],
+    ['PluginTimeLimit', 'reading this account took too long'],
   ])('says what %s means', async (lastError, text) => {
     await open([pluginAccount({ lastError })]);
     expect(textOf(state(rows()[0]))).toContain(text);
