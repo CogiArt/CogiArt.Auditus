@@ -80,8 +80,9 @@ Gut zu wissen für Firefox:
 Nur Firefox, zusätzlich:
 
 11. Firefox schliessen und wieder öffnen, die Erweiterung wie in Teil B neu laden und die Verwaltungsseite öffnen. Notiere, ob sie
-    noch «verbunden» zeigt oder ob du neu koppeln musst (noch ungeklärt, beides ist möglich). Neu koppeln geht wie Schritt 1 bis 4;
-    den alten Firefox-Eintrag in Distill trennen (Distill erlaubt höchstens 10 aktive Browser).
+    noch verbunden ist. Geklärt im Owner-Test 2026-12-16 (Firefox 160/162): die Kopplung bleibt erhalten, die Seite zeigt
+    «Tresor gesperrt», neu koppeln ist nicht nötig (die feste Erweiterungs-ID behält den Speicher). Nur das Tresor-Passwort
+    eingeben.
 
 ## Was du mir zurückmeldest
 
