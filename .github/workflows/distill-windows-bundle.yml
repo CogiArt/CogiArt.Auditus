@@ -9,6 +9,13 @@
 # services run under their accounts, /health on 127.0.0.1:5080 answers, the secrets folder is closed to other users, a second install
 # keeps the database port, the secrets and the key ring certificate, the uninstaller removes the services and the program folder and
 # keeps the data, -RemoveData removes it. Reports and diagnostics are uploaded as an artifact.
+# The job installer-build (package P4) builds the setup for both runtime identifiers and both flavours on windows-latest with
+# deploy\windows\New-DistillPackage.ps1 -BuildInstaller (Inno Setup 6, x86, builds the arm64 setup as well): web downloads the pinned
+# .NET runtime when a PC lacks it, store carries the Microsoft installers. Nothing is signed: the gate never signs (signing is P6).
+# The job installer runs each setup silently on a native runner (x64, arm64, and on x64 once per flavour with the .NET runtime
+# hidden, so the setup has to install it) and checks: services, health, the setup code (session state, code file, folder rights, the
+# launcher with -PrintUrlOnly, the Start menu entry), a second run keeps code, port and secrets, a silent uninstall keeps the data, a new
+# install takes it over, /REMOVEDATA removes it; on arm64 the x64 setup must refuse the PC first.
 name: distill-windows-bundle
 on:
   workflow_dispatch:
@@ -99,6 +106,177 @@ jobs:
         with:
           name: distill-test-results
           path: ${{ runner.temp }}/test-results
+          if-no-files-found: warn
+          retention-days: 14
+  installer-build:
+    name: installer-build (${{ matrix.rid }}, ${{ matrix.flavour }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, win-arm64]
+        flavour: [web, store]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RID: ${{ matrix.rid }}
+      FLAVOUR: ${{ matrix.flavour }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distill-bundle-${{ matrix.rid }}
+          path: ${{ runner.temp }}/artifact
+      - name: Inno Setup 6 (6.7.3 when the image has none)
+        shell: powershell
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --version 6.7.3 --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed with $LASTEXITCODE." }
+          }
+          (Get-Item -LiteralPath $iscc).VersionInfo.ProductVersion
+      - name: package and setup (Windows PowerShell 5.1, unsigned)
+        shell: powershell
+        run: |
+          $artifact = Join-Path $env:RUNNER_TEMP 'artifact'
+          $bundle = $artifact
+          if (-not (Test-Path -LiteralPath (Join-Path $artifact 'RELEASE'))) {
+            $bundle = (Get-ChildItem -LiteralPath $artifact -Directory -Filter 'distill-*' | Select-Object -First 1).FullName
+          }
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          & .\deploy\windows\New-DistillPackage.ps1 -Rid $env:RID -BundleDirectory $bundle -OutputDirectory $out -Flavour $env:FLAVOUR -BuildInstaller
+          if (-not $?) { exit 1 }
+          $setupOut = Join-Path $env:RUNNER_TEMP 'setup-out'
+          New-Item -ItemType Directory -Force -Path $setupOut | Out-Null
+          Copy-Item -Path (Join-Path $out 'Distill-Setup-*.exe') -Destination $setupOut
+          Copy-Item -LiteralPath (Join-Path $out "package-$env:RID-$env:FLAVOUR\runtime.json") -Destination $setupOut
+          Get-Content -LiteralPath (Join-Path $setupOut 'runtime.json')
+          Get-ChildItem -LiteralPath $setupOut | Format-Table Name, Length
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distill-setup-${{ matrix.flavour }}-${{ matrix.rid }}
+          path: ${{ runner.temp }}/setup-out
+          if-no-files-found: error
+          retention-days: 14
+  installer:
+    name: installer (${{ matrix.label }})
+    needs: installer-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: x64-web
+            rid: win-x64
+            flavour: web
+            runner: windows-latest
+            hide-runtime: false
+          - label: arm64-web
+            rid: win-arm64
+            flavour: web
+            runner: windows-11-arm
+            hide-runtime: false
+          - label: x64-store
+            rid: win-x64
+            flavour: store
+            runner: windows-latest
+            hide-runtime: false
+          - label: arm64-store
+            rid: win-arm64
+            flavour: store
+            runner: windows-11-arm
+            hide-runtime: false
+          - label: x64-web-no-runtime
+            rid: win-x64
+            flavour: web
+            runner: windows-latest
+            hide-runtime: true
+          - label: x64-store-no-runtime
+            rid: win-x64
+            flavour: store
+            runner: windows-latest
+            hide-runtime: true
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      RID: ${{ matrix.rid }}
+      FLAVOUR: ${{ matrix.flavour }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distill-setup-${{ matrix.flavour }}-${{ matrix.rid }}
+          path: ${{ runner.temp }}/setup
+      - name: locate the setup
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'reports') | Out-Null
+          $setup = (Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'setup') -Filter 'Distill-Setup-*.exe' | Select-Object -First 1).FullName
+          if (-not $setup) { throw 'The setup artifact holds no setup.' }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "DISTILL_SETUP=$setup" -Encoding Ascii
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "DISTILL_PIN=$(Join-Path $env:RUNNER_TEMP 'setup\runtime.json')" -Encoding Ascii
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ matrix.rid == 'win-arm64' && matrix.flavour == 'web' }}
+        with:
+          name: distill-setup-web-win-x64
+          path: ${{ runner.temp }}/setup-x64
+      - name: the x64 setup refuses ARM64 Windows
+        if: ${{ matrix.rid == 'win-arm64' && matrix.flavour == 'web' }}
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillSetupRefused.ps1 -SetupPath (Join-Path $env:RUNNER_TEMP 'setup-x64\Distill-Setup-win-x64.exe') -LogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-x64-refused.log')
+      - name: hide the .NET runtime
+        if: ${{ matrix.hide-runtime }}
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Hide-DistillRuntime.ps1 -PinPath $env:DISTILL_PIN -HiddenDirectory (Join-Path $env:RUNNER_TEMP 'hidden-dotnet')
+      - name: install silently (setup)
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Invoke-DistillSetup.ps1 -SetupPath $env:DISTILL_SETUP -LogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-1.log') -ReportDirectory (Join-Path $env:RUNNER_TEMP 'reports')
+      - name: the setup installed the .NET runtime
+        if: ${{ matrix.hide-runtime }}
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillRuntimeInstalled.ps1 -PinPath $env:DISTILL_PIN -SetupLogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-1.log')
+      - name: check services, accounts, health, rights, setup code and launcher
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillInstallation.ps1
+          & .\deploy\windows\ci\Test-DistillSetupCode.ps1
+          & .\deploy\windows\ci\Get-DistillInstallState.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'state-1.json')
+      - name: run the setup again (keeps code, port and secrets)
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\setup-2.log')
+      - name: uninstall silently (keeps the data)
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -LogPath (Join-Path $env:RUNNER_TEMP 'reports\uninstall-1.log')
+      - name: install again (takes the data over)
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\setup-3.log')
+          & .\deploy\windows\ci\Test-DistillInstallation.ps1
+      - name: uninstall silently with /REMOVEDATA
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -RemoveData -LogPath (Join-Path $env:RUNNER_TEMP 'reports\uninstall-2.log')
+      - name: diagnostics after a failure
+        if: failure()
+        shell: powershell
+        run: |
+          & .\deploy\windows\Get-DistillDiagnostics.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
+          Get-Content (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: distill-installer-reports-${{ matrix.label }}
+          path: ${{ runner.temp }}/reports
           if-no-files-found: warn
           retention-days: 14
   install:
