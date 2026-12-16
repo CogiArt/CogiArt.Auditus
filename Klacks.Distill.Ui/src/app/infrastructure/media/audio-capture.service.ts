@@ -10,7 +10,7 @@
  * it into a normal recording of the given length that keeps what was heard so far. Each block also goes to onBlock with its
  * level and its length in milliseconds (the voice activity of the caller). When the microphone vanishes while recording (unplugged, or the
  * permission is revoked) the track ends and onLost is called once. stop ends the recording and gives the samples resampled to
- * 16 kHz (null when nothing was recorded). release drops everything at once (tracks, nodes, context, samples), also while the
+ * 16 kHz, a quiet recording made louder (null when nothing was recorded). release drops everything at once (tracks, nodes, context, samples), also while the
  * microphone permission is still being asked: the stream that arrives afterwards is stopped and start answers "cancelled".
  * Nothing is kept after stop or release. session names the open recording (a signal, null while none is open), so a caller
  * can tell whether the microphone is still its own; busy is also true while a start still waits for the microphone.
@@ -27,6 +27,7 @@ import { AUDIO_FIRST_CHANNEL, AUDIO_MONO_CHANNELS, SPEECH_RECORDING_SECONDS, Spe
 import { litBarCount, rmsOf } from '../../domain/helpers/audio-level.helper';
 import { concatSamples, resampleLinear } from '../../domain/helpers/audio-samples.helper';
 import { microphoneFailureOf } from '../../domain/helpers/microphone-failure.helper';
+import { liftQuiet } from '../../domain/helpers/quiet-recording.helper';
 import { AudioRecording } from '../../domain/models/speech/audio-recording.interface';
 import { CaptureStart } from '../../domain/models/speech/capture-start.type';
 import { audioConstraints, stopTracks } from './audio-constraints.helper';
@@ -101,7 +102,7 @@ export class AudioCaptureService {
     try {
       await this.open(stream, run, maxSeconds, (block, sampleRate) => {
         const rms = rmsOf(block);
-        onLevel(litBarCount(rms, SpeechLimits.LEVEL_BAR_COUNT, SpeechLimits.LEVEL_GAIN));
+        onLevel(litBarCount(rms, SpeechLimits.LEVEL_BAR_COUNT));
         onBlock?.(rms, (block.length / sampleRate) * MILLISECONDS_PER_SECOND);
       });
     } catch (error) {
@@ -121,7 +122,7 @@ export class AudioCaptureService {
     const samples = concatSamples(this.chunks);
     this.release();
     if (samples.length === 0 || sampleRate <= 0) return null;
-    return { samples: resampleLinear(samples, sampleRate, SpeechLimits.TARGET_SAMPLE_RATE), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE };
+    return { ...liftQuiet(resampleLinear(samples, sampleRate, SpeechLimits.TARGET_SAMPLE_RATE)), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE };
   }
 
   release(): void {

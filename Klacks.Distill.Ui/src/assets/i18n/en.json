@@ -2442,6 +2442,7 @@
   "settings.speech.microphone.record.nothing": "Nothing was recorded.",
   "settings.speech.microphone.record.play": "Play the recording",
   "settings.speech.microphone.record.play-failed": "The playback is not possible.",
+  "settings.speech.microphone.record.quiet": "Your microphone is very quiet. Distill makes up for it as far as possible. It gets better if you move closer or raise the sensitivity, with the control on the microphone or in the sound settings of the computer.",
   "settings.speech.microphone.record.recording": "Recording …",
   "settings.speech.microphone.record.sending": "Distill is recognising the speech …",
   "settings.speech.microphone.record.start": "Record (at most {{seconds}} seconds)",

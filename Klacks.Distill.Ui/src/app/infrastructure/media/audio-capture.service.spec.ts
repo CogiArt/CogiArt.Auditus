@@ -122,6 +122,17 @@ describe('AudioCaptureService', () => {
     expect(Array.from(recording?.samples ?? [])).toEqual([0, 0, 0, 0, 0.25, -0.25, 0.25, -0.25]);
   });
 
+  it('gives a quiet recording louder and says that the microphone is quiet', async () => {
+    await capture.start(null, onLevel, onLost);
+    feed(FakeAudioContext.instances[0], [0.01, -0.01, 0.01, -0.01]);
+
+    const recording = capture.stop();
+
+    expect(recording?.quiet).toBe(true);
+    expect(recording?.samples[0]).toBeCloseTo(0.35, 5);
+    expect(recording?.samples[1]).toBeCloseTo(-0.35, 5);
+  });
+
   it('keeps at most five seconds by default and later blocks are dropped', async () => {
     await capture.start(null, onLevel, onLost);
     const [context] = FakeAudioContext.instances;

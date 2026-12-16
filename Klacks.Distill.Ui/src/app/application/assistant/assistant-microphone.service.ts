@@ -36,9 +36,11 @@ import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { toAudioDeviceId } from '../../domain/helpers/audio-device-id.helper';
 import { speechTranscribeErrorKey } from '../../domain/helpers/speech-transcribe-error-key.helper';
 import { bargeInConfirmed, nextVoiceActivity, pauseEndsRecording, VOICE_ACTIVITY_START } from '../../domain/helpers/voice-activity.helper';
+import { nextRecordingVoice, RECORDING_VOICE_START, voiceAfterInterruption } from '../../domain/helpers/recording-voice.helper';
 import { encodeWav } from '../../domain/helpers/wav-encoder.helper';
 import { UiLanguage } from '../../domain/models/preferences/ui-language.type';
 import { CaptureStart } from '../../domain/models/speech/capture-start.type';
+import { RecordingVoiceState } from '../../domain/models/speech/recording-voice-state.interface';
 import { RecognisedSpeech } from '../../domain/models/speech/recognised-speech.interface';
 import { SpeechStatus } from '../../domain/models/speech/speech-status.interface';
 import { TestPhase } from '../../domain/models/speech/test-phase.type';
@@ -76,6 +78,7 @@ export class AssistantMicrophoneService {
   private micLost = false;
   private lastLanguage: UiLanguage | null = null;
   private activity: VoiceActivityState = VOICE_ACTIVITY_START;
+  private voice: RecordingVoiceState = RECORDING_VOICE_START;
   private monitoring = false;
   private listenOpening = false;
   private lingerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -151,7 +154,7 @@ export class AssistantMicrophoneService {
   private async begin(): Promise<void> {
     this.stopListening();
     this.speech.stop();
-    this.activity = VOICE_ACTIVITY_START;
+    this.voice = RECORDING_VOICE_START;
     this.message.set(null);
     this.levelValue.set(0);
     this.micLost = false;
@@ -220,6 +223,7 @@ export class AssistantMicrophoneService {
     this.clearLinger();
     this.monitoring = false;
     this.listenSession.set(null);
+    this.voice = voiceAfterInterruption(this.activity);
     this.capture.keepAll(AssistantSpeech.RECORDING_SECONDS + LISTEN_WINDOW_SECONDS);
     this.message.set(null);
     this.micLost = false;
@@ -235,8 +239,8 @@ export class AssistantMicrophoneService {
       return;
     }
     if (this.phaseValue() !== 'recording') return;
-    this.activity = nextVoiceActivity(this.activity, rms, VoiceActivity.ONSET_RMS, blockMs);
-    if (pauseEndsRecording(this.activity, this.preferences.pauseMs())) this.finish();
+    this.voice = nextRecordingVoice(this.voice, rms, blockMs);
+    if (pauseEndsRecording(this.voice.activity, this.preferences.pauseMs())) this.finish();
   }
 
   private async open(rolling = false): Promise<CaptureStart> {

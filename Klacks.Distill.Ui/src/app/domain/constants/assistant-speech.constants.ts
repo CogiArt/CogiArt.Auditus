@@ -18,6 +18,9 @@ export const SpeechPause = {
 
 export const VoiceActivity = {
   ONSET_RMS: 0.01,
+  MIN_ONSET_RMS: 0.003,
+  ONSET_ABOVE_NOISE_FACTOR: 10,
+  ONSET_PART_OF_LOUDEST: 0.1,
   RELEASE_FACTOR: 0.35,
   PRE_ROLL_MS: 400,
   BARGE_IN_THRESHOLD_FACTOR: 2.5,

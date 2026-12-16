@@ -53,8 +53,17 @@ export const SpeechLimits = {
   RECORDING_MAX_MS: 5000,
   TARGET_SAMPLE_RATE: 16_000,
   LEVEL_BAR_COUNT: 10,
-  LEVEL_GAIN: 4,
+  LEVEL_FLOOR_DB: -60,
+  LEVEL_FULL_DB: -10,
   CAPTURE_BUFFER_SAMPLES: 2048,
+} as const;
+
+export const RecordingLift = {
+  LEVEL_QUANTILE: 0.995,
+  MIN_LEVEL: 0.002,
+  QUIET_LEVEL: 0.03,
+  LIFT_BELOW_LEVEL: 0.1,
+  TARGET_LEVEL: 0.35,
 } as const;
 
 export const AUDIO_MONO_CHANNELS = 1;

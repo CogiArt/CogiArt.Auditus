@@ -2442,6 +2442,7 @@
   "settings.speech.microphone.record.nothing": "Non è stato registrato nulla.",
   "settings.speech.microphone.record.play": "Riproduci la registrazione",
   "settings.speech.microphone.record.play-failed": "La riproduzione non è possibile.",
+  "settings.speech.microphone.record.quiet": "Il tuo microfono è molto debole. Distill compensa per quanto possibile. Va meglio se ti avvicini o aumenti la sensibilità, con la regolazione del microfono o nelle impostazioni audio del computer.",
   "settings.speech.microphone.record.recording": "Registrazione in corso …",
   "settings.speech.microphone.record.sending": "Distill sta riconoscendo la voce …",
   "settings.speech.microphone.record.start": "Registra (al massimo {{seconds}} secondi)",

@@ -27,7 +27,7 @@ const DEVICES: readonly AudioInputDevice[] = [
   { deviceId: 'built-in', label: 'Built-in' },
 ];
 
-const recordingOf = (length = 1600): AudioRecording => ({ samples: new Float32Array(length).fill(0.1), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE });
+const recordingOf = (length = 1600): AudioRecording => ({ samples: new Float32Array(length).fill(0.1), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE, quiet: false });
 const bytesOf = (blob: Blob): Promise<DataView> =>
   new Promise((resolve) => {
     const reader = new FileReader();
@@ -349,6 +349,19 @@ describe('MicrophoneTestService', () => {
       expect(service.phase()).toBe('sending');
       expect(service.level()).toBe(0);
       http.expectOne(TRANSCRIBE_URL).flush({ text: 'x' });
+    });
+
+    it('says when the recording was very quiet, until the next recording starts', async () => {
+      create();
+      capture.stop.mockReturnValueOnce({ ...recordingOf(), quiet: true });
+      await service.toggleRecording();
+      await service.toggleRecording();
+
+      expect(service.quiet()).toBe(true);
+      http.expectOne(TRANSCRIBE_URL).flush({ text: 'x' });
+
+      await service.toggleRecording();
+      expect(service.quiet()).toBe(false);
     });
 
     it('uses the chosen microphone', async () => {

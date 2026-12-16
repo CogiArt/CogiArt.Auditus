@@ -132,6 +132,12 @@
         }
       </p>
 
+      <p id="microphone-test-quiet" class="card-note" role="status" aria-live="polite">
+        @if (test.quiet()) {
+          {{ 'settings.speech.microphone.record.quiet' | translate }}
+        }
+      </p>
+
       <div id="microphone-test-result" class="result-box" role="status" aria-live="polite">
         @if (test.resultText(); as text) {
           <div class="result" id="microphone-test-result-text">{{ text }}</div>

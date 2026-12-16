@@ -2442,6 +2442,7 @@
   "settings.speech.microphone.record.nothing": "Rien n'a été enregistré.",
   "settings.speech.microphone.record.play": "Écouter l'enregistrement",
   "settings.speech.microphone.record.play-failed": "La lecture n'est pas possible.",
+  "settings.speech.microphone.record.quiet": "Votre microphone est très faible. Distill compense autant que possible. Rapprochez-vous ou augmentez la sensibilité, avec le réglage du microphone ou dans les paramètres son de l'ordinateur.",
   "settings.speech.microphone.record.recording": "Enregistrement en cours …",
   "settings.speech.microphone.record.sending": "Distill reconnaît la voix …",
   "settings.speech.microphone.record.start": "Enregistrer ({{seconds}} secondes au maximum)",

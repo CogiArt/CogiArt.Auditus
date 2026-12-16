@@ -103,7 +103,7 @@ describe('SpeechMicrophoneTestCardComponent', () => {
       levelReport = onLevel;
       return 'started';
     });
-    capture.stop.mockReset().mockReturnValue({ samples: new Float32Array(1600).fill(0.1), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE });
+    capture.stop.mockReset().mockReturnValue({ samples: new Float32Array(1600).fill(0.1), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE, quiet: false });
     capture.release.mockReset();
     playback.play.mockReset().mockResolvedValue(true);
     playback.stop.mockReset();
@@ -453,7 +453,7 @@ describe('SpeechMicrophoneTestCardComponent', () => {
     });
 
     it('does not send a recording that is over the size limit of the API, and says so', async () => {
-      capture.stop.mockReturnValue({ samples: new Float32Array(SpeechLimits.MAX_AUDIO_BYTES / 2), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE });
+      capture.stop.mockReturnValue({ samples: new Float32Array(SpeechLimits.MAX_AUDIO_BYTES / 2), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE, quiet: false });
       await create();
 
       await recordAndStop();

@@ -6,7 +6,7 @@ import { AudioRecording } from '../../domain/models/speech/audio-recording.inter
 import { FakeAudioContext, installAudio, removeAudio } from '../../testing/fake-audio.testing';
 import { AudioPlaybackService } from './audio-playback.service';
 
-const RECORDING: AudioRecording = { samples: new Float32Array([0.1, 0.2, 0.3]), sampleRate: 16000 };
+const RECORDING: AudioRecording = { samples: new Float32Array([0.1, 0.2, 0.3]), sampleRate: 16000, quiet: false };
 
 describe('AudioPlaybackService', () => {
   let playback: AudioPlaybackService;

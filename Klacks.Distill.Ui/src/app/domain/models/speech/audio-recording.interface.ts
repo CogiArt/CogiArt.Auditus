@@ -3,4 +3,5 @@
 export interface AudioRecording {
   readonly samples: Float32Array<ArrayBuffer>;
   readonly sampleRate: number;
+  readonly quiet: boolean;
 }

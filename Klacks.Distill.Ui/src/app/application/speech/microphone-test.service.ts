@@ -25,6 +25,7 @@
  * @param level - Lit bars of the level meter
  * @param hasRecording - A recording can be played
  * @param playing - The recording is playing
+ * @param quiet - The last recording was very quiet, so the card tells the owner what to do about the microphone
  * @param resultText - The recognised text; an empty text means that nothing was recognised; null when there is no result
  * @param errorKey - i18n key of the text of the last failure; null when there is none
  */
@@ -90,6 +91,7 @@ export class MicrophoneTestService {
   private readonly levelValue = signal(0);
   private readonly recordingKept = signal(false);
   private readonly playingValue = signal(false);
+  private readonly quietValue = signal(false);
   private readonly result = signal<string | null>(null);
   private readonly error = signal<string | null>(null);
   private recording: AudioRecording | null = null;
@@ -108,6 +110,7 @@ export class MicrophoneTestService {
   readonly level = this.levelValue.asReadonly();
   readonly hasRecording = this.recordingKept.asReadonly();
   readonly playing = this.playingValue.asReadonly();
+  readonly quiet = this.quietValue.asReadonly();
   readonly resultText = this.result.asReadonly();
   readonly errorKey = this.error.asReadonly();
 
@@ -223,6 +226,7 @@ export class MicrophoneTestService {
     this.playingValue.set(false);
     this.recording = null;
     this.recordingKept.set(false);
+    this.quietValue.set(false);
     this.result.set(null);
     this.error.set(null);
     this.levelValue.set(0);
@@ -281,6 +285,7 @@ export class MicrophoneTestService {
     }
     this.recording = recording;
     this.recordingKept.set(true);
+    this.quietValue.set(recording.quiet);
     this.send(recording);
   }
 

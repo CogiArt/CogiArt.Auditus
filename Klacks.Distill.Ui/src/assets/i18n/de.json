@@ -2442,6 +2442,7 @@
   "settings.speech.microphone.record.nothing": "Es wurde nichts aufgenommen.",
   "settings.speech.microphone.record.play": "Aufnahme abspielen",
   "settings.speech.microphone.record.play-failed": "Die Wiedergabe ist nicht möglich.",
+  "settings.speech.microphone.record.quiet": "Dein Mikrofon ist sehr leise. Distill gleicht das so weit wie möglich aus. Besser wird es, wenn du näher herangehst oder die Empfindlichkeit höher stellst, am Regler des Mikrofons oder in den Toneinstellungen des Computers.",
   "settings.speech.microphone.record.recording": "Aufnahme läuft …",
   "settings.speech.microphone.record.sending": "Distill erkennt die Sprache …",
   "settings.speech.microphone.record.start": "Aufnehmen (höchstens {{seconds}} Sekunden)",

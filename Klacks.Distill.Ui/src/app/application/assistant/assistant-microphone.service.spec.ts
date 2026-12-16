@@ -19,7 +19,7 @@ import { SpeechInputPreferencesService } from '../speech/speech-input-preference
 import { AssistantMicrophoneService } from './assistant-microphone.service';
 import { AssistantSpeechService } from './assistant-speech.service';
 
-const RECORDING: AudioRecording = { samples: new Float32Array(1600).fill(0.1), sampleRate: 16000 };
+const RECORDING: AudioRecording = { samples: new Float32Array(1600).fill(0.1), sampleRate: 16000, quiet: false };
 const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null };
 const BLOCK_MS = 128;
 const LOUD = 0.05;
@@ -314,7 +314,7 @@ describe('AssistantMicrophoneService', () => {
   });
 
   it('refuses a recording that is too large for the route, before anything is sent', async () => {
-    capture.stop.mockReturnValue({ samples: new Float32Array(5_300_000), sampleRate: 16000 });
+    capture.stop.mockReturnValue({ samples: new Float32Array(5_300_000), sampleRate: 16000, quiet: false });
     await record();
     microphone.toggle();
 
@@ -390,6 +390,19 @@ describe('AssistantMicrophoneService', () => {
       await startReply();
 
       expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it('ends a recording of a very quiet microphone after the pause too', async () => {
+      ready();
+      await record();
+
+      blocks(0.00005, 8);
+      blocks(0.006, 6);
+      blocks(0.00005, 7);
+      expect(microphone.phase()).toBe('recording');
+      blocks(0.00005, 1);
+
+      expect(microphone.phase()).toBe('sending');
     });
 
     it('does not listen while the recognition is not ready', async () => {
