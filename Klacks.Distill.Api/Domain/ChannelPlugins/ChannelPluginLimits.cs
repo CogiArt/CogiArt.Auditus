@@ -13,6 +13,7 @@ public static class ChannelPluginLimits
     public const int MaxEntries = 20;
     public const long MaxUnpackedBytes = 1024L * 1024;
     public const long MaxScriptBytes = 256L * 1024;
+    public const int MaxTemplateExpressions = 16;
     public const long MaxSourceBytes = 256L * 1024;
     public const long MaxManifestBytes = 64L * 1024;
     public const long MaxTranslationBytes = 64L * 1024;

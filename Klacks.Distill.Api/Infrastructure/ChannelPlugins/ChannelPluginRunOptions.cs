@@ -16,7 +16,7 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// <param name="RegexTimeout">The longest one regular expression may run</param>
 /// <param name="MaxCalls">The most <c>ctx.call</c> of one run</param>
 /// <param name="MaxArrayLength">The longest array a script may create</param>
-/// <param name="MaxStringChars">The longest string <c>repeat</c>, <c>padStart</c>, <c>padEnd</c> and <c>join</c> may build</param>
+/// <param name="MaxStringChars">The longest string <c>repeat</c>, <c>padStart</c>, <c>padEnd</c>, <c>join</c> and the other bounded built-ins may build, and the longest input of those whose result can be many times their input</param>
 /// <param name="StackBytes">The stack of the run's own thread</param>
 /// <param name="NoteSink">Receives the codes of <c>ctx.note</c> (the kit's dev runner); null drops them</param>
 public sealed record ChannelPluginRunOptions(
@@ -33,7 +33,7 @@ public sealed record ChannelPluginRunOptions(
 {
     public const int DefaultWallSeconds = 120;
     public const uint DefaultMaxArrayLength = 100_000;
-    public const int DefaultMaxStringChars = 4 * 1024 * 1024;
+    public const int DefaultMaxStringChars = 256 * 1024;
     public const int DefaultStackBytes = 16 * 1024 * 1024;
     public const int DefaultAbandonGraceSeconds = 5;
 

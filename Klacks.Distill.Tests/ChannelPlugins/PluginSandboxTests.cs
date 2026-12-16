@@ -155,6 +155,45 @@ public class PluginSandboxTests
         (await runner.ReadOneAsync(input, "..", null, CancellationToken.None)).Outcome.ShouldBe(PluginRunOutcome.Failed);
     }
 
+    [TestCase("return { id: id, kind: 'direct', createdUtc: '2030-01-01T00:00:00Z' };")]
+    [TestCase("return { id: id, kind: 'like', createdUtc: '2026-12-15T10:00:00Z' };")]
+    [TestCase("return { id: 'other', kind: 'direct', createdUtc: '2026-12-15T10:00:00Z' };")]
+    [TestCase("return { id: id, conversation: 'elsewhere', kind: 'direct', createdUtc: '2026-12-15T10:00:00Z' };")]
+    [TestCase("return [{ id: id, kind: 'direct', createdUtc: '2026-12-15T10:00:00Z' }];")]
+    [TestCase("return undefined;")]
+    [TestCase("")]
+    public async Task ReadOne_fails_and_logs_when_the_script_returns_anything_but_a_valid_message_or_null(string body)
+    {
+        var logger = new PluginListLogger<ChannelPluginRunner>();
+        var runner = new ChannelPluginRunner(_clients, TimeProvider.System, logger, FastOptions);
+
+        var result = await runner.ReadOneAsync(Input(Module("return null;", "return { messages: [] };", body)), "7", "c9", CancellationToken.None);
+
+        result.Outcome.ShouldBe(PluginRunOutcome.Failed);
+        result.Message.ShouldBeNull();
+        logger.Lines.ShouldHaveSingleItem().ShouldContain("Failed");
+    }
+
+    [Test]
+    public async Task Check_returning_undefined_fails_instead_of_refusing_the_credential()
+    {
+        (await CheckAsync("return undefined;")).Outcome.ShouldBe(PluginRunOutcome.Failed);
+    }
+
+    [Test]
+    public async Task A_refused_run_logs_its_real_reason()
+    {
+        var logger = new PluginListLogger<ChannelPluginRunner>();
+        var input = Input(Module("return { userId: 'u' };")) with
+        {
+            Secrets = new PluginSecretValues(new Dictionary<string, string> { ["token"] = "short" }),
+        };
+
+        await new ChannelPluginRunner(_clients, TimeProvider.System, logger, FastOptions).CheckAsync(input, CancellationToken.None);
+
+        logger.Lines.ShouldHaveSingleItem().ShouldContain("SecretTooShort");
+    }
+
     [Test]
     public async Task A_call_answers_status_and_json_and_html_to_text_works()
     {

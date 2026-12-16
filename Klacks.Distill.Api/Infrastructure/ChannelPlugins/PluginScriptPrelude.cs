@@ -6,12 +6,14 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// The trusted script that runs in every fresh engine before the plugin is loaded. It removes what a plugin does not need and what
 /// could allocate or recurse outside Jint's limits (binary buffers, typed arrays, atomics, proxies, weak references), and replaces the
 /// built-ins that build one large string, a long array or walk nested arrays in a single native call: <c>join</c> (which
-/// <c>toString</c> uses), <c>flat</c> and <c>String.raw</c> become script versions, so their work is counted step by step and their
+/// <c>toString</c> uses), <c>toLocaleString</c>, <c>flat</c> and <c>String.raw</c> become script versions, so their work is counted step by step and their
 /// recursion is script recursion under the recursion limit; <c>repeat</c>, <c>padStart</c>, <c>padEnd</c> and <c>concat</c> check the
 /// length first; <c>replace</c>, <c>replaceAll</c> and the regular expression's replace get a counting replacement function (the
 /// <c>$</c> patterns are expanded in script); <c>split</c> is capped by its limit; <c>Object.keys</c>, <c>values</c>, <c>entries</c>, <c>getOwnPropertyNames</c>,
 /// <c>getOwnPropertyDescriptors</c>, <c>assign</c> and <c>Reflect.ownKeys</c> refuse a string longer than <c>__MAXITEMS__</c>, which they
-/// would turn into one property per character; <c>JSON.stringify</c> runs with a counting
+/// would turn into one property per character; <c>match</c>, <c>matchAll</c> (also the regular expression's), <c>normalize</c>, the
+/// case conversions, <c>encodeURI</c>, <c>encodeURIComponent</c> and <c>escape</c>, whose result can be many times their input,
+/// refuse an input longer than <c>__MAX__</c>; <c>JSON.stringify</c> runs with a counting
 /// replacer that applies the caller's replacer and estimates the output size. The replacements cannot be replaced or removed by the
 /// plugin. The placeholder <c>__MAX__</c> is the longest string these may build, <c>__MAXITEMS__</c> the most parts of a split.
 /// </summary>
@@ -66,6 +68,41 @@ internal static class PluginScriptPrelude
               if (result.length > max) { tooLong(); }
             }
             return result;
+          });
+          lock(Array.prototype, 'toLocaleString', function () {
+            const list = Object(this);
+            const length = list.length >>> 0;
+            let result = '';
+            for (let index = 0; index < length; index++) {
+              if (index > 0) { result += ','; }
+              const item = list[index];
+              if (item !== undefined && item !== null) { result += String(item.toLocaleString()); }
+              if (result.length > max) { tooLong(); }
+            }
+            return result;
+          });
+          const shortInput = function (fn) {
+            return function () {
+              if (String(this).length > max) { tooLong(); }
+              return fn.apply(this, arguments);
+            };
+          };
+          ['match', 'matchAll', 'normalize', 'toUpperCase', 'toLowerCase', 'toLocaleUpperCase', 'toLocaleLowerCase'].forEach(function (name) {
+            lock(String.prototype, name, shortInput(String.prototype[name]));
+          });
+          [Symbol.match, Symbol.matchAll].forEach(function (symbol) {
+            const native = RegExp.prototype[symbol];
+            lock(RegExp.prototype, symbol, function (text) {
+              if (String(text).length > max) { tooLong(); }
+              return native.call(this, text);
+            });
+          });
+          ['encodeURI', 'encodeURIComponent', 'escape'].forEach(function (name) {
+            const native = g[name];
+            lock(g, name, function (text) {
+              if (String(text).length > max) { tooLong(); }
+              return native(text);
+            });
           });
           const flatInto = function (target, source, depth) {
             for (let index = 0; index < source.length; index++) {

@@ -6,7 +6,8 @@ namespace Klacks.Distill.Api.Domain.ChannelPlugins;
 /// Builds the access summary of a manifest and compares two manifests (design sections 4 and 5): what an update newly reaches, and
 /// which fields of the installed version it drops or retypes (such an update is refused while an account uses the field).
 /// A route is the same route when name, method, host and path are equal; it newly uses a secret when the installed version's same
-/// route sent none or sent it another way (another auth name, secret field, type, header, prefix, user field or body key).
+/// route sent none or sent it another way (another auth name, secret field, type, header, prefix, user field or body key); it is
+/// widened when it allows a query or body key the installed version's same route did not.
 /// </summary>
 public static class PluginAccessSummary
 {
@@ -40,6 +41,10 @@ public static class PluginAccessSummary
                 .ToList(),
             candidate.Routes.Where(route => CredentialOf(candidate, route) is { } credential
                     && !installed.Routes.Any(old => SameRoute(old, route) && CredentialOf(installed, old) == credential))
+                .Select(route => route.Name)
+                .ToList(),
+            candidate.Routes.Where(route => installed.Routes.FirstOrDefault(old => SameRoute(old, route)) is { } old
+                    && (route.Query.Except(old.Query, StringComparer.Ordinal).Any() || route.Body.Except(old.Body, StringComparer.Ordinal).Any()))
                 .Select(route => route.Name)
                 .ToList());
     }

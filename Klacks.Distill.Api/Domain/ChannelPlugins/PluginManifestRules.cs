@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.RegularExpressions;
+using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Domain.Services;
 
 namespace Klacks.Distill.Api.Domain.ChannelPlugins;
 
@@ -43,7 +45,8 @@ public static partial class PluginManifestRules
         value is not null && SegmentValuePattern().IsMatch(value) && !IsDotSegment(value);
 
     /// <summary>
-    /// True for text without control characters, angle brackets or surrounding white space, at most <paramref name="maxChars"/>
+    /// True for text without control characters, direction or invisible format characters (as <see cref="TextSanitizer"/> removes them),
+    /// angle brackets or surrounding white space, at most <paramref name="maxChars"/>
     /// long; empty only when not required.
     /// </summary>
     /// <param name="text">The text</param>
@@ -59,8 +62,22 @@ public static partial class PluginManifestRules
         return text.Length <= maxChars
             && text.Trim().Length == text.Length
             && !text.Any(character => char.IsControl(character) || character is '<' or '>')
+            && TextSanitizer.RemoveFormatCharacters(text).Length == text.Length
             && IsWellFormed(text);
     }
+
+    /// <summary>
+    /// True when <paramref name="name"/>, compared by its letters and digits only and without regard to case, is the name of a built-in
+    /// channel or platform (every member of <see cref="SourceKind"/> and <see cref="MessagePlatform"/>, so a new channel is covered).
+    /// </summary>
+    /// <param name="name">A plugin name, in any language</param>
+    public static bool IsBuiltInChannelName(string? name) => name is not null && BuiltInChannelNames.Contains(LettersAndDigits(name));
+
+    private static readonly HashSet<string> BuiltInChannelNames =
+        Enum.GetNames<SourceKind>().Concat(Enum.GetNames<MessagePlatform>()).Select(LettersAndDigits).ToHashSet(StringComparer.Ordinal);
+
+    private static string LettersAndDigits(string text) =>
+        string.Concat(text.Where(char.IsLetterOrDigit)).ToUpperInvariant();
 
     /// <summary>
     /// True for a header prefix of printable ASCII, at most <see cref="ChannelPluginLimits.MaxHeaderPrefixChars"/> long.

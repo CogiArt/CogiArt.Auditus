@@ -67,6 +67,20 @@ public class PluginAccessSummaryTests
     }
 
     [Test]
+    public void New_query_or_body_keys_of_an_existing_route_are_named()
+    {
+        var updated = Manifest(PluginZip.Manifest
+            .Replace("\"path\": \"/v0/item/{id}.json\", \"query\": []", "\"path\": \"/v0/item/{id}.json\", \"query\": [\"leak\"]", StringComparison.Ordinal)
+            .Replace("\"body\": [\"limit\"]", "\"body\": [\"limit\", \"extra\"]", StringComparison.Ordinal));
+
+        var change = PluginAccessSummary.Compare(Manifest(), updated);
+
+        change.WidenedRoutes.ShouldBe(["item", "list"]);
+        change.IsEmpty.ShouldBeFalse();
+        PluginAccessSummary.Compare(updated, Manifest()).WidenedRoutes.ShouldBeEmpty();
+    }
+
+    [Test]
     public void Dropped_and_retyped_fields_are_named()
     {
         var updated = Manifest(PluginZip.Manifest
