@@ -187,6 +187,9 @@ test('the script lint finds a template literal with an expression and nothing el
   const found = (code) => lintScript(code).length > 0;
   assert.ok(found('const a = `x${y}`;'));
   assert.ok(found('const a = tag`x${y}`;'));
+  assert.ok(found('const a = tag`plain`;'));
+  assert.ok(found('const a = f(1)`plain`;'));
+  assert.ok(!found('function f() { return `plain`; }'));
   assert.ok(found('const a = `${`inner ${b}`}`;'));
   assert.ok(found('const re = /a/g;\nconst a = `x ${y} z`;'));
   assert.ok(lintScript('const a = 1;\n\nconst b = `x ${y}`;')[0].includes('line 3'));

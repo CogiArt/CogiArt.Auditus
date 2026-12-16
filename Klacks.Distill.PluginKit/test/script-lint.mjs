@@ -1,14 +1,14 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Finds the template literals with an expression in a bundled plugin.js, which the server refuses (scriptInvalid) because it cannot
- * count their memory. A small scanner for comments, strings, regular expressions and templates, good for the formatted output of the
+ * Finds the template literals with an expression and the tagged templates in a bundled plugin.js, which the server refuses (scriptInvalid)
+ * because it cannot count their memory. A small scanner for comments, strings, regular expressions and templates, good for the formatted output of the
  * kit's build; the server's parser (`distill-plugin validate`) has the last word.
- * @param lintScript - Returns the list of error texts for the text of a plugin.js; an empty list means no template with an expression
+ * @param lintScript - Returns the list of error texts for the text of a plugin.js; an empty list means no template with an expression and no tag
  */
 
 const REGEX_AFTER_CHARACTERS = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~', '^']);
-const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'instanceof']);
+const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'instanceof', 'yield', 'await']);
 const IDENTIFIER_CHARACTER = /[A-Za-z0-9_$]/u;
 const ADVICE = 'build plugin.js with the kit (`npm run build` lowers template literals with esbuild: supported: { \'template-literal\': false })';
 
@@ -54,6 +54,8 @@ export const lintScript = (code) => {
     return index + 1;
   };
 
+  const isTag = () => last === ')' || last === ']' || (last === 'a' && !REGEX_AFTER_WORDS.has(lastWord));
+
   const isRegexStart = () => last === '' || REGEX_AFTER_CHARACTERS.has(last) || REGEX_AFTER_WORDS.has(lastWord);
 
   const scanCode = (start, untilBrace) => {
@@ -78,6 +80,7 @@ export const lintScript = (code) => {
         last = '"';
         lastWord = '';
       } else if (character === '`') {
+        if (isTag()) lines.push(line);
         index = scanTemplate(index);
         last = '`';
         lastWord = '';
@@ -108,5 +111,5 @@ export const lintScript = (code) => {
   scanCode(0, false);
   return lines.length === 0
     ? []
-    : [`plugin.js holds ${lines.length} template literal(s) with an expression, the first at line ${lines[0]}; the server refuses it (scriptInvalid). Write them in plugin.ts as you like, but ${ADVICE}`];
+    : [`plugin.js holds ${lines.length} template literal(s) with an expression or tagged template(s), the first at line ${lines[0]}; the server refuses it (scriptInvalid). Write them in plugin.ts as you like, but ${ADVICE}`];
 };

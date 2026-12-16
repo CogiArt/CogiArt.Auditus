@@ -55,6 +55,8 @@ public class PluginKitCommandTests
     }
 
     [TestCase("export function check(ctx) { return ; \n", "does not parse")]
+    [TestCase("export function check(ctx) { return String.raw`plain`; }\n", "line 1")]
+    [TestCase("export function check(ctx) { return `one ${1}`; }\n", "line 1")]
     [TestCase("export function check(ctx) { return 1; }\nexport function read(ctx) { return `a ${ctx.nowUtc}${1}${2}${3}${4}${5}${6}${7}${8}${9}${10}${11}${12}${13}${14}${15}${16}${17}`; }\n", "line 2")]
     public async Task A_script_the_server_refuses_is_explained_and_the_kit_build_is_named(string script, string expected)
     {

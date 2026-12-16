@@ -20,7 +20,7 @@ public static class RefusalText
         [PluginPackageRefusal.ManifestInvalid] = "manifest.json is not valid JSON of the expected shape.",
         [PluginPackageRefusal.ScriptMissing] = "plugin.js is missing, empty or not UTF-8 text.",
         [PluginPackageRefusal.ScriptTooLarge] = "plugin.js is larger than 256 KiB.",
-        [PluginPackageRefusal.ScriptInvalid] = "plugin.js does not parse as an ES module, is nested too deeply, or holds a template literal with an expression.",
+        [PluginPackageRefusal.ScriptInvalid] = "plugin.js does not parse as an ES module, is nested too deeply, or holds a template literal with an expression or a tagged template.",
         [PluginPackageRefusal.FormatUnsupported] = "The manifest format is not 1.",
         [PluginPackageRefusal.TypeLanguage] = "Language packages are reserved for later and cannot be installed yet.",
         [PluginPackageRefusal.TypeUnknown] = "The manifest type is not \"channel\".",
