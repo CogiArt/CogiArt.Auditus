@@ -31,6 +31,8 @@ public class ChannelPluginRepositoryTests
     private const string Settings = "{\"user\":\"anna\"}";
 
     private static readonly DateTime Now = new(2026, 12, 15, 8, 0, 0, DateTimeKind.Utc);
+    private static readonly TimeSpan LockWait = TimeSpan.FromMilliseconds(700);
+    private static readonly TimeSpan LockRelease = TimeSpan.FromSeconds(10);
 
     [SetUp]
     public async Task SetUp() => await TestDatabase.ResetAsync();
@@ -362,6 +364,49 @@ public class ChannelPluginRepositoryTests
         await using var reading = TestDatabase.CreateContext();
         (await reading.SourceAccounts.SingleAsync(account => account.Id == missing.Id)).LastError.ShouldBeNull();
         (await reading.SourceAccounts.SingleAsync(account => account.Id == failed.Id)).LastError.ShouldBe(SourceAccountErrors.PluginFailed);
+    }
+
+    [Test]
+    public async Task An_update_waits_for_an_account_insert_that_holds_the_plugin_row_and_then_sees_its_settings()
+    {
+        await InstallAsync(PluginId);
+        await using var inserting = TestDatabase.CreateContext();
+        await using var insert = await inserting.Database.BeginTransactionAsync();
+        await inserting.Database.ExecuteSqlAsync($"SELECT 1 FROM channel_plugin WHERE id = {PluginId} FOR SHARE");
+        inserting.SourceAccounts.Add(Account());
+        await inserting.SaveChangesAsync();
+
+        var checkCalled = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var update = Plugin(PluginId);
+        update.Sha256 = NewSha;
+        await using var updating = TestDatabase.CreateContext();
+        var updated = new ChannelPluginRepository(updating).UpdateAsync(
+            update, Sha, settings => { checkCalled.TrySetResult(settings); return false; }, CancellationToken.None);
+
+        (await Task.WhenAny(checkCalled.Task, Task.Delay(LockWait))).ShouldNotBe(checkCalled.Task);
+        await insert.CommitAsync();
+
+        (await checkCalled.Task.WaitAsync(LockRelease)).ShouldBe([Settings]);
+        (await updated.WaitAsync(LockRelease)).ShouldBe(ChannelPluginSaveResult.Updated);
+    }
+
+    [Test]
+    public async Task An_account_insert_waits_for_an_update_that_holds_the_plugin_row_and_then_sees_the_new_hash()
+    {
+        await InstallAsync(PluginId);
+        await using var updating = TestDatabase.CreateContext();
+        await using var update = await updating.Database.BeginTransactionAsync();
+        await updating.Database.ExecuteSqlAsync($"UPDATE channel_plugin SET sha256 = {NewSha} WHERE id = {PluginId}");
+
+        await using var inserting = TestDatabase.CreateContext();
+        var added = new SourceAccountRepository(inserting).AddPluginAsync(Account(), Sha, CancellationToken.None);
+
+        (await Task.WhenAny(added, Task.Delay(LockWait))).ShouldNotBe(added);
+        await update.CommitAsync();
+
+        (await added.WaitAsync(LockRelease)).ShouldBe(PluginAccountAddResult.PluginMissing);
+        await using var reading = TestDatabase.CreateContext();
+        (await reading.SourceAccounts.CountAsync(account => account.PluginId == PluginId)).ShouldBe(0);
     }
 
     private static async Task<Guid> AddNoteAsync(Guid accountId)
