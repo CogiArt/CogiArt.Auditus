@@ -37,11 +37,14 @@ What the setup does, in this order:
    in a silent setup. The Start menu entry "Distill" for all users runs the same command: the 64-bit `conhost.exe --headless` with the
    64-bit Windows PowerShell on `C:\Program Files\KlacksDistill\scripts\Open-Distill.ps1`.
 
-Runtime findings of the gate (run 49758083073, 2026-12-16, .NET 10.0.16, x64 runners with every 10.x folder moved away; both
-flavours): the ASP.NET Core Runtime installer (`aspnetcore-runtime-10.0.16-win-x64.exe /install /quiet /norestart`, exit code 0
-after about 6 to 9 s) does NOT bring `Microsoft.NETCore.App`; the setup then ran the .NET Runtime installer (exit code 0 after about
-4 to 6 s), and both frameworks were present. So the setup needs both installers, in this order. No restart was asked for (no 3010).
-The `/repair` fallback was not needed and stays unexercised; on arm64 the runtime installers were not exercised (the runner has .NET).
+Runtime findings of the gate (2026-12-16, .NET 10.0.16; the runner images carry 10.0.8 to 10.0.15, below the pin, so all six setup
+legs had to install the runtime, on x64 and on ARM64, web and store; the two legs that also moved every 10.x folder away behaved the
+same): the ASP.NET Core Runtime installer (`aspnetcore-runtime-10.0.16-win-<arch>.exe /install /quiet /norestart`, exit code 0
+after about 6 to 10 s) does NOT bring `Microsoft.NETCore.App`; the setup then ran the .NET Runtime installer (exit code 0 after
+about 4 to 7 s), and both frameworks were present. So the setup needs both installers, in this order. No restart was asked for (no
+3010). The web setup downloaded both installers from `builds.dotnet.microsoft.com` (Inno checks the SHA-256 of the pin and fails on a
+mismatch). Because the pin is the latest patch of the channel, every PC below it gets a runtime installation. Not exercised: the
+`/repair` fallback.
 
 Uninstalling: Windows settings, Apps, Distill. The uninstaller asks whether to remove the data as well (default No) and runs
 `Uninstall-Distill.ps1` (with `-RemoveData` on Yes). Silent: `unins000.exe /VERYSILENT` keeps the data, `/REMOVEDATA` removes it.
