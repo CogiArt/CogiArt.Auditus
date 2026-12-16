@@ -1,0 +1,486 @@
+{
+  "format": 1,
+  "description": "First run of an account with 24 own items: three rounds of 6 requests use the call budget (19 calls), 18 items are watched and the run reports complete: false so that the next run goes on",
+  "entry": "read",
+  "settings": {
+    "user": "owner"
+  },
+  "account": {
+    "userId": "owner",
+    "userName": "owner"
+  },
+  "nowUtc": "2026-12-02T12:00:00Z",
+  "sinceUtc": "2026-11-25T12:00:00Z",
+  "state": null,
+  "calls": [
+    {
+      "route": "user",
+      "path": {
+        "user": "owner"
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": "owner",
+          "created": 1263256091,
+          "karma": 1,
+          "submitted": [
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024
+          ]
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2024
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2024,
+          "type": "story",
+          "by": "owner",
+          "time": 1796207760,
+          "title": "Show HN: item 2024",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2023
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2023,
+          "type": "story",
+          "by": "owner",
+          "time": 1796207820,
+          "title": "Show HN: item 2023",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2022
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2022,
+          "type": "story",
+          "by": "owner",
+          "time": 1796207880,
+          "title": "Show HN: item 2022",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2021
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2021,
+          "type": "story",
+          "by": "owner",
+          "time": 1796207940,
+          "title": "Show HN: item 2021",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2020
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2020,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208000,
+          "title": "Show HN: item 2020",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2019
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2019,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208060,
+          "title": "Show HN: item 2019",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2018
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2018,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208120,
+          "title": "Show HN: item 2018",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2017
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2017,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208180,
+          "title": "Show HN: item 2017",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2016
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2016,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208240,
+          "title": "Show HN: item 2016",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2015
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2015,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208300,
+          "title": "Show HN: item 2015",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2014
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2014,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208360,
+          "title": "Show HN: item 2014",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2013
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2013,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208420,
+          "title": "Show HN: item 2013",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2012
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2012,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208480,
+          "title": "Show HN: item 2012",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2011
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2011,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208540,
+          "title": "Show HN: item 2011",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2010
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2010,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208600,
+          "title": "Show HN: item 2010",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2009
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2009,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208660,
+          "title": "Show HN: item 2009",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2008
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2008,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208720,
+          "title": "Show HN: item 2008",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2007
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2007,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208780,
+          "title": "Show HN: item 2007",
+          "score": 5
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "messages": [],
+      "stateJson": {
+        "v": 1,
+        "n": 1,
+        "hi": 2024,
+        "lo": 2007,
+        "d": 0,
+        "o": [
+          [
+            2024,
+            1796207760,
+            0,
+            1
+          ],
+          [
+            2023,
+            1796207820,
+            0,
+            1
+          ],
+          [
+            2022,
+            1796207880,
+            0,
+            1
+          ],
+          [
+            2021,
+            1796207940,
+            0,
+            1
+          ],
+          [
+            2020,
+            1796208000,
+            0,
+            1
+          ],
+          [
+            2019,
+            1796208060,
+            0,
+            1
+          ],
+          [
+            2018,
+            1796208120,
+            0,
+            1
+          ],
+          [
+            2017,
+            1796208180,
+            0,
+            1
+          ],
+          [
+            2016,
+            1796208240,
+            0,
+            1
+          ],
+          [
+            2015,
+            1796208300,
+            0,
+            1
+          ],
+          [
+            2014,
+            1796208360,
+            0,
+            1
+          ],
+          [
+            2013,
+            1796208420,
+            0,
+            1
+          ],
+          [
+            2012,
+            1796208480,
+            0,
+            1
+          ],
+          [
+            2011,
+            1796208540,
+            0,
+            1
+          ],
+          [
+            2010,
+            1796208600,
+            0,
+            1
+          ],
+          [
+            2009,
+            1796208660,
+            0,
+            1
+          ],
+          [
+            2008,
+            1796208720,
+            0,
+            1
+          ],
+          [
+            2007,
+            1796208780,
+            0,
+            1
+          ]
+        ]
+      },
+      "complete": false
+    }
+  }
+}

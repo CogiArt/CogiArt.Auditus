@@ -15,6 +15,8 @@ const SETTING_USER = 'user';
 const STATUS_OK = 200;
 const CALL_BUDGET = 20;
 const DISCOVERY_MAX_CALLS = 6;
+const DISCOVERY_MAX_ROUNDS = 4;
+const DISCOVERY_MIN_CALLS_LEFT = 2;
 const REFRESH_MAX_ITEMS = 6;
 const REPLIES_PER_ITEM = 8;
 const WATCH_DAYS = 15;
@@ -310,40 +312,50 @@ export function read(ctx: ReadCtx): ReadResult {
   cursor.run += 1;
   cursor.items = cursor.items.filter((item) => item.created >= watchStart);
 
-  const { found, finished } = discover(ctx, budget, cursor, submitted, owner, watchStart);
-  cursor.items = [...cursor.items, ...found.map((entry) => entry.watched)].sort((left, right) => right.id - left.id).slice(0, MAX_WATCHED_ITEMS);
+  const messages: Message[] = [];
+  const context: ReplyContext = { owner, now, cap: Math.min(ctx.maxMessages, MAX_NEW_MESSAGES) };
+  const removed = new Set<number>();
+  let incomplete = false;
+  const handlePlan = (plan: ReadonlyArray<{ watched: Watched; kids: readonly number[] | null }>): void => {
+    for (const entry of plan) {
+      let kids = entry.kids;
+      if (kids === null) {
+        if (budget.left <= 0) {
+          incomplete = true;
+          break;
+        }
+        const fetched = fetchItem(ctx, budget, entry.watched.id);
+        if (fetched.gone || fetched.item.deleted) {
+          removed.add(entry.watched.id);
+          continue;
+        }
+        kids = fetched.item.kids;
+      }
+      if (handleReplies(ctx, budget, entry.watched, kids, messages, context)) entry.watched.seen = cursor.run;
+      else incomplete = true;
+    }
+  };
+  const keep = (found: ReadonlyArray<{ watched: Watched; kids: readonly number[] }>): Array<{ watched: Watched; kids: readonly number[] }> => {
+    cursor.items = [...cursor.items, ...found.map((entry) => entry.watched)].sort((left, right) => right.id - left.id).slice(0, MAX_WATCHED_ITEMS);
+    return found.filter((entry) => cursor.items.includes(entry.watched));
+  };
 
-  const discovered = new Set(found.map((entry) => entry.watched.id));
+  const first = discover(ctx, budget, cursor, submitted, owner, watchStart);
+  const kept = keep(first.found);
+  const discovered = new Set(first.found.map((entry) => entry.watched.id));
   const stale = cursor.items
     .filter((item) => !discovered.has(item.id))
     .sort((left, right) => left.seen - right.seen || right.id - left.id)
     .slice(0, REFRESH_MAX_ITEMS);
-  const plan: Array<{ watched: Watched; kids: readonly number[] | null }> = [
-    ...found.filter((entry) => cursor.items.includes(entry.watched)).map((entry) => ({ watched: entry.watched, kids: entry.kids })),
-    ...stale.map((watched) => ({ watched, kids: null })),
-  ];
+  handlePlan([...kept.map((entry) => ({ watched: entry.watched, kids: entry.kids })), ...stale.map((watched) => ({ watched, kids: null }))]);
 
-  const messages: Message[] = [];
-  const context: ReplyContext = { owner, now, cap: Math.min(ctx.maxMessages, MAX_NEW_MESSAGES) };
-  let complete = finished;
-  const removed = new Set<number>();
-  for (const entry of plan) {
-    let kids = entry.kids;
-    if (kids === null) {
-      if (budget.left <= 0) {
-        complete = false;
-        break;
-      }
-      const fetched = fetchItem(ctx, budget, entry.watched.id);
-      if (fetched.gone || fetched.item.deleted) {
-        removed.add(entry.watched.id);
-        continue;
-      }
-      kids = fetched.item.kids;
-    }
-    if (handleReplies(ctx, budget, entry.watched, kids, messages, context)) entry.watched.seen = cursor.run;
-    else complete = false;
+  let finished = first.finished;
+  for (let round = 1; round < DISCOVERY_MAX_ROUNDS && !finished && budget.left >= DISCOVERY_MIN_CALLS_LEFT && messages.length < context.cap; round += 1) {
+    const more = discover(ctx, budget, cursor, submitted, owner, watchStart);
+    handlePlan(keep(more.found).map((entry) => ({ watched: entry.watched, kids: entry.kids })));
+    finished = more.finished;
   }
+  const complete = finished && !incomplete;
   cursor.items = cursor.items.filter((item) => !removed.has(item.id));
 
   messages.sort(byTimeThenId);
