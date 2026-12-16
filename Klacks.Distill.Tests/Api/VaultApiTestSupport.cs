@@ -38,7 +38,7 @@ internal static class VaultApiTestSupport
     internal const string TokenPrefix = "distill_vault_";
     internal const string BearerScheme = "Bearer";
     internal const string ExtensionVersionHeader = "X-Distill-Extension-Version";
-    internal const string ExtensionVersion = "0.2.0";
+    internal const string ExtensionVersion = VaultExtensionVersions.MinimumSupported;
     internal const string KdfAlgorithm = "PBKDF2-SHA256";
     internal const int KdfIterations = 1_000_000;
     internal const int SaltBytes = 16;

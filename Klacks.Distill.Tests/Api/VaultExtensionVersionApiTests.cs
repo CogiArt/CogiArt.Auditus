@@ -22,7 +22,7 @@ public class VaultExtensionVersionApiTests
     private const string ExtensionVersionProperty = "extensionVersion";
     private const string ExtensionTooOldProperty = "extensionTooOld";
     private const string TooOld = "ExtensionTooOld";
-    private const string OlderVersion = "0.1.9";
+    private const string OlderVersion = "0.2.0";
     private const string NewerVersion = "1.0.0";
 
     private DistillApiFactory _factory = null!;

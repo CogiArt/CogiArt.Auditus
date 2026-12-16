@@ -9,7 +9,7 @@ namespace Klacks.Distill.Api.Domain.Services;
 
 /// <summary>
 /// The one rule for the extension version a device request carries: exactly three dot-separated whole numbers without a leading zero,
-/// each at most <see cref="VaultExtensionVersions.MaxPartValue"/> (the manifest version of the extension, for example <c>0.2.0</c>).
+/// each at most <see cref="VaultExtensionVersions.MaxPartValue"/> (the manifest version of the extension, for example <c>0.2.1</c>).
 /// Anything else (missing, blank, a fourth part, a label, a sign, a blank inside) counts as no version. Versions are compared part by
 /// part as numbers; a missing or malformed version is too old.
 /// </summary>

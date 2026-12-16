@@ -37,8 +37,10 @@ public sealed class VaultExtensionVersionRuleTests
     public void Only_three_plain_numbers_are_a_version(string? value, string? read) =>
         VaultExtensionVersionRule.Read(value).ShouldBe(read);
 
-    [TestCase("0.2.0", VaultExtensionVersionCheck.Supported)]
+    [TestCase(VaultExtensionVersions.MinimumSupported, VaultExtensionVersionCheck.Supported)]
     [TestCase("0.2.1", VaultExtensionVersionCheck.Supported)]
+    [TestCase("0.2.2", VaultExtensionVersionCheck.Supported)]
+    [TestCase("0.2.0", VaultExtensionVersionCheck.ExtensionTooOld)]
     [TestCase("0.10.0", VaultExtensionVersionCheck.Supported)]
     [TestCase("0.2.10", VaultExtensionVersionCheck.Supported)]
     [TestCase("0.99.99", VaultExtensionVersionCheck.Supported)]

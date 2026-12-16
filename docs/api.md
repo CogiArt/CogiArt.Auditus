@@ -856,7 +856,7 @@ key-derivation parameters, the nonces and the ciphertexts.
   any 401, so no other failure is 401. A fault of the device store is a 500, never a 401.
 - **426** `{ "result": "ExtensionTooOld" }` with a valid token: the request carries no `X-Distill-Extension-Version`, more than one,
   a malformed one (anything but three dot-separated whole numbers without a leading zero, each at most 65535) or one below the server's
-  minimum (`VaultExtensionVersions.MinimumSupported`, now `0.2.0`; a guard test keeps it at or below the version in
+  minimum (`VaultExtensionVersions.MinimumSupported`, now `0.2.1`; a guard test keeps it at or below the version in
   `Klacks.Distill.Extension/package.json`). It is checked after the token check (a request without a valid token stays 401) and before
   the body is read; the pairing (anonymous) is not checked, and the owner's own routes never ask for the header. A well-formed version is
   stored as the device's last seen version, also a too old one. The extension sends its manifest version on every request; on a 426 it

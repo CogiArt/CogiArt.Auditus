@@ -8,7 +8,7 @@ import { API_TIMEOUT_MS } from '../../src/shared/limits.js';
 
 const ORIGIN = 'https://distill.example.ch';
 const TOKEN = 'distill_vault_0123456789abcdef';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const VAULT_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const ENTRY_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const OTHER_ENTRY_ID = '9a7b330a-a736-4a28-8f0c-6f3d1c5b2e11';

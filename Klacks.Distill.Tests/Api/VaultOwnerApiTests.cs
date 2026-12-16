@@ -151,7 +151,7 @@ public class VaultOwnerApiTests
         var after = await ReadOverviewAsync();
 
         after.GetProperty(DevicesProperty)[0].GetProperty("lastUsedUtc").GetDateTime().ShouldBe(DateTime.UtcNow, TimeSpan.FromMinutes(1));
-        after.GetProperty(DevicesProperty)[0].GetProperty("extensionVersion").GetString().ShouldBe("0.2.0");
+        after.GetProperty(DevicesProperty)[0].GetProperty("extensionVersion").GetString().ShouldBe(VaultApiTestSupport.ExtensionVersion);
         after.GetProperty("initialized").GetBoolean().ShouldBeTrue();
         after.GetProperty("entryCount").GetInt32().ShouldBe(1);
         after.GetProperty(ServiceNamesProperty).EnumerateArray().Select(name => name.GetString()).ShouldBe(["Instagram"]);

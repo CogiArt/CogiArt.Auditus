@@ -55,14 +55,14 @@ Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine tec
 ### Versionsprüfung zwischen Erweiterung und Server (Owner-Entscheid 2026-12-16)
 
 Die Erweiterung schickt bei jeder Anfrage ihre Manifest-Version im Kopf `X-Distill-Extension-Version`. Der Server kennt eine
-Mindestversion (`VaultExtensionVersions.MinimumSupported`, jetzt `0.2.0`; ein Guard-Test hält sie höchstens auf der Version in
+Mindestversion (`VaultExtensionVersions.MinimumSupported`, jetzt `0.2.1`; ein Guard-Test hält sie höchstens auf der Version in
 `Klacks.Distill.Extension/package.json`). Eine Geräte-Anfrage ohne diesen Kopf, mit einem missgebildeten oder mit einer älteren Version
 beantwortet er nach der Token-Prüfung mit **426** und dem Wort `ExtensionTooOld` (die Kopplung bleibt, ein 401 entsteht daraus nie).
 Das anonyme Koppeln und die Routen der Distill-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
 Verwaltungsseite «Die Erweiterung ist zu alt für diesen Distill-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
 und füllt nichts aus. Die Liste «Gekoppelte Browser» zeigt je Browser die zuletzt gesehene Version («Erweiterung 0.2.0») und markiert
 eine zu alte; ein benutzter Browser, der nie eine Version geschickt hat, erscheint als «Erweiterung ohne Versionsangabe: zu alt»
-(direkt nach einem Distill-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 von vor dieser Änderung schickt den Kopf noch nicht und
+(direkt nach einem Distill-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 (die Version vor dieser Änderung; die Erweiterung mit der Prüfung ist 0.2.1) schickt den Kopf noch nicht und
 bekommt deshalb 426, bis sie neu heruntergeladen ist; sie kennt die neue Meldung nicht und zeigt einen allgemeinen Fehler.
 
 ### Store-Pakete bauen (Owner-Entscheid 2026-12-16)

@@ -9,7 +9,7 @@ namespace Klacks.Distill.Api.Domain.Constants;
 /// </summary>
 public static class VaultExtensionVersions
 {
-    public const string MinimumSupported = "0.2.0";
+    public const string MinimumSupported = "0.2.1";
     public const int MaxPartValue = 65535;
     public const int MaxLength = 17;
 }
