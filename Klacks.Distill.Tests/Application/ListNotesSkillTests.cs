@@ -22,7 +22,7 @@ public class ListNotesSkillTests
     private static readonly string[] ReleasedMembers =
     [
         "Count", "Total", "Truncated", "Items", "Id", "ReceivedUtc", "Platform", "AccountName", "SenderName", "SenderAddress", "Subject", "Topic", "Gist",
-        "GistWithheld", "ExpectedAction", "Deadline", "Importance", "Kind", "Reason", "State", "ServiceKey",
+        "GistWithheld", "ExpectedAction", "Deadline", "Importance", "Kind", "Reason", "State", "ServiceKey", "PluginName",
     ];
 
     private IAssistantReadRepository _repository = null!;
