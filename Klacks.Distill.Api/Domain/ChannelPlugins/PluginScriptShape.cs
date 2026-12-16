@@ -6,15 +6,16 @@ using Acornima.Ast;
 namespace Klacks.Distill.Api.Domain.ChannelPlugins;
 
 /// <summary>
-/// Checks the shape of a plugin script when the package is read: it must parse as a module (with the parser the engine uses), and no
-/// template literal may carry more than <see cref="ChannelPluginLimits.MaxTemplateExpressions"/> expressions, counting those of the
-/// templates nested in it (tagged templates included), because the engine joins all parts of one template in a single step before
-/// its memory limit can act. A script nested too deeply to parse on the reading thread is refused as well.
+/// Checks the shape of a plugin script when the package is read: it must parse as a module (with the parser the engine uses), and it
+/// may hold template literals only without expressions and without a tag, because the engine joins all parts of one template in a
+/// single native step before its memory limit can act. The kit lowers templates when it builds (<c>"a".concat(b, "c")</c> and
+/// <c>String.raw</c> or a tag function called with a frozen strings array), and those built-ins are bounded by the prelude. A script
+/// nested too deeply to parse on the reading thread is refused as well.
 /// </summary>
 public static class PluginScriptShape
 {
     /// <summary>
-    /// True when the script parses as a module and every template literal stays within the expression limit.
+    /// True when the script parses as a module and holds no template literal with an expression and no tagged template.
     /// </summary>
     /// <param name="script">The text of <c>plugin.js</c></param>
     public static bool IsAccepted(string script)
@@ -29,22 +30,7 @@ public static class PluginScriptShape
             return false;
         }
 
-        return Descendants(module).OfType<TemplateLiteral>().All(template => ExpressionsIn(template) <= ChannelPluginLimits.MaxTemplateExpressions);
-    }
-
-    private static int ExpressionsIn(TemplateLiteral template)
-    {
-        var count = 0;
-        foreach (var nested in Descendants(template).OfType<TemplateLiteral>())
-        {
-            count += nested.Expressions.Count;
-            if (count > ChannelPluginLimits.MaxTemplateExpressions)
-            {
-                break;
-            }
-        }
-
-        return count;
+        return !Descendants(module).Any(node => node is TaggedTemplateExpression || (node is TemplateLiteral template && template.Expressions.Count > 0));
     }
 
     private static IEnumerable<Node> Descendants(Node root)
