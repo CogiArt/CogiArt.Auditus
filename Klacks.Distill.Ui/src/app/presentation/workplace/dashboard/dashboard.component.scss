@@ -1,3 +1,4 @@
+@use "../../surface/layout";
 @use "../page";
 @use "dashboard-controls" as controls;
 
@@ -348,6 +349,11 @@ a.pill:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @media (max-width: layout.$narrow-breakpoint) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 .top-time {

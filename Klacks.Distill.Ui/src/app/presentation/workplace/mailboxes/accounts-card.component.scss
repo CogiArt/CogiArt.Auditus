@@ -1,3 +1,4 @@
+@use "../../surface/layout";
 @use "../page";
 
 :host {
@@ -157,4 +158,15 @@
   justify-content: flex-end;
   gap: var(--space2xs);
   max-width: 50%;
+}
+
+@media (max-width: layout.$narrow-breakpoint) {
+  .row-main {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex: 1 0 100%;
+    max-width: none;
+  }
 }

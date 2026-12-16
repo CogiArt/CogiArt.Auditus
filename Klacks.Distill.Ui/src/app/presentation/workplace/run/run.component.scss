@@ -149,6 +149,7 @@
 
 .mailboxes-table {
   @include page.data-table;
+  @include page.data-table-stacked-on-phone;
 
   td {
     vertical-align: top;

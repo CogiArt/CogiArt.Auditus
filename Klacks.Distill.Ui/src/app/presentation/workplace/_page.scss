@@ -2,6 +2,8 @@
 // error with its retry button, empty state, table wrapper and data table. Mixins only, so each page keeps its own
 // selectors and margins and nothing is emitted twice; no :root, html or [data-theme] rule (see the colour-themes guard).
 
+@use "../surface/layout";
+
 @mixin page-title {
   font-size: var(--fontSizeHeadline);
   font-weight: 600;
@@ -71,6 +73,41 @@
     font-weight: 600;
     white-space: nowrap;
     color: var(--colorLabel);
+  }
+}
+
+// On a phone every row is a block with its cells below each other; the column names stay for screen readers only, so it is only for
+// a table whose values explain themselves.
+@mixin data-table-stacked-on-phone {
+  @media (max-width: layout.$narrow-breakpoint) {
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      padding: var(--spaceMd);
+      border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
+    }
+
+    tr:last-child {
+      border-bottom: none;
+    }
+
+    td {
+      padding: var(--space2xs) var(--spaceXs);
+      border: none;
+    }
   }
 }
 
