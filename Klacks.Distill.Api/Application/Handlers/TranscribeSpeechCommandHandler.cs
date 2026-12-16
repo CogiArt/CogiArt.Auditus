@@ -15,7 +15,8 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// Turns one recording into text with the local speech service at the configured address (<see cref="LocalSpeechTarget"/>). With
 /// speech switched off the result is <see cref="SpeechFailureKind.NotConfigured"/> and nothing is sent; without a stored row the
 /// local engine applies. The chosen recognition model is used once it is installed, Parakeet until then
-/// (<see cref="SpeechModelInstallStatus.RecognitionModelFor"/>). The text that comes back is cleaned like an untrusted name (<see cref="TextSanitizer.CleanName"/>: control
+/// (<see cref="SpeechModelInstallStatus.RecognitionModelFor"/>). A chosen cloud model sends the recording to its provider and to
+/// nobody else: it never falls back to the local service, nor the local service to the cloud. The text that comes back is cleaned like an untrusted name (<see cref="TextSanitizer.CleanName"/>: control
 /// and bidirectional characters out, one line) and cut to <see cref="SpeechRules.MaxTextLength"/>, then improved by the name list and,
 /// when the caller asks for it (the assistant bar, never the microphone test), by the local cleanup and the AI correction, each only
 /// while the owner's switch of it is on (<see cref="ISpeechTranscriptRefiner"/>); when the cleanup changed the text, the text before
@@ -26,12 +27,16 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// <param name="repository">Reads the speech settings</param>
 /// <param name="target">Supplies the address and the defaults</param>
 /// <param name="client">Talks to the local speech service</param>
+/// <param name="cloudProviders">Finds the provider of a chosen cloud model</param>
+/// <param name="cloudClient">Talks to the cloud provider</param>
 /// <param name="models">Where the automatic installation of the speech models stands</param>
 /// <param name="refiner">Applies the name list and the AI correction</param>
 public sealed class TranscribeSpeechCommandHandler(
     ISpeechSettingsRepository repository,
     LocalSpeechTarget target,
     ILocalSttClient client,
+    CloudSpeechProviders cloudProviders,
+    ICloudSttClient cloudClient,
     SpeechModelInstallStatus models,
     ISpeechTranscriptRefiner refiner)
     : IRequestHandler<TranscribeSpeechCommand, SpeechTranscriptionResult>
@@ -44,11 +49,12 @@ public sealed class TranscribeSpeechCommandHandler(
             return SpeechTranscriptionResult.Failed(SpeechFailureKind.NotConfigured);
         }
 
-        var model = models.RecognitionModelFor(settings.RecognitionModel);
-        var result = await client.TranscribeAsync(target.Address, request.Wav, request.Language, model, cancellationToken);
-        if (result.Failure is { } kind)
+        var result = CloudSpeechModels.Find(settings.RecognitionModel) is { } cloudModel
+            ? await TranscribeInCloudAsync(cloudModel, request, cancellationToken)
+            : await TranscribeLocallyAsync(settings.RecognitionModel, request, cancellationToken);
+        if (result.Failure is not null)
         {
-            return result with { Failure = models.Explain(kind, model) };
+            return result;
         }
 
         var cleaned = TextSanitizer.CleanName(result.Text, SpeechRules.MaxTextLength);
@@ -57,5 +63,19 @@ public sealed class TranscribeSpeechCommandHandler(
         var text = TextSanitizer.CleanName(refined.Text, SpeechRules.MaxTextLength);
         var beforeCleanup = refined.BeforeCleanup is { } before ? TextSanitizer.CleanName(before, SpeechRules.MaxTextLength) : null;
         return SpeechTranscriptionResult.Transcribed(text, string.Equals(beforeCleanup, text, StringComparison.Ordinal) ? null : beforeCleanup);
+    }
+
+    private async Task<SpeechTranscriptionResult> TranscribeInCloudAsync(
+        CloudSpeechModel model, TranscribeSpeechCommand request, CancellationToken cancellationToken) =>
+        await cloudProviders.FindUsableAsync(model, cancellationToken) is { } provider
+            ? await cloudClient.TranscribeAsync(provider, model, request.Wav, request.Language, cancellationToken)
+            : SpeechTranscriptionResult.Failed(SpeechFailureKind.CloudKeyMissing);
+
+    private async Task<SpeechTranscriptionResult> TranscribeLocallyAsync(
+        string chosen, TranscribeSpeechCommand request, CancellationToken cancellationToken)
+    {
+        var model = models.RecognitionModelFor(chosen);
+        var result = await client.TranscribeAsync(target.Address, request.Wav, request.Language, model, cancellationToken);
+        return result.Failure is { } kind ? result with { Failure = models.Explain(kind, model) } : result;
     }
 }

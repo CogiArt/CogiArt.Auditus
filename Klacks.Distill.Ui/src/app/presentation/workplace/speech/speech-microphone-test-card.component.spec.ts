@@ -121,7 +121,7 @@ describe('SpeechMicrophoneTestCardComponent', () => {
       await create();
 
       expect(textOf(host.querySelector('h3#microphone-test-title'))).toBe('Microphone & speech recognition test');
-      expect(textOf(el('microphone-test-hint'))).toBe('Distill does not store the recording. It goes to Distill and on to your Klacks.Stt.');
+      expect(textOf(el('microphone-test-hint'))).toBe('Distill does not store the recording. It goes to Distill and on to your Klacks.Stt, or to the cloud provider when you chose a cloud model.');
       expect(textOf(el('microphone-test-check-title'))).toBe('Check');
       expect(textOf(el('microphone-test-record-title'))).toBe('Recording');
       expect(host.querySelector('section.card .card-body')).not.toBeNull();

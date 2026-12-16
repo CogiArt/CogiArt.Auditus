@@ -2,20 +2,22 @@
 
 /**
  * The i18n key of the one-line text for the state of the speech recognition: ready, or the reason it is not (not set up,
- * the service does not answer, the service refused). Null while the state is not known.
+ * the service does not answer, the service refused). A chosen cloud model has texts of its own: it needs no model on this computer
+ * (chosenModel), and its provider is not asked, so the text only says that it is set up, or that its key is missing. Null while the state is not known.
  * @param status - The answer of the status route; null before the first answer
  */
-import { SpeechReason } from '../constants/speech.constants';
+import { SpeechModelInstallState, SpeechReason } from '../constants/speech.constants';
 import { SpeechStatusKeys } from '../constants/speech-error-keys.constants';
 import { SpeechStatus } from '../models/speech/speech-status.interface';
 
 const REASON_KEYS: Readonly<Record<string, string>> = {
   [SpeechReason.UNREACHABLE]: SpeechStatusKeys.UNREACHABLE,
   [SpeechReason.REFUSED]: SpeechStatusKeys.REFUSED,
+  [SpeechReason.CLOUD_KEY_MISSING]: SpeechStatusKeys.CLOUD_KEY_MISSING,
 };
 
 export function speechStatusTextKey(status: SpeechStatus | null): string | null {
   if (status === null) return null;
-  if (status.ready) return SpeechStatusKeys.READY;
+  if (status.ready) return status.chosenModel === SpeechModelInstallState.NOT_NEEDED ? SpeechStatusKeys.CLOUD_READY : SpeechStatusKeys.READY;
   return (status.reason === null ? undefined : REASON_KEYS[status.reason]) ?? SpeechStatusKeys.NOT_CONFIGURED;
 }

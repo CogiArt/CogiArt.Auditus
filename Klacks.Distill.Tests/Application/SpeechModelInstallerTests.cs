@@ -116,6 +116,18 @@ public class SpeechModelInstallerTests
     }
 
     [Test]
+    public async Task With_a_cloud_model_only_the_voice_is_installed()
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.CloudGroq };
+        Listed();
+
+        (await _installer.RunOnceAsync(CancellationToken.None)).ShouldBe(SpeechModelInstallState.Ready);
+
+        await _client.Received(1).InstallAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _client.Received(1).InstallAsync(TestSpeechTarget.LocalAddress, SpeechModelIds.Voice, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task When_the_chosen_model_is_refused_parakeet_is_installed_in_its_place_and_only_the_missing_model_is_explained()
     {
         _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };

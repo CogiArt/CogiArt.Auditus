@@ -1,8 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Resources;
@@ -27,9 +25,6 @@ namespace Klacks.Distill.Api.Infrastructure.Speech;
 public sealed class LocalSttClient(IHttpClientFactory httpClientFactory, ILogger<LocalSttClient> logger, TimeProvider time) : ILocalSttClient
 {
     private const string AudioMediaType = SpeechRules.WavMediaType;
-    private const int ReadBufferBytes = 8 * 1024;
-
-    private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
 
     public async Task<SpeechTranscriptionResult> TranscribeAsync(
         string serviceUrl, byte[] wav, string language, string model, CancellationToken cancellationToken)
@@ -50,7 +45,7 @@ public sealed class LocalSttClient(IHttpClientFactory httpClientFactory, ILogger
                 Content = content,
             };
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token);
-            return await ReadAnswerAsync(response, linked.Token);
+            return await SpeechAnswerReader.ReadAsync(response, linked.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
@@ -74,70 +69,6 @@ public sealed class LocalSttClient(IHttpClientFactory httpClientFactory, ILogger
         {
             logger.LogInformation("The local speech service did not answer the health check ({ExceptionType})", exception.GetType().Name);
             return SpeechFailureKind.Unreachable;
-        }
-    }
-
-    private static async Task<SpeechTranscriptionResult> ReadAnswerAsync(HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        if (response.StatusCode == HttpStatusCode.TooManyRequests)
-        {
-            return SpeechTranscriptionResult.Failed(SpeechFailureKind.Busy, RetryAfterSeconds(response));
-        }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            return SpeechTranscriptionResult.Failed(SpeechFailureKind.Refused);
-        }
-
-        var body = await ReadCappedAsync(response.Content, cancellationToken);
-        return body is not null && TryReadText(body, out var text)
-            ? SpeechTranscriptionResult.Transcribed(text)
-            : SpeechTranscriptionResult.Failed(SpeechFailureKind.BadAnswer);
-    }
-
-    private static int? RetryAfterSeconds(HttpResponseMessage response) =>
-        response.Headers.RetryAfter?.Delta is { } delta
-            ? (int)Math.Clamp(delta.TotalSeconds, 0, SpeechRules.MaxRetryAfterSeconds)
-            : null;
-
-    private static async Task<byte[]?> ReadCappedAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        await using var stream = await content.ReadAsStreamAsync(cancellationToken);
-        using var collected = new MemoryStream();
-        var buffer = new byte[ReadBufferBytes];
-        int read;
-        while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
-        {
-            if (collected.Length + read > SpeechRules.MaxServiceAnswerBytes)
-            {
-                return null;
-            }
-
-            collected.Write(buffer, 0, read);
-        }
-
-        return collected.ToArray();
-    }
-
-    private static bool TryReadText(byte[] body, out string text)
-    {
-        text = string.Empty;
-        try
-        {
-            using var document = JsonDocument.Parse(body.AsMemory(body.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0));
-            if (document.RootElement.ValueKind != JsonValueKind.Object
-                || !document.RootElement.TryGetProperty(LocalSttContract.TextProperty, out var property)
-                || property.ValueKind != JsonValueKind.String)
-            {
-                return false;
-            }
-
-            text = property.GetString() ?? string.Empty;
-            return true;
-        }
-        catch (JsonException)
-        {
-            return false;
         }
     }
 }

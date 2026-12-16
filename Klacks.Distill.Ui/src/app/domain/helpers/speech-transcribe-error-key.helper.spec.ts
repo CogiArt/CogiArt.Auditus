@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { SpeechErrorKeys, SpeechModelKeys } from '../constants/speech-error-keys.constants';
+import { SpeechErrorKeys, SpeechModelKeys, SpeechStatusKeys } from '../constants/speech-error-keys.constants';
 import { GENERIC_ERROR_KEY, UNREACHABLE_ERROR_KEY } from './error-key.helper';
 import { speechFailureKindOf } from './speech-failure-kind.helper';
 import { speechTranscribeErrorKey } from './speech-transcribe-error-key.helper';
@@ -12,6 +12,8 @@ describe('speechTranscribeErrorKey', () => {
     expect(speechTranscribeErrorKey(502, { kind: 'Unreachable' })).toBe(SpeechErrorKeys.UNREACHABLE);
     expect(speechTranscribeErrorKey(502, { kind: 'Refused' })).toBe(SpeechErrorKeys.REFUSED);
     expect(speechTranscribeErrorKey(502, { kind: 'BadAnswer' })).toBe(SpeechErrorKeys.BAD_ANSWER);
+    expect(speechTranscribeErrorKey(502, { kind: 'CloudFailed' })).toBe(SpeechErrorKeys.CLOUD_FAILED);
+    expect(speechTranscribeErrorKey(409, { kind: 'CloudKeyMissing' })).toBe(SpeechStatusKeys.CLOUD_KEY_MISSING);
     expect(speechTranscribeErrorKey(413, null)).toBe(SpeechErrorKeys.TOO_LARGE);
     expect(speechTranscribeErrorKey(415, null)).toBe(SpeechErrorKeys.REJECTED);
     expect(speechTranscribeErrorKey(400, null)).toBe(SpeechErrorKeys.REJECTED);

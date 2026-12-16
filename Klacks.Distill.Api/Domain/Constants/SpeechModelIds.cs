@@ -16,5 +16,15 @@ public static class SpeechModelIds
 
     public static IReadOnlyList<string> All { get; } = [Recognition, Voice];
 
-    public static IReadOnlyList<string> RecognitionChoices { get; } = [Recognition, Ribbon];
+    /// <summary>The cloud recognition of a provider whose key the owner stored; the recording then leaves the house.</summary>
+    public const string CloudOpenAi = "cloud-openai";
+    public const string CloudMistral = "cloud-mistral";
+    public const string CloudGroq = "cloud-groq";
+
+    public static IReadOnlyList<string> CloudChoices { get; } = [CloudOpenAi, CloudMistral, CloudGroq];
+
+    public static IReadOnlyList<string> RecognitionChoices { get; } = [Recognition, Ribbon, .. CloudChoices];
+
+    /// <param name="modelId">A recognition model</param>
+    public static bool IsCloud(string modelId) => CloudChoices.Contains(modelId, StringComparer.Ordinal);
 }

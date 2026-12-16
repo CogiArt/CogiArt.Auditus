@@ -321,7 +321,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("Nobody installs them by hand");
         text.ShouldContain("menu \"Modell\"");
         text.ShouldContain("Ribbon 1 is by OpenWhispr under AGPL-3.0");
-        text.ShouldContain("there is no cloud model");
+        text.ShouldContain("every recording then leaves the owner's server");
+        text.ShouldContain("never switches between local and cloud by itself");
         text.ShouldContain("a few minutes");
         text.ShouldContain("Sprachmodelle werden geladen …");
         text.ShouldContain("Without internet");

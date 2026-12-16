@@ -8,6 +8,7 @@ export const SpeechErrorKeys = {
   BAD_ANSWER: 'speech.error.bad-answer',
   TOO_LARGE: 'speech.error.too-large',
   REJECTED: 'speech.error.rejected',
+  CLOUD_FAILED: 'speech.error.cloud-failed',
 } as const;
 
 export const SpeechVoiceErrorKeys = {
@@ -43,4 +44,6 @@ export const SpeechStatusKeys = {
   NOT_CONFIGURED: 'speech.status.not-configured',
   UNREACHABLE: 'speech.status.unreachable',
   REFUSED: 'speech.status.refused',
+  CLOUD_READY: 'speech.status.cloud-ready',
+  CLOUD_KEY_MISSING: 'speech.status.cloud-key-missing',
 } as const;

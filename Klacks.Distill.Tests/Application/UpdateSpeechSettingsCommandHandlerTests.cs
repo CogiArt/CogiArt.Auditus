@@ -31,7 +31,7 @@ public class UpdateSpeechSettingsCommandHandlerTests
     {
         _repository = new FakeSpeechSettingsRepository();
         _trigger = new SpeechModelInstallTrigger();
-        _handler = new UpdateSpeechSettingsCommandHandler(_repository, _trigger, new ManualTimeProvider(Now));
+        _handler = new UpdateSpeechSettingsCommandHandler(_repository, TestCloudSpeech.With(TestCloudSpeech.Provider("groq")), _trigger, new ManualTimeProvider(Now));
     }
 
     [TearDown]
@@ -51,6 +51,16 @@ public class UpdateSpeechSettingsCommandHandlerTests
         _trigger.WaitAsync(CancellationToken.None).IsCompletedSuccessfully.ShouldBeTrue();
     }
 
+    [Test]
+    public async Task A_cloud_model_whose_provider_has_its_key_is_stored()
+    {
+        var result = await UpdateAsync(new SpeechSettingsInput { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.CloudGroq });
+
+        result.ShouldBe(UpdateSpeechSettingsResult.Updated);
+        _repository.Stored!.RecognitionModel.ShouldBe(SpeechModelIds.CloudGroq);
+    }
+
+    [TestCase(SpeechModelIds.CloudOpenAi)]
     [TestCase(SpeechModelIds.Voice)]
     [TestCase("whisper-1")]
     [TestCase("")]

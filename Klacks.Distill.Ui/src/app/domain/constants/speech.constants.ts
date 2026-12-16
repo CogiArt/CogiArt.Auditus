@@ -12,7 +12,16 @@ export const SPEECH_MODEL_POLL_MS = 10_000;
 export const RecognitionModel = {
   PARAKEET: 'parakeet-tdt-0.6b-v3-int8',
   RIBBON: 'ribbon-1-int8',
+  CLOUD_OPENAI: 'cloud-openai',
+  CLOUD_MISTRAL: 'cloud-mistral',
+  CLOUD_GROQ: 'cloud-groq',
 } as const;
+
+export const CLOUD_RECOGNITION_MODELS = [
+  { id: RecognitionModel.CLOUD_OPENAI, name: 'OpenAI (GPT Transcribe)' },
+  { id: RecognitionModel.CLOUD_MISTRAL, name: 'Mistral (Voxtral Mini Transcribe 3)' },
+  { id: RecognitionModel.CLOUD_GROQ, name: 'Groq (Whisper Large v3)' },
+] as const;
 
 export const SpeechCleanupServiceState = {
   NOT_CONFIGURED: 'NotConfigured',
@@ -24,6 +33,7 @@ export const SpeechReason = {
   NOT_CONFIGURED: 'NotConfigured',
   UNREACHABLE: 'Unreachable',
   REFUSED: 'Refused',
+  CLOUD_KEY_MISSING: 'CloudKeyMissing',
 } as const;
 
 export const SpeechFailureKind = {
@@ -32,6 +42,8 @@ export const SpeechFailureKind = {
   BAD_ANSWER: 'BadAnswer',
   MODELS_INSTALLING: 'ModelsInstalling',
   MODELS_INSTALL_RETRYING: 'ModelsInstallRetrying',
+  CLOUD_KEY_MISSING: 'CloudKeyMissing',
+  CLOUD_FAILED: 'CloudFailed',
 } as const;
 
 export const SpeechModelInstallState = {

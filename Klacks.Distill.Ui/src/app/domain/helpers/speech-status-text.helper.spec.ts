@@ -24,6 +24,11 @@ describe('speechStatusTextKey', () => {
     expect(speechStatusTextKey(status({ reason: 'Refused' }))).toBe(SpeechStatusKeys.REFUSED);
   });
 
+  it('has texts of its own for a cloud model', () => {
+    expect(speechStatusTextKey(status({ ready: true, chosenModel: 'NotNeeded' }))).toBe(SpeechStatusKeys.CLOUD_READY);
+    expect(speechStatusTextKey(status({ reason: 'CloudKeyMissing', chosenModel: 'NotNeeded' }))).toBe(SpeechStatusKeys.CLOUD_KEY_MISSING);
+  });
+
   it('says "not set up" for a state that is neither ready nor has a reason', () => {
     expect(speechStatusTextKey(status({ engine: 'None' }))).toBe(SpeechStatusKeys.NOT_CONFIGURED);
   });

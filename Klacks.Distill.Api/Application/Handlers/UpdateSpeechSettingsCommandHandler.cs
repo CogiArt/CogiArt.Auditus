@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Commands;
+using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
@@ -15,15 +16,16 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// of them (it is configured), so choosing the local engine never fails. It is a partial update: only what the request names is
 /// written (the engine always), so a request with the engine alone never turns the default of a switch or the voice into a stored
 /// choice. A voice outside <see cref="SpeechVoiceIds.All"/> or a recognition model outside
-/// <see cref="SpeechModelIds.RecognitionChoices"/> is refused and nothing is stored then. A request that names a recognition model
+/// <see cref="SpeechModelIds.RecognitionChoices"/>, or a cloud model whose provider has no key, is refused and nothing is stored then. A request that names a recognition model
 /// also wakes the installation of the speech models. The time of the change is the UTC
 /// system time, never the installation clock.
 /// </summary>
 /// <param name="repository">Stores the single settings row</param>
+/// <param name="cloudProviders">Knows whether a cloud model can be used</param>
 /// <param name="trigger">Wakes the installation of the speech models</param>
 /// <param name="time">Names the time of the change</param>
 public sealed class UpdateSpeechSettingsCommandHandler(
-    ISpeechSettingsRepository repository, SpeechModelInstallTrigger trigger, TimeProvider time)
+    ISpeechSettingsRepository repository, CloudSpeechProviders cloudProviders, SpeechModelInstallTrigger trigger, TimeProvider time)
     : IRequestHandler<UpdateSpeechSettingsCommand, UpdateSpeechSettingsResult>
 {
     public async Task<UpdateSpeechSettingsResult> Handle(UpdateSpeechSettingsCommand request, CancellationToken cancellationToken)
@@ -34,7 +36,7 @@ public sealed class UpdateSpeechSettingsCommandHandler(
             return UpdateSpeechSettingsResult.ReplyVoiceNotAllowed;
         }
 
-        if (input.RecognitionModel is not null && !SpeechModelIds.RecognitionChoices.Contains(input.RecognitionModel, StringComparer.Ordinal))
+        if (input.RecognitionModel is not null && !await IsAllowedAsync(input.RecognitionModel, cancellationToken))
         {
             return UpdateSpeechSettingsResult.RecognitionModelNotAllowed;
         }
@@ -49,4 +51,9 @@ public sealed class UpdateSpeechSettingsCommandHandler(
 
         return UpdateSpeechSettingsResult.Updated;
     }
+
+    private async Task<bool> IsAllowedAsync(string model, CancellationToken cancellationToken) =>
+        CloudSpeechModels.Find(model) is { } cloudModel
+            ? await cloudProviders.FindUsableAsync(cloudModel, cancellationToken) is not null
+            : SpeechModelIds.RecognitionChoices.Contains(model, StringComparer.Ordinal);
 }

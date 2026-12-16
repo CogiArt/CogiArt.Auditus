@@ -3,6 +3,8 @@
 using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Queries;
+using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
@@ -29,7 +31,7 @@ public class GetSpeechStatusQueryHandlerTests
         _repository = new FakeSpeechSettingsRepository();
         _client = Substitute.For<ILocalSttClient>();
         _client.CheckHealthAsync(default!, default).ReturnsForAnyArgs((SpeechFailureKind?)null);
-        _handler = new GetSpeechStatusQueryHandler(_repository, TestSpeechTarget.Create(), _client, ReadyModels.Create());
+        _handler = Handler(TestCloudSpeech.With());
     }
 
     [Test]
@@ -54,6 +56,21 @@ public class GetSpeechStatusQueryHandlerTests
         status.Ready.ShouldBeTrue();
         status.ChosenModel.ShouldBe(SpeechModelInstallState.Installing);
     }
+
+    [TestCase(true, null)]
+    [TestCase(false, SpeechFailureKind.CloudKeyMissing)]
+    public async Task With_a_cloud_model_the_key_of_its_provider_decides_and_the_local_service_is_not_asked(bool hasKey, SpeechFailureKind? reason)
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.CloudGroq };
+
+        var status = await Handler(TestCloudSpeech.With(TestCloudSpeech.Provider("groq", hasKey))).Handle(new GetSpeechStatusQuery(), CancellationToken.None);
+
+        status.ShouldBe(new SpeechStatus(SpeechEngine.LocalStt, hasKey, reason, SpeechModelInstallState.NotNeeded));
+        await _client.DidNotReceiveWithAnyArgs().CheckHealthAsync(default!, default);
+    }
+
+    private GetSpeechStatusQueryHandler Handler(CloudSpeechProviders providers) =>
+        new(_repository, TestSpeechTarget.Create(), _client, providers, ReadyModels.Create());
 
     [Test]
     public async Task With_the_engine_off_it_is_not_configured_and_the_service_is_not_asked()

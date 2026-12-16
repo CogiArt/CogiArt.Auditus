@@ -3,6 +3,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NEVER } from 'rxjs';
+import { WAIT } from '../../../application/polling/wait.token';
 import { SpeechSettings } from '../../../domain/models/speech/speech-settings.interface';
 import { SpeechStatus } from '../../../domain/models/speech/speech-status.interface';
 import { settle, textOf, typeInto } from '../../../testing/dom.testing';
@@ -21,6 +23,7 @@ const LOCAL: SpeechSettings = {
   cleanupService: 'Ready',
   cleanupOftenSlow: false,
   recognitionModel: 'parakeet-tdt-0.6b-v3-int8',
+  usableCloudModels: ['cloud-groq'],
 };
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null, chosenModel: 'Ready' };
@@ -33,7 +36,7 @@ describe('SpeechSettingsCardComponent', () => {
   const create = async (settings: SpeechSettings | null = LOCAL, status: SpeechStatus = READY): Promise<void> => {
     TestBed.configureTestingModule({
       imports: [SpeechSettingsCardComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation(), { provide: WAIT, useValue: () => NEVER }],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
@@ -70,17 +73,17 @@ describe('SpeechSettingsCardComponent', () => {
   });
 
   describe('the card', () => {
-    it('has the title, one sentence on privacy and no cloud or browser engine', async () => {
+    it('has the title, one sentence on privacy and no browser engine', async () => {
       await create();
 
       expect(textOf(host.querySelector('h3#speech-title'))).toBe('Speech recognition');
       expect(textOf(field('speech-privacy'))).toBe(
-        'Distill sends a recording only to Klacks.Stt on this computer. The Distill start script starts Klacks.Stt and tells Distill where it runs: you never enter an address or a key. Klacks.Stt is not part of Distill and has to be installed once separately. No cloud service is offered. Changes are saved at once.',
+        'Distill sends a recording only to Klacks.Stt on this computer, unless you choose a cloud provider under «Model»: then it goes there. The Distill start script starts Klacks.Stt and tells Distill where it runs: you never enter an address or a key. Klacks.Stt is not part of Distill and has to be installed once separately. Changes are saved at once.',
       );
       const options = Array.from(engine().options);
       expect(options.map((option) => [option.value, textOf(option)])).toEqual([
-        ['None', 'None'],
-        ['LocalStt', 'Local (Klacks.Stt)'],
+        ['None', 'Off'],
+        ['LocalStt', 'On'],
       ]);
       expect(engine().value).toBe('LocalStt');
     });
@@ -96,7 +99,7 @@ describe('SpeechSettingsCardComponent', () => {
       expect(host.querySelector('input[type="url"], input[type="password"], app-password-input')).toBeNull();
     });
 
-    it('shows the engine "None" when it is stored', async () => {
+    it('shows that speech is off when that is stored', async () => {
       await create({ ...LOCAL, engine: 'None' });
 
       expect(engine().value).toBe('None');
@@ -285,16 +288,29 @@ describe('SpeechSettingsCardComponent', () => {
       await settle(fixture);
     };
 
-    it('offers both models, named by what they do, and shows the stored one', async () => {
+    it('offers the local models by what they do and the cloud models by provider, only with a key, and shows the stored one', async () => {
       await create(RIBBON);
 
       expect(textOf(host.querySelector('label[for="speech-model"]'))).toBe('Model');
-      expect(Array.from(model().options).map((option) => [option.value, textOf(option)])).toEqual([
-        ['parakeet-tdt-0.6b-v3-int8', 'Parakeet (numbers as digits)'],
-        ['ribbon-1-int8', 'Ribbon 1 (numbers as words)'],
+      expect(Array.from(model().options).map((option) => [option.value, textOf(option), option.disabled])).toEqual([
+        ['parakeet-tdt-0.6b-v3-int8', 'Parakeet (numbers as digits)', false],
+        ['ribbon-1-int8', 'Ribbon 1 (numbers as words)', false],
+        ['cloud-openai', 'OpenAI (GPT Transcribe) – no key', true],
+        ['cloud-mistral', 'Mistral (Voxtral Mini Transcribe 3) – no key', true],
+        ['cloud-groq', 'Groq (Whisper Large v3)', false],
       ]);
+      expect(field('speech-model-cloud-warning')).toBeNull();
       expect(model().value).toBe('ribbon-1-int8');
-      expect(textOf(field('speech-model-hint'))).toContain('no recording goes to a cloud service');
+      expect(textOf(field('speech-model-hint'))).toContain('your recording goes to the provider');
+      expect(hint()).toBe('');
+    });
+
+    it('warns as long as a cloud model is chosen that the recording leaves the house', async () => {
+      await create({ ...LOCAL, recognitionModel: 'cloud-groq' }, { ...READY, chosenModel: 'NotNeeded' });
+
+      expect(model().value).toBe('cloud-groq');
+      expect(textOf(field('speech-model-cloud-warning'))).toContain('Your voice leaves your own server');
+      expect(textOf(field('speech-status'))).toContain('cloud model is set up');
       expect(hint()).toBe('');
     });
 

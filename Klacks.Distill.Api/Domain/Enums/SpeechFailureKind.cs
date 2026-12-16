@@ -9,7 +9,8 @@ namespace Klacks.Distill.Api.Domain.Enums;
 /// <c>BadAnswer</c>: the service answered success but with something that is no usable transcription. The answer of the service is
 /// never handed on. <c>VoiceNotInstalled</c>: the speech service runs but the voice model is not installed (spoken replies only).
 /// <c>ModelsInstalling</c>: the service refused because its models are still being installed by Distill; <c>ModelsInstallRetrying</c>:
-/// the installation failed and Distill tries again by itself.
+/// the installation failed and Distill tries again by itself. <c>CloudKeyMissing</c>: a cloud model is chosen, but its provider is not
+/// set up, is switched off or has no usable key; <c>CloudFailed</c>: the cloud provider refused, did not answer or answered unusably.
 /// </summary>
 public enum SpeechFailureKind
 {
@@ -21,4 +22,6 @@ public enum SpeechFailureKind
     VoiceNotInstalled = 5,
     ModelsInstalling = 6,
     ModelsInstallRetrying = 7,
+    CloudKeyMissing = 8,
+    CloudFailed = 9,
 }

@@ -19,6 +19,6 @@ When the default model's address looks local, nothing is masked: this is the onl
 
 The start greeting sends only counts, the time of day and the language, never a name (see "start greeting"). In a setup-help turn the model also gets the setup playbook's key, its step and the last error codes, never a credential.
 
-Speech never goes to the model provider: recordings and spoken replies stay with Klacks.Stt. Only text goes: the question the owner sends and, with the AI correction on, the recognised text, masked (see "speech_name_list_and_correction").
+Speech never goes to the model provider, recordings and replies stay with Klacks.Stt, unless the owner chose a cloud model for recognition: it gets the recordings unmasked (see "speech_models"). As text go the question and, with the AI correction on, the recognised text, masked (see "speech_name_list_and_correction").
 
-A separate fact: the mail processing (the pipeline that writes the notes, also for chat messages) sends the sender, subject and a part of the body of every message eligible for AI (never of a hidden sender, "sender_block_rules") to the chosen model, unmasked, with a few earlier messages for a chat message. The masking of the assistant protects the assistant's conversation only, not the mail processing. Whether the mail processing is masked later is the owner's open decision.
+Separately, the mail processing (it writes the notes, also for chat messages) sends the sender, subject and a part of the body of every message eligible for AI (never of a hidden sender, "sender_block_rules") to the chosen model, unmasked, with a few earlier messages for a chat message. The masking protects the assistant's conversation only; masking the mail processing is an open decision of the owner.

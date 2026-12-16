@@ -187,6 +187,7 @@ public sealed class SpeechController(IMediator mediator) : ControllerBase
             case SpeechFailureKind.VoiceNotInstalled:
             case SpeechFailureKind.ModelsInstalling:
             case SpeechFailureKind.ModelsInstallRetrying:
+            case SpeechFailureKind.CloudKeyMissing:
                 return Conflict(body);
             case SpeechFailureKind.Busy:
                 if (retryAfterSeconds is { } seconds)

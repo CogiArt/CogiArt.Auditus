@@ -4,6 +4,7 @@ using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Infrastructure.Security;
+using Klacks.Distill.Api.Infrastructure.Speech;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -11,8 +12,8 @@ namespace Klacks.Distill.Api.Infrastructure.Llm;
 
 /// <summary>
 /// Registers the named HTTP clients the LLM providers talk through. Redirects are never followed: a redirect could carry the
-/// provider key header and the mail text to another host. In the internet mode the three clients that call the endpoint the owner
-/// stored (model calls, model update, provider web search) refuse a connection to a private, loopback, link-local or reserved
+/// provider key header and the mail text to another host. In the internet mode the four clients that call the endpoint the owner
+/// stored (model calls, model update, provider web search, cloud speech recognition) refuse a connection to a private, loopback, link-local or reserved
 /// address at connect time (<see cref="PrivateNetworkBlockingConnectCallback"/>, so a stored address cannot be used to reach the
 /// server's own network), unless the owner approved that address (<see cref="IPrivateDestinationApprovals"/>). They follow the
 /// server's own proxy configuration (<see cref="IOutboundProxySource"/>): a request that goes through a proxy is checked before it is
@@ -69,6 +70,22 @@ public static class LlmHttpClientSetup
                     client.Timeout = TimeSpan.FromSeconds(WebSearchLimits.TimeoutSeconds);
                     client.MaxResponseContentBufferSize = ProviderWebSearchClient.MaxAnswerBytes;
                 })
+            .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)
+            .AddHttpMessageHandler(DestinationGuardHandler);
+        return services;
+    }
+
+    /// <summary>
+    /// The client of the cloud speech recognition: no redirects (a redirect could carry the key and the recording to another host) and
+    /// no log lines of its own (like the client of the local service); the call sets its own time limit. It calls only the endpoint
+    /// the owner stored.
+    /// </summary>
+    public static IServiceCollection AddCloudSttHttpClient(this IServiceCollection services)
+    {
+        services.AddStoredEndpointGuard().AddHttpClient(
+                CloudSttClient.HttpClientName,
+                client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)
             .AddHttpMessageHandler(DestinationGuardHandler);
         return services;

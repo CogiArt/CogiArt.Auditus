@@ -48,6 +48,8 @@ public class GetSpeechSettingsQueryHandlerTests
         summary.Engine.ShouldBe(SpeechEngine.LocalStt);
         summary.SpokenReplies.ShouldBeTrue();
         summary.ReplyVoice.ShouldBe(SpeechVoiceIds.Default);
+        summary.RecognitionModel.ShouldBe(SpeechModelIds.Recognition);
+        summary.UsableCloudModels.ShouldBe([SpeechModelIds.CloudGroq]);
     }
 
     [Test]
@@ -130,6 +132,6 @@ public class GetSpeechSettingsQueryHandlerTests
                 TestSpeechTarget.Create(address),
                 Options.Create(new SpeechServiceOptions { CleanupUrl = _cleanupUrl }),
                 _cleanupClient,
-                _slowness)
+                _slowness, TestCloudSpeech.With(TestCloudSpeech.Provider("groq")))
             .Handle(new GetSpeechSettingsQuery(), CancellationToken.None);
 }

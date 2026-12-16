@@ -61,13 +61,28 @@
             [attr.aria-busy]="busy()"
             (change)="onModel(modelSelect)"
           >
-            <option [value]="models.PARAKEET" [selected]="stored.recognitionModel === models.PARAKEET">
-              {{ 'settings.speech.model-parakeet' | translate }}
-            </option>
-            <option [value]="models.RIBBON" [selected]="stored.recognitionModel === models.RIBBON">
-              {{ 'settings.speech.model-ribbon' | translate }}
-            </option>
+            <optgroup [label]="'settings.speech.model-group-local' | translate">
+              <option [value]="models.PARAKEET" [selected]="stored.recognitionModel === models.PARAKEET">
+                {{ 'settings.speech.model-parakeet' | translate }}
+              </option>
+              <option [value]="models.RIBBON" [selected]="stored.recognitionModel === models.RIBBON">
+                {{ 'settings.speech.model-ribbon' | translate }}
+              </option>
+            </optgroup>
+            <optgroup [label]="'settings.speech.model-group-cloud' | translate">
+              @for (model of cloudModels; track model.id) {
+                @let usable = stored.usableCloudModels.includes(model.id);
+                <option [value]="model.id" [selected]="stored.recognitionModel === model.id" [disabled]="!usable">
+                  {{ model.name }}{{ usable ? '' : ' – ' + ('settings.speech.model-no-key' | translate) }}
+                </option>
+              }
+            </optgroup>
           </select>
+          @if (cloudChosen()) {
+            <p class="alert alert-warning cloud-warning" id="speech-model-cloud-warning" role="status">
+              {{ 'settings.speech.model-cloud-warning' | translate }}
+            </p>
+          }
           <app-explanation
             explanationId="speech-model-hint"
             [explainTopic]="'speech-models'"

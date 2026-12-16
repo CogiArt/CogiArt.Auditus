@@ -53,7 +53,7 @@ describe('SettingsComponent', () => {
   };
 
   const answerSpeech = (): void => {
-    const stored = { engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true };
+    const stored = { engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] };
     for (const request of http.match(SPEECH_SETTINGS)) request.flush(stored);
     const statusRequests = http.match(SPEECH_STATUS);
     expect(statusRequests.length).toBe(2);
@@ -221,7 +221,7 @@ describe('SettingsComponent', () => {
   it('offers neither the profile nor the theme nor the page language: they stay on the profile page', async () => {
     await open();
 
-    expect(Array.from(host.querySelectorAll('select')).map((select) => select.id)).toEqual(['general-greeting', 'speech-engine', 'voice-select', 'microphone-test-device']);
+    expect(Array.from(host.querySelectorAll('select')).map((select) => select.id)).toEqual(['general-greeting', 'speech-engine', 'speech-model', 'voice-select', 'microphone-test-device']);
     expect(host.querySelector('app-profile-custom-setting, app-profile-password')).toBeNull();
   });
 

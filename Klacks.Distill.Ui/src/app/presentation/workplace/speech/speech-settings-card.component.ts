@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Card "Spracherkennung" of the section "Sprache" of the settings page: the engine (none, or the local service Klacks.Stt; no
- * cloud engine exists), the recognition model of the local service, the slider of the speech pause and the state of the service with an icon command to ask again. There is
+ * Card "Spracherkennung" of the section "Sprache" of the settings page: the engine (none, or on with the service Klacks.Stt),
+ * the recognition model (two of the local service, and one of each cloud provider; a cloud one can be chosen only when its provider has a key, and a warning says as long as it is chosen that the recording leaves the house), the slider of the speech pause and the state of the service with an icon command to ask again. There is
  * no address, no key and no save button: Distill knows where Klacks.Stt runs (the start script hands it the address), and every
  * change is saved at once. The engine is saved as soon as it is chosen (the model the same way; until a newly chosen one is loaded a hint says that Parakeet stands in), one save at a time (the select is busy and disabled while it
  * runs); a refusal puts the select back and shows its text, a success shows a toast and reloads the settings and the state. The
@@ -29,7 +29,7 @@ import { SpeechInputPreferencesService } from '../../../application/speech/speec
 import { SpeechSettingsPageService } from '../../../application/speech/speech-settings-page.service';
 import { SpeechPause } from '../../../domain/constants/assistant-speech.constants';
 import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
-import { RecognitionModel, SpeechCleanupServiceState, SpeechEngine } from '../../../domain/constants/speech.constants';
+import { CLOUD_RECOGNITION_MODELS, RecognitionModel, SpeechCleanupServiceState, SpeechEngine } from '../../../domain/constants/speech.constants';
 import { recognitionModelHintKey } from '../../../domain/helpers/recognition-model-hint.helper';
 import { clampPauseMs } from '../../../domain/helpers/speech-input-preferences.helper';
 import { speechStatusTextKey } from '../../../domain/helpers/speech-status-text.helper';
@@ -56,6 +56,7 @@ export class SpeechSettingsCardComponent implements OnInit {
   protected readonly icons = SPEECH_SETTINGS_ICONS;
   protected readonly engines = SpeechEngine;
   protected readonly models = RecognitionModel;
+  protected readonly cloudModels = CLOUD_RECOGNITION_MODELS;
   protected readonly pauseLimits = SpeechPause;
   protected readonly cleanupStates = SpeechCleanupServiceState;
 
@@ -71,6 +72,8 @@ export class SpeechSettingsCardComponent implements OnInit {
     const stored = this.page.settings();
     return stored === null ? null : recognitionModelHintKey(stored.recognitionModel, this.page.status()?.chosenModel ?? null);
   });
+
+  protected readonly cloudChosen = computed(() => CLOUD_RECOGNITION_MODELS.some((model) => model.id === this.page.settings()?.recognitionModel));
 
   ngOnInit(): void {
     this.page.load();

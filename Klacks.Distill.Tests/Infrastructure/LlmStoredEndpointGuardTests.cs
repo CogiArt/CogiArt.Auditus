@@ -8,6 +8,7 @@ using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.Security;
+using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Application;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -16,7 +17,8 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Infrastructure;
 
 /// <summary>
-/// The three clients that call the endpoint the owner stored for an AI provider (model calls, model update, provider web search): a
+/// The four clients that call the endpoint the owner stored for an AI provider (model calls, model update, provider web search, cloud speech
+/// recognition): a
 /// server installation (the internet mode) refuses a connection to a private, loopback, link-local or reserved address at connect
 /// time unless the owner approved that address for the port, and follows the server's own proxy configuration (a destination behind
 /// the proxy is checked before the request is sent); the local mode connects as before, so a model on the own computer or in the
@@ -30,7 +32,8 @@ public class LlmStoredEndpointGuardTests
     private const string EndpointHost = "llm.example.org";
 
     private static readonly string[] ClientNames =
-        [LlmProviderFactory.HttpClientName, LlmModelEndpointClient.HttpClientName, ProviderWebSearchClient.HttpClientName];
+        [LlmProviderFactory.HttpClientName, LlmModelEndpointClient.HttpClientName, ProviderWebSearchClient.HttpClientName,
+            CloudSttClient.HttpClientName];
 
     private static IEnumerable<TestCaseData> BlockedTargets()
     {
@@ -309,7 +312,7 @@ public class LlmStoredEndpointGuardTests
             services.AddSingleton<IOutboundProxySource>(new FixedOutboundProxySource(proxy ?? new WebProxy()));
         }
 
-        services.AddLlmHttpClient().AddLlmSyncHttpClient().AddLlmWebSearchHttpClient().AddLlmDiscoveryHttpClient();
+        services.AddLlmHttpClient().AddLlmSyncHttpClient().AddLlmWebSearchHttpClient().AddCloudSttHttpClient().AddLlmDiscoveryHttpClient();
         return services.BuildServiceProvider();
     }
 

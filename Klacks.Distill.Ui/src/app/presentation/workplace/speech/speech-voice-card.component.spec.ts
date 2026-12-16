@@ -24,6 +24,7 @@ const STORED: SpeechSettings = {
   cleanupService: 'NotConfigured',
   cleanupOftenSlow: false,
   recognitionModel: 'parakeet-tdt-0.6b-v3-int8',
+  usableCloudModels: [],
 };
 const READY: VoiceStatus = { ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' };
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
@@ -116,7 +117,7 @@ describe('SpeechVoiceCardComponent', () => {
         'The speech models could not be loaded yet (for example without internet). Distill tries again automatically.',
         true,
       ],
-      [{ ...READY, ready: false, reason: 'NotConfigured' }, 'Speech output is switched off. Choose the engine «Local (Klacks.Stt)» under speech recognition.', true],
+      [{ ...READY, ready: false, reason: 'NotConfigured' }, 'Speech output is switched off. Switch «Speech» on under speech recognition.', true],
       [{ ...READY, ready: false, reason: 'Unreachable' }, 'Speech output on this computer is not running. Start Distill with its start script, which starts it too.', true],
       [{ ...READY, ready: false, reason: 'Refused' }, 'Klacks.Stt refused.', true],
     ])('shows %j as "%s" and the sample icon is off: %s', async (voice, text, off) => {

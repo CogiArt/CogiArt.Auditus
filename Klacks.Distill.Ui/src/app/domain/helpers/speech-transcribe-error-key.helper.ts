@@ -2,14 +2,14 @@
 
 /**
  * The i18n key of the text for a failed transcription: 409 not set up, or by its kind the calm hint that the speech models are
- * still being installed or will be tried again, 429 busy, 502 by its kind (no answer or too slow,
- * refused, unreadable answer), 413 too large, 415 and 400 not accepted, status 0 the "Distill does not answer" text, any other
+ * still being installed or will be tried again, or that the key of the chosen cloud model is missing, 429 busy, 502 by its kind (no answer or too slow,
+ * refused, unreadable answer, the cloud provider failed), 413 too large, 415 and 400 not accepted, status 0 the "Distill does not answer" text, any other
  * status the generic text; null for 401, because the session interceptor opens the sign-in page.
  * @param status - HTTP status, 0 when the API was not reachable
  * @param body - The error body the HttpClient gave, of unknown shape
  */
 import { HttpStatus } from '../constants/http-status.constants';
-import { SpeechErrorKeys } from '../constants/speech-error-keys.constants';
+import { SpeechErrorKeys, SpeechStatusKeys } from '../constants/speech-error-keys.constants';
 import { SpeechFailureKind } from '../constants/speech.constants';
 import { errorKeyFor } from './error-key.helper';
 import { speechModelInstallKey } from './speech-model-install-key.helper';
@@ -19,6 +19,7 @@ const BAD_GATEWAY_KEYS: Readonly<Record<string, string>> = {
   [SpeechFailureKind.UNREACHABLE]: SpeechErrorKeys.UNREACHABLE,
   [SpeechFailureKind.REFUSED]: SpeechErrorKeys.REFUSED,
   [SpeechFailureKind.BAD_ANSWER]: SpeechErrorKeys.BAD_ANSWER,
+  [SpeechFailureKind.CLOUD_FAILED]: SpeechErrorKeys.CLOUD_FAILED,
 };
 
 const STATUS_KEYS: Readonly<Partial<Record<number, string>>> = {
@@ -31,7 +32,11 @@ const STATUS_KEYS: Readonly<Partial<Record<number, string>>> = {
 
 export function speechTranscribeErrorKey(status: number, body: unknown): string | null {
   if (status === HttpStatus.UNAUTHORIZED) return null;
-  if (status === HttpStatus.CONFLICT) return speechModelInstallKey(speechFailureKindOf(body)) ?? SpeechErrorKeys.NOT_CONFIGURED;
+  if (status === HttpStatus.CONFLICT) {
+    const kind = speechFailureKindOf(body);
+    if (kind === SpeechFailureKind.CLOUD_KEY_MISSING) return SpeechStatusKeys.CLOUD_KEY_MISSING;
+    return speechModelInstallKey(kind) ?? SpeechErrorKeys.NOT_CONFIGURED;
+  }
   if (status === HttpStatus.BAD_GATEWAY) {
     const kind = speechFailureKindOf(body);
     return (kind === null ? undefined : BAD_GATEWAY_KEYS[kind]) ?? errorKeyFor(status, {});

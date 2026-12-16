@@ -29,6 +29,7 @@ public class TranscribeSpeechCommandHandlerTests
 
     private FakeSpeechSettingsRepository _repository = null!;
     private ILocalSttClient _client = null!;
+    private ICloudSttClient _cloudClient = null!;
     private ISpeechTranscriptRefiner _refiner = null!;
     private TranscribeSpeechCommandHandler _handler = null!;
     private SpeechModelInstallStatus _models = null!;
@@ -45,7 +46,8 @@ public class TranscribeSpeechCommandHandlerTests
         _refiner = Substitute.For<ISpeechTranscriptRefiner>();
         _refiner.RefineAsync(default!, default!, default, default, default)
             .ReturnsForAnyArgs(call => Task.FromResult(new RefinedTranscript(call.ArgAt<string>(0), null)));
-        _handler = new TranscribeSpeechCommandHandler(_repository, TestSpeechTarget.Create(), _client, _models, _refiner);
+        _cloudClient = Substitute.For<ICloudSttClient>();
+        _handler = Handler(TestCloudSpeech.With(TestCloudSpeech.Provider("groq")));
         _wav = TestWav.Pcm16Mono();
     }
 
@@ -58,6 +60,41 @@ public class TranscribeSpeechCommandHandlerTests
         result.Failure.ShouldBeNull();
         await _client.Received(1).TranscribeAsync(Address, _wav, Language, SpeechModelIds.Recognition, Arg.Any<CancellationToken>());
     }
+
+    [TestCase(null)]
+    [TestCase(SpeechFailureKind.CloudFailed)]
+    public async Task A_cloud_model_gets_the_recording_alone_and_its_failure_never_falls_back_to_the_local_service(SpeechFailureKind? failure)
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.CloudGroq };
+        _cloudClient.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(
+            failure is { } kind ? SpeechTranscriptionResult.Failed(kind) : SpeechTranscriptionResult.Transcribed(Heard));
+
+        var result = await TranscribeAsync();
+
+        result.Failure.ShouldBe(failure);
+        result.Text.ShouldBe(failure is null ? Heard : null);
+        await _cloudClient.Received(1).TranscribeAsync(
+            Arg.Is<LlmProviderSetting>(provider => provider.ProviderId == "groq"),
+            CloudSpeechModels.Find(SpeechModelIds.CloudGroq)!, _wav, Language, Arg.Any<CancellationToken>());
+        await _client.DidNotReceiveWithAnyArgs().TranscribeAsync(default!, default!, default!, default!, default);
+    }
+
+    [Test]
+    public async Task A_cloud_model_without_a_key_sends_nothing_and_a_local_model_never_reaches_the_cloud()
+    {
+        _handler = Handler(TestCloudSpeech.With());
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.CloudGroq };
+        (await TranscribeAsync()).Failure.ShouldBe(SpeechFailureKind.CloudKeyMissing);
+        await _client.DidNotReceiveWithAnyArgs().TranscribeAsync(default!, default!, default!, default!, default);
+
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt };
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(SpeechFailureKind.Unreachable));
+        (await TranscribeAsync()).Failure.ShouldBe(SpeechFailureKind.Unreachable);
+        await _cloudClient.DidNotReceiveWithAnyArgs().TranscribeAsync(default!, default!, default!, default!, default);
+    }
+
+    private TranscribeSpeechCommandHandler Handler(CloudSpeechProviders providers) =>
+        new(_repository, TestSpeechTarget.Create(), _client, providers, _cloudClient, _models, _refiner);
 
     [TestCase(true, SpeechModelIds.Ribbon)]
     [TestCase(false, SpeechModelIds.Recognition)]
