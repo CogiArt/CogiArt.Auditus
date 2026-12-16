@@ -15,12 +15,13 @@ import { UnlockBackoff } from './unlock-backoff.js';
 import { VaultService } from './vault-service.js';
 
 const FILL_COMMAND = 'fill-current-tab';
+const EXTENSION_VERSION = chrome.runtime.getManifest().version;
 
 void hardenLocalStorage(chrome);
 
 const lock = new LockController(chrome);
 lock.listen();
-const vault = new VaultService(chrome, lock, new UnlockBackoff(chrome), (distillOrigin, token) => new VaultApi(distillOrigin, token));
+const vault = new VaultService(chrome, lock, new UnlockBackoff(chrome), (distillOrigin, token) => new VaultApi(distillOrigin, token, EXTENSION_VERSION));
 const fills = new FillCoordinator(chrome, lock, (entryId) => vault.loadSecret(entryId));
 fills.listen();
 const router = new Router(chrome, lock, vault, fills, (serviceKey, url, distillTabId) =>

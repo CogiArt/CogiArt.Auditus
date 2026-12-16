@@ -13,7 +13,7 @@ namespace Klacks.Distill.Api.Infrastructure.Repositories;
 /// fewer than the limit are active, and the count and the insert run in one transaction under <see cref="VaultTableLocks.DeviceSql"/>,
 /// so two additions at the same moment cannot both pass the limit. A revocation writes the time once and keeps the row; only a revoked
 /// row is deleted, on the owner's request; a rename writes the label only. The last use is written with a conditional update, at most
-/// once per interval.
+/// once per interval; the last seen extension version only when it changed.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class VaultDeviceRepository(DistillDbContext context) : IVaultDeviceRepository
@@ -44,6 +44,11 @@ public sealed class VaultDeviceRepository(DistillDbContext context) : IVaultDevi
         await context.VaultDevices
             .Where(row => row.Id == id && (row.LastUsedUtc == null || row.LastUsedUtc < touchedBeforeUtc))
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.LastUsedUtc, usedUtc), cancellationToken);
+
+    public async Task RecordExtensionVersionAsync(Guid id, string version, CancellationToken cancellationToken) =>
+        await context.VaultDevices
+            .Where(row => row.Id == id && row.ExtensionVersion != version)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.ExtensionVersion, version), cancellationToken);
 
     public async Task<IReadOnlyList<VaultDevice>> ListAsync(CancellationToken cancellationToken) =>
         await context.VaultDevices.AsNoTracking().OrderByDescending(row => row.CreatedUtc).ThenBy(row => row.Id).ToListAsync(cancellationToken);

@@ -173,8 +173,8 @@ describe('VaultSettingsPageService', () => {
     let result: VaultExtensionDownloadResult | null = null;
     const zip = new Blob(['PK'], { type: 'application/zip' });
 
-    service.downloadExtension().subscribe((value) => (result = value));
-    http.expectOne({ method: 'GET', url: EXTENSION_URL }).flush(zip);
+    service.downloadExtension('chromium').subscribe((value) => (result = value));
+    http.expectOne({ method: 'GET', url: `${EXTENSION_URL}/chromium` }).flush(zip);
 
     expect((result as VaultExtensionDownloadResult | null)?.file).toBeInstanceOf(Blob);
     expect((result as VaultExtensionDownloadResult | null)?.errorKey).toBeNull();
@@ -184,10 +184,10 @@ describe('VaultSettingsPageService', () => {
     let missing: VaultExtensionDownloadResult | null = null;
     let ended: VaultExtensionDownloadResult | null = null;
 
-    service.downloadExtension().subscribe((value) => (missing = value));
-    http.expectOne({ method: 'GET', url: EXTENSION_URL }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
-    service.downloadExtension().subscribe((value) => (ended = value));
-    http.expectOne({ method: 'GET', url: EXTENSION_URL }).flush(new Blob(), { status: 401, statusText: 'Unauthorized' });
+    service.downloadExtension('firefox').subscribe((value) => (missing = value));
+    http.expectOne({ method: 'GET', url: `${EXTENSION_URL}/firefox` }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
+    service.downloadExtension('chromium').subscribe((value) => (ended = value));
+    http.expectOne({ method: 'GET', url: `${EXTENSION_URL}/chromium` }).flush(new Blob(), { status: 401, statusText: 'Unauthorized' });
 
     expect(missing).toEqual({ file: null, errorKey: 'vault.download.missing', sessionEnded: false });
     expect(ended).toEqual({ file: null, errorKey: null, sessionEnded: true });

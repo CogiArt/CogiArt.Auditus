@@ -47,7 +47,7 @@ public class VaultOwnerApiTests
     private const byte IvSeed = 7;
     private const byte CiphertextSeed = 9;
     private const int OverviewPropertyCount = 4;
-    private const int DeviceSummaryPropertyCount = 8;
+    private const int DeviceSummaryPropertyCount = 10;
 
     private DistillApiFactory _factory = null!;
     private HttpClient _owner = null!;
@@ -140,6 +140,8 @@ public class VaultOwnerApiTests
         device.GetProperty(LabelProperty).ValueKind.ShouldBe(JsonValueKind.Null);
         device.GetProperty("os").ValueKind.ShouldBe(JsonValueKind.Null);
         device.GetProperty("arch").ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty("extensionVersion").ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty("extensionTooOld").GetBoolean().ShouldBeFalse();
         before.GetProperty("initialized").GetBoolean().ShouldBeFalse();
 
         await SetKeyAsync(plainKey);
@@ -149,6 +151,7 @@ public class VaultOwnerApiTests
         var after = await ReadOverviewAsync();
 
         after.GetProperty(DevicesProperty)[0].GetProperty("lastUsedUtc").GetDateTime().ShouldBe(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        after.GetProperty(DevicesProperty)[0].GetProperty("extensionVersion").GetString().ShouldBe("0.2.0");
         after.GetProperty("initialized").GetBoolean().ShouldBeTrue();
         after.GetProperty("entryCount").GetInt32().ShouldBe(1);
         after.GetProperty(ServiceNamesProperty).EnumerateArray().Select(name => name.GetString()).ShouldBe(["Instagram"]);
@@ -396,12 +399,12 @@ public class VaultOwnerApiTests
 
         policies.Keys.ShouldBe(
             [
-                "GET api/vault", "GET api/vault/extension", "POST api/vault/pairing-code", "PUT api/vault/devices/{id:guid}",
+                "GET api/vault", "GET api/vault/extension/{target}", "POST api/vault/pairing-code", "PUT api/vault/devices/{id:guid}",
                 "DELETE api/vault/devices/{id:guid}", "DELETE api/vault/devices/{id:guid}/record", "DELETE api/vault",
             ],
             ignoreOrder: true);
         policies["GET api/vault"].ShouldBeEmpty();
-        policies["GET api/vault/extension"].ShouldBeEmpty();
+        policies["GET api/vault/extension/{target}"].ShouldBeEmpty();
         policies["POST api/vault/pairing-code"].ShouldBe([UnrestrictedSessionRequirement.PolicyName]);
         policies["PUT api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
         policies["DELETE api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);

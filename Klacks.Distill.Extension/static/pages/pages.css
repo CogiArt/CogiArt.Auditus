@@ -132,7 +132,8 @@ body.popup .card {
   border-inline-start-color: var(--state-unlocked);
 }
 
-.state-card[data-view='pairing-invalid'] {
+.state-card[data-view='pairing-invalid'],
+.state-card[data-view='too-old'] {
   border-inline-start-color: var(--state-problem);
 }
 
@@ -159,7 +160,8 @@ body.popup .card {
   background: var(--state-unlocked);
 }
 
-.state-card[data-view='pairing-invalid'] .state-dot {
+.state-card[data-view='pairing-invalid'] .state-dot,
+.state-card[data-view='too-old'] .state-dot {
   background: var(--state-problem);
 }
 

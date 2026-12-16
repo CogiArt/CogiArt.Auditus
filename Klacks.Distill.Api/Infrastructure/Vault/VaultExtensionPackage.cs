@@ -2,27 +2,29 @@
 
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Options;
+using Klacks.Distill.Api.Domain.Enums;
 using Microsoft.Extensions.Options;
 
 namespace Klacks.Distill.Api.Infrastructure.Vault;
 
 /// <summary>
-/// The packed vault extension of this installation: the configured path, resolved against the content root when it is relative, as
-/// long as a file lies there. The path comes from the configuration only, never from a request.
+/// The packed vault extensions of this installation: the configured folder, resolved against the content root when it is relative,
+/// plus the fixed file name of the browser family, as long as a file lies there. The folder comes from the configuration and the file
+/// name from <see cref="VaultExtensionOptions.FileNameOf"/>, never from a request.
 /// </summary>
 /// <param name="options">The section <c>Distill:VaultExtension</c></param>
-/// <param name="environment">Gives the content root a relative path is resolved against</param>
+/// <param name="environment">Gives the content root a relative folder is resolved against</param>
 public sealed class VaultExtensionPackage(IOptions<VaultExtensionOptions> options, IHostEnvironment environment) : IVaultExtensionPackage
 {
-    public string? FindPath()
+    public string? FindPath(VaultExtensionTarget target)
     {
-        var configured = options.Value.ZipPath;
-        if (string.IsNullOrWhiteSpace(configured))
+        var folder = options.Value.Folder;
+        if (string.IsNullOrWhiteSpace(folder))
         {
             return null;
         }
 
-        var path = Path.GetFullPath(configured, environment.ContentRootPath);
+        var path = Path.GetFullPath(Path.Combine(folder, VaultExtensionOptions.FileNameOf(target)), environment.ContentRootPath);
         return File.Exists(path) ? path : null;
     }
 }

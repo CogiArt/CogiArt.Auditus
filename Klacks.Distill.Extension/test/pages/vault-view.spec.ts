@@ -7,6 +7,7 @@ describe('vault view', () => {
   it.each([
     ['unpaired', null, 'unpaired'],
     ['pairing-invalid', true, 'pairing-invalid'],
+    ['too-old', null, 'too-old'],
     ['locked', false, 'no-vault'],
     ['locked', true, 'locked'],
     ['locked', null, 'locked'],

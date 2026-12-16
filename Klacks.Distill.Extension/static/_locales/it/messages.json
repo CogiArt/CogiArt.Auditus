@@ -26,6 +26,9 @@
   "statePairingInvalid": {
     "message": "Il collegamento a Distill non è più valido: collegati di nuovo"
   },
+  "stateTooOld": {
+    "message": "L'estensione è troppo vecchia per questo server Distill"
+  },
   "stateLocked": {
     "message": "Cassaforte bloccata"
   },
@@ -143,6 +146,9 @@
   "errorUnauthorized": {
     "message": "Il collegamento a Distill non è più valido. Collegati di nuovo."
   },
+  "errorTooOld": {
+    "message": "L'estensione è troppo vecchia per questo server Distill. Scaricala di nuovo in Distill."
+  },
   "errorConflict": {
     "message": "Nel frattempo la cassaforte è stata modificata o bloccata. Sblocca e riprova."
   },
@@ -248,6 +254,9 @@
   "nextPairingInvalid": {
     "message": "Prossimo passo: crea un nuovo codice di abbinamento in Distill e ricollega l'estensione qui sotto."
   },
+  "nextTooOld": {
+    "message": "Prossimo passo: scarica di nuovo l'estensione in Distill (Impostazioni, cassaforte dei canali), sostituisci con essa la cartella dell'estensione e ricaricala nel browser. L'abbinamento resta."
+  },
   "nextNoVault": {
     "message": "Prossimo passo: imposta qui sotto una password della cassaforte (almeno 12 caratteri). Conservala bene, nessuno può recuperarla."
   },
@@ -262,6 +271,9 @@
   },
   "popupNextPairingInvalid": {
     "message": "Apri la pagina di gestione (icona qui sotto) e ricollega l'estensione con un nuovo codice di abbinamento."
+  },
+  "popupNextTooOld": {
+    "message": "Scaricala di nuovo in Distill (Impostazioni, cassaforte dei canali). Fino ad allora non compila nulla."
   },
   "popupNextNoVault": {
     "message": "Apri la pagina di gestione (icona qui sotto) e imposta una password della cassaforte."

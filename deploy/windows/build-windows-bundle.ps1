@@ -7,14 +7,15 @@
 #   - app\  the API, dotnet publish -r <Rid> --self-contained false -p:Version=<Version> (framework-dependent: the PC needs the
 #           .NET and ASP.NET Core runtimes 10.0, the installer checks them), with the apphost Klacks.Distill.Api.exe the Windows
 #           service runs; the published product version must equal -Version;
-#   - app\vault-extension\distill-vault-extension.zip  the channel vault's browser extension (npm ci --ignore-scripts,
-#           npm run build), manifest.json at the top of the zip, outside wwwroot as on Linux;
+#   - app\vault-extension\distill-channel-vault-chromium.zip and -firefox.zip  the channel vault's browser extension from the
+#           store build (npm ci --ignore-scripts, npm run build:store into the work folder), one package per browser family with
+#           its own manifest, manifest.json at the top of each zip, outside wwwroot as on Linux;
 #   - stt\  Klacks.Stt at the tag v<deploy/stt-version>, which must be exactly the commit of deploy/stt-commit (a moved tag stops
 #           the build), framework-dependent for the same runtime identifier;
 #   - app\ and stt\ keep only appsettings.json: every other appsettings*.json (appsettings.Development.json, and any local file
 #           that git ignores but the publish would copy) is removed, so a local setting never ships;
 #   - RELEASE  version, commit, whether the source tree had changes, rid, Stt tag and commit, the minimum runtime versions (from
-#           the runtimeconfig files), SHA-256 of the extension zip.
+#           the runtimeconfig files), SHA-256 of both extension zips.
 # Not in the bundle: the WhatsApp helper and distill-sm (no WhatsApp on the PC; the Signal helper keeps its own download button),
 # INSTALL-WITH-AI.md (a guide for the Linux server), and updater\ (Klacks.Distill.Updater comes with package P7).
 # Before RELEASE is written, Assert-PeMachine.ps1 checks that every PE file matches -Rid or is pure IL. The result is a folder,
@@ -44,6 +45,7 @@ $SttVersionPattern = '^\d+\.\d+\.\d+\z'
 $CommitPattern = '^[0-9a-f]{40}\z'
 $ShippedSettingsFile = 'appsettings.json'
 $BuildMetadataSeparator = '+'
+$ExtensionFamilies = @('chromium', 'firefox')
 $Utf8WithoutBom = New-Object System.Text.UTF8Encoding $false
 
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -99,24 +101,14 @@ function Invoke-NpmBuild([string]$Folder) {
     }
 }
 
-function New-SortedZip([string]$SourceFolder, [string]$ZipPath) {
-    Add-Type -AssemblyName System.IO.Compression
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $root = (Resolve-Path -LiteralPath $SourceFolder).Path.TrimEnd('\') + '\'
-    $files = Get-ChildItem -LiteralPath $root -Recurse -File |
-        ForEach-Object { [pscustomobject]@{ Path = $_.FullName; Name = $_.FullName.Substring($root.Length).Replace('\', '/') } }
-    $sorted = [Collections.Generic.List[object]]::new()
-    $sorted.AddRange([object[]]@($files))
-    $sorted.Sort([Comparison[object]] { param($a, $b) [string]::CompareOrdinal($a.Name, $b.Name) })
-    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Create)
+function Invoke-NpmStoreBuild([string]$Folder, [string]$Output) {
+    Push-Location $Folder
     try {
-        foreach ($file in $sorted) {
-            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $archive, $file.Path, $file.Name, [IO.Compression.CompressionLevel]::Optimal)
-        }
+        Invoke-Native "npm ci in $Folder" { npm ci --ignore-scripts --no-audit --no-fund --loglevel=error }
+        Invoke-Native "npm run build:store in $Folder" { npm run build:store --silent -- --out $Output }
     }
     finally {
-        $archive.Dispose()
+        Pop-Location
     }
 }
 
@@ -185,13 +177,20 @@ try {
     if ($publishedVersion -ne $Version) { throw "The published API reports version '$published', expected '$Version'." }
 
     Write-Host '== Vault extension'
-    Invoke-NpmBuild $extensionFolder
-    $extensionDist = Join-Path $extensionFolder 'dist'
-    Assert-File (Join-Path $extensionDist 'manifest.json') 'The extension build left no manifest.json.'
-    $extensionZip = Join-Path $app 'vault-extension\distill-vault-extension.zip'
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $extensionZip) | Out-Null
-    New-SortedZip $extensionDist $extensionZip
-    $extensionSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $extensionZip).Hash.ToLowerInvariant()
+    $extensionVersion = (Get-Content -Raw -LiteralPath (Join-Path $extensionFolder 'package.json') | ConvertFrom-Json).version
+    if ($extensionVersion -notmatch '^\d+\.\d+\.\d+\z') { throw 'Klacks.Distill.Extension\package.json has no X.Y.Z version.' }
+    $extensionStore = Join-Path $work 'extension-store'
+    Invoke-NpmStoreBuild $extensionFolder $extensionStore
+    $extensionTarget = Join-Path $app 'vault-extension'
+    New-Item -ItemType Directory -Force -Path $extensionTarget | Out-Null
+    $extensionSha = @{}
+    foreach ($family in $ExtensionFamilies) {
+        $package = Join-Path $extensionStore "distill-channel-vault-$extensionVersion-$family.zip"
+        Assert-File $package "The store build left no $family package."
+        $packed = Join-Path $extensionTarget "distill-channel-vault-$family.zip"
+        Copy-Item -LiteralPath $package -Destination $packed
+        $extensionSha[$family] = (Get-FileHash -Algorithm SHA256 -LiteralPath $packed).Hash.ToLowerInvariant()
+    }
 
     Write-Host "== Klacks.Stt $sttVersion"
     $sttSource = Join-Path $work 'stt-src'
@@ -221,7 +220,7 @@ try {
         "stt-commit $sttCommit"
     )
     foreach ($name in ($minimums.Keys | Sort-Object)) { $lines += "runtime $name $($minimums[$name])" }
-    $lines += "vault-extension-sha256 $extensionSha"
+    foreach ($family in $ExtensionFamilies) { $lines += "vault-extension-$family-sha256 $($extensionSha[$family])" }
     [IO.File]::WriteAllText((Join-Path $stage 'RELEASE'), (($lines -join "`n") + "`n"), $Utf8WithoutBom)
 }
 finally {

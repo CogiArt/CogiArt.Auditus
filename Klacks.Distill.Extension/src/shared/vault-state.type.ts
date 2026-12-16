@@ -1,3 +1,3 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-export type VaultState = 'unpaired' | 'pairing-invalid' | 'locked' | 'unlocked';
+export type VaultState = 'unpaired' | 'pairing-invalid' | 'too-old' | 'locked' | 'unlocked';

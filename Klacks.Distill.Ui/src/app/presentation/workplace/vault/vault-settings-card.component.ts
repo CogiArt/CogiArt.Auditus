@@ -2,11 +2,13 @@
 
 /**
  * Card "Channel vault" of the settings page: what the vault is (and that a forgotten vault password loses it), how to install the
- * browser extension, an icon that downloads the packed extension of this installation as a zip (saved through a temporary object
- * address that is revoked at once; a missing package is said in the error line), the status (set up or not, for how many services
+ * browser extension, an icon that downloads the packed extension of this installation for the browser the owner is using (Firefox
+ * gets the Firefox package, Chrome, Edge, Opera and other Chromium browsers the Chromium package) and a small link to the other
+ * package, each as a zip saved under the server's file name through a temporary object address that is revoked at once (a missing
+ * package is said in the error line), the status (set up or not, for how many services
  * credentials are stored and their names, in the singular or plural form of the UI language, see pluralKey), the icon that creates a
  * one-time pairing code, the list of paired browsers (the owner's name for the computer, else the browser line with a hint to name
- * it; the browser line under a given name) with an icon to name a browser in place, an icon to disconnect an active one after a
+ * it; the browser line under a given name; the last extension version it sent, marked when it is too old) with an icon to name a browser in place, an icon to disconnect an active one after a
  * question and, on a disconnected one only, a trash icon that removes it from the list after a question, and an icon that deletes
  * the vault after a question. The pairing code lives only in one signal of this card, as the text of one element beside the address of Distill and the
  * time it stops working; it is set to null when that time passes, when a newer code replaces it, when a browser paired with it and
@@ -16,7 +18,9 @@
  * without an error flash); a browser that is active now and was not when the code was shown counts as paired: the code goes away
  * and a toast names the browser. The overview is also read again quietly when the window gets the focus back or the page becomes
  * visible, so logins stored in the extension show without a reload. The card provides the page service, so the data ends with it.
- * @param busy - A pairing code or a deletion is being asked for or sent
+ * @param extensionTarget - The package that fits the browser the owner is using
+ * @param otherExtensionTarget - The package the small link offers
+ * @param busy - A pairing code, a download or a deletion is being asked for or sent
  * @param busyDeviceId - The browser whose disconnect or removal is being asked or sent, or whose new name is being sent; null when none
  * @param editingId - The browser whose name is being edited; null when none
  * @param draftLabel - The name typed in the editor
@@ -51,7 +55,9 @@ import { VaultDeviceActionTexts } from './vault-device-action-texts.interface';
 import { LanguageService } from '../../../application/preferences/language.service';
 import { WriteResult } from '../../../application/shared/write-result.interface';
 import { VaultSettingsPageService } from '../../../application/vault/vault-settings-page.service';
-import { VAULT_EXTENSION_FILE_NAME } from '../../../domain/constants/vault.constants';
+import { VAULT_EXTENSION_FILE_NAMES } from '../../../domain/constants/vault.constants';
+import { otherVaultExtensionTarget, vaultExtensionTargetOf } from '../../../domain/helpers/vault-extension-target.helper';
+import { VaultExtensionTarget } from '../../../domain/models/vault/vault-extension-target.type';
 import { formatShortTimestamp, formatTime, parseTimestamp } from '../../../domain/helpers/date-format.helper';
 import { VaultDeviceSummary } from '../../../domain/models/vault/vault-device-summary.interface';
 import { VaultPairingCode } from '../../../domain/models/vault/vault-pairing-code.interface';
@@ -85,6 +91,14 @@ const REMOVED_KEY = 'vault.remove.done';
 const LABEL_MISSING_KEY = 'vault.devices.label-missing';
 const COPIED_MARK_MS = 2000;
 const HIDDEN = 'hidden';
+const DOWNLOAD_HINT_KEYS: Readonly<Record<VaultExtensionTarget, string>> = {
+  chromium: 'vault.download.hint-chromium',
+  firefox: 'vault.download.hint-firefox',
+};
+const DOWNLOAD_OTHER_KEYS: Readonly<Record<VaultExtensionTarget, string>> = {
+  chromium: 'vault.download.other-chromium',
+  firefox: 'vault.download.other-firefox',
+};
 
 @Component({
   selector: 'app-vault-settings-card',
@@ -106,6 +120,10 @@ export class VaultSettingsCardComponent implements OnInit {
   protected readonly icons = VAULT_ICONS;
   private readonly document = inject(DOCUMENT);
   protected readonly address = this.document.location.origin;
+  protected readonly extensionTarget = vaultExtensionTargetOf(this.document.defaultView?.navigator.userAgent ?? '');
+  protected readonly otherExtensionTarget = otherVaultExtensionTarget(this.extensionTarget);
+  protected readonly downloadHintKey = DOWNLOAD_HINT_KEYS[this.extensionTarget];
+  protected readonly downloadOtherKey = DOWNLOAD_OTHER_KEYS[this.otherExtensionTarget];
   protected readonly pairTone = computed<IconCommandTone>(() =>
     this.page.answered() && this.page.overview()?.devices.every((device) => device.revokedUtc !== null) === true ? 'attention' : 'default',
   );
@@ -180,12 +198,12 @@ export class VaultSettingsCardComponent implements OnInit {
     });
   }
 
-  protected downloadExtension(): void {
+  protected downloadExtension(target: VaultExtensionTarget): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.errorKey.set(null);
     this.page
-      .downloadExtension()
+      .downloadExtension(target)
       .pipe(
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -196,7 +214,7 @@ export class VaultSettingsCardComponent implements OnInit {
           this.errorKey.set(result.errorKey);
           return;
         }
-        this.save(result.file);
+        this.save(result.file, VAULT_EXTENSION_FILE_NAMES[target]);
       });
   }
 
@@ -292,11 +310,11 @@ export class VaultSettingsCardComponent implements OnInit {
     );
   }
 
-  private save(file: Blob): void {
+  private save(file: Blob, fileName: string): void {
     const url = URL.createObjectURL(file);
     const link = this.document.createElement('a');
     link.href = url;
-    link.download = VAULT_EXTENSION_FILE_NAME;
+    link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -595,6 +595,7 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 table.HasCheckConstraint(VaultCheckConstraints.DeviceOriginName, VaultCheckConstraints.DeviceOrigin);
                 table.HasCheckConstraint(VaultCheckConstraints.DeviceLabelName, VaultCheckConstraints.DeviceLabel);
                 table.HasCheckConstraint(VaultCheckConstraints.DevicePlatformName, VaultCheckConstraints.DevicePlatform);
+                table.HasCheckConstraint(VaultCheckConstraints.DeviceExtensionVersionName, VaultCheckConstraints.DeviceExtensionVersion);
             });
             entity.Property(device => device.Id).ValueGeneratedNever();
             entity.Property(device => device.TokenHash).IsFixedLength();

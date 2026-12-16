@@ -9,7 +9,9 @@
  * encrypted or uploaded, and after every answer of the server the unlocked key is read again and must still be the same. Attempts to
  * unlock or to change the password run one at a time, so each wrong password is counted before the next attempt is looked at. A stored
  * password stays with its login address and sites: an empty password field keeps it only while both are unchanged. A refused device
- * token marks the pairing as refused. Answers carry fixed words, never a secret, with one exception: the password of one login, read
+ * token marks the pairing as refused. A server that refuses this extension's version (426, ExtensionTooOld) leaves the pairing as it
+ * is; the status then says too-old and locks an unlocked vault, and every command fails with that refusal word, so nothing is read,
+ * stored or filled until the owner installs the new extension. Answers carry fixed words, never a secret, with one exception: the password of one login, read
  * by id for the manage page's edit form (the router accepts that command only from the extension's own pages). When "fill this tab" finds no login for a page, the
  * reason goes to the service worker console: the vault could not be opened (with its refusal word), or how many entries there are,
  * how many could be read and their login origins, never a user name or a password.
@@ -204,6 +206,10 @@ export class VaultService {
         const session = await this.lock.current();
         if (session !== null && isStale(session, view)) await this.lock.lock();
       } catch (error) {
+        if (error instanceof VaultApiError && error.code === 'too-old') {
+          await this.lock.lock();
+          return { state: 'too-old', distillOrigin, initialized: null, backoffMs };
+        }
         if ((await this.refusal(error)).error === ANSWER_ERRORS.pairingInvalid) {
           return { state: 'pairing-invalid', distillOrigin, initialized: null, backoffMs };
         }

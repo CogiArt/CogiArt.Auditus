@@ -1,17 +1,31 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Domain.Enums;
+
 namespace Klacks.Distill.Api.Application.Options;
 
 /// <summary>
-/// The section <c>Distill:VaultExtension</c>: where the packed browser extension of the channel vault lies, the zip the owner downloads
-/// in the settings. <see cref="ZipPath"/> is absolute or relative to the content root; the release build puts the zip at the default
-/// place next to the API, a development checkout has none.
+/// The section <c>Distill:VaultExtension</c>: the folder that holds the packed browser extensions of the channel vault, one zip per
+/// browser family with a fixed name (<see cref="FileNameOf"/>), the files the owner downloads in the settings. <see cref="Folder"/> is
+/// absolute or relative to the content root; the release build puts both zips into the default folder next to the API, a development
+/// checkout has none. File names never come from a request.
 /// </summary>
 public sealed class VaultExtensionOptions
 {
     public const string SectionName = "Distill:VaultExtension";
 
-    public const string DefaultZipPath = "vault-extension/distill-vault-extension.zip";
+    public const string DefaultFolder = "vault-extension";
+    public const string ChromiumFileName = "distill-channel-vault-chromium.zip";
+    public const string FirefoxFileName = "distill-channel-vault-firefox.zip";
 
-    public string ZipPath { get; set; } = DefaultZipPath;
+    public string Folder { get; set; } = DefaultFolder;
+
+    /// <param name="target">The browser family</param>
+    /// <returns>The fixed file name of that family's zip</returns>
+    public static string FileNameOf(VaultExtensionTarget target) => target switch
+    {
+        VaultExtensionTarget.Chromium => ChromiumFileName,
+        VaultExtensionTarget.Firefox => FirefoxFileName,
+        _ => throw new ArgumentOutOfRangeException(nameof(target)),
+    };
 }

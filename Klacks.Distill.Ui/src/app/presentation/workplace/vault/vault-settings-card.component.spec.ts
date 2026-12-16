@@ -28,7 +28,9 @@ const VAULT_URL = '/api/vault';
 const PAIRING_CODE_URL = '/api/vault/pairing-code';
 const DEVICE_URL = '/api/vault/devices/device-1';
 const REVOKED_RECORD_URL = '/api/vault/devices/device-3/record';
-const EXTENSION_URL = '/api/vault/extension';
+const CHROMIUM_URL = '/api/vault/extension/chromium';
+const FIREFOX_URL = '/api/vault/extension/firefox';
+const FIREFOX_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0';
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const CREATED = { status: 201, statusText: 'Created' };
 const NOW = '2026-12-08T10:00:00Z';
@@ -140,19 +142,20 @@ describe('VaultSettingsCardComponent', () => {
       expect(textOf(field('vault-extension'))).not.toContain('npm');
     });
 
-    it('downloads the packed extension from its icon and saves it under its file name', async () => {
+    it('downloads the Chromium package from its icon in a Chromium browser and saves it under its file name', async () => {
       await create();
       const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:vault-extension');
       const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
       const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-        expect(this.download).toBe('distill-vault-extension.zip');
+        expect(this.download).toBe('distill-channel-vault-chromium.zip');
         expect(this.href).toBe('blob:vault-extension');
       });
 
       expect(field('vault-extension-download').getAttribute('title')).toBe('Download the extension (ZIP)');
+      expect(textOf(field('vault-extension-download-hint'))).toContain('Package for Chrome, Edge, Opera and other Chromium browsers');
       field('vault-extension-download').click();
       await settle(fixture);
-      http.expectOne({ method: 'GET', url: EXTENSION_URL }).flush(new Blob(['PK'], { type: 'application/zip' }));
+      http.expectOne({ method: 'GET', url: CHROMIUM_URL }).flush(new Blob(['PK'], { type: 'application/zip' }));
       await settle(fixture);
 
       expect(created).toHaveBeenCalledOnce();
@@ -161,12 +164,45 @@ describe('VaultSettingsCardComponent', () => {
       expect(field('vault-error').textContent?.trim()).toBe('');
     });
 
+    it('offers the Firefox package as a small link in a Chromium browser', async () => {
+      await create();
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:vault-extension');
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const names: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        names.push(this.download);
+      });
+
+      expect(textOf(field('vault-extension-download-other'))).toBe('Download the package for Firefox');
+      field('vault-extension-download-other').click();
+      await settle(fixture);
+      http.expectOne({ method: 'GET', url: FIREFOX_URL }).flush(new Blob(['PK'], { type: 'application/zip' }));
+      await settle(fixture);
+
+      expect(names).toEqual(['distill-channel-vault-firefox.zip']);
+    });
+
+    it('offers the Firefox package from the icon and the Chromium package as the link in Firefox', async () => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(FIREFOX_AGENT);
+      await create();
+
+      expect(textOf(field('vault-extension-download-hint'))).toContain('Package for Firefox');
+      expect(textOf(field('vault-extension-download-other'))).toBe('Download the package for Chrome, Edge or Opera');
+      field('vault-extension-download').click();
+      await settle(fixture);
+      http.expectOne({ method: 'GET', url: FIREFOX_URL }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
+      await settle(fixture);
+      field('vault-extension-download-other').click();
+      await settle(fixture);
+      http.expectOne({ method: 'GET', url: CHROMIUM_URL }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
+    });
+
     it('says so when this installation has no packed extension', async () => {
       await create();
 
       field('vault-extension-download').click();
       await settle(fixture);
-      http.expectOne({ method: 'GET', url: EXTENSION_URL }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
+      http.expectOne({ method: 'GET', url: CHROMIUM_URL }).flush(new Blob(), { status: 404, statusText: 'Not Found' });
       await settle(fixture);
 
       expect(textOf(field('vault-error'))).toContain('This installation has no extension package');
@@ -175,7 +211,7 @@ describe('VaultSettingsCardComponent', () => {
     it('shows every command as an icon with a tooltip and no text', async () => {
       await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
 
-      const buttons = Array.from(host.querySelectorAll('button:not(.explanation-toggle):not(.explanation-speak)'));
+      const buttons = Array.from(host.querySelectorAll('button:not(.explanation-toggle):not(.explanation-speak):not(.extension-other)'));
       expect(buttons.length).toBeGreaterThan(1);
       for (const button of buttons) {
         expect(button.getAttribute('title')).toBeTruthy();
@@ -271,6 +307,25 @@ describe('VaultSettingsCardComponent', () => {
       expect(textOf(part(row, 'created'))).toBe(`Paired ${formatShortTimestamp(ACTIVE_DEVICE.createdUtc, 'en', Date.now())}`);
       expect(textOf(part(row, 'last-used'))).toBe(`Last used ${formatShortTimestamp(ACTIVE_DEVICE.lastUsedUtc, 'en', Date.now())}`);
       expect(row.querySelector('button.revoke')?.getAttribute('aria-label')).toBe('Disconnect the browser «Chrome on the office PC»');
+    });
+
+    it('shows the last extension version of a browser, marked when it is too old, and nothing before one was seen', async () => {
+      await create(
+        vaultOverviewOf({
+          devices: [
+            vaultDeviceOf({ extensionVersion: '0.2.0' }),
+            vaultDeviceOf({ id: 'device-2', extensionVersion: '0.1.9', extensionTooOld: true }),
+            NEVER_USED_DEVICE,
+          ],
+        }),
+      );
+
+      const [current, tooOld, unknown] = devices();
+      expect(textOf(part(current, 'extension-version'))).toBe('Extension 0.2.0');
+      expect(part(current, 'extension-version').classList.contains('too-old')).toBe(false);
+      expect(textOf(part(tooOld, 'extension-version'))).toBe('Extension 0.1.9: too old for this server, download it again');
+      expect(part(tooOld, 'extension-version').classList.contains('too-old')).toBe(true);
+      expect(unknown.querySelector('.extension-version')).toBeNull();
     });
 
     it('says "never used" for a browser that never asked for the vault', async () => {

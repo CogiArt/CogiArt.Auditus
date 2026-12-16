@@ -26,6 +26,9 @@
   "statePairingInvalid": {
     "message": "Die Verbindung zu Distill gilt nicht mehr: bitte neu verbinden"
   },
+  "stateTooOld": {
+    "message": "Die Erweiterung ist zu alt für diesen Distill-Server"
+  },
   "stateLocked": {
     "message": "Tresor gesperrt"
   },
@@ -143,6 +146,9 @@
   "errorUnauthorized": {
     "message": "Die Verbindung zu Distill gilt nicht mehr. Bitte neu verbinden."
   },
+  "errorTooOld": {
+    "message": "Die Erweiterung ist zu alt für diesen Distill-Server. Lade sie in Distill neu herunter."
+  },
   "errorConflict": {
     "message": "Der Tresor wurde inzwischen geändert oder gesperrt. Bitte entsperren und erneut versuchen."
   },
@@ -248,6 +254,9 @@
   "nextPairingInvalid": {
     "message": "Nächster Schritt: Erzeuge in Distill einen neuen Kopplungscode und verbinde die Erweiterung unten neu."
   },
+  "nextTooOld": {
+    "message": "Nächster Schritt: Lade die Erweiterung in Distill neu herunter (Einstellungen, Kanal-Tresor), ersetze damit den Ordner der Erweiterung und lade sie im Browser neu. Die Kopplung bleibt."
+  },
   "nextNoVault": {
     "message": "Nächster Schritt: Lege unten ein Tresor-Passwort fest (mindestens 12 Zeichen). Merke es dir gut, niemand kann es wiederherstellen."
   },
@@ -262,6 +271,9 @@
   },
   "popupNextPairingInvalid": {
     "message": "Öffne die Verwaltung (Symbol unten) und verbinde die Erweiterung mit einem neuen Kopplungscode."
+  },
+  "popupNextTooOld": {
+    "message": "Lade sie in Distill neu herunter (Einstellungen, Kanal-Tresor). Bis dahin füllt sie nichts aus."
   },
   "popupNextNoVault": {
     "message": "Öffne die Verwaltung (Symbol unten) und lege ein Tresor-Passwort fest."

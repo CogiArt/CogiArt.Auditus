@@ -50,12 +50,23 @@
         id="vault-extension-download"
         [label]="'vault.download.button' | translate"
         [disabled]="busy()"
-        (click)="downloadExtension()"
+        (click)="downloadExtension(extensionTarget)"
       >
         <fa-icon [icon]="icons.download" aria-hidden="true" />
       </button>
-      <span class="extension-download-hint">{{ 'vault.download.hint' | translate }}<app-explain-button [topic]="'vault-extension'" /></span>
+      <span class="extension-download-hint" id="vault-extension-download-hint"
+        >{{ downloadHintKey | translate }}<app-explain-button [topic]="'vault-extension'"
+      /></span>
     </div>
+    <button
+      type="button"
+      class="btn btn-link extension-other"
+      id="vault-extension-download-other"
+      [disabled]="busy()"
+      (click)="downloadExtension(otherExtensionTarget)"
+    >
+      {{ downloadOtherKey | translate }}
+    </button>
 
     <div class="load-state" role="status" aria-live="polite">
       @if (page.loading() && !page.answered()) {
@@ -182,6 +193,11 @@
                       {{ 'vault.devices.never-used' | translate }}
                     }
                   </span>
+                  @if (device.extensionVersion !== null) {
+                    <span class="meta extension-version" [class.too-old]="device.extensionTooOld">
+                      {{ (device.extensionTooOld ? 'vault.devices.extension-too-old' : 'vault.devices.extension-version') | translate: { version: device.extensionVersion } }}
+                    </span>
+                  }
                   @if (device.revokedUtc !== null) {
                     <span class="meta revoked">{{ 'vault.devices.revoked' | translate: { time: time(device.revokedUtc) } }}</span>
                   }

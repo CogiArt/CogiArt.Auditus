@@ -26,6 +26,9 @@
   "statePairingInvalid": {
     "message": "The connection to Distill is no longer valid: please connect again"
   },
+  "stateTooOld": {
+    "message": "The extension is too old for this Distill server"
+  },
   "stateLocked": {
     "message": "Vault locked"
   },
@@ -143,6 +146,9 @@
   "errorUnauthorized": {
     "message": "The connection to Distill is no longer valid. Please connect again."
   },
+  "errorTooOld": {
+    "message": "The extension is too old for this Distill server. Download it again in Distill."
+  },
   "errorConflict": {
     "message": "The vault was changed or locked in the meantime. Please unlock and try again."
   },
@@ -248,6 +254,9 @@
   "nextPairingInvalid": {
     "message": "Next step: create a new pairing code in Distill and connect the extension again below."
   },
+  "nextTooOld": {
+    "message": "Next step: download the extension again in Distill (Settings, Channel vault), replace the extension folder with it and reload it in the browser. The pairing stays."
+  },
   "nextNoVault": {
     "message": "Next step: set a vault password below (at least 12 characters). Keep it safe, nobody can recover it."
   },
@@ -262,6 +271,9 @@
   },
   "popupNextPairingInvalid": {
     "message": "Open the manage page (icon below) and connect the extension with a new pairing code."
+  },
+  "popupNextTooOld": {
+    "message": "Download it again in Distill (Settings, Channel vault). Until then it fills nothing."
   },
   "popupNextNoVault": {
     "message": "Open the manage page (icon below) and set a vault password."

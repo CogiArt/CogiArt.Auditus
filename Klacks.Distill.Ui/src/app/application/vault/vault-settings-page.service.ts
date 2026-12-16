@@ -3,7 +3,7 @@
 /**
  * Data flow of the card "Channel vault" of the settings page: the overview (status and paired browsers) and the actions on it. A
  * failed load becomes an i18n key, a 401 gives none (the sign-in page takes over); the last good overview stays. downloadExtension
- * hands the packed extension to the caller; a 404 says this installation has none. createPairingCode
+ * hands the packed extension of one browser family to the caller; a 404 says this installation has none. createPairingCode
  * hands the created code to the caller and keeps nothing of it. renameDevice, revokeDevice, removeDevice and deleteVault return the i18n key of a refusal
  * or that the session ended; whatever worked reloads the overview, and a device write that found no such browser (404) or a removal
  * of a browser that is still active (409) reloads it too. refresh reads the
@@ -21,6 +21,7 @@ import { statusOf } from '../shared/http-status.helper';
 import { LoadedResource } from '../shared/loaded-resource';
 import { WriteResult } from '../shared/write-result.interface';
 import { VaultErrorKeys } from '../../domain/constants/vault-error-keys.constants';
+import { VaultExtensionTarget } from '../../domain/models/vault/vault-extension-target.type';
 import { VaultExtensionDownloadResult } from './vault-extension-download-result.interface';
 import { VaultPairingCodeResult } from './vault-pairing-code-result.interface';
 
@@ -47,8 +48,8 @@ export class VaultSettingsPageService {
     this.overviewResource.refresh();
   }
 
-  downloadExtension(): Observable<VaultExtensionDownloadResult> {
-    return this.api.downloadExtension().pipe(
+  downloadExtension(target: VaultExtensionTarget): Observable<VaultExtensionDownloadResult> {
+    return this.api.downloadExtension(target).pipe(
       map((file): VaultExtensionDownloadResult => ({ file, errorKey: null, sessionEnded: false })),
       catchError((error: unknown) => {
         if (statusOf(error) === HttpStatus.NOT_FOUND) {

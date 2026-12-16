@@ -2197,6 +2197,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
 
+                    b.Property<string>("ExtensionVersion")
+                        .HasMaxLength(17)
+                        .HasColumnType("character varying(17)")
+                        .HasColumnName("extension_version");
+
                     b.Property<string>("Label")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
@@ -2243,6 +2248,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("vault_device", null, t =>
                         {
+                            t.HasCheckConstraint("ck_vault_device_extension_version", "extension_version IS NULL OR extension_version ~ '^(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})$'");
+
                             t.HasCheckConstraint("ck_vault_device_label", "label IS NULL OR char_length(label) BETWEEN 1 AND 40");
 
                             t.HasCheckConstraint("ck_vault_device_name", "char_length(name) BETWEEN 1 AND 60");

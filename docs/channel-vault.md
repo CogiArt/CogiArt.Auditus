@@ -19,10 +19,14 @@ Routen in `docs/api.md`.
 
 ## Die Erweiterung beschaffen
 
-Es gibt keinen Eintrag in einem Store. Ein installiertes Distill-Release bringt die gebaute Erweiterung als ZIP-Datei mit
-(`deploy/build-release.sh` packt sie neben die API, ausserhalb des Web-Ordners). Du lädst sie in Distill herunter: Einstellungen,
-Karte «Kanal-Tresor», Symbol «Erweiterung herunterladen (ZIP)» (nur angemeldet; eine Entwicklungsinstallation hat kein Paket und sagt
-das). Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen»:
+Es gibt keinen Eintrag in einem Store. Ein installiertes Distill-Release bringt die Erweiterung als zwei ZIP-Dateien aus dem
+Store-Bau mit (Owner-Entscheid 2026-12-16): `distill-channel-vault-chromium.zip` für Chrome, Edge, Opera und andere Chromium-Browser
+(Manifest nur mit `background.service_worker`) und `distill-channel-vault-firefox.zip` für Firefox (nur `background.scripts`);
+`deploy/build-release.sh` und `deploy/windows/build-windows-bundle.ps1` legen sie in den Ordner `vault-extension` neben der API,
+ausserhalb des Web-Ordners. Du lädst sie in Distill herunter: Einstellungen, Karte «Kanal-Tresor», Symbol «Erweiterung herunterladen
+(ZIP)» (nur angemeldet; eine Entwicklungsinstallation hat kein Paket und sagt das). Das Symbol holt das Paket für den Browser, in dem
+Distill gerade offen ist (Firefox bekommt das Firefox-Paket, jeder andere Browser das Chromium-Paket); der kleine Link darunter holt
+das andere. Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen»:
 
 1. Die ZIP-Datei in einen Ordner entpacken, den du behältst (der Browser lädt die Erweiterung bei jedem Start von dort).
 2. In Chrome die Seite `chrome://extensions` öffnen (Edge: `edge://extensions`) und oben rechts den **Entwicklermodus** einschalten.
@@ -32,13 +36,13 @@ das). Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen»:
 5. Rechtsklick auf das Symbol, «Optionen»: Das ist die Verwaltungsseite.
 
 Nach einem Update von Distill lädst du die ZIP-Datei neu herunter, ersetzt den Inhalt des Ordners und klickst auf
-`chrome://extensions` bei der Erweiterung auf «Neu laden». Wer aus dem Quellcode baut: im Ordner `Klacks.Distill.Extension`
+`chrome://extensions` bei der Erweiterung auf «Neu laden». Die Kopplung bleibt dabei. Wer aus dem Quellcode baut: im Ordner `Klacks.Distill.Extension`
 `npm ci` und `npm run build` (Node.js 22.22.3+ oder 24.14.0+), dann den Ordner `dist` laden.
 
-**Opera** (ab Version 107): dieselbe ZIP-Datei und dieselben Schritte unter `opera://extensions` (Entwicklermodus, «Entpackte
+**Opera** (ab Version 107): das Chromium-Paket und dieselben Schritte unter `opera://extensions` (Entwicklermodus, «Entpackte
 Erweiterung laden»).
 
-**Firefox** (ab Version 153): dieselbe ZIP-Datei. `about:debugging` öffnen, «Dieser Firefox», «Temporäres Add-on laden», die Datei
+**Firefox** (ab Version 153): das Firefox-Paket. `about:debugging` öffnen, «Dieser Firefox», «Temporäres Add-on laden», die Datei
 `manifest.json` im entpackten Ordner wählen. Eine nicht von Mozilla signierte Erweiterung bleibt nur bis zum Schliessen von Firefox
 geladen; danach neu laden und, falls sie nicht mehr verbunden ist, den alten Firefox-Eintrag unter «Gekoppelte Browser» widerrufen und
 neu koppeln (Distill bindet einen Browser an die interne Adresse `moz-extension://…` der Erweiterung, die Firefox pro Installation neu
@@ -48,10 +52,23 @@ Risiken). Beim Koppeln schlägt Firefox keinen Namen vor, und die Erweiterung sc
 Anfrage (die übliche Browser-Kennung im Kopf jeder Anfrage speichert Distill dafür nicht); du gibst dem
 Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine technischen Daten als übertragen ausweist). Schritt-für-Schritt-Prüfung: `Klacks.Distill.Extension/docs/manual-test-firefox-opera.md`.
 
+### Versionsprüfung zwischen Erweiterung und Server (Owner-Entscheid 2026-12-16)
+
+Die Erweiterung schickt bei jeder Anfrage ihre Manifest-Version im Kopf `X-Distill-Extension-Version`. Der Server kennt eine
+Mindestversion (`VaultExtensionVersions.MinimumSupported`, jetzt `0.2.0`; ein Guard-Test hält sie höchstens auf der Version in
+`Klacks.Distill.Extension/package.json`). Eine Geräte-Anfrage ohne diesen Kopf, mit einem missgebildeten oder mit einer älteren Version
+beantwortet er nach der Token-Prüfung mit **426** und dem Wort `ExtensionTooOld` (die Kopplung bleibt, ein 401 entsteht daraus nie).
+Das anonyme Koppeln und die Routen der Distill-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
+Verwaltungsseite «Die Erweiterung ist zu alt für diesen Distill-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
+und füllt nichts aus. Die Liste «Gekoppelte Browser» zeigt je Browser die zuletzt gesehene Version («Erweiterung 0.2.0») und markiert
+eine zu alte. Folge für bestehende Installationen: Eine Erweiterung 0.2.0 von vor dieser Änderung schickt den Kopf noch nicht und
+bekommt deshalb 426, bis sie neu heruntergeladen ist; sie kennt die neue Meldung nicht und zeigt einen allgemeinen Fehler.
+
 ### Store-Pakete bauen (Owner-Entscheid 2026-12-16)
 
-Die ZIP-Datei aus Distill hat **ein** Manifest für alle Browser (darum meldet Opera «'background.scripts' requires manifest version
-of 2 or lower» und Firefox einen Hinweis zu `background.service_worker`). Für die Stores gibt es eigene Pakete, eines je Ziel. Im
+Der Entwicklungsbau `npm run build` (Ordner `dist`) hat **ein** Manifest für alle Browser (darum meldet Opera dort «'background.scripts'
+requires manifest version of 2 or lower» und Firefox einen Hinweis zu `background.service_worker`). Der Store-Bau macht eigene Pakete,
+eines je Ziel; seit 2026-12-16 liefert auch das Distill-Release diese beiden Pakete aus statt der gemeinsamen ZIP-Datei. Im
 Ordner `Klacks.Distill.Extension`:
 
 ```

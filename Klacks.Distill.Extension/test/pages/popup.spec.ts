@@ -35,6 +35,7 @@ describe('popup', () => {
   it.each([
     ['unpaired', 'stateUnpaired'],
     ['pairing-invalid', 'statePairingInvalid'],
+    ['too-old', 'stateTooOld'],
     ['locked', 'stateLocked'],
     ['unlocked', 'stateUnlocked'],
   ])('shows the state %s as %s', async (given, key) => {
@@ -47,6 +48,7 @@ describe('popup', () => {
   it.each([
     ['unpaired', true, 'stateUnpaired', 'popupNextUnpaired'],
     ['pairing-invalid', true, 'statePairingInvalid', 'popupNextPairingInvalid'],
+    ['too-old', null, 'stateTooOld', 'popupNextTooOld'],
     ['locked', false, 'stateNoVault', 'popupNextNoVault'],
     ['locked', true, 'stateLocked', 'popupNextLocked'],
     ['unlocked', true, 'stateUnlocked', 'popupNextUnlocked'],
@@ -65,6 +67,9 @@ describe('popup', () => {
     await loadPage('popup');
     expect([shown('unlock-form'), shown('lock'), shown('fill-tab'), shown('manage')]).toEqual([false, true, true, true]);
     state = 'unpaired';
+    await loadPage('popup');
+    expect([shown('unlock-form'), shown('lock'), shown('fill-tab'), shown('manage')]).toEqual([false, false, false, true]);
+    state = 'too-old';
     await loadPage('popup');
     expect([shown('unlock-form'), shown('lock'), shown('fill-tab'), shown('manage')]).toEqual([false, false, false, true]);
   });

@@ -11,6 +11,8 @@
  * @param createdUtc - When the extension was paired (UTC)
  * @param lastUsedUtc - When it last asked for the vault (UTC); null when never
  * @param revokedUtc - When the owner disconnected it (UTC); null while it is active
+ * @param extensionVersion - The last extension version it sent; null until one was seen
+ * @param extensionTooOld - Whether that version is too old for this server
  */
 export interface VaultDeviceSummary {
   readonly id: string;
@@ -21,4 +23,6 @@ export interface VaultDeviceSummary {
   readonly createdUtc: string;
   readonly lastUsedUtc: string | null;
   readonly revokedUtc: string | null;
+  readonly extensionVersion: string | null;
+  readonly extensionTooOld: boolean;
 }

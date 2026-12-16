@@ -21,8 +21,10 @@ npm run build
 
 `npm run build` writes `dist/` (compiled modules plus `static/`: manifest, translations, pages and the icons in `static/icons`, drawn
 from the Distill logo). In Chrome open `chrome://extensions` (Edge: `edge://extensions`), switch on the developer mode, choose "Load
-unpacked" ("Entpackte Erweiterung laden") and pick the folder `dist`. There is no store listing yet (store packages: see below); owners get the built folder as a zip
-from Distill (Settings, "Kanal-Tresor", download icon), which `deploy/build-release.sh` packs into every release. Node.js
+unpacked" ("Entpackte Erweiterung laden") and pick the folder `dist`. There is no store listing yet (store packages: see below); owners
+get the store packages from Distill (Settings, "Kanal-Tresor", download icon: the Chromium package in Chrome, Edge or Opera, the Firefox
+package in Firefox, the other one by a small link), which `deploy/build-release.sh` and `deploy/windows/build-windows-bundle.ps1` copy
+into every release as `vault-extension/distill-channel-vault-chromium.zip` and `-firefox.zip`. Node.js
 `^22.22.3 || ^24.14.0` (a minimum: 24.14.0 lets the Mozilla review build, which uses Node 24.14.0, build it; CI and releases use the
 current 24.x). Opera: `opera://extensions`, the same steps. Firefox: `about:debugging`, "This Firefox", "Load Temporary
 Add-on", pick `dist/manifest.json`; an unsigned add-on lives only until Firefox closes (a lasting install needs a Mozilla-signed XPI:
@@ -51,7 +53,8 @@ checkout with the same Node.js give the same bytes (checked on Windows, also for
 between Windows and Linux are not verified. `test/guards/store-build.spec.ts` builds twice into temporary folders and checks the background key
 per target, identical permissions, hosts, shortcut (Ctrl+Shift+F, macOS MacCtrl+Shift+F) and CSP, the version, the absence of test
 files, `.map`, `.ts`, build files and `node_modules`, the 132-character store description in every language, and the source ZIP.
-The dev build (`npm run build`, `dist/`) keeps the shared manifest; it is what Distill hands out today.
+The dev build (`npm run build`, `dist/`) keeps the shared manifest for local work; since 2026-12-16 Distill hands out the two store
+packages instead.
 
 `signing/` pins `web-ext` with its own lockfile, so the extension build never installs it. `npm ci --prefix signing`, then
 `node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox` checks the Firefox package without credentials
@@ -117,7 +120,10 @@ CI (`.github/workflows/extension-ci.yml`) runs `npm ci`, `typecheck`, `test`, `b
    (proposed as browser, operating system and architecture, for example "Edge · Windows · arm64", because a browser cannot read the
    name of its computer), the browser name from `navigator.userAgentData` and the platform from `chrome.runtime.getPlatformInfo()` to
    `POST /api/vault/device/pair` and keeps the returned device token. Every later request carries `Authorization: Bearer
-   distill_vault_...` and `X-Distill-Request: 1`, no cookies, no redirects, and ends after 15 seconds. A local Distill forwards
+   distill_vault_...` and `X-Distill-Request: 1`, no cookies, no redirects, and ends after 15 seconds. Every request, the pairing
+   included, carries `X-Distill-Extension-Version` with the manifest version; a server that needs a newer extension answers 426
+   `ExtensionTooOld`: the pairing stays, the vault locks, the state is "too-old" ("Die Erweiterung ist zu alt für diesen
+   Distill-Server", with the next step to download it again in Distill) and nothing is read, stored or filled. A local Distill forwards
    `http://localhost` to its own address (308, by default `http://127.0.0.1:5080`), so pair with that address: a pairing with
    `http://localhost` fails as a network error and must be made again.
 6. **Message routing (`sender-classifier.ts`, `router.ts`).** The sender decides, never a field of the message: the extension's own

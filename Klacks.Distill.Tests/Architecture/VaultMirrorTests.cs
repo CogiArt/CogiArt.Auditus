@@ -1,9 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Domain.Services;
+using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Api.Presentation.Vault;
 using Shouldly;
 
@@ -29,6 +33,9 @@ public sealed partial class VaultMirrorTests
     private const string SecurityHostsConstant = "SERVICE_SECURITY_HOSTS";
     private const string AttributeConstant = "VAULT_SERVICE_ATTRIBUTE";
     private const string DeviceBaseConstant = "DEVICE_BASE";
+    private const string VersionHeaderConstant = "EXTENSION_VERSION_HEADER";
+    private const string ExtensionPackageFile = "package.json";
+    private const string VersionProperty = "version";
     private const string NamedEntriesTerminator = "]);";
 
     [Test]
@@ -116,6 +123,37 @@ public sealed partial class VaultMirrorTests
         var deviceBase = ConstantLiteral(ExtensionText("src", "api", ExtensionApiFile), DeviceBaseConstant);
 
         deviceBase.ShouldBe(VaultRoutes.DevicePrefix);
+    }
+
+    [Test]
+    public void The_server_minimum_extension_version_is_at_most_the_version_of_the_extension_package()
+    {
+        using var package = JsonDocument.Parse(ExtensionText(ExtensionPackageFile));
+        var version = package.RootElement.GetProperty(VersionProperty).GetString();
+
+        VaultExtensionVersionRule.Read(version).ShouldNotBeNull($"{ExtensionPackageFile} has no X.Y.Z version");
+        VaultExtensionVersionRule.Compare(VaultExtensionVersions.MinimumSupported, version!).ShouldBeLessThanOrEqualTo(
+            0, $"The server would refuse the extension it ships: minimum {VaultExtensionVersions.MinimumSupported}, package {version}");
+    }
+
+    [Test]
+    public void The_extension_sends_the_version_header_the_server_reads()
+    {
+        var header = ConstantLiteral(ExtensionText("src", "api", ExtensionApiFile), VersionHeaderConstant);
+
+        header.ShouldBe(VaultExtensionHeaders.Version);
+    }
+
+    [Test]
+    public void The_web_ui_downloads_exactly_the_server_targets_under_the_server_file_names()
+    {
+        var webUi = UiText(UiConstants(UiVaultConstantsFile));
+
+        VaultExtensionDownload.Targets.Keys.Order(StringComparer.Ordinal).ShouldBe([VaultExtensionDownload.ChromiumRouteWord, VaultExtensionDownload.FirefoxRouteWord]);
+        foreach (var (word, target) in VaultExtensionDownload.Targets)
+        {
+            webUi.ShouldContain($"{word}: '{VaultExtensionOptions.FileNameOf(target)}'");
+        }
     }
 
     [Test]

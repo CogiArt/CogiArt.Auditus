@@ -8,6 +8,7 @@ import { API_TIMEOUT_MS } from '../../src/shared/limits.js';
 
 const ORIGIN = 'https://distill.example.ch';
 const TOKEN = 'distill_vault_0123456789abcdef';
+const VERSION = '0.2.0';
 const VAULT_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const ENTRY_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const OTHER_ENTRY_ID = '9a7b330a-a736-4a28-8f0c-6f3d1c5b2e11';
@@ -65,38 +66,45 @@ const initializedVault = {
 describe('vault api: every request', () => {
   it('sends no cookie, follows no redirect, uses no cache and carries the guard header and the bearer token', async () => {
     const { calls, fetchFn } = fakeFetch(200, initializedVault);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault();
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault();
     const [call] = calls;
     expect(call?.url).toBe(`${ORIGIN}/api/vault/device/vault`);
     expect(call?.init.method).toBe('GET');
     expect(call?.init.credentials).toBe('omit');
     expect(call?.init.redirect).toBe('error');
     expect(call?.init.cache).toBe('no-store');
-    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', Authorization: `Bearer ${TOKEN}` });
+    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', 'X-Distill-Extension-Version': VERSION, Authorization: `Bearer ${TOKEN}` });
     expect(call?.init.body).toBeUndefined();
   });
 
   it('sets no referrer policy, because no-referrer would turn the Origin header of a write into null', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).deleteEntry(ENTRY_ID);
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).deleteEntry(ENTRY_ID);
     expect(Object.keys(calls[0]?.init ?? {}).sort()).toEqual(['cache', 'credentials', 'headers', 'method', 'redirect', 'signal']);
   });
 
   it('pairs without any token, even when one is known', async () => {
     const { calls, fetchFn } = fakeFetch(201, { deviceId: DEVICE_ID, plainKey: TOKEN });
-    const result = await new VaultApi(ORIGIN, TOKEN, fetchFn).pair('ABCD-EFGH', DEVICE);
+    const result = await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).pair('ABCD-EFGH', DEVICE);
     expect(result).toEqual({ deviceId: DEVICE_ID, token: TOKEN });
     const [call] = calls;
     expect(call?.url).toBe(`${ORIGIN}/api/vault/device/pair`);
     expect(call?.init.method).toBe('POST');
-    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', 'Content-Type': 'application/json' });
+    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', 'X-Distill-Extension-Version': VERSION, 'Content-Type': 'application/json' });
     expect(JSON.parse(String(call?.init.body))).toEqual({ code: 'ABCD-EFGH', deviceName: 'Edge', label: 'Dev-PC', os: 'win', arch: 'arm64' });
     expect(call?.init.credentials).toBe('omit');
   });
 
+  it('turns a 426 into too-old and keeps the refusal word ExtensionTooOld', async () => {
+    const { fetchFn } = fakeFetch(426, { result: 'ExtensionTooOld' });
+    const error = await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault());
+    expect(error.code).toBe('too-old');
+    expect(error.result).toBe('ExtensionTooOld');
+  });
+
   it('refuses a device call without a token before any request', async () => {
     const { calls, fetchFn } = fakeFetch(200, initializedVault);
-    expect((await failure(new VaultApi(ORIGIN, null, fetchFn).getVault())).code).toBe('unauthorized');
+    expect((await failure(new VaultApi(ORIGIN, null, VERSION, fetchFn).getVault())).code).toBe('unauthorized');
     expect(calls.length).toBe(0);
   });
 });
@@ -116,7 +124,7 @@ describe('vault api: time limit', () => {
     vi.useFakeTimers();
     const fetchFn = ((_url: string, init: RequestInit) => untilAborted(init)) as typeof fetch;
     let outcome = 'pending';
-    const call = failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault()).then((error) => (outcome = error.code));
+    const call = failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault()).then((error) => (outcome = error.code));
     await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1);
     expect(outcome).toBe('pending');
     await vi.advanceTimersByTimeAsync(1);
@@ -128,7 +136,7 @@ describe('vault api: time limit', () => {
     vi.useFakeTimers();
     const fetchFn = (async (_url: string, init: RequestInit) => ({ ok: true, status: 200, json: () => untilAborted(init) })) as unknown as typeof fetch;
     let outcome = 'pending';
-    const call = failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault()).then((error) => (outcome = error.code));
+    const call = failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault()).then((error) => (outcome = error.code));
     await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1);
     expect(outcome).toBe('pending');
     await vi.advanceTimersByTimeAsync(1);
@@ -143,13 +151,13 @@ describe('vault api: time limit', () => {
   ])('leaves no timer behind after %s', async (_name, status, body) => {
     vi.useFakeTimers();
     const { fetchFn } = fakeFetch(status, body);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault().catch(() => undefined);
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault().catch(() => undefined);
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('gives every device call and the pairing its own time limit', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    const api = new VaultApi(ORIGIN, TOKEN, fetchFn);
+    const api = new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn);
     await api.deleteEntry(ENTRY_ID);
     await api.storeEntry(ENTRY_ID, 1, { iv, ciphertext });
     await api.setKey(0, { kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt }, wrapIv, wrappedKey });
@@ -167,7 +175,7 @@ describe('vault api: time limit', () => {
 describe('vault api: routes and bodies', () => {
   it('reads the vault and turns the Base64 fields into bytes', async () => {
     const { fetchFn } = fakeFetch(200, initializedVault);
-    const view = await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault();
+    const view = await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault();
     expect(view.vaultId).toBe(VAULT_ID);
     expect(view.initialized).toBe(true);
     expect(view.keyVersion).toBe(2);
@@ -188,16 +196,16 @@ describe('vault api: routes and bodies', () => {
 
   it('reads a vault without a key', async () => {
     const { fetchFn } = fakeFetch(200, { vaultId: VAULT_ID, initialized: false, keyVersion: 0, kdfAlgorithm: 'PBKDF2-SHA256', entries: [] });
-    expect(await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault()).toEqual({ vaultId: VAULT_ID, initialized: false, keyVersion: 0, wrapped: null, entries: [] });
+    expect(await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault()).toEqual({ vaultId: VAULT_ID, initialized: false, keyVersion: 0, wrapped: null, entries: [] });
   });
 
   it('stores the wrapped key as Base64 with the expected version', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).setKey(0, { kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt }, wrapIv, wrappedKey });
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).setKey(0, { kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt }, wrapIv, wrappedKey });
     const [call] = calls;
     expect(call?.url).toBe(`${ORIGIN}/api/vault/device/vault/key`);
     expect(call?.init.method).toBe('PUT');
-    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' });
+    expect(headersOf(call)).toEqual({ 'X-Distill-Request': '1', 'X-Distill-Extension-Version': VERSION, Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' });
     expect(JSON.parse(String(call?.init.body))).toEqual({
       expectedKeyVersion: 0,
       kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt: toBase64(salt) },
@@ -208,7 +216,7 @@ describe('vault api: routes and bodies', () => {
 
   it('reserves an entry id for a service key', async () => {
     const { calls, fetchFn } = fakeFetch(201, { entryId: ENTRY_ID });
-    expect(await new VaultApi(ORIGIN, TOKEN, fetchFn).reserveEntry('instagram')).toBe(ENTRY_ID);
+    expect(await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).reserveEntry('instagram')).toBe(ENTRY_ID);
     expect(calls[0]?.url).toBe(`${ORIGIN}/api/vault/device/entries`);
     expect(calls[0]?.init.method).toBe('POST');
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ serviceKey: 'instagram' });
@@ -216,7 +224,7 @@ describe('vault api: routes and bodies', () => {
 
   it('stores an entry as Base64 under its id', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).storeEntry(ENTRY_ID, 4, { iv, ciphertext });
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).storeEntry(ENTRY_ID, 4, { iv, ciphertext });
     expect(calls[0]?.url).toBe(`${ORIGIN}/api/vault/device/entries/${ENTRY_ID}`);
     expect(calls[0]?.init.method).toBe('PUT');
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ version: 4, iv: toBase64(iv), ciphertext: toBase64(ciphertext) });
@@ -224,7 +232,7 @@ describe('vault api: routes and bodies', () => {
 
   it('deletes an entry by id', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    await new VaultApi(ORIGIN, TOKEN, fetchFn).deleteEntry(ENTRY_ID);
+    await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).deleteEntry(ENTRY_ID);
     expect(calls[0]?.url).toBe(`${ORIGIN}/api/vault/device/entries/${ENTRY_ID}`);
     expect(calls[0]?.init.method).toBe('DELETE');
     expect(calls[0]?.init.body).toBeUndefined();
@@ -232,7 +240,7 @@ describe('vault api: routes and bodies', () => {
 
   it('never puts anything but a GUID into a path', async () => {
     const { calls, fetchFn } = fakeFetch(204);
-    const api = new VaultApi(ORIGIN, TOKEN, fetchFn);
+    const api = new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn);
     expect((await failure(api.deleteEntry('../vault/key'))).code).toBe('invalid');
     expect((await failure(api.storeEntry('x/../../notes', 1, { iv, ciphertext }))).code).toBe('invalid');
     expect(calls.length).toBe(0);
@@ -250,7 +258,7 @@ describe('vault api: byte lengths', () => {
     ['a wrapped key of 49 bytes', { wrappedKey: toBase64(new Uint8Array(49)) }],
   ])('refuses a vault with %s as a server failure', async (_name, change) => {
     const { fetchFn } = fakeFetch(200, { ...initializedVault, ...change });
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault())).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault())).code).toBe('server');
   });
 
   it.each([
@@ -261,7 +269,7 @@ describe('vault api: byte lengths', () => {
   ])('keeps an entry with %s without its content, so it can still be listed, replaced and deleted', async (_name, change) => {
     const second = { id: DEVICE_ID, serviceKey: 'github', version: 1, iv: toBase64(iv), ciphertext: toBase64(ciphertext) };
     const { fetchFn } = fakeFetch(200, { ...initializedVault, entries: [{ ...entry, ...change }, second] });
-    const view = await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault();
+    const view = await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault();
     expect(view.entries).toEqual([
       { id: ENTRY_ID, serviceKey: 'instagram', version: 3, encrypted: null },
       { id: DEVICE_ID, serviceKey: 'github', version: 1, encrypted: { iv, ciphertext } },
@@ -274,7 +282,7 @@ describe('vault api: byte lengths', () => {
   ])('reads an entry with %s', async (_name, length) => {
     const bytes = new Uint8Array(length).fill(5);
     const { fetchFn } = fakeFetch(200, { ...initializedVault, entries: [{ ...entry, ciphertext: toBase64(bytes) }] });
-    expect((await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault()).entries[0]?.encrypted).toEqual({ iv, ciphertext: bytes });
+    expect((await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault()).entries[0]?.encrypted).toEqual({ iv, ciphertext: bytes });
   });
 
   it.each([
@@ -283,7 +291,7 @@ describe('vault api: byte lengths', () => {
     ['a ciphertext of 4097 bytes', { iv, ciphertext: new Uint8Array(4097) }],
   ])('sends no entry with %s', async (_name, encrypted) => {
     const { calls, fetchFn } = fakeFetch(204);
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).storeEntry(ENTRY_ID, 1, encrypted))).code).toBe('invalid');
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).storeEntry(ENTRY_ID, 1, encrypted))).code).toBe('invalid');
     expect(calls.length).toBe(0);
   });
 
@@ -293,7 +301,7 @@ describe('vault api: byte lengths', () => {
     ['a wrapped key of 32 bytes', { kdf: { algorithm: 'PBKDF2-SHA256', iterations: 1_000_000, salt }, wrapIv, wrappedKey: new Uint8Array(32) }],
   ])('sends no wrapped key with %s', async (_name, wrapped) => {
     const { calls, fetchFn } = fakeFetch(204);
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).setKey(0, wrapped))).code).toBe('invalid');
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).setKey(0, wrapped))).code).toBe('invalid');
     expect(calls.length).toBe(0);
   });
 });
@@ -311,13 +319,13 @@ describe('vault api: failures', () => {
     [418, 'server'],
   ])('maps status %d to %s', async (status, code) => {
     const { fetchFn } = fakeFetch(status);
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault())).code).toBe(code);
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault())).code).toBe(code);
   });
 
   it('carries the refusal word of the server and nothing else of the body', async () => {
     for (const [status, word] of [[403, 'CodeInvalid'], [409, 'VersionConflict'], [400, 'ParametersInvalid']] as const) {
       const { fetchFn } = fakeFetch(status, { result: word, detail: 'internal detail', token: TOKEN });
-      const error = await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).reserveEntry('instagram'));
+      const error = await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).reserveEntry('instagram'));
       expect(error.result).toBe(word);
       expect(error.message).toBe(error.code);
       expect(JSON.stringify(error)).not.toContain('internal detail');
@@ -329,7 +337,7 @@ describe('vault api: failures', () => {
   it('ignores a refusal word that is not a plain word', async () => {
     for (const body of [{ result: '<img src=x onerror=alert(1)>' }, { result: 5 }, { result: 'x'.repeat(65) }, 'not json', [1], null]) {
       const { fetchFn } = fakeFetch(409, body === null ? undefined : body);
-      expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).reserveEntry('instagram'))).result).toBeNull();
+      expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).reserveEntry('instagram'))).result).toBeNull();
     }
   });
 
@@ -337,7 +345,7 @@ describe('vault api: failures', () => {
     const fetchFn = (async () => {
       throw new TypeError(`Failed to fetch with ${TOKEN}`);
     }) as typeof fetch;
-    const error = await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault());
+    const error = await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault());
     expect(error.code).toBe('network');
     expect(error.result).toBeNull();
     expect(error.message).toBe('network');
@@ -357,20 +365,20 @@ describe('vault api: failures', () => {
     ['no object at all', 'plain text'],
   ])('treats %s as a server failure', async (_name, body) => {
     const { fetchFn } = fakeFetch(200, body);
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fetchFn).getVault())).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault())).code).toBe('server');
   });
 
   it('treats a pairing or reservation answer of the wrong shape as a server failure', async () => {
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: 'x', plainKey: TOKEN }).fetchFn).pair('c', DEVICE))).code).toBe('server');
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID, plainKey: 'other_token' }).fetchFn).pair('c', DEVICE))).code).toBe('server');
-    expect((await failure(new VaultApi(ORIGIN, null, fakeFetch(201, { deviceId: DEVICE_ID }).fetchFn).pair('c', DEVICE))).code).toBe('server');
-    expect((await failure(new VaultApi(ORIGIN, TOKEN, fakeFetch(201, { entryId: 'x' }).fetchFn).reserveEntry('instagram'))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, VERSION, fakeFetch(201, { deviceId: 'x', plainKey: TOKEN }).fetchFn).pair('c', DEVICE))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, VERSION, fakeFetch(201, { deviceId: DEVICE_ID, plainKey: 'other_token' }).fetchFn).pair('c', DEVICE))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, null, VERSION, fakeFetch(201, { deviceId: DEVICE_ID }).fetchFn).pair('c', DEVICE))).code).toBe('server');
+    expect((await failure(new VaultApi(ORIGIN, TOKEN, VERSION, fakeFetch(201, { entryId: 'x' }).fetchFn).reserveEntry('instagram'))).code).toBe('server');
   });
 
   it('drops an entry whose service key the extension does not know', async () => {
     const entries = [...initializedVault.entries, { id: DEVICE_ID, serviceKey: 'telegram', version: 1, iv: toBase64(iv), ciphertext: toBase64(ciphertext) }];
     const { fetchFn } = fakeFetch(200, { ...initializedVault, entries });
-    const view = await new VaultApi(ORIGIN, TOKEN, fetchFn).getVault();
+    const view = await new VaultApi(ORIGIN, TOKEN, VERSION, fetchFn).getVault();
     expect(view.entries.map((entry) => entry.serviceKey)).toEqual(['instagram', 'discord']);
   });
 });

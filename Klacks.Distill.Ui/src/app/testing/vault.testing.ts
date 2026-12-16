@@ -21,6 +21,8 @@ export const vaultDeviceOf = (change: Partial<VaultDeviceSummary> = {}): VaultDe
   createdUtc: '2026-12-01T08:00:00Z',
   lastUsedUtc: '2026-12-03T09:30:00Z',
   revokedUtc: null,
+  extensionVersion: null,
+  extensionTooOld: false,
   ...change,
 });
 

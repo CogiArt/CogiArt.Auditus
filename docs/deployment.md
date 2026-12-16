@@ -124,8 +124,8 @@ pwsh deploy/deploy.ps1 -HideSetupLink  # agents/automation: never print the setu
 The script bundles the commit (`git bundle`, also for local branches), takes `deploy/build-release.sh` from that commit, builds on the Hostinger runner under
 `/srv/klacks-ci/heavy.lock` in `/srv/klacks-ci/work/distill-release` (`deploy/build-release.sh`: UI production build, `dotnet publish`
 linux-x64 framework-dependent, the WhatsApp helper with the Go toolchain pinned in `Klacks.Distill.Helpers/go.mod` and its official
-SHA-256, Klacks.Stt at the tag in `deploy/stt-version`, and the channel vault's browser extension packed as
-`api/vault-extension/distill-vault-extension.zip`, its SHA-256 in `RELEASE`), copies the archive to this PC (`%USERPROFILE%\Klacks.Distill.Releases`, the
+SHA-256, Klacks.Stt at the tag in `deploy/stt-version`, and the channel vault's browser extension from its store build as
+`api/vault-extension/distill-channel-vault-chromium.zip` and `-firefox.zip`, both SHA-256 in `RELEASE`), copies the archive to this PC (`%USERPROFILE%\Klacks.Distill.Releases`, the
 last 3 are kept) and from there to the server. The runner never gets the server's key. The runner is still a trust boundary: the checksum and the commit line in `RELEASE` come from it too, so they catch
 mistakes, not a compromised runner (whoever controls the runner can ship code that runs on the server). On the server `distill-install-release`
 checks the SHA-256, **writes an encrypted dump first**, unpacks into a new release folder, writes `release.env`, switches `current`,
@@ -143,9 +143,11 @@ the pre-deploy dump for that (see "Restore").
 
 - Klacks.Stt: the tag `v<deploy/stt-version>` must be exactly the commit in `deploy/stt-commit`; a moved tag stops the build.
 - UI: `npm ci --ignore-scripts` from the lock file (no install script of a dependency runs on the runner).
-- Vault extension: the same, `npm ci --ignore-scripts` in `Klacks.Distill.Extension`, then `npm run build`; the built folder is packed
-  with `python3` (zipfile) next to the API, outside `wwwroot`. The owner downloads it in the settings (`GET /api/vault/extension`, owner
-  session only); a release from before this change has no zip, and the route answers 404 after a rollback to it.
+- Vault extension: the same, `npm ci --ignore-scripts` in `Klacks.Distill.Extension`, then `npm run build:store` into the work folder
+  (only files git tracks; deterministic ZIPs); its Chromium and Firefox packages are copied next to the API, outside `wwwroot`, under
+  fixed names without the version. The owner downloads them in the settings (`GET /api/vault/extension/chromium` or `/firefox`, owner
+  session only). A release from before 2026-12-16 has the single `distill-vault-extension.zip` instead, so after a rollback to it the
+  new routes are gone with the new code; a release from before the first extension download has none and the route answers 404.
 - Go: the toolchain pinned in `go.mod` is checked against the SHA-256 that go.dev lists for it at download time; this trusts go.dev
   (TLS), it is not a hash pinned in the repository.
 - `deploy.ps1` accepts only a release file name `distill-<date>-<time>-<commit10>.tar.gz` of the commit it sent, checks the SHA-256
@@ -326,7 +328,7 @@ answer `0.0.0-dev` there until the server gets a product version scheme.
 
 `deploy/windows/build-windows-bundle.ps1` (Windows PowerShell 5.1 or PowerShell 7, from a clean checkout) builds the unsigned bundle
 folder `distill-<version>-<rid>` for `win-x64` or `win-arm64`: `app\` (the API, framework-dependent, stamped with `-p:Version`, with the
-UI in `wwwroot\` and the vault extension zip), `stt\` (Klacks.Stt at `v<deploy/stt-version>`, which must be the commit of
+UI in `wwwroot\` and the vault extension's Chromium and Firefox zips from its store build in `vault-extension\`), `stt\` (Klacks.Stt at `v<deploy/stt-version>`, which must be the commit of
 `deploy/stt-commit`) and `RELEASE`. No WhatsApp helper, no `distill-sm`, no updater yet (package P7). `deploy/windows/Assert-PeMachine.ps1`
 (a copy of the Klacks gate) stops the build when a PE file does not match the runtime identifier. The workflow
 `.github/workflows/distill-windows-bundle.yml` (manual only, no secrets) builds both on native runners and runs the .NET tests.

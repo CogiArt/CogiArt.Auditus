@@ -26,11 +26,18 @@
   display: flex;
   align-items: center;
   gap: var(--spaceMd);
-  margin: 0 0 var(--spaceLg);
+  margin: 0 0 var(--spaceXs);
 }
 
 .extension-download-hint {
   color: var(--colorLabel);
+}
+
+.extension-other {
+  display: block;
+  margin: 0 0 var(--spaceLg);
+  padding: 0;
+  font-size: var(--fontSizeLabel);
 }
 
 .status {
@@ -133,6 +140,10 @@
 .meta {
   font-size: var(--fontSizeLabel);
   color: var(--colorLabel);
+}
+
+.meta.too-old {
+  color: var(--alertDangerText);
 }
 
 .inactive {

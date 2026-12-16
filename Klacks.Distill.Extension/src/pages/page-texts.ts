@@ -13,6 +13,7 @@ import type { VaultView } from './vault-view.type.js';
 export const STATE_TEXT_KEYS: Readonly<Record<VaultView, string>> = {
   unpaired: 'stateUnpaired',
   'pairing-invalid': 'statePairingInvalid',
+  'too-old': 'stateTooOld',
   'no-vault': 'stateNoVault',
   locked: 'stateLocked',
   unlocked: 'stateUnlocked',
@@ -21,6 +22,7 @@ export const STATE_TEXT_KEYS: Readonly<Record<VaultView, string>> = {
 export const MANAGE_NEXT_TEXT_KEYS: Readonly<Record<VaultView, string>> = {
   unpaired: 'nextUnpaired',
   'pairing-invalid': 'nextPairingInvalid',
+  'too-old': 'nextTooOld',
   'no-vault': 'nextNoVault',
   locked: 'nextLocked',
   unlocked: 'nextUnlocked',
@@ -29,6 +31,7 @@ export const MANAGE_NEXT_TEXT_KEYS: Readonly<Record<VaultView, string>> = {
 export const POPUP_NEXT_TEXT_KEYS: Readonly<Record<VaultView, string>> = {
   unpaired: 'popupNextUnpaired',
   'pairing-invalid': 'popupNextPairingInvalid',
+  'too-old': 'popupNextTooOld',
   'no-vault': 'popupNextNoVault',
   locked: 'popupNextLocked',
   unlocked: 'popupNextUnlocked',
@@ -58,6 +61,8 @@ export const ERROR_TEXT_KEYS: Readonly<Record<string, string>> = {
   unauthorized: 'errorUnauthorized',
   'pairing-invalid': 'errorUnauthorized',
   'not-paired': 'errorUnauthorized',
+  'too-old': 'errorTooOld',
+  ExtensionTooOld: 'errorTooOld',
   conflict: 'errorConflict',
   VersionConflict: 'errorConflict',
   'needs-unlock': 'errorConflict',

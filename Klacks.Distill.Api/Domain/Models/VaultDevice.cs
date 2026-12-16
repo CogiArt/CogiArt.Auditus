@@ -10,7 +10,8 @@ namespace Klacks.Distill.Api.Domain.Models;
 /// (<see cref="TokenHash"/>); the device is bound to the extension origin seen at pairing (<see cref="Origin"/>) and is refused once
 /// <see cref="RevokedUtc"/> is set. <see cref="Name"/> is the browser line the extension sent at pairing, <see cref="Label"/> the owner's
 /// name for the computer (null until given), <see cref="Os"/> and <see cref="Arch"/> the platform the extension reported (null when
-/// unknown or paired by an older extension). The string form names the type only.
+/// unknown or paired by an older extension), <see cref="ExtensionVersion"/> the last well-formed extension version it sent on a device
+/// request (null until one was seen). The string form names the type only.
 /// </summary>
 public class VaultDevice
 {
@@ -39,6 +40,9 @@ public class VaultDevice
     public DateTime? LastUsedUtc { get; set; }
 
     public DateTime? RevokedUtc { get; set; }
+
+    [MaxLength(VaultExtensionVersions.MaxLength)]
+    public string? ExtensionVersion { get; set; }
 
     public override string ToString() => nameof(VaultDevice);
 }

@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Commands;
+using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Domain.Enums;
@@ -13,8 +14,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Klacks.Distill.Api.Presentation.Controllers;
 
 /// <summary>
-/// The owner's routes of the channel vault: the overview, the download of the packed browser extension of this installation (404 when
-/// it has none), the one-time pairing code for a browser extension, the owner's label and the revocation of a paired device, the
+/// The owner's routes of the channel vault: the overview, the download of the packed browser extension of this installation for
+/// Chromium or Firefox (404 for any other target word and when it has none), the one-time pairing code for a browser extension, the owner's label and the revocation of a paired device, the
 /// removal of a revoked device from the list and the deletion of the vault.
 /// The owner's session is required; a device token is never accepted here. The pairing code and
 /// the deletion need a fresh sign-in on an unrestricted session, the label, the revocation and the removal an unrestricted session. The code is in the answer of
@@ -30,13 +31,19 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     public Task<VaultOverview> GetOverview(CancellationToken cancellationToken) =>
         mediator.Send(new GetVaultOverviewQuery(), cancellationToken);
 
-    /// <response code="200">The zip of the extension, as an attachment.</response>
-    /// <response code="404">This installation has no packed extension (a development checkout).</response>
-    [HttpGet("extension")]
-    public async Task<IActionResult> DownloadExtension(CancellationToken cancellationToken)
+    /// <response code="200">The zip of the extension for that browser family, as an attachment.</response>
+    /// <response code="404">The target is not <c>chromium</c> or <c>firefox</c>, or this installation has no packed extension (a
+    /// development checkout).</response>
+    [HttpGet("extension/{target}")]
+    public async Task<IActionResult> DownloadExtension(string target, CancellationToken cancellationToken)
     {
-        var path = await mediator.Send(new GetVaultExtensionPackageQuery(), cancellationToken);
-        return path is null ? NotFound() : PhysicalFile(path, VaultExtensionDownload.MediaType, VaultExtensionDownload.FileName);
+        if (!VaultExtensionDownload.Targets.TryGetValue(target, out var known))
+        {
+            return NotFound();
+        }
+
+        var path = await mediator.Send(new GetVaultExtensionPackageQuery(known), cancellationToken);
+        return path is null ? NotFound() : PhysicalFile(path, VaultExtensionDownload.MediaType, VaultExtensionOptions.FileNameOf(known));
     }
 
     /// <response code="201">Created. Body: the code (for example <c>ABCD-EFGH</c>) and the time it stops working.</response>

@@ -25,12 +25,15 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 /// 401: that status belongs to the token check alone. Only a 204 and the 429 of the flood brake have an empty body, and no route
 /// redirects. Every other path below the prefix, every other verb of a known path and an id that is no GUID end at the last action,
 /// which answers 404 to a valid device token and 401 (the same token check) to any other request, so a request the extension gets wrong
-/// never falls to the owner's cookie and never ends its pairing.
+/// never falls to the owner's cookie and never ends its pairing. Every route except the pairing also needs the extension version header
+/// (<see cref="VaultExtensionVersionFilter"/>): a missing, malformed or too old version gets 426 <c>ExtensionTooOld</c> after the token
+/// check.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
 [ApiController]
 [Route("api/vault/device")]
 [Authorize(Policy = VaultPolicies.Device)]
+[VaultExtensionVersion]
 [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
 public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
 {

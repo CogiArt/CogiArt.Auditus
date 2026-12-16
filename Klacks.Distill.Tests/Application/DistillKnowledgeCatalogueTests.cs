@@ -893,6 +893,23 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
+    public void The_channel_vault_extension_nugget_names_the_package_per_browser_and_what_to_do_when_the_extension_is_too_old()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.ChannelVaultExtension);
+
+        text.ShouldContain("Firefox gets the Firefox package, Chrome, Edge, Opera and other Chromium browsers the Chromium package");
+        text.ShouldContain("a small link below offers the other one");
+        text.ShouldContain("the same Chromium package");
+        text.ShouldNotContain("same zip");
+        text.ShouldContain("Die Erweiterung ist zu alt für diesen Distill-Server");
+        text.ShouldContain("fills nothing");
+        text.ShouldContain("The pairing stays");
+        text.ShouldContain("last extension version");
+        _knowledge.Read(DistillKnowledgeTopic.ChannelVault).ShouldContain("the package for the browser in use");
+        _knowledge.Read(DistillKnowledgeTopic.ChannelVault).ShouldContain("A too old extension fills nothing until downloaded again");
+    }
+
+    [Test]
     public void The_playbook_nugget_names_the_labels_of_a_failure_and_points_to_the_safety_net()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.SetupPlaybooks);

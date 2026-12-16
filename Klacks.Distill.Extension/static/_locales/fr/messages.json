@@ -26,6 +26,9 @@
   "statePairingInvalid": {
     "message": "La connexion à Distill n'est plus valable : veuillez vous reconnecter"
   },
+  "stateTooOld": {
+    "message": "L'extension est trop ancienne pour ce serveur Distill"
+  },
   "stateLocked": {
     "message": "Coffre verrouillé"
   },
@@ -143,6 +146,9 @@
   "errorUnauthorized": {
     "message": "La connexion à Distill n'est plus valable. Veuillez vous reconnecter."
   },
+  "errorTooOld": {
+    "message": "L'extension est trop ancienne pour ce serveur Distill. Téléchargez-la à nouveau dans Distill."
+  },
   "errorConflict": {
     "message": "Le coffre a été modifié ou verrouillé entre-temps. Veuillez déverrouiller et réessayer."
   },
@@ -248,6 +254,9 @@
   "nextPairingInvalid": {
     "message": "Étape suivante : créez un nouveau code d'association dans Distill et reconnectez l'extension ci-dessous."
   },
+  "nextTooOld": {
+    "message": "Étape suivante : téléchargez à nouveau l'extension dans Distill (Paramètres, coffre des canaux), remplacez le dossier de l'extension et rechargez-la dans le navigateur. L'association est conservée."
+  },
   "nextNoVault": {
     "message": "Étape suivante : définissez ci-dessous un mot de passe du coffre (au moins 12 caractères). Conservez-le bien, personne ne peut le récupérer."
   },
@@ -262,6 +271,9 @@
   },
   "popupNextPairingInvalid": {
     "message": "Ouvrez la page de gestion (icône ci-dessous) et reconnectez l'extension avec un nouveau code d'association."
+  },
+  "popupNextTooOld": {
+    "message": "Téléchargez-la à nouveau dans Distill (Paramètres, coffre des canaux). D'ici là, elle ne remplit rien."
   },
   "popupNextNoVault": {
     "message": "Ouvrez la page de gestion (icône ci-dessous) et définissez un mot de passe du coffre."

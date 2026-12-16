@@ -239,6 +239,33 @@ public sealed class VaultDeviceRepositoryTests
         failure.SqlState.ShouldBe(PostgresErrorCodes.StringDataRightTruncation);
     }
 
+    [Test]
+    public async Task The_last_seen_extension_version_is_written_and_replaced_by_a_newer_one()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var repository = new VaultDeviceRepository(context);
+        var device = NewDevice(FirstHash, Now);
+        await repository.AddWithinLimitAsync(device, VaultDefaults.MaxActiveDevices, CancellationToken.None);
+
+        await repository.RecordExtensionVersionAsync(device.Id, "0.2.0", CancellationToken.None);
+        await repository.RecordExtensionVersionAsync(device.Id, "0.2.0", CancellationToken.None);
+        await repository.RecordExtensionVersionAsync(device.Id, "0.3.1", CancellationToken.None);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.VaultDevices.AsNoTracking().SingleAsync(row => row.Id == device.Id)).ExtensionVersion.ShouldBe("0.3.1");
+    }
+
+    [Test]
+    public async Task The_database_refuses_an_extension_version_that_is_not_three_numbers()
+    {
+        await using var context = TestDatabase.CreateContext();
+
+        await ShouldViolateAsync(
+            context,
+            $"INSERT INTO vault_device (id, name, token_hash, origin, created_utc, extension_version) VALUES (gen_random_uuid(), 'x', '{FirstHash}', '{ExtensionOrigin}', now(), '0.2.0x')",
+            VaultCheckConstraints.DeviceExtensionVersionName);
+    }
+
     private static VaultDevice NewDevice(string tokenHash, DateTime createdUtc) =>
         new() { Id = Guid.NewGuid(), Name = DeviceName, TokenHash = tokenHash, Origin = ExtensionOrigin, CreatedUtc = createdUtc };
 

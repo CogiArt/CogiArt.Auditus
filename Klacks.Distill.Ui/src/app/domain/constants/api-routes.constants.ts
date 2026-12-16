@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { VaultExtensionTarget } from '../models/vault/vault-extension-target.type';
+
 export const ApiRoutes = {
   PREFIX: '/api',
   SESSION: '/api/session',
@@ -175,5 +177,6 @@ export const llmModelUrl = (modelId: string): string => `${ApiRoutes.LLM_MODELS}
 export const llmModelDefaultUrl = (modelId: string): string => `${llmModelUrl(modelId)}/default`;
 export const llmModelEnabledUrl = (modelId: string): string => `${llmModelUrl(modelId)}/enabled`;
 export const channelSetupSkipUrl = (kind: string): string => `${ApiRoutes.CHANNEL_SETUP}/skip/${segment(kind)}`;
+export const vaultExtensionUrl = (target: VaultExtensionTarget): string => `${ApiRoutes.VAULT_EXTENSION}/${segment(target)}`;
 export const vaultDeviceUrl = (id: string): string => `${ApiRoutes.VAULT}/devices/${segment(id)}`;
 export const vaultDeviceRecordUrl = (id: string): string => `${vaultDeviceUrl(id)}/record`;

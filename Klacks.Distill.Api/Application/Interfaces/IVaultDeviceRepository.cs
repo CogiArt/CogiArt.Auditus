@@ -35,6 +35,14 @@ public interface IVaultDeviceRepository
     /// <param name="touchedBeforeUtc">A stored last use at or after this time is left as it is</param>
     Task TouchLastUsedAsync(Guid id, DateTime usedUtc, DateTime touchedBeforeUtc, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Writes <paramref name="version"/> as the last seen extension version of the device, in one conditional statement that changes
+    /// nothing when the stored version is already the same.
+    /// </summary>
+    /// <param name="id">The device id</param>
+    /// <param name="version">A well-formed extension version</param>
+    Task RecordExtensionVersionAsync(Guid id, string version, CancellationToken cancellationToken);
+
     /// <summary>Every device, newest first, revoked ones included.</summary>
     Task<IReadOnlyList<VaultDevice>> ListAsync(CancellationToken cancellationToken);
 

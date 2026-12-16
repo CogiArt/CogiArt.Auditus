@@ -10,7 +10,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence;
 /// exists; a pairing code has a hash and an expiry together and at most the allowed wrong attempts; an entry's service key is listed, a
 /// reserved entry (version 0) has no ciphertext and a stored one has a 12-byte nonce and a ciphertext within the size range; a device has
 /// a name of one to sixty characters, a label of one to forty characters or none, a listed operating system and architecture or none,
-/// and a Chromium (chrome-extension) or Firefox (moz-extension) extension origin.
+/// a Chromium (chrome-extension) or Firefox (moz-extension) extension origin, and an extension version of three dot-separated numbers or
+/// none.
 /// </summary>
 public static class VaultCheckConstraints
 {
@@ -30,6 +31,7 @@ public static class VaultCheckConstraints
     public const string DeviceOriginName = "ck_vault_device_origin";
     public const string DeviceLabelName = "ck_vault_device_label";
     public const string DevicePlatformName = "ck_vault_device_platform";
+    public const string DeviceExtensionVersionName = "ck_vault_device_extension_version";
 
     public static string VaultSingleRow { get; } = $"id = {SingleRowIds.ChannelVault}";
 
@@ -60,6 +62,9 @@ public static class VaultCheckConstraints
 
     public static string DeviceOrigin { get; } =
         "origin ~ '^chrome-extension://[a-p]{32}$' OR origin ~ '^moz-extension://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'";
+
+    public static string DeviceExtensionVersion { get; } =
+        @"extension_version IS NULL OR extension_version ~ '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$'";
 
     private static string Listed(IEnumerable<string> values) => string.Join(", ", values.Select(value => $"'{value}'"));
 }

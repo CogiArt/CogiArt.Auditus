@@ -7,9 +7,10 @@
 # into the work folder and checked against go.dev's SHA-256), and Klacks.Stt at the tag of deploy/stt-version. The result is
 # <work>/out/distill-<version>.tar.gz plus a .sha256 file; RELEASE inside names the commit, the versions and the SHA-256 of the
 # helper; INSTALL-WITH-AI.md (the guide for an AI assistant that helps with an installation) lies at the top of the archive.
-# The channel vault's browser extension is built (npm ci --ignore-scripts, npm run build) and packed as
-# api/vault-extension/distill-vault-extension.zip (manifest.json at the top of the zip, outside wwwroot, so only the owner's route
-# GET /api/vault/extension hands it out); RELEASE names its SHA-256. Klacks.Stt must be exactly the commit of deploy/stt-commit (a
+# The channel vault's browser extension is built with the store build (npm ci --ignore-scripts, npm run build:store into the work
+# folder): its Chromium and Firefox packages, each with its own manifest, are copied as api/vault-extension/distill-channel-vault-
+# chromium.zip and -firefox.zip (manifest.json at the top of each zip, outside wwwroot, so only the owner's route
+# GET /api/vault/extension/{chromium|firefox} hands them out); RELEASE names the SHA-256 of both. Klacks.Stt must be exactly the commit of deploy/stt-commit (a
 # moved tag stops the build). The UI packages install with
 # --ignore-scripts (no install script of a dependency runs on the runner). The Go archive is checked against the SHA-256 that go.dev
 # lists (trust in go.dev, not a pinned hash). Called by deploy/deploy.ps1 under the runner's heavy lock; the source comes from a git bundle (the branch is never pushed).
@@ -72,21 +73,20 @@ dotnet publish "$src/Klacks.Distill.Api/Klacks.Distill.Api.csproj" -c Release -r
 rm -f "$stage/api/appsettings.Development.json"
 
 echo "== Vault extension"
-extension_zip="$stage/api/vault-extension/distill-vault-extension.zip"
-( cd "$src/Klacks.Distill.Extension" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run build --silent )
-[[ -s "$src/Klacks.Distill.Extension/dist/manifest.json" ]] || { echo "The extension build left no manifest.json." >&2; exit 1; }
-mkdir -p "$(dirname "$extension_zip")"
-python3 - "$src/Klacks.Distill.Extension/dist" "$extension_zip" <<'PY'
-import os, sys, zipfile
-root, target = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
-    for folder, folders, files in os.walk(root):
-        folders.sort()
-        for name in sorted(files):
-            path = os.path.join(folder, name)
-            archive.write(path, os.path.relpath(path, root).replace(os.sep, '/'))
-PY
-extension_sha="$(sha256sum "$extension_zip" | cut -d' ' -f1)"
+extension_folder="$stage/api/vault-extension"
+extension_store="$(realpath -m "$work/extension-store")"
+extension_version="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$src/Klacks.Distill.Extension/package.json")"
+[[ "$extension_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Klacks.Distill.Extension/package.json has no X.Y.Z version." >&2; exit 1; }
+( cd "$src/Klacks.Distill.Extension" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error \
+  && npm run build:store --silent -- --out "$extension_store" )
+mkdir -p "$extension_folder"
+for target in chromium firefox; do
+  package="$extension_store/distill-channel-vault-$extension_version-$target.zip"
+  [[ -s "$package" ]] || { echo "The store build left no $target package." >&2; exit 1; }
+  install -m 0644 "$package" "$extension_folder/distill-channel-vault-$target.zip"
+done
+extension_chromium_sha="$(sha256sum "$extension_folder/distill-channel-vault-chromium.zip" | cut -d' ' -f1)"
+extension_firefox_sha="$(sha256sum "$extension_folder/distill-channel-vault-firefox.zip" | cut -d' ' -f1)"
 
 echo "== WhatsApp helper"
 ( cd "$src/Klacks.Distill.Helpers" \
@@ -127,7 +127,8 @@ go $go_version
 distill-wa-sha256 $helper_sha
 distill-sm-tag $sm_tag
 distill-sm-sha256 $sm_sha
-vault-extension-sha256 $extension_sha
+vault-extension-chromium-sha256 $extension_chromium_sha
+vault-extension-firefox-sha256 $extension_firefox_sha
 EOF
 
 tar -C "$out" -czf "$out/distill-$version.tar.gz" "distill-$version"

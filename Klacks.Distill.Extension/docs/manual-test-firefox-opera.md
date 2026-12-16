@@ -7,7 +7,10 @@ Firefox-Erweiterungen annehmen). Mit dem alten Distill scheitert in Firefox scho
 ## Was du vorher brauchst
 
 - Die Erweiterung als ZIP-Datei: in Distill unter Einstellungen, Karte «Kanal-Tresor», Aufklapper «Erweiterung beschaffen», Symbol
-  «Erweiterung herunterladen (ZIP)». Entpacke sie in einen Ordner, den du behältst, zum Beispiel `C:\Distill-Tresor`.
+  «Erweiterung herunterladen (ZIP)». Öffne Distill dafür im Browser, den du prüfst: In Firefox holt das Symbol das Firefox-Paket, in
+  Opera das Chromium-Paket (das andere Paket gibt es über den kleinen Link darunter). Entpacke sie in einen Ordner, den du behältst,
+  zum Beispiel `C:\Distill-Tresor`. Firefox lädt das Paket nur vorübergehend über `about:debugging`, bis es ein von Mozilla signiertes
+  `.xpi` aus dem Workflow extension-amo-sign gibt.
   (Aus dem Quellcode: im Ordner `Klacks.Distill.Extension` `npm ci` und `npm run build`, dann den Ordner `dist` nehmen.)
 - Firefox ab Version **153** (Menü ☰, «Hilfe», «Über Firefox» zeigt die Version) bzw. Opera ab Version **107**.
 - Eine Test-Anmeldung, die du gefahrlos speichern darfst, zum Beispiel dein GitHub-Konto.

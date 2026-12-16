@@ -37,6 +37,8 @@ internal static class VaultApiTestSupport
     internal const string DeviceName = "Chrome Büro";
     internal const string TokenPrefix = "distill_vault_";
     internal const string BearerScheme = "Bearer";
+    internal const string ExtensionVersionHeader = "X-Distill-Extension-Version";
+    internal const string ExtensionVersion = "0.2.0";
     internal const string KdfAlgorithm = "PBKDF2-SHA256";
     internal const int KdfIterations = 1_000_000;
     internal const int SaltBytes = 16;
@@ -69,8 +71,15 @@ internal static class VaultApiTestSupport
     /// <param name="body">The JSON body, or null for none</param>
     /// <param name="origin">The <c>Origin</c> header, or null for none</param>
     /// <param name="guardHeader">False leaves out the header the request guard asks of every write</param>
+    /// <param name="extensionVersion">The extension version header, or null for a request without one (an extension before it)</param>
     internal static HttpRequestMessage Request(
-        HttpMethod method, string path, string? plainKey = null, object? body = null, string? origin = ExtensionOrigin, bool guardHeader = true)
+        HttpMethod method,
+        string path,
+        string? plainKey = null,
+        object? body = null,
+        string? origin = ExtensionOrigin,
+        bool guardHeader = true,
+        string? extensionVersion = ExtensionVersion)
     {
         var request = new HttpRequestMessage(method, path);
         if (body is not null)
@@ -91,6 +100,11 @@ internal static class VaultApiTestSupport
         if (guardHeader)
         {
             request.Headers.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        }
+
+        if (extensionVersion is not null)
+        {
+            request.Headers.TryAddWithoutValidation(ExtensionVersionHeader, extensionVersion);
         }
 
         return request;

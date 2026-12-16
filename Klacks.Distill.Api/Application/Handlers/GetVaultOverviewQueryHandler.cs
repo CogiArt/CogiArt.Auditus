@@ -4,13 +4,16 @@ using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Domain.Constants;
+using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Domain.Services;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
 /// Builds the overview of the channel vault: whether a vault password was set, how many entries hold a stored login (version 1 or
-/// higher), the shown names of their services (<see cref="VaultServiceDisplayNames"/>, sorted, each once) and every device, newest first. Without a vault row the overview is empty; the read never creates one.
+/// higher), the shown names of their services (<see cref="VaultServiceDisplayNames"/>, sorted, each once) and every device, newest first,
+/// with its last seen extension version and whether that version is too old for this server. Without a vault row the overview is empty; the read never creates one.
 /// </summary>
 /// <param name="vaults">Reads the vault row and the entries</param>
 /// <param name="devices">Reads the paired devices</param>
@@ -28,6 +31,16 @@ public sealed class GetVaultOverviewQueryHandler(IChannelVaultRepository vaults,
             stored.Count,
             stored.Select(entry => VaultServiceDisplayNames.Of(entry.ServiceKey)).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase).ToList(),
             listed.Select(device => new VaultDeviceSummary(
-                device.Id, device.Name, device.Label, device.Os, device.Arch, device.CreatedUtc, device.LastUsedUtc, device.RevokedUtc)).ToList());
+                device.Id,
+                device.Name,
+                device.Label,
+                device.Os,
+                device.Arch,
+                device.CreatedUtc,
+                device.LastUsedUtc,
+                device.RevokedUtc,
+                device.ExtensionVersion,
+                device.ExtensionVersion is not null
+                    && VaultExtensionVersionRule.Check(device.ExtensionVersion) == VaultExtensionVersionCheck.ExtensionTooOld)).ToList());
     }
 }

@@ -3,7 +3,9 @@
 /**
  * The client of Distill's device routes, the only server routes the extension calls. Every request leaves without cookies, follows no
  * redirect, bypasses the cache and carries the request-guard header; device calls add the bearer token, pairing never does. Every
- * request, including the reading of its answer, is aborted after a fixed time and then counts as a network failure. Answers are
+ * request, including the reading of its answer, is aborted after a fixed time and then counts as a network failure. Every request,
+ * pairing included, names the extension's manifest version in X-Distill-Extension-Version; a 426 means the server refuses this
+ * version (refusal word ExtensionTooOld) and becomes the code too-old. Answers are
  * untrusted: ids must be GUIDs, byte fields must be Base64, entries with an unknown service key are dropped, and every failure becomes a
  * VaultApiError that holds a fixed code and at most the server's one-word refusal. Byte lengths are fixed in both directions: salt,
  * nonces and wrapped key have exactly one length and an entry's ciphertext a range. A vault whose key fields have another length is a
@@ -11,6 +13,7 @@
  * deleted; nothing with another length is ever sent.
  * @param distillOrigin - The paired Distill origin (scheme, host and port)
  * @param token - The device token, or null before pairing
+ * @param extensionVersion - The manifest version of this extension, sent on every request
  * @param fetchFn - The fetch function (injected for tests)
  */
 import { fromBase64, toBase64 } from '../crypto/base64.js';
@@ -42,6 +45,7 @@ const KEY_PATH = `${DEVICE_BASE}/vault/key`;
 const ENTRIES_PATH = `${DEVICE_BASE}/entries`;
 const GUARD_HEADER = 'X-Distill-Request';
 const GUARD_VALUE = '1';
+const EXTENSION_VERSION_HEADER = 'X-Distill-Extension-Version';
 const AUTHORIZATION_HEADER = 'Authorization';
 const BEARER_PREFIX = 'Bearer ';
 const CONTENT_TYPE_HEADER = 'Content-Type';
@@ -55,6 +59,7 @@ const STATUS_CODES: Readonly<Record<number, VaultApiErrorCode>> = {
   404: 'not-found',
   409: 'conflict',
   413: 'too-large',
+  426: 'too-old',
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -126,6 +131,7 @@ export class VaultApi implements VaultApiPort {
   constructor(
     private readonly distillOrigin: string,
     private readonly token: string | null,
+    private readonly extensionVersion: string,
     private readonly fetchFn: typeof fetch = fetch.bind(globalThis),
   ) {}
 
@@ -178,7 +184,7 @@ export class VaultApi implements VaultApiPort {
   }
 
   private async request(method: string, path: string, body?: unknown, withToken: boolean = true): Promise<unknown> {
-    const headers: Record<string, string> = { [GUARD_HEADER]: GUARD_VALUE };
+    const headers: Record<string, string> = { [GUARD_HEADER]: GUARD_VALUE, [EXTENSION_VERSION_HEADER]: this.extensionVersion };
     if (withToken) {
       if (this.token === null) throw new VaultApiError('unauthorized');
       headers[AUTHORIZATION_HEADER] = `${BEARER_PREFIX}${this.token}`;
