@@ -154,7 +154,7 @@ public class PluginSandboxStackTests
             PluginSandboxFixture.Input(PluginSandboxFixture.Module("return null;", """
                 const text = 'abc-abc'.replace(/(?<n>b)/g, "[$<n>|$1|$&|$`|$'|$$|$9]") + 'x.y'.replaceAll('.', () => '!') + 'a,b'.split(',').length
                   + JSON.stringify({ v: 1, o: [[1, 2, 'a\n']], s: 'x' }, ['v', 'o']) + JSON.stringify([1, { a: 2 }], null, 1)
-                  + String.raw`a${1}b` + 'a'.concat('b', 1);
+                  + String.raw({ raw: ['a', 'b'] }, 1) + 'a'.concat('b', 1);
                 return { messages: [{ id: '1', kind: 'mention', text: text, createdUtc: '2026-12-15T10:00:00Z' }] };
                 """)),
             null, PluginSandboxFixture.Now.AddDays(-1), 1, CancellationToken.None);

@@ -154,21 +154,20 @@ public class PluginPackageReaderTests
         return Unkeyed.Read(PluginZip.Build(entries)).Refusal;
     }
 
-    private static string Template(int parts) => "`" + string.Concat(Enumerable.Repeat("${s}", parts)) + "`";
-
     [Test]
-    public void A_template_literal_with_at_most_sixteen_expressions_is_read()
+    public void A_template_literal_without_expressions_is_read()
     {
-        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = " + Template(16) + ";\n").ShouldBeNull();
-        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = `${`${s}`}` + `${s}`;\n").ShouldBeNull();
+        ScriptRefusal(PluginZip.Script + "export const t = `plain\\n text`;\n").ShouldBeNull();
     }
 
-    [TestCase("const s = 'x'; export const t = {0};", 17)]
-    [TestCase("const s = 'x'; export const t = `${s}${{0}}`;", 16)]
-    [TestCase("const s = 'x'; const tag = (a) => a; export const t = tag{0};", 17)]
-    public void A_template_literal_with_more_than_sixteen_expressions_is_refused(string code, int parts)
+    [TestCase("const s = 'x'; export const t = `${s}`;")]
+    [TestCase("const s = 'x'; export const t = `a${s}b${s}`;")]
+    [TestCase("export const t = `${`x`}`;")]
+    [TestCase("const tag = (a) => a; export const t = tag`plain`;")]
+    [TestCase("export const t = String.raw`a\\b`;")]
+    public void A_template_literal_with_an_expression_or_a_tag_is_refused(string code)
     {
-        ScriptRefusal(PluginZip.Script + code.Replace("{0}", Template(parts), StringComparison.Ordinal) + "\n").ShouldBe(PluginPackageRefusal.ScriptInvalid);
+        ScriptRefusal(PluginZip.Script + code + "\n").ShouldBe(PluginPackageRefusal.ScriptInvalid);
     }
 
     [TestCase("export function check(ctx) { return ; ")]
