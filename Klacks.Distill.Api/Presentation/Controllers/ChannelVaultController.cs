@@ -14,10 +14,10 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 
 /// <summary>
 /// The owner's routes of the channel vault: the overview, the download of the packed browser extension of this installation (404 when
-/// it has none), the one-time pairing code for a browser extension, the owner's label and the revocation of a paired device and the
-/// deletion of the vault.
+/// it has none), the one-time pairing code for a browser extension, the owner's label and the revocation of a paired device, the
+/// removal of a revoked device from the list and the deletion of the vault.
 /// The owner's session is required; a device token is never accepted here. The pairing code and
-/// the deletion need a fresh sign-in on an unrestricted session, the label and the revocation an unrestricted session. The code is in the answer of
+/// the deletion need a fresh sign-in on an unrestricted session, the label, the revocation and the removal an unrestricted session. The code is in the answer of
 /// the create request only. The server holds ciphertext only, so no route reads or writes a login.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
@@ -64,6 +64,19 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     [HttpDelete("devices/{id:guid}")]
     public async Task<IActionResult> RevokeDevice(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new RevokeVaultDeviceCommand(id), cancellationToken) ? NoContent() : NotFound();
+
+    /// <response code="204">The revoked device is deleted and leaves the list.</response>
+    /// <response code="404">No device has this id.</response>
+    /// <response code="409">The device is still active; it must be revoked first.</response>
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [HttpDelete("devices/{id:guid}/record")]
+    public async Task<IActionResult> RemoveDevice(Guid id, CancellationToken cancellationToken) =>
+        await mediator.Send(new RemoveVaultDeviceCommand(id), cancellationToken) switch
+        {
+            RemoveVaultDeviceResult.Removed => NoContent(),
+            RemoveVaultDeviceResult.StillActive => Conflict(),
+            _ => NotFound(),
+        };
 
     /// <response code="204">Every entry and the vault row are deleted; paired devices stay and see a new, empty vault.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]

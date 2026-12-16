@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Domain.Constants;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Repositories;
@@ -13,8 +14,8 @@ namespace Klacks.Distill.Tests.Integration;
 /// <summary>
 /// The paired browsers against the test database: a device is added only while fewer than the limit are active (also when two additions
 /// run at the same moment), a lookup by hash finds only an active device, the last use is written at most once per interval, a
-/// revocation keeps its first time, the list is newest first, a hash is unique, and the database refuses a foreign origin and a name of
-/// the wrong length.
+/// revocation keeps its first time, only a revoked device is deleted (an active one stays, an unknown id is not found), the list is
+/// newest first, a hash is unique, and the database refuses a foreign origin and a name of the wrong length.
 /// </summary>
 [TestFixture]
 public sealed class VaultDeviceRepositoryTests
@@ -132,6 +133,28 @@ public sealed class VaultDeviceRepositoryTests
 
         await using var check = TestDatabase.CreateContext();
         (await check.VaultDevices.AsNoTracking().SingleAsync(row => row.Id == device.Id)).RevokedUtc.ShouldBe(Now);
+    }
+
+    [Test]
+    public async Task Only_a_revoked_device_is_deleted_and_the_other_devices_stay()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var repository = new VaultDeviceRepository(context);
+        var revoked = NewDevice(FirstHash, Now);
+        var active = NewDevice(SecondHash, Now);
+        await repository.AddWithinLimitAsync(revoked, VaultDefaults.MaxActiveDevices, CancellationToken.None);
+        await repository.AddWithinLimitAsync(active, VaultDefaults.MaxActiveDevices, CancellationToken.None);
+        await repository.RevokeAsync(revoked.Id, Now, CancellationToken.None);
+
+        (await repository.RemoveRevokedAsync(active.Id, CancellationToken.None)).ShouldBe(RemoveVaultDeviceResult.StillActive);
+        (await repository.RemoveRevokedAsync(revoked.Id, CancellationToken.None)).ShouldBe(RemoveVaultDeviceResult.Removed);
+        (await repository.RemoveRevokedAsync(revoked.Id, CancellationToken.None)).ShouldBe(RemoveVaultDeviceResult.NotFound);
+        (await repository.RemoveRevokedAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBe(RemoveVaultDeviceResult.NotFound);
+
+        await using var check = TestDatabase.CreateContext();
+        var left = await check.VaultDevices.AsNoTracking().SingleAsync();
+        left.Id.ShouldBe(active.Id);
+        left.RevokedUtc.ShouldBeNull();
     }
 
     [Test]

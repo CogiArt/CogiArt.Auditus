@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Interfaces;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,9 @@ namespace Klacks.Distill.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the paired browser extensions. A lookup by hash returns only a device that is not revoked; a new device is added only while
 /// fewer than the limit are active, and the count and the insert run in one transaction under <see cref="VaultTableLocks.DeviceSql"/>,
-/// so two additions at the same moment cannot both pass the limit. A revocation writes the time once and never deletes the row; a rename writes the label only. The
-/// last use is written with a conditional update, at most once per interval.
+/// so two additions at the same moment cannot both pass the limit. A revocation writes the time once and keeps the row; only a revoked
+/// row is deleted, on the owner's request; a rename writes the label only. The last use is written with a conditional update, at most
+/// once per interval.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class VaultDeviceRepository(DistillDbContext context) : IVaultDeviceRepository
@@ -57,5 +59,17 @@ public sealed class VaultDeviceRepository(DistillDbContext context) : IVaultDevi
             .Where(row => row.Id == id && row.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.RevokedUtc, revokedUtc), cancellationToken);
         return changed == 1 || await context.VaultDevices.AnyAsync(row => row.Id == id, cancellationToken);
+    }
+
+    public async Task<RemoveVaultDeviceResult> RemoveRevokedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (await context.VaultDevices.Where(row => row.Id == id && row.RevokedUtc != null).ExecuteDeleteAsync(cancellationToken) == 1)
+        {
+            return RemoveVaultDeviceResult.Removed;
+        }
+
+        return await context.VaultDevices.AnyAsync(row => row.Id == id, cancellationToken)
+            ? RemoveVaultDeviceResult.StillActive
+            : RemoveVaultDeviceResult.NotFound;
     }
 }

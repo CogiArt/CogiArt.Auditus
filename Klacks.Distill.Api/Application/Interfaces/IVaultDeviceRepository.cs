@@ -1,12 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 
 namespace Klacks.Distill.Api.Application.Interfaces;
 
 /// <summary>
-/// Self-committing access to the paired browser extensions. A device is found by the hash of its token and is never deleted, only
-/// revoked; a device is active while it is not revoked (it has no expiry).
+/// Self-committing access to the paired browser extensions. A device is found by the hash of its token; it is first revoked and only a
+/// revoked device can be deleted; a device is active while it is not revoked (it has no expiry).
 /// </summary>
 public interface IVaultDeviceRepository
 {
@@ -42,8 +43,18 @@ public interface IVaultDeviceRepository
     /// <param name="label">The checked label</param>
     Task<bool> RenameAsync(Guid id, string label, CancellationToken cancellationToken);
 
-    /// <summary>Revokes the device; true when it exists (also when it was revoked before, the first revocation time stays), false when it does not.</summary>
+    /// <summary>
+    /// Revokes the device; true when it exists (also when it was revoked before, the first revocation time stays), false when it does
+    /// not.
+    /// </summary>
     /// <param name="id">The device id</param>
     /// <param name="revokedUtc">The time of the revocation</param>
     Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the device when it is revoked, in one conditional statement; <see cref="RemoveVaultDeviceResult.StillActive"/> when it is
+    /// active (nothing changes), <see cref="RemoveVaultDeviceResult.NotFound"/> when no device has this id.
+    /// </summary>
+    /// <param name="id">The device id</param>
+    Task<RemoveVaultDeviceResult> RemoveRevokedAsync(Guid id, CancellationToken cancellationToken);
 }

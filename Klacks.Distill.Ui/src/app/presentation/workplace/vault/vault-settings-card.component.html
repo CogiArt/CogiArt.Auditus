@@ -209,6 +209,18 @@
                     >
                       <fa-icon [icon]="icons.revoke" aria-hidden="true" />
                     </button>
+                  } @else {
+                    <button
+                      appIconCommand
+                      type="button"
+                      class="remove"
+                      tone="danger"
+                      [label]="'vault.devices.remove' | translate: { name: displayName(device) }"
+                      [disabled]="busyDeviceId() !== null || editingId() !== null"
+                      (click)="remove(device)"
+                    >
+                      <fa-icon [icon]="icons.delete" aria-hidden="true" />
+                    </button>
                   }
                 </div>
               }

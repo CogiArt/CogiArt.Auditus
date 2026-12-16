@@ -27,6 +27,7 @@ import { VaultSettingsCardComponent } from './vault-settings-card.component';
 const VAULT_URL = '/api/vault';
 const PAIRING_CODE_URL = '/api/vault/pairing-code';
 const DEVICE_URL = '/api/vault/devices/device-1';
+const REVOKED_RECORD_URL = '/api/vault/devices/device-3/record';
 const EXTENSION_URL = '/api/vault/extension';
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const CREATED = { status: 201, statusText: 'Created' };
@@ -672,6 +673,95 @@ describe('VaultSettingsCardComponent', () => {
       expect(textOf(field('vault-error'))).toBe('This browser is no longer paired.');
       expect(devices().length).toBe(0);
       expect(toastTexts()).toEqual([]);
+    });
+  });
+
+  describe('removing a disconnected browser', () => {
+    const clickRemove = (): void => host.querySelector<HTMLButtonElement>('button.remove')?.click();
+
+    it('offers the trash icon only on a disconnected browser, named by the name the list shows', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE, REVOKED_DEVICE] }));
+
+      const buttons = Array.from(host.querySelectorAll('button.remove'));
+      expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Remove the browser «Old laptop» from the list']);
+      expect(devices()[0].querySelector('button.remove')).toBeNull();
+      expect(devices()[1].querySelector('button.revoke')).toBeNull();
+    });
+
+    it('asks first, with the name of the browser, and sends nothing before the answer', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE, REVOKED_DEVICE] }));
+      const { modalOpen, configure } = mockModal(new Promise(() => undefined));
+
+      clickRemove();
+      await settle(fixture);
+
+      expect(modalOpen.mock.calls[0][0]).toBe(ConfirmDialogComponent);
+      expect(configure).toHaveBeenCalledWith({
+        titleKey: 'vault.remove.title',
+        message: 'Remove the disconnected browser «Old laptop» from the list? Your logins stay.',
+        confirmKey: 'vault.remove.confirm',
+      });
+      http.expectNone({ method: 'DELETE', url: REVOKED_RECORD_URL });
+      expect(host.querySelector<HTMLButtonElement>('button.remove')?.disabled).toBe(true);
+      expect(host.querySelector<HTMLButtonElement>('button.revoke')?.disabled).toBe(true);
+    });
+
+    it('sends nothing when the question is cancelled and allows the next action', async () => {
+      await create(vaultOverviewOf({ devices: [REVOKED_DEVICE] }));
+      mockModal(Promise.reject(new Error('dismissed')));
+
+      clickRemove();
+      await afterClick();
+
+      http.expectNone({ method: 'DELETE', url: REVOKED_RECORD_URL });
+      expect(host.querySelector<HTMLButtonElement>('button.remove')?.disabled).toBe(false);
+    });
+
+    it('removes after the confirmation, reloads the list and says so', async () => {
+      await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE, REVOKED_DEVICE] }));
+      mockModal(Promise.resolve(true));
+
+      clickRemove();
+      await afterClick();
+      http.expectOne({ method: 'DELETE', url: REVOKED_RECORD_URL }).flush(null, NO_CONTENT);
+      await settle(fixture);
+      answerRead(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
+      await settle(fixture);
+
+      expect(devices().length).toBe(1);
+      expect(host.querySelectorAll('button.remove').length).toBe(0);
+      expect(host.querySelector<HTMLButtonElement>('button.revoke')?.disabled).toBe(false);
+      expect(toastTexts()).toEqual(['Browser removed from the list.']);
+    });
+
+    it('says a browser is still connected when the API refuses with 409, and reloads the list', async () => {
+      await create(vaultOverviewOf({ devices: [REVOKED_DEVICE] }));
+      mockModal(Promise.resolve(true));
+
+      clickRemove();
+      await afterClick();
+      http.expectOne({ method: 'DELETE', url: REVOKED_RECORD_URL }).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle(fixture);
+      answerRead(vaultOverviewOf({ devices: [REVOKED_DEVICE] }));
+      await settle(fixture);
+
+      expect(textOf(field('vault-error'))).toBe('This browser is still connected. Disconnect it first.');
+      expect(toastTexts()).toEqual([]);
+    });
+
+    it('says a browser is gone when the API does not know it, and reloads the list', async () => {
+      await create(vaultOverviewOf({ devices: [REVOKED_DEVICE] }));
+      mockModal(Promise.resolve(true));
+
+      clickRemove();
+      await afterClick();
+      http.expectOne({ method: 'DELETE', url: REVOKED_RECORD_URL }).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle(fixture);
+      answerRead(vaultOverviewOf({ devices: [] }));
+      await settle(fixture);
+
+      expect(textOf(field('vault-error'))).toBe('This browser is no longer paired.');
+      expect(devices().length).toBe(0);
     });
   });
 

@@ -11,6 +11,7 @@ describe('vaultErrorKey', () => {
   it.each([
     [400, VaultErrorKeys.INVALID],
     [404, VaultErrorKeys.NOT_FOUND],
+    [409, VaultErrorKeys.STILL_ACTIVE],
   ])('maps %i to %s', (status, key) => {
     expect(vaultErrorKey(status)).toBe(key);
   });
@@ -19,7 +20,6 @@ describe('vaultErrorKey', () => {
     expect(vaultErrorKey(0)).toBe('errors.unreachable');
     expect(vaultErrorKey(-1)).toBe('');
     expect(vaultErrorKey(403)).toBe('errors.generic');
-    expect(vaultErrorKey(409)).toBe('errors.generic');
     expect(vaultErrorKey(500)).toBe('errors.generic');
   });
 });

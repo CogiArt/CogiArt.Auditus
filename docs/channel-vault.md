@@ -137,7 +137,9 @@ falschen Passwort doppelt so lang, höchstens eine Stunde; nur das richtige Pass
 - **PC verloren oder nicht mehr benutzt:** in den Einstellungen von Distill beim Browser das Trennen wählen. Ab der nächsten Anfrage
   kann dieser Browser keine Anmeldungen mehr laden; die Erweiterung dort meldet «Die Verbindung zu Distill gilt nicht mehr». Das
   «Verbindung trennen» in der Erweiterung selbst vergisst die Kopplung nur im Browser und widerruft sie in Distill nicht; bei einem
-  verlorenen PC trennst du also immer in Distill. Wer den PC hat, bekommt von Distill nie Klartext, aber Verschlüsseltes; hast du ein
+  verlorenen PC trennst du also immer in Distill. Ein getrennter Browser bleibt als «Getrennt» in der Liste, bis du ihn dort mit dem
+  Papierkorb-Symbol entfernst (die Karte fragt vorher nach); ein aktiver Browser lässt sich so nicht entfernen, nur trennen.
+  Wer den PC hat, bekommt von Distill nie Klartext, aber Verschlüsseltes; hast du ein
   schwaches Tresor-Passwort gewählt, ändere zusätzlich die Passwörter der wichtigen Dienste.
 - **Tresor-Passwort ändern:** in der Erweiterung; nur der Schlüssel wird neu eingepackt, die Anmeldungen bleiben.
 - **Eine Anmeldung löschen:** in der Erweiterung, bei der Anmeldung (zweimal klicken zum Bestätigen).

@@ -7,8 +7,8 @@ using Klacks.Distill.Api.Infrastructure.Mediator;
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
-/// Revokes a paired browser extension at the current time. The row stays, so the list keeps its history; a revoked device is refused at
-/// its next request.
+/// Revokes a paired browser extension at the current time. The row stays and the browser stays in the list as disconnected until the
+/// owner removes it (<see cref="RemoveVaultDeviceCommandHandler"/>); a revoked device is refused at its next request.
 /// </summary>
 /// <param name="devices">Writes the revocation</param>
 /// <param name="time">Names the time of the revocation</param>

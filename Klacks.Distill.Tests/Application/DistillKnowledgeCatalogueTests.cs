@@ -830,7 +830,7 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_channel_vault_nugget_explains_naming_a_browser_pairing_each_computer_and_the_credentials_line()
+    public void The_channel_vault_nugget_explains_naming_pairing_each_computer_the_credentials_line_and_removing_a_disconnected_browser()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.ChannelVault);
 
@@ -840,6 +840,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("pen icon renames a browser");
         text.ShouldContain("Zugangsdaten");
         text.ShouldContain("not the number of browsers");
+        text.ShouldContain("A disconnected browser stays listed until removed with the trash icon on its row");
+        text.ShouldContain("an active one can only be disconnected");
     }
 
     [Test]
@@ -850,6 +852,7 @@ public class DistillKnowledgeCatalogueTests
         _knowledge.NameOf(DistillKnowledgeTopic.ChannelVaultExtension).ShouldBe("channel_vault_extension");
         text.ShouldContain("Erweiterung herunterladen (ZIP)");
         text.ShouldContain("chrome://extensions");
+        text.ShouldContain("can be removed from the list with the trash icon");
         text.ShouldContain("Entpackte Erweiterung laden\", not the search field");
         text.ShouldContain("manifest.json");
         text.ShouldContain("puzzle icon");

@@ -6,8 +6,9 @@
  * address that is revoked at once; a missing package is said in the error line), the status (set up or not, for how many services
  * credentials are stored and their names, in the singular or plural form of the UI language, see pluralKey), the icon that creates a
  * one-time pairing code, the list of paired browsers (the owner's name for the computer, else the browser line with a hint to name
- * it; the browser line under a given name) with an icon to name a browser in place and an icon to disconnect an active one after a
- * question, and an icon that deletes the vault after a question. The pairing code lives only in one signal of this card, as the text of one element beside the address of Distill and the
+ * it; the browser line under a given name) with an icon to name a browser in place, an icon to disconnect an active one after a
+ * question and, on a disconnected one only, a trash icon that removes it from the list after a question, and an icon that deletes
+ * the vault after a question. The pairing code lives only in one signal of this card, as the text of one element beside the address of Distill and the
  * time it stops working; it is set to null when that time passes, when a newer code replaces it, when a browser paired with it and
  * when the card is destroyed, and it is never stored, toasted, logged or put into an address. Code and address each have a copy
  * icon: a click puts that text on the clipboard (only then, by the owner's click) and the icon shows a check mark for a moment; a
@@ -16,7 +17,7 @@
  * and a toast names the browser. The overview is also read again quietly when the window gets the focus back or the page becomes
  * visible, so logins stored in the extension show without a reload. The card provides the page service, so the data ends with it.
  * @param busy - A pairing code or a deletion is being asked for or sent
- * @param busyDeviceId - The browser whose disconnect is being asked or sent, or whose new name is being sent; null when none
+ * @param busyDeviceId - The browser whose disconnect or removal is being asked or sent, or whose new name is being sent; null when none
  * @param editingId - The browser whose name is being edited; null when none
  * @param draftLabel - The name typed in the editor
  * @param errorKey - i18n key of the refusal of the last action; null when there is none
@@ -31,7 +32,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { filter, finalize, fromEvent, merge, Subscription } from 'rxjs';
+import { filter, finalize, fromEvent, merge, Observable, Subscription } from 'rxjs';
 import { WAIT } from '../../../application/polling/wait.token';
 import { VAULT_PAIRING_POLL_INTERVAL_MS } from '../../../domain/constants/polling.constants';
 import {
@@ -46,6 +47,7 @@ import { VAULT_DEVICE_LABEL_MAX_LENGTH, VAULT_SERVICE_NAME_SEPARATOR } from '../
 import { VaultOverview } from '../../../domain/models/vault/vault-overview.interface';
 import { copyTextToClipboard } from '../../shared/clipboard/copy-text-to-clipboard.helper';
 import { VaultCopyTarget } from './vault-copy-target.type';
+import { VaultDeviceActionTexts } from './vault-device-action-texts.interface';
 import { LanguageService } from '../../../application/preferences/language.service';
 import { WriteResult } from '../../../application/shared/write-result.interface';
 import { VaultSettingsPageService } from '../../../application/vault/vault-settings-page.service';
@@ -76,6 +78,10 @@ const DELETED_KEY = 'vault.delete.done';
 const PAIRED_KEY = 'vault.pairing.paired';
 const COPY_FAILED_KEY = 'vault.pairing.copy-failed';
 const RENAMED_KEY = 'vault.devices.renamed';
+const REMOVE_TITLE_KEY = 'vault.remove.title';
+const REMOVE_MESSAGE_KEY = 'vault.remove.message';
+const REMOVE_CONFIRM_KEY = 'vault.remove.confirm';
+const REMOVED_KEY = 'vault.remove.done';
 const LABEL_MISSING_KEY = 'vault.devices.label-missing';
 const COPIED_MARK_MS = 2000;
 const HIDDEN = 'hidden';
@@ -215,22 +221,19 @@ export class VaultSettingsCardComponent implements OnInit {
   }
 
   protected revoke(device: VaultDeviceSummary): void {
-    if (this.busyDeviceId() !== null) return;
-    this.busyDeviceId.set(device.id);
-    this.errorKey.set(null);
-    const dialog = openGuardedDialog(this.modal, ConfirmDialogComponent, {
-      injector: this.injector,
-      titleId: CONFIRM_DIALOG_TITLE_ID,
-      configure: (confirm) =>
-        confirm.configure({
-          titleKey: REVOKE_TITLE_KEY,
-          message: this.translate.instant(REVOKE_MESSAGE_KEY, { name: vaultDeviceDisplayName(device) }),
-          confirmKey: REVOKE_CONFIRM_KEY,
-        }),
-    });
-    dialog.result.then(
-      () => this.sendRevoke(device),
-      () => this.busyDeviceId.set(null),
+    this.confirmDeviceAction(
+      device,
+      { titleKey: REVOKE_TITLE_KEY, messageKey: REVOKE_MESSAGE_KEY, confirmKey: REVOKE_CONFIRM_KEY, doneKey: REVOKED_KEY },
+      (id) => this.page.revokeDevice(id),
+    );
+  }
+
+  protected remove(device: VaultDeviceSummary): void {
+    if (device.revokedUtc === null) return;
+    this.confirmDeviceAction(
+      device,
+      { titleKey: REMOVE_TITLE_KEY, messageKey: REMOVE_MESSAGE_KEY, confirmKey: REMOVE_CONFIRM_KEY, doneKey: REMOVED_KEY },
+      (id) => this.page.removeDevice(id),
     );
   }
 
@@ -346,14 +349,37 @@ export class VaultSettingsCardComponent implements OnInit {
     this.copied.set(null);
   }
 
-  private sendRevoke(device: VaultDeviceSummary): void {
-    this.page
-      .revokeDevice(device.id)
+  private confirmDeviceAction(
+    device: VaultDeviceSummary,
+    texts: VaultDeviceActionTexts,
+    send: (id: string) => Observable<WriteResult>,
+  ): void {
+    if (this.busyDeviceId() !== null) return;
+    this.busyDeviceId.set(device.id);
+    this.errorKey.set(null);
+    const dialog = openGuardedDialog(this.modal, ConfirmDialogComponent, {
+      injector: this.injector,
+      titleId: CONFIRM_DIALOG_TITLE_ID,
+      configure: (confirm) =>
+        confirm.configure({
+          titleKey: texts.titleKey,
+          message: this.translate.instant(texts.messageKey, { name: vaultDeviceDisplayName(device) }),
+          confirmKey: texts.confirmKey,
+        }),
+    });
+    dialog.result.then(
+      () => this.sendDeviceAction(send(device.id), texts.doneKey),
+      () => this.busyDeviceId.set(null),
+    );
+  }
+
+  private sendDeviceAction(write: Observable<WriteResult>, doneKey: string): void {
+    write
       .pipe(
         finalize(() => this.busyDeviceId.set(null)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((result) => this.accept(result, () => this.toast.showSuccess(this.translate.instant(REVOKED_KEY))));
+      .subscribe((result) => this.accept(result, () => this.toast.showSuccess(this.translate.instant(doneKey))));
   }
 
   private sendDelete(): void {

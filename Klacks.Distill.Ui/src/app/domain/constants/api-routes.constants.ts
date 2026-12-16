@@ -176,3 +176,4 @@ export const llmModelDefaultUrl = (modelId: string): string => `${llmModelUrl(mo
 export const llmModelEnabledUrl = (modelId: string): string => `${llmModelUrl(modelId)}/enabled`;
 export const channelSetupSkipUrl = (kind: string): string => `${ApiRoutes.CHANNEL_SETUP}/skip/${segment(kind)}`;
 export const vaultDeviceUrl = (id: string): string => `${ApiRoutes.VAULT}/devices/${segment(id)}`;
+export const vaultDeviceRecordUrl = (id: string): string => `${vaultDeviceUrl(id)}/record`;

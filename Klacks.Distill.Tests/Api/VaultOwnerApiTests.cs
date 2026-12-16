@@ -21,9 +21,11 @@ namespace Klacks.Distill.Tests.Api;
 /// The owner's routes of the channel vault on the real server: the overview (also when no vault exists, and a read creates none), the
 /// pairing code (shown once, stored only as a hash, usable by the extension), the device list with its last use, the revocation (the
 /// device token is refused at its next request), the owner's label of a device (trimmed, checked, also for a revoked one, never by the
-/// device token), the platform and label sent at pairing, the service names of the stored logins and the deletion of the vault (a new vault id and no entries, the devices stay paired).
+/// device token), the platform and label sent at pairing, the service names of the stored logins, the removal of a revoked device from
+/// the list (an active one is refused, the logins and the other devices stay) and the deletion of the vault (a new vault id and no
+/// entries, the devices stay paired).
 /// Every route needs the owner's session and a write needs the guard header; the pairing code and the deletion also need a fresh
-/// sign-in and an unrestricted session, the revocation an unrestricted session. The device token opens none of these routes.
+/// sign-in and an unrestricted session, the revocation and the removal an unrestricted session. The device token opens none of these routes.
 /// </summary>
 [TestFixture]
 public class VaultOwnerApiTests
@@ -31,6 +33,7 @@ public class VaultOwnerApiTests
     private const string OverviewPath = "/api/vault";
     private const string PairingCodePath = "/api/vault/pairing-code";
     private const string DevicesPath = "/api/vault/devices";
+    private const string RecordSegment = "record";
     private const string Instagram = "instagram";
     private const string Discord = "discord";
     private const string CodePattern = "^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$";
@@ -254,6 +257,38 @@ public class VaultOwnerApiTests
     }
 
     [Test]
+    public async Task Removing_is_409_for_an_active_device_204_for_a_revoked_one_and_keeps_the_logins_and_the_other_device()
+    {
+        var removedKey = await PairAsync();
+        var removedId = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0].GetProperty("id").GetGuid();
+        var keptKey = await PairAsync();
+        await SetKeyAsync(keptKey);
+        await StoreAsync(keptKey, await ReserveAsync(keptKey, Instagram));
+
+        var active = await _owner.DeleteAsync($"{DevicesPath}/{removedId}/{RecordSegment}");
+        var stillWorks = await _extension.SendAsync(VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, removedKey));
+        (await _owner.DeleteAsync($"{DevicesPath}/{removedId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var removed = await _owner.DeleteAsync($"{DevicesPath}/{removedId}/{RecordSegment}");
+        var again = await _owner.DeleteAsync($"{DevicesPath}/{removedId}/{RecordSegment}");
+        var unknown = await _owner.DeleteAsync($"{DevicesPath}/{Guid.NewGuid()}/{RecordSegment}");
+
+        active.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        stillWorks.StatusCode.ShouldBe(HttpStatusCode.OK);
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        again.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var gone = await _extension.SendAsync(VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, removedKey));
+        gone.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var overview = await ReadOverviewAsync();
+        var devices = overview.GetProperty(DevicesProperty);
+        devices.GetArrayLength().ShouldBe(1);
+        devices[0].GetProperty("id").GetGuid().ShouldNotBe(removedId);
+        devices[0].GetProperty("revokedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
+        overview.GetProperty("entryCount").GetInt32().ShouldBe(1);
+        (await ReadDeviceVaultAsync(keptKey)).GetProperty("entries").GetArrayLength().ShouldBe(1);
+    }
+
+    [Test]
     public async Task Deleting_the_vault_is_204_gives_a_new_vault_id_and_no_entries_and_the_device_stays_paired()
     {
         var plainKey = await PairAsync();
@@ -297,6 +332,7 @@ public class VaultOwnerApiTests
             client => client.GetAsync(OverviewPath),
             client => client.PostAsync(PairingCodePath, content: null),
             client => client.DeleteAsync($"{DevicesPath}/{id}"),
+            client => client.DeleteAsync($"{DevicesPath}/{id}/{RecordSegment}"),
             client => client.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = NewLabel }),
             client => client.DeleteAsync(OverviewPath),
         };
@@ -309,6 +345,7 @@ public class VaultOwnerApiTests
                  {
                      (HttpMethod.Get, OverviewPath), (HttpMethod.Post, PairingCodePath), (HttpMethod.Delete, $"{DevicesPath}/{id}"),
                      (HttpMethod.Delete, OverviewPath), (HttpMethod.Put, $"{DevicesPath}/{id}"),
+                     (HttpMethod.Delete, $"{DevicesPath}/{id}/{RecordSegment}"),
                  })
         {
             var body = method == HttpMethod.Put ? new { label = NewLabel } : null;
@@ -316,7 +353,9 @@ public class VaultOwnerApiTests
             response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, $"{method} {path}");
         }
 
-        var unchanged = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0];
+        var listed = (await ReadOverviewAsync()).GetProperty(DevicesProperty);
+        listed.GetArrayLength().ShouldBe(1);
+        var unchanged = listed[0];
         unchanged.GetProperty("revokedUtc").ValueKind.ShouldBe(JsonValueKind.Null);
         unchanged.GetProperty(LabelProperty).ValueKind.ShouldBe(JsonValueKind.Null);
     }
@@ -331,6 +370,7 @@ public class VaultOwnerApiTests
 
         (await unguarded.PostAsync(PairingCodePath, content: null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await unguarded.DeleteAsync($"{DevicesPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await unguarded.DeleteAsync($"{DevicesPath}/{id}/{RecordSegment}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await unguarded.PutAsJsonAsync($"{DevicesPath}/{id}", new { label = NewLabel })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await unguarded.DeleteAsync(OverviewPath)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
@@ -357,7 +397,7 @@ public class VaultOwnerApiTests
         policies.Keys.ShouldBe(
             [
                 "GET api/vault", "GET api/vault/extension", "POST api/vault/pairing-code", "PUT api/vault/devices/{id:guid}",
-                "DELETE api/vault/devices/{id:guid}", "DELETE api/vault",
+                "DELETE api/vault/devices/{id:guid}", "DELETE api/vault/devices/{id:guid}/record", "DELETE api/vault",
             ],
             ignoreOrder: true);
         policies["GET api/vault"].ShouldBeEmpty();
@@ -365,6 +405,7 @@ public class VaultOwnerApiTests
         policies["POST api/vault/pairing-code"].ShouldBe([UnrestrictedSessionRequirement.PolicyName]);
         policies["PUT api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
         policies["DELETE api/vault/devices/{id:guid}"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
+        policies["DELETE api/vault/devices/{id:guid}/record"].ShouldBe([UnrestrictedSessionRequirement.SessionPolicyName]);
         policies["DELETE api/vault"].ShouldBe([UnrestrictedSessionRequirement.PolicyName]);
     }
 
