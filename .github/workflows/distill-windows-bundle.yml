@@ -252,6 +252,11 @@ jobs:
         shell: powershell
         run: |
           & .\deploy\windows\ci\Test-DistillRuntimeInstalled.ps1 -PinPath $env:DISTILL_PIN -SetupLogPath (Join-Path $env:REPORTS 'setup-1.log')
+      - name: with the runtime of the runner the setup installs and downloads nothing
+        if: ${{ !matrix.hide-runtime }}
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillRuntimeInstalled.ps1 -PinPath $env:DISTILL_PIN -SetupLogPath (Join-Path $env:REPORTS 'setup-1.log') -ExpectNothingInstalled
       - name: check services, accounts, health, rights, setup code and launcher
         shell: powershell
         run: |
