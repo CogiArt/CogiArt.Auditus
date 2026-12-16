@@ -30,6 +30,15 @@
               {{ device.label !== '' ? device.label : ('settings.speech.microphone.device.unnamed' | translate: { number: index + 1 }) }}
             </option>
           }
+          @if (test.missingDevice(); as missing) {
+            <option id="microphone-test-device-missing" [value]="missing.deviceId" [selected]="missing.deviceId === test.selectedDeviceId()">
+              @if (missing.label !== '') {
+                {{ missingOptionKeys.named | translate: { name: missing.label } }}
+              } @else {
+                {{ missingOptionKeys.unnamed | translate }}
+              }
+            </option>
+          }
         </select>
         <button
           appIconCommand
@@ -41,7 +50,10 @@
           <fa-icon [icon]="icons.reload" aria-hidden="true" />
         </button>
       </div>
-      <div class="form-text" id="microphone-test-device-hint">
+      <div class="form-text" id="microphone-test-device-hint" role="status" aria-live="polite">
+        @if (test.missingHint(); as hint) {
+          <span id="microphone-test-device-missing-hint">{{ hint.key | translate: hint.params }}</span>
+        }
         @if (!test.labelsKnown()) {
           {{ 'settings.speech.microphone.device.labels-hint' | translate }}
         }
@@ -133,7 +145,9 @@
       </p>
 
       <p id="microphone-test-quiet" class="card-note" role="status" aria-live="polite">
-        @if (test.quiet()) {
+        @if (test.muted()) {
+          {{ 'settings.speech.microphone.record.muted' | translate }}
+        } @else if (test.quiet()) {
           {{ 'settings.speech.microphone.record.quiet' | translate }}
         }
       </p>

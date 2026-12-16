@@ -14,7 +14,11 @@
  * 16 kHz, a quiet recording made louder (null when nothing was recorded). release drops everything at once (tracks, nodes, context, samples), also while the
  * microphone permission is still being asked: the stream that arrives afterwards is stopped and start answers "cancelled".
  * Nothing is kept after stop or release. session names the open recording (a signal, null while none is open), so a caller
- * can tell whether the microphone is still its own; busy is also true while a start still waits for the microphone.
+ * can tell whether the microphone is still its own; busy is also true while a start still waits for the microphone. muted says
+ * that the open microphone delivers no sound because it is muted (on the microphone, by a key, or in the sound settings of
+ * the computer): it is read from the track when the microphone opens and follows its mute and unmute events, and it is false
+ * again once the recording is stopped or released. Chrome and Edge report the mute this way; a browser that does not report
+ * it leaves muted false (the samples are not checked for silence).
  * @param deviceId - The id of the chosen microphone; null for the system default
  * @param onLevel - Called with the number of lit meter bars for every block
  * @param onLost - Called once when the microphone ends on its own while the recording runs
@@ -48,8 +52,10 @@ export class AudioCaptureService {
   private rolling = false;
   private starting = false;
   private readonly sessionValue = signal<number | null>(null);
+  private readonly mutedValue = signal(false);
 
   readonly session = this.sessionValue.asReadonly();
+  readonly muted = this.mutedValue.asReadonly();
 
   async start(
     deviceId: string | null,
@@ -136,7 +142,11 @@ export class AudioCaptureService {
     if (this.context !== null) void this.context.close().catch(() => undefined);
     this.context = null;
     if (this.stream !== null) {
-      this.stream.getTracks().forEach((track) => (track.onended = null));
+      this.stream.getTracks().forEach((track) => {
+        track.onended = null;
+        track.onmute = null;
+        track.onunmute = null;
+      });
       stopTracks(this.stream);
     }
     this.stream = null;
@@ -146,14 +156,22 @@ export class AudioCaptureService {
     this.rolling = false;
     this.starting = false;
     this.sessionValue.set(null);
+    this.mutedValue.set(false);
   }
 
   private watch(stream: MediaStream, run: number, onLost: () => void): void {
-    stream.getTracks().forEach((track) => {
+    const tracks = stream.getTracks();
+    const followMute = (): void => {
+      if (run === this.generation) this.mutedValue.set(tracks.some((track) => track.muted));
+    };
+    tracks.forEach((track) => {
       track.onended = () => {
         if (run === this.generation) onLost();
       };
+      track.onmute = followMute;
+      track.onunmute = followMute;
     });
+    followMute();
   }
 
   private async open(

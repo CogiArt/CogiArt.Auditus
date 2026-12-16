@@ -71,6 +71,7 @@ describe('AssistantBarComponent and the explain icons', () => {
       listening: signal(false),
       level: signal(0),
       messageKey: signal<string | null>(null),
+      messageParams: signal<Readonly<Record<string, string>>>({}),
       transcripts: new Subject<RecognisedSpeech>(),
     };
     TestBed.configureTestingModule({

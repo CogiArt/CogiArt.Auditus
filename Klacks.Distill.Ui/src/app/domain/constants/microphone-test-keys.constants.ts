@@ -31,6 +31,16 @@ export const MicrophoneRecordKeys = {
   NOTHING_RECORDED: 'settings.speech.microphone.record.nothing',
   PLAYBACK_FAILED: 'settings.speech.microphone.record.play-failed',
   LOST: 'settings.speech.microphone.record.lost',
+  MUTED: 'settings.speech.microphone.record.muted',
+} as const;
+
+export const MicrophoneDeviceKeys = {
+  MISSING: 'settings.speech.microphone.device.missing',
+  MISSING_UNNAMED: 'settings.speech.microphone.device.missing-unnamed',
+  MISSING_MUTED: 'settings.speech.microphone.device.missing-muted',
+  MISSING_MUTED_UNNAMED: 'settings.speech.microphone.device.missing-muted-unnamed',
+  MISSING_OPTION: 'settings.speech.microphone.device.missing-option',
+  MISSING_OPTION_UNNAMED: 'settings.speech.microphone.device.missing-option-unnamed',
 } as const;
 
 export const MICROPHONE_CHECK_NAME_KEYS: Readonly<Record<DiagnosticId, string>> = {

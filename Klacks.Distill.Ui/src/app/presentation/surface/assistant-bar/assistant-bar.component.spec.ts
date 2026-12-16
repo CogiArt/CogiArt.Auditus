@@ -62,6 +62,7 @@ describe('AssistantBarComponent', () => {
     listening: ReturnType<typeof signal<boolean>>;
     level: ReturnType<typeof signal<number>>;
     messageKey: ReturnType<typeof signal<string | null>>;
+    messageParams: ReturnType<typeof signal<Readonly<Record<string, string>>>>;
     transcripts: Subject<RecognisedSpeech>;
   };
   let speech: {
@@ -107,6 +108,7 @@ describe('AssistantBarComponent', () => {
       listening: signal(false),
       level: signal(0),
       messageKey: signal<string | null>(null),
+      messageParams: signal<Readonly<Record<string, string>>>({}),
       transcripts: new Subject<RecognisedSpeech>(),
     };
     TestBed.configureTestingModule({
@@ -607,6 +609,17 @@ describe('AssistantBarComponent', () => {
 
       typeInto(input(), 'a');
       expect(mic.clearMessage).toHaveBeenCalled();
+    });
+
+    it('names the missing microphone in the hint of the microphone', async () => {
+      await create();
+      mic.messageKey.set('settings.speech.microphone.device.missing');
+      mic.messageParams.set({ name: 'LH-97D LED' });
+      await settle(fixture);
+
+      expect(textOf(host.querySelector('#assistant-microphone-hint'))).toBe(
+        'Your chosen microphone "LH-97D LED" is not connected. Until it is back, Distill uses the system default.',
+      );
     });
 
     it('lets Esc cancel a recording and only then hides the overlay', async () => {

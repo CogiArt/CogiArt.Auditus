@@ -2,6 +2,7 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SpeechLimits } from '../../../domain/constants/speech.constants';
 import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
@@ -37,6 +38,7 @@ describe('SpeechMicrophoneTestCardComponent', () => {
     start: vi.fn<(deviceId: string | null, onLevel: (bars: number) => void) => Promise<CaptureStart>>(),
     stop: vi.fn<() => AudioRecording | null>(),
     release: vi.fn<() => void>(),
+    muted: signal(false),
   };
   const playback = {
     play: vi.fn<(recording: AudioRecording, onEnded: () => void) => Promise<boolean>>(),
@@ -104,7 +106,8 @@ describe('SpeechMicrophoneTestCardComponent', () => {
       return 'started';
     });
     capture.stop.mockReset().mockReturnValue({ samples: new Float32Array(1600).fill(0.1), sampleRate: SpeechLimits.TARGET_SAMPLE_RATE, quiet: false });
-    capture.release.mockReset();
+    capture.release.mockReset().mockImplementation(() => capture.muted.set(false));
+    capture.muted.set(false);
     playback.play.mockReset().mockResolvedValue(true);
     playback.stop.mockReset();
     playback.release.mockReset();
@@ -211,6 +214,28 @@ describe('SpeechMicrophoneTestCardComponent', () => {
       await create();
 
       expect(el<HTMLSelectElement>('microphone-test-device').value).toBe(USB);
+    });
+
+    it('shows a chosen microphone that is not connected as such, names it in a hint, and forgets it when the system default is chosen', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_LABEL, 'LH-97D LED');
+      devices = [{ deviceId: 'built-in', label: 'Built-in' }];
+      await create();
+
+      const select = el<HTMLSelectElement>('microphone-test-device');
+      expect(select.value).toBe(USB);
+      expect(textOf(el('microphone-test-device-missing'))).toBe('LH-97D LED (not connected)');
+      expect(textOf(el('microphone-test-device-missing-hint'))).toBe(
+        'Your chosen microphone "LH-97D LED" is not connected. Until it is back, Distill uses the system default.',
+      );
+
+      typeInto(select, '');
+      await settleTile();
+
+      expect(el('microphone-test-device-missing')).toBeNull();
+      expect(el('microphone-test-device-missing-hint')).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBeNull();
     });
 
     it('lists the microphones again with the refresh icon', async () => {
@@ -450,6 +475,22 @@ describe('SpeechMicrophoneTestCardComponent', () => {
       await answerTranscription(null, { status: 401, statusText: 'Unauthorized' });
 
       expect(textOf(el('microphone-test-error'))).toBe('');
+    });
+
+    it('says that a muted microphone delivers no sound, never the quiet hint, and sends nothing', async () => {
+      capture.start.mockImplementation(async () => {
+        capture.muted.set(true);
+        return 'started';
+      });
+      await create();
+
+      await click('microphone-test-record');
+
+      expect(textOf(el('microphone-test-quiet'))).toBe(
+        'The microphone delivers no sound. It is probably muted: on the microphone itself, with a key on the keyboard or the headset, or in the sound settings of the computer.',
+      );
+      expect(textOf(el('microphone-test-error'))).toBe('');
+      http.expectNone(TRANSCRIBE_URL);
     });
 
     it('does not send a recording that is over the size limit of the API, and says so', async () => {

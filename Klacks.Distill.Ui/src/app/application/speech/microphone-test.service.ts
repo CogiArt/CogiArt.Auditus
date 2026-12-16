@@ -3,19 +3,24 @@
 /**
  * Logic of the card "Mikrofon & Spracherkennung Test" of the section "Sprache" of the settings page, provided by the card, so everything ends with it.
  * The microphone list (names appear after the microphone was allowed once) and the chosen microphone, which is kept in the
- * browser as a preference; it is used only while it is in the list (the list is empty before the first permission, so the
- * system default is used then), and a chosen microphone that is not in the list or is gone falls back to the system default
- * and is forgotten, so the picker always shows the microphone that is really used. The check of four lines (secure context,
+ * browser as a preference together with its name; it is used only while it is in the list (the list is empty before the first
+ * permission, so the system default is used then). A chosen microphone that is not in the list or is gone is not forgotten:
+ * the system default is used meanwhile, the picker shows the chosen one as not connected, a hint names it, and once it is in
+ * the list again it is used again by itself. Only choosing the system default forgets the choice and its name; a choice made
+ * before the name was kept gets its name when the list shows it. The check of four lines (secure context,
  * getUserMedia, a real microphone request, the speech recognition from the status route), each with a state and a text; it
  * does not start while a recording runs, and a recording does not start while the check runs. The recording: at most five
  * seconds (the stop command ends it earlier; a microphone that vanishes meanwhile ends it with a text instead of sending
- * silence), a level meter, playback, and the transcription: the recording is encoded as mono 16-bit WAV at 16 kHz, checked
+ * silence; a muted microphone, at the start or later, ends it at once, sends nothing and says that it delivers no sound),
+ * a level meter, playback, and the transcription: the recording is encoded as mono 16-bit WAV at 16 kHz, checked
  * against the size limit of the API before anything is sent, sent once in the language of the page, and the text (or "nothing
  * recognised", or the text of the failure) is shown. The recording lives in memory only: it is replaced by the next one and
  * dropped, together with the microphone, the timer and the playback, when the card ends (also while the permission is still
  * being asked).
  * @param devices - The microphones the browser lists
- * @param selectedDeviceId - The id of the chosen microphone as the list shows it; empty for the system default
+ * @param selectedDeviceId - The id of the chosen microphone as the picker shows it (listed, or shown as not connected); empty for the system default
+ * @param missingDevice - The chosen microphone with its kept name while the list does not hold it; null otherwise
+ * @param missingHint - The text that names the missing microphone; null while none is missing
  * @param labelsKnown - True once the browser gives names for the microphones
  * @param lines - The four lines of the check
  * @param diagnosing - True while the check runs
@@ -26,11 +31,12 @@
  * @param hasRecording - A recording can be played
  * @param playing - The recording is playing
  * @param quiet - The last recording was very quiet, so the card tells the owner what to do about the microphone
+ * @param muted - The microphone of the last recording was muted, so the card says so instead of the quiet hint
  * @param resultText - The recognised text; an empty text means that nothing was recognised; null when there is no result
  * @param errorKey - i18n key of the text of the last failure; null when there is none
  */
 import { HttpErrorResponse } from '@angular/common/http';
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -45,6 +51,8 @@ import { SpeechReason, SpeechLimits, WAV_MEDIA_TYPE } from '../../domain/constan
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { errorKeyFor } from '../../domain/helpers/error-key.helper';
 import { toAudioDeviceId } from '../../domain/helpers/audio-device-id.helper';
+import { toAudioDeviceLabel } from '../../domain/helpers/audio-device-label.helper';
+import { missingMicrophoneMessage } from '../../domain/helpers/microphone-message.helper';
 import { speechStatusTextKey } from '../../domain/helpers/speech-status-text.helper';
 import { speechTranscribeErrorKey } from '../../domain/helpers/speech-transcribe-error-key.helper';
 import { encodeWav } from '../../domain/helpers/wav-encoder.helper';
@@ -84,6 +92,7 @@ export class MicrophoneTestService {
 
   private readonly deviceList = signal<readonly AudioInputDevice[]>([]);
   private readonly storedDeviceId = signal(toAudioDeviceId(this.storage.read(StorageKeys.AUDIO_INPUT_DEVICE)) ?? '');
+  private readonly storedLabel = signal(toAudioDeviceLabel(this.storage.read(StorageKeys.AUDIO_INPUT_LABEL)) ?? '');
   private readonly lineList = signal<readonly DiagnosticLine[]>(INITIAL_LINES);
   private readonly checking = signal(false);
   private readonly statusValue = signal<SpeechStatus | null>(null);
@@ -92,6 +101,7 @@ export class MicrophoneTestService {
   private readonly recordingKept = signal(false);
   private readonly playingValue = signal(false);
   private readonly quietValue = signal(false);
+  private readonly mutedValue = signal(false);
   private readonly result = signal<string | null>(null);
   private readonly error = signal<string | null>(null);
   private recording: AudioRecording | null = null;
@@ -100,7 +110,19 @@ export class MicrophoneTestService {
   private ended = false;
 
   readonly devices = this.deviceList.asReadonly();
-  readonly selectedDeviceId = computed(() => (this.deviceList().some((device) => device.deviceId === this.storedDeviceId()) ? this.storedDeviceId() : ''));
+  readonly missingDevice = computed<AudioInputDevice | null>(() => {
+    const stored = this.storedDeviceId();
+    const listed = this.deviceList();
+    if (stored === '' || listed.length === 0 || listed.some((device) => device.deviceId === stored)) return null;
+    return { deviceId: stored, label: this.storedLabel() };
+  });
+  readonly missingHint = computed(() => {
+    const missing = this.missingDevice();
+    return missing === null ? null : missingMicrophoneMessage(missing.label, false);
+  });
+  readonly selectedDeviceId = computed(() =>
+    this.missingDevice() !== null || this.deviceList().some((device) => device.deviceId === this.storedDeviceId()) ? this.storedDeviceId() : '',
+  );
   readonly labelsKnown = computed(() => this.deviceList().some((device) => device.label !== ''));
   readonly lines = this.lineList.asReadonly();
   readonly diagnosing = this.checking.asReadonly();
@@ -111,11 +133,18 @@ export class MicrophoneTestService {
   readonly hasRecording = this.recordingKept.asReadonly();
   readonly playing = this.playingValue.asReadonly();
   readonly quiet = this.quietValue.asReadonly();
+  readonly muted = this.mutedValue.asReadonly();
   readonly resultText = this.result.asReadonly();
   readonly errorKey = this.error.asReadonly();
 
   constructor() {
     this.destroyRef.onDestroy(() => this.end());
+    effect(() => {
+      const mutedWhileRecording = this.capture.muted() && this.phaseValue() === 'recording';
+      untracked(() => {
+        if (mutedWhileRecording) this.failMuted();
+      });
+    });
   }
 
   start(): void {
@@ -125,16 +154,35 @@ export class MicrophoneTestService {
 
   async refreshDevices(): Promise<void> {
     const devices = await this.access.listInputs();
-    if (!this.ended) this.deviceList.set(devices);
+    if (this.ended) return;
+    this.deviceList.set(devices);
+    const chosen = devices.find((device) => device.deviceId === this.storedDeviceId());
+    if (chosen !== undefined && chosen.label !== '') this.keepLabel(chosen.label);
   }
 
   selectDevice(value: string): void {
     const id = toAudioDeviceId(value);
-    this.storedDeviceId.set(id ?? '');
     if (id === null) {
+      this.storedDeviceId.set('');
       this.storage.remove(StorageKeys.AUDIO_INPUT_DEVICE);
+      this.keepLabel(null);
+      return;
+    }
+    const listed = this.deviceList().find((device) => device.deviceId === id);
+    if (id === this.storedDeviceId() && (listed?.label ?? '') === '') return;
+    this.storedDeviceId.set(id);
+    this.storage.write(StorageKeys.AUDIO_INPUT_DEVICE, id);
+    this.keepLabel(listed?.label ?? null);
+  }
+
+  private keepLabel(value: string | null): void {
+    const label = toAudioDeviceLabel(value);
+    if ((label ?? '') === this.storedLabel()) return;
+    this.storedLabel.set(label ?? '');
+    if (label === null) {
+      this.storage.remove(StorageKeys.AUDIO_INPUT_LABEL);
     } else {
-      this.storage.write(StorageKeys.AUDIO_INPUT_DEVICE, id);
+      this.storage.write(StorageKeys.AUDIO_INPUT_LABEL, label);
     }
   }
 
@@ -227,6 +275,7 @@ export class MicrophoneTestService {
     this.recording = null;
     this.recordingKept.set(false);
     this.quietValue.set(false);
+    this.mutedValue.set(false);
     this.result.set(null);
     this.error.set(null);
     this.levelValue.set(0);
@@ -256,9 +305,21 @@ export class MicrophoneTestService {
       this.failLost();
       return;
     }
+    if (this.capture.muted()) {
+      this.failMuted();
+      return;
+    }
     this.phaseValue.set('recording');
     this.timer = setTimeout(() => this.finishRecording(), SpeechLimits.RECORDING_MAX_MS);
     void this.refreshDevices();
+  }
+
+  private failMuted(): void {
+    this.clearTimer();
+    this.capture.release();
+    this.levelValue.set(0);
+    this.phaseValue.set('idle');
+    this.mutedValue.set(true);
   }
 
   private onMicrophoneLost(): void {
@@ -275,6 +336,10 @@ export class MicrophoneTestService {
   }
 
   private finishRecording(): void {
+    if (this.capture.muted()) {
+      this.failMuted();
+      return;
+    }
     this.clearTimer();
     this.levelValue.set(0);
     const recording = this.capture.stop();
@@ -316,17 +381,12 @@ export class MicrophoneTestService {
     const device = this.deviceToOpen();
     const first = await open(device);
     if (device === null || first !== 'no-device' || this.ended) return first;
-    this.selectDevice('');
     return open(null);
   }
 
   private deviceToOpen(): string | null {
     const stored = this.storedDeviceId();
-    const listed = this.deviceList();
-    if (stored === '' || listed.length === 0) return null;
-    if (listed.some((device) => device.deviceId === stored)) return stored;
-    this.selectDevice('');
-    return null;
+    return stored !== '' && this.deviceList().some((device) => device.deviceId === stored) ? stored : null;
   }
 
   private clearTimer(): void {

@@ -20,11 +20,19 @@
  * switch and with cancel at once, and 500 ms after the voice stopped (a short stall of the answer does not close and reopen
  * the microphone); listening says that the microphone listens and is still its own, for the icon of the bar. The audio lives
  * in memory only, until it is sent. The icon is offered only while the recognition is ready (refresh asks the status route).
+ * When the chosen microphone is not connected, the recording uses the system default and the bar names the missing microphone
+ * (by the name kept with the choice, else in general words); a start that was dropped meanwhile (a key let go, cancel) never
+ * falls back and never opens the system default. A recording whose microphone is muted, at the start or later, ends
+ * at once, sends nothing and says that the microphone delivers no sound and where the mute may be; when the system default
+ * stood in for a missing microphone, one text says both. This holds for every recording: clicked, held with the space bar,
+ * tapped on a phone or begun by interrupting a reply; letting the key go afterwards keeps the text. While the microphone only listens over a reply, a mute is ignored and
+ * nothing is shown (a muted microphone hears no speech, so it never interrupts).
  * @param status - What the status route said last; null before the first answer or when it failed
  * @param available - The recognition is ready
  * @param phase - idle, starting (the permission is asked), recording or sending
  * @param level - Lit bars of the level meter
  * @param messageKey - i18n key of the last hint or failure; null when there is none
+ * @param messageParams - The values the text of messageKey names (the name of the missing microphone)
  * @param talkMode - The talk mode is on, on a computer
  * @param talkModeOffered - The icon switches the talk mode (not on a phone or tablet)
  * @param listening - The microphone listens during a spoken reply (speech interruption)
@@ -43,12 +51,15 @@ import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { toAudioDeviceId } from '../../domain/helpers/audio-device-id.helper';
 import { TalkKey } from '../../domain/constants/talk-key.constants';
 import { isHandheldDevice } from '../../domain/helpers/handheld-device.helper';
+import { toAudioDeviceLabel } from '../../domain/helpers/audio-device-label.helper';
+import { missingMicrophoneMessage, mutedMicrophoneMessage } from '../../domain/helpers/microphone-message.helper';
 import { speechTranscribeErrorKey } from '../../domain/helpers/speech-transcribe-error-key.helper';
 import { bargeInConfirmed, nextVoiceActivity, pauseEndsRecording, VOICE_ACTIVITY_START } from '../../domain/helpers/voice-activity.helper';
 import { nextRecordingVoice, RECORDING_VOICE_START, voiceAfterInterruption } from '../../domain/helpers/recording-voice.helper';
 import { encodeWav } from '../../domain/helpers/wav-encoder.helper';
 import { UiLanguage } from '../../domain/models/preferences/ui-language.type';
 import { CaptureStart } from '../../domain/models/speech/capture-start.type';
+import { MicrophoneMessage } from '../../domain/models/speech/microphone-message.interface';
 import { RecordingVoiceState } from '../../domain/models/speech/recording-voice-state.interface';
 import { RecognisedSpeech } from '../../domain/models/speech/recognised-speech.interface';
 import { SpeechStatus } from '../../domain/models/speech/speech-status.interface';
@@ -65,6 +76,7 @@ import { AssistantSpeechService } from './assistant-speech.service';
 
 const LISTEN_WINDOW_SECONDS = (VoiceActivity.PRE_ROLL_MS + VoiceActivity.BARGE_IN_MIN_SPEECH_MS) / MILLISECONDS_PER_SECOND;
 const BARGE_IN_THRESHOLD = VoiceActivity.ONSET_RMS * VoiceActivity.BARGE_IN_THRESHOLD_FACTOR;
+const NO_PARAMS: Readonly<Record<string, string>> = {};
 
 @Injectable({ providedIn: 'root' })
 export class AssistantMicrophoneService {
@@ -81,6 +93,8 @@ export class AssistantMicrophoneService {
   private readonly phaseValue = signal<TestPhase>('idle');
   private readonly levelValue = signal(0);
   private readonly message = signal<string | null>(null);
+  private readonly params = signal<Readonly<Record<string, string>>>(NO_PARAMS);
+  private fellBack = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private request: Subscription | null = null;
   private statusRequest: Subscription | null = null;
@@ -103,6 +117,7 @@ export class AssistantMicrophoneService {
   readonly talkModeOffered = !isHandheldDevice(this.browser?.userAgent ?? '', this.browser?.maxTouchPoints ?? 0);
   readonly talkMode = computed(() => this.talkModeOffered && this.preferences.talkMode());
   readonly messageKey = this.message.asReadonly();
+  readonly messageParams = this.params.asReadonly();
   readonly listening = computed(() => {
     const session = this.listenSession();
     return session !== null && this.capture.session() === session;
@@ -130,6 +145,12 @@ export class AssistantMicrophoneService {
         } else {
           this.stopListening();
         }
+      });
+    });
+    effect(() => {
+      const mutedWhileRecording = this.capture.muted() && this.phaseValue() === 'recording';
+      untracked(() => {
+        if (mutedWhileRecording) this.failMuted();
       });
     });
   }
@@ -175,7 +196,7 @@ export class AssistantMicrophoneService {
   }
 
   clearMessage(): void {
-    this.message.set(null);
+    this.setMessage(null);
   }
 
   cancel(): void {
@@ -191,32 +212,37 @@ export class AssistantMicrophoneService {
   }
 
   private async switchTalkMode(): Promise<void> {
-    this.message.set(null);
+    this.setMessage(null);
     const answer = await this.preferences.switchTalkMode(!this.preferences.talkMode());
-    if (answer !== 'ok') this.message.set(MICROPHONE_RECORD_FAILURE_KEYS[answer]);
+    if (answer !== 'ok') this.setMessage(MICROPHONE_RECORD_FAILURE_KEYS[answer]);
   }
 
   private async begin(): Promise<void> {
     this.stopListening();
     this.speech.stop();
     this.voice = RECORDING_VOICE_START;
-    this.message.set(null);
+    this.setMessage(null);
     this.levelValue.set(0);
     this.micLost = false;
     this.phaseValue.set('starting');
     const run = ++this.run;
-    const started = await this.open();
+    const started = await this.open(run);
     if (run !== this.run) return;
     if (started !== 'started') {
       this.held = false;
       this.phaseValue.set('idle');
-      if (started !== 'cancelled') this.message.set(MICROPHONE_RECORD_FAILURE_KEYS[started]);
+      if (started !== 'cancelled') this.setMessage(MICROPHONE_RECORD_FAILURE_KEYS[started]);
       return;
     }
     if (this.micLost) {
       this.failLost();
       return;
     }
+    if (this.capture.muted()) {
+      this.failMuted();
+      return;
+    }
+    this.showFallback();
     this.recordingSince = Date.now();
     this.phaseValue.set('recording');
     this.timer = setTimeout(() => this.finish(), AssistantSpeech.RECORDING_SECONDS * MILLISECONDS_PER_SECOND);
@@ -234,7 +260,7 @@ export class AssistantMicrophoneService {
       return;
     }
     this.listenOpening = true;
-    const started = await this.open(true);
+    const started = await this.open(run, true);
     this.listenOpening = false;
     if (run !== this.run) return;
     if (started !== 'started') {
@@ -272,7 +298,7 @@ export class AssistantMicrophoneService {
     this.listenSession.set(null);
     this.voice = voiceAfterInterruption(this.activity);
     this.capture.keepAll(AssistantSpeech.RECORDING_SECONDS + LISTEN_WINDOW_SECONDS);
-    this.message.set(null);
+    this.showFallback();
     this.micLost = false;
     this.phaseValue.set('recording');
     this.timer = setTimeout(() => this.finish(), AssistantSpeech.RECORDING_SECONDS * MILLISECONDS_PER_SECOND);
@@ -290,10 +316,14 @@ export class AssistantMicrophoneService {
     if (!this.held && pauseEndsRecording(this.voice.activity, this.preferences.pauseMs())) this.finish();
   }
 
-  private async open(rolling = false): Promise<CaptureStart> {
+  private async open(run: number, rolling = false): Promise<CaptureStart> {
     const stored = toAudioDeviceId(this.storage.read(StorageKeys.AUDIO_INPUT_DEVICE));
+    this.fellBack = false;
     const first = await this.start(stored, rolling);
-    return stored !== null && first === 'no-device' ? this.start(null, rolling) : first;
+    if (stored === null || first !== 'no-device') return first;
+    if (run !== this.run) return 'cancelled';
+    this.fellBack = true;
+    return this.start(null, rolling);
   }
 
   private start(deviceId: string | null, rolling: boolean): Promise<CaptureStart> {
@@ -325,23 +355,58 @@ export class AssistantMicrophoneService {
     this.capture.release();
     this.levelValue.set(0);
     this.phaseValue.set('idle');
-    this.message.set(MicrophoneRecordKeys.LOST);
+    this.setMessage(MicrophoneRecordKeys.LOST);
+  }
+
+  private failMuted(): void {
+    this.held = false;
+    this.run++;
+    this.clearTimer();
+    this.capture.release();
+    this.levelValue.set(0);
+    this.phaseValue.set('idle');
+    this.say(this.fellBack ? missingMicrophoneMessage(this.storedLabel(), true) : mutedMicrophoneMessage());
+  }
+
+  private showFallback(): void {
+    if (this.fellBack) {
+      this.say(missingMicrophoneMessage(this.storedLabel(), false));
+    } else {
+      this.setMessage(null);
+    }
+  }
+
+  private storedLabel(): string | null {
+    return toAudioDeviceLabel(this.storage.read(StorageKeys.AUDIO_INPUT_LABEL));
+  }
+
+  private say(message: MicrophoneMessage): void {
+    this.setMessage(message.key, message.params);
+  }
+
+  private setMessage(key: string | null, params: Readonly<Record<string, string>> = NO_PARAMS): void {
+    this.message.set(key);
+    this.params.set(params);
   }
 
   private finish(): void {
+    if (this.capture.muted()) {
+      this.failMuted();
+      return;
+    }
     this.held = false;
     this.clearTimer();
     this.levelValue.set(0);
     const recording = this.capture.stop();
     if (recording === null) {
       this.phaseValue.set('idle');
-      this.message.set(MicrophoneRecordKeys.NOTHING_RECORDED);
+      this.setMessage(MicrophoneRecordKeys.NOTHING_RECORDED);
       return;
     }
     const wav = encodeWav(recording.samples, recording.sampleRate);
     if (wav.byteLength > SpeechLimits.MAX_AUDIO_BYTES) {
       this.phaseValue.set('idle');
-      this.message.set(SpeechErrorKeys.TOO_LARGE);
+      this.setMessage(SpeechErrorKeys.TOO_LARGE);
       return;
     }
     this.phaseValue.set('sending');
@@ -351,7 +416,7 @@ export class AssistantMicrophoneService {
         this.phaseValue.set('idle');
         const text = answer.text.trim();
         if (text === '') {
-          this.message.set(AssistantMicrophoneKeys.NOTHING_RECOGNISED);
+          this.setMessage(AssistantMicrophoneKeys.NOTHING_RECOGNISED);
         } else {
           this.transcripts.next({ text, beforeCleanup: answer.beforeCleanup?.trim() || null });
         }
@@ -359,7 +424,7 @@ export class AssistantMicrophoneService {
       error: (failure: unknown) => {
         this.request = null;
         this.phaseValue.set('idle');
-        this.message.set(speechTranscribeErrorKey(statusOf(failure), failure instanceof HttpErrorResponse ? failure.error : null));
+        this.setMessage(speechTranscribeErrorKey(statusOf(failure), failure instanceof HttpErrorResponse ? failure.error : null));
       },
     });
   }

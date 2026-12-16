@@ -2,8 +2,9 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MICROPHONE_CHECK_FAILURE_KEYS, MICROPHONE_RECORD_FAILURE_KEYS, MicrophoneCheckKeys, MicrophoneRecordKeys } from '../../domain/constants/microphone-test-keys.constants';
+import { MICROPHONE_CHECK_FAILURE_KEYS, MICROPHONE_RECORD_FAILURE_KEYS, MicrophoneCheckKeys, MicrophoneDeviceKeys, MicrophoneRecordKeys } from '../../domain/constants/microphone-test-keys.constants';
 import { SpeechErrorKeys, SpeechStatusKeys } from '../../domain/constants/speech-error-keys.constants';
 import { SpeechLimits } from '../../domain/constants/speech.constants';
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
@@ -51,6 +52,7 @@ describe('MicrophoneTestService', () => {
     start: vi.fn<(deviceId: string | null, onLevel: (bars: number) => void, onLost: () => void) => Promise<CaptureStart>>(),
     stop: vi.fn<() => AudioRecording | null>(),
     release: vi.fn<() => void>(),
+    muted: signal(false),
   };
   const playback = {
     play: vi.fn<(recording: AudioRecording, onEnded: () => void) => Promise<boolean>>(),
@@ -99,7 +101,8 @@ describe('MicrophoneTestService', () => {
       return 'started';
     });
     capture.stop.mockReset().mockReturnValue(recordingOf());
-    capture.release.mockReset();
+    capture.release.mockReset().mockImplementation(() => capture.muted.set(false));
+    capture.muted.set(false);
     playback.play.mockReset().mockResolvedValue(true);
     playback.stop.mockReset();
     playback.release.mockReset();
@@ -134,7 +137,7 @@ describe('MicrophoneTestService', () => {
       expect(service.labelsKnown()).toBe(false);
     });
 
-    it('keeps the choice in the browser and forgets it for the system default', async () => {
+    it('keeps the choice and its name in the browser and forgets both for the system default', async () => {
       create();
       await service.refreshDevices();
 
@@ -142,11 +145,104 @@ describe('MicrophoneTestService', () => {
 
       expect(service.selectedDeviceId()).toBe(USB);
       expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBe('USB Microphone');
 
       service.selectDevice('');
 
       expect(service.selectedDeviceId()).toBe('');
       expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBeNull();
+    });
+
+    it('keeps no name for a microphone without one, and none that is not printable text', async () => {
+      devices = [{ deviceId: USB, label: '' }, { deviceId: 'odd', label: 'bad\u0007name' }];
+      create();
+      await service.refreshDevices();
+
+      service.selectDevice(USB);
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBeNull();
+
+      service.selectDevice('odd');
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe('odd');
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBeNull();
+    });
+
+    it('keeps the choice while the microphone is not connected, names it, and uses it again once it is back', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_LABEL, 'LH-97D LED');
+      devices = [{ deviceId: 'built-in', label: 'Built-in' }];
+      create();
+      await service.refreshDevices();
+
+      expect(service.missingDevice()).toEqual({ deviceId: USB, label: 'LH-97D LED' });
+      expect(service.selectedDeviceId()).toBe(USB);
+      expect(service.missingHint()).toEqual({ key: MicrophoneDeviceKeys.MISSING, params: { name: 'LH-97D LED' } });
+      await service.toggleRecording();
+      expect(capture.start.mock.calls.map(([deviceId]) => deviceId)).toEqual([null]);
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBe('LH-97D LED');
+      await service.toggleRecording();
+      http.expectOne(TRANSCRIBE_URL).flush({ text: 'x' });
+
+      devices = [{ deviceId: USB, label: 'LH-97D LED' }, ...devices];
+      await service.refreshDevices();
+      await service.toggleRecording();
+
+      expect(service.missingDevice()).toBeNull();
+      expect(service.missingHint()).toBeNull();
+      expect(capture.start.mock.calls.map(([deviceId]) => deviceId)).toEqual([null, USB]);
+    });
+
+    it('speaks of the chosen microphone in general words when no name was kept, and choosing it again keeps it', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      devices = [{ deviceId: 'built-in', label: 'Built-in' }];
+      create();
+      await service.refreshDevices();
+
+      expect(service.missingHint()).toEqual({ key: MicrophoneDeviceKeys.MISSING_UNNAMED, params: {} });
+      service.selectDevice(USB);
+
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
+      expect(service.missingDevice()).toEqual({ deviceId: USB, label: '' });
+    });
+
+    it('forgets the missing microphone and its name only when the system default is chosen', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_LABEL, 'LH-97D LED');
+      devices = [{ deviceId: 'built-in', label: 'Built-in' }];
+      create();
+      await service.refreshDevices();
+
+      service.selectDevice('');
+
+      expect(service.missingDevice()).toBeNull();
+      expect(service.missingHint()).toBeNull();
+      expect(service.selectedDeviceId()).toBe('');
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBeNull();
+    });
+
+    it('does not call a microphone missing before the list is known', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      devices = [];
+      create();
+      await service.refreshDevices();
+
+      expect(service.missingDevice()).toBeNull();
+      expect(service.missingHint()).toBeNull();
+      expect(service.selectedDeviceId()).toBe('');
+    });
+
+    it('gives a choice made before names were kept its name once the list shows it, and keeps a known name when the list has none', async () => {
+      globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
+      create();
+      await service.refreshDevices();
+
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBe('USB Microphone');
+
+      devices = [{ deviceId: USB, label: '' }];
+      await service.refreshDevices();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_LABEL)).toBe('USB Microphone');
     });
 
     it('refuses to keep text that is no device id', async () => {
@@ -241,7 +337,7 @@ describe('MicrophoneTestService', () => {
       expect(line('microphone')).toMatchObject({ state: 'failed', textKey: key });
     });
 
-    it('falls back to the system default and forgets a chosen microphone that is gone', async () => {
+    it('falls back to the system default for a chosen microphone that is gone, and keeps the choice', async () => {
       globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
       access.probe.mockImplementation(async (deviceId) => (deviceId === USB ? 'no-device' : 'ok'));
       create();
@@ -253,7 +349,7 @@ describe('MicrophoneTestService', () => {
 
       expect(access.probe.mock.calls.map(([deviceId]) => deviceId)).toEqual([USB, null]);
       expect(line('microphone')?.state).toBe('ok');
-      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
     });
 
     it.each([
@@ -298,7 +394,7 @@ describe('MicrophoneTestService', () => {
       await run;
 
       expect(access.probe.mock.calls.map(([deviceId]) => deviceId)).toEqual([null]);
-      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe('unplugged');
     });
 
     it('does not start while a recording runs or its text is awaited', async () => {
@@ -364,6 +460,57 @@ describe('MicrophoneTestService', () => {
       expect(service.quiet()).toBe(false);
     });
 
+    it('stops at once when the microphone is muted at the start, sends nothing and says that it delivers no sound', async () => {
+      capture.start.mockImplementation(async () => {
+        capture.muted.set(true);
+        return 'started';
+      });
+      create();
+
+      await service.toggleRecording();
+
+      expect(service.phase()).toBe('idle');
+      expect(service.muted()).toBe(true);
+      expect(capture.release).toHaveBeenCalled();
+      expect(capture.stop).not.toHaveBeenCalled();
+      expect(service.hasRecording()).toBe(false);
+      http.expectNone(TRANSCRIBE_URL);
+    });
+
+    it('stops when the microphone is muted while recording, sends nothing, and says so instead of the quiet hint', async () => {
+      vi.useFakeTimers();
+      capture.stop.mockReturnValue({ ...recordingOf(), quiet: true });
+      create();
+      await service.toggleRecording();
+      expect(service.phase()).toBe('recording');
+
+      capture.muted.set(true);
+      TestBed.tick();
+
+      expect(service.phase()).toBe('idle');
+      expect(service.muted()).toBe(true);
+      expect(service.quiet()).toBe(false);
+      expect(service.errorKey()).toBeNull();
+      await vi.advanceTimersByTimeAsync(SpeechLimits.RECORDING_MAX_MS);
+      expect(capture.stop).not.toHaveBeenCalled();
+      http.expectNone(TRANSCRIBE_URL);
+    });
+
+    it('forgets the muted state when the next recording starts', async () => {
+      capture.start.mockImplementationOnce(async () => {
+        capture.muted.set(true);
+        return 'started';
+      });
+      create();
+      await service.toggleRecording();
+      expect(service.muted()).toBe(true);
+
+      await service.toggleRecording();
+
+      expect(service.muted()).toBe(false);
+      expect(service.phase()).toBe('recording');
+    });
+
     it('uses the chosen microphone', async () => {
       globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
       create();
@@ -386,7 +533,7 @@ describe('MicrophoneTestService', () => {
       expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
     });
 
-    it('opens the system default and forgets a stored microphone that is not in the list', async () => {
+    it('opens the system default and keeps a stored microphone that is not in the list', async () => {
       globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, 'unplugged');
       create();
       await service.refreshDevices();
@@ -394,12 +541,12 @@ describe('MicrophoneTestService', () => {
       await service.toggleRecording();
 
       expect(capture.start.mock.calls.map(([deviceId]) => deviceId)).toEqual([null]);
-      expect(service.selectedDeviceId()).toBe('');
+      expect(service.selectedDeviceId()).toBe('unplugged');
       expect(service.errorKey()).toBeNull();
-      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe('unplugged');
     });
 
-    it('falls back to the system default when the chosen microphone is gone, and forgets the choice', async () => {
+    it('falls back to the system default when the chosen microphone is gone, and keeps the choice', async () => {
       globalThis.localStorage.setItem(StorageKeys.AUDIO_INPUT_DEVICE, USB);
       capture.start.mockImplementationOnce(async () => 'no-device');
       create();
@@ -410,7 +557,7 @@ describe('MicrophoneTestService', () => {
       expect(capture.start.mock.calls.map(([deviceId]) => deviceId)).toEqual([USB, null]);
       expect(service.phase()).toBe('recording');
       expect(service.errorKey()).toBeNull();
-      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
+      expect(globalThis.localStorage.getItem(StorageKeys.AUDIO_INPUT_DEVICE)).toBe(USB);
     });
 
     it('sends the stop command at once as mono 16-bit WAV at 16 kHz with the language of the page, and shows the text', async () => {

@@ -21,7 +21,7 @@
       <app-assistant-greeting-bubble (closed)="focusField()" />
     </div>
     @if (mic.messageKey(); as key) {
-      <p class="bar-hint" id="assistant-microphone-hint" role="status">{{ key | translate }}</p>
+      <p class="bar-hint" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
     }
     <div class="bar-row" id="assistant-bar-row" #row>
       <button

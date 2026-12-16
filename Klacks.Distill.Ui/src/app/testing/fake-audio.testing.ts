@@ -6,7 +6,8 @@
  * node the spec can feed with blocks, a media stream whose tracks can be checked for being stopped, and a stub of
  * navigator.mediaDevices with the globals installed and removed again.
  * @param FakeAudioContext - The replacement of the AudioContext class
- * @param fakeStream - A media stream with one track that remembers that it was stopped and can end on its own
+ * @param fakeStream - A media stream with one track that remembers that it was stopped, can end on its own, can start muted
+ *   and can be muted and unmuted, and says whether any of its handlers is still set
  * @param installAudio - Puts the fake AudioContext and a mediaDevices stub in place; returns the stub
  * @param removeAudio - Takes them away again
  */
@@ -105,20 +106,43 @@ export interface FakeStream {
   stream: MediaStream;
   stopped: () => boolean;
   end: () => void;
+  mute: () => void;
+  unmute: () => void;
+  listening: () => boolean;
 }
 
-export const fakeStream = (): FakeStream => {
+interface FakeTrack {
+  stop: () => void;
+  muted: boolean;
+  onended: (() => void) | null;
+  onmute: (() => void) | null;
+  onunmute: (() => void) | null;
+}
+
+export const fakeStream = (muted = false): FakeStream => {
   let stopped = false;
-  const track: { stop: () => void; onended: (() => void) | null } = {
+  const track: FakeTrack = {
     stop: () => {
       stopped = true;
     },
+    muted,
     onended: null,
+    onmute: null,
+    onunmute: null,
   };
   return {
     stream: { getTracks: () => [track] } as unknown as MediaStream,
     stopped: () => stopped,
     end: () => track.onended?.(),
+    mute: () => {
+      track.muted = true;
+      track.onmute?.();
+    },
+    unmute: () => {
+      track.muted = false;
+      track.onunmute?.();
+    },
+    listening: () => track.onended !== null || track.onmute !== null || track.onunmute !== null,
   };
 };
 

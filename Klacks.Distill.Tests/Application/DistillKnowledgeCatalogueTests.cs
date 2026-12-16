@@ -349,6 +349,20 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
+    public void The_microphone_nugget_explains_a_muted_or_missing_microphone_and_that_the_choice_is_kept()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.MicrophoneInput);
+
+        text.ShouldContain("sends nothing and says so");
+        text.ShouldContain("in the assistant bar one message says both");
+        text.ShouldContain("Chrome and Edge report the mute");
+        text.ShouldContain("Distill cannot switch the mute itself");
+        text.ShouldContain("the choice is kept");
+        text.ShouldContain("name the missing microphone");
+        text.ShouldContain("Only choosing \"System default\" in the card forgets it");
+    }
+
+    [Test]
     public void The_automatic_reading_nugget_says_it_is_on_by_default_with_its_interval_and_limits_and_that_a_change_needs_no_restart()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.AutomaticReading);

@@ -4,6 +4,7 @@ import { StorageKeys } from '../../constants/storage-keys.constants';
 import { AssistantBarCollapsedValue } from '../assistant/assistant-bar-collapsed-value.type';
 import { AssistantBarOffsetValue } from '../assistant/assistant-bar-offset-value.type';
 import { AudioDeviceId } from '../speech/audio-device-id.type';
+import { AudioDeviceLabel } from '../speech/audio-device-label.type';
 import { BargeInValue } from '../speech/barge-in-value.type';
 import { ExpandedExplanationsValue } from './expanded-explanations-value.type';
 import { GreetingVariantValue } from './greeting-variant-value.type';
@@ -16,6 +17,7 @@ export interface PreferenceValues {
   readonly [StorageKeys.THEME]: ThemeMode;
   readonly [StorageKeys.NOTES_SEEN_UNTIL]: SeenUntilTimestamp;
   readonly [StorageKeys.AUDIO_INPUT_DEVICE]: AudioDeviceId;
+  readonly [StorageKeys.AUDIO_INPUT_LABEL]: AudioDeviceLabel;
   readonly [StorageKeys.SPEECH_PAUSE_MS]: `${number}`;
   readonly [StorageKeys.BARGE_IN]: BargeInValue;
   readonly [StorageKeys.TALK_MODE]: BargeInValue;

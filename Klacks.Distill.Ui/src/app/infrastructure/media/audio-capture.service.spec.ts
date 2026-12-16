@@ -243,6 +243,45 @@ describe('AudioCaptureService', () => {
     expect(lost).toBe(1);
   });
 
+  it('says that the microphone is muted when its track is muted at the start', async () => {
+    const muted = fakeStream(true);
+    devices.getUserMedia.mockResolvedValueOnce(muted.stream);
+
+    expect(await capture.start(null, onLevel, onLost)).toBe('started');
+
+    expect(capture.muted()).toBe(true);
+  });
+
+  it('follows the mute and unmute events of the track while recording', async () => {
+    await capture.start(null, onLevel, onLost);
+    expect(capture.muted()).toBe(false);
+
+    microphone.mute();
+    expect(capture.muted()).toBe(true);
+
+    microphone.unmute();
+    expect(capture.muted()).toBe(false);
+  });
+
+  it('is no longer muted after a stop or a release, removes its handlers, and ignores the events of an older start', async () => {
+    const first = fakeStream(true);
+    devices.getUserMedia.mockResolvedValueOnce(first.stream);
+    await capture.start(null, onLevel, onLost);
+    capture.stop();
+
+    expect(capture.muted()).toBe(false);
+    expect(first.listening()).toBe(false);
+
+    await capture.start(null, onLevel, onLost);
+    first.mute();
+    expect(capture.muted()).toBe(false);
+
+    microphone.mute();
+    capture.release();
+    expect(capture.muted()).toBe(false);
+    expect(microphone.listening()).toBe(false);
+  });
+
   it('drops the audio callback of the processor when released', async () => {
     await capture.start(null, onLevel, onLost);
     const [context] = FakeAudioContext.instances;

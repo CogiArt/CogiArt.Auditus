@@ -5,6 +5,7 @@ export const StorageKeys = {
   THEME: 'distill.theme',
   NOTES_SEEN_UNTIL: 'distill.notesSeenUntilUtc',
   AUDIO_INPUT_DEVICE: 'distill.audio-input-device',
+  AUDIO_INPUT_LABEL: 'distill.audio-input-label',
   SPEECH_PAUSE_MS: 'distill.speech-pause-ms',
   BARGE_IN: 'distill.barge-in',
   TALK_MODE: 'distill.talk-mode',

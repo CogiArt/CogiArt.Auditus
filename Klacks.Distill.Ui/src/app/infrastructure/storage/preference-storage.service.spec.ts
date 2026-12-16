@@ -138,6 +138,11 @@ describe('PreferenceStorageService', () => {
       storage.write(StorageKeys.AUDIO_INPUT_DEVICE, JSON.stringify(notes));
     };
 
+    const writeFreeTextAsLabel = (): void => {
+      // @ts-expect-error -- the microphone name is a label made by toAudioDeviceLabel, never free text
+      storage.write(StorageKeys.AUDIO_INPUT_LABEL, JSON.stringify(notes));
+    };
+
     const writeFreeTextAsPause = (): void => {
       // @ts-expect-error -- the speech pause is a number of milliseconds, never free text
       storage.write(StorageKeys.SPEECH_PAUSE_MS, 'a note');
@@ -147,7 +152,7 @@ describe('PreferenceStorageService', () => {
       storage.write(StorageKeys.BARGE_IN, 'a note');
     };
 
-    for (const attempt of [writeFreeTextAsPause, writeFreeTextAsBargeIn, writeFreeTextAsDevice, writeNotesAsTheme, writeNotesAsLanguage, writeThemeAsLanguage, writeLanguageAsTheme, writeNotesAsSeenMark]) {
+    for (const attempt of [writeFreeTextAsPause, writeFreeTextAsBargeIn, writeFreeTextAsDevice, writeFreeTextAsLabel, writeNotesAsTheme, writeNotesAsLanguage, writeThemeAsLanguage, writeLanguageAsTheme, writeNotesAsSeenMark]) {
       expect(attempt).toBeTypeOf('function');
     }
     expect(writeAnyString).toBeTypeOf('function');
