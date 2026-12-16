@@ -316,8 +316,12 @@ const BRIDGE_SOURCE = `(function (bridge) {
   };
 })`;
 
+/** Keeps every module and its context alive: Node 24 crashes now and then (0xC0000005) when one is collected during the tests. */
+const KEPT_MODULES = [];
+
 const loadModule = async (context, source, file, timeoutMs) => {
   const module = new vm.SourceTextModule(source, { context, identifier: pathToFileURL(file).href });
+  KEPT_MODULES.push(module, context);
   await module.link((specifier) => {
     throw new Error(`imports are not allowed: ${specifier}`);
   });
