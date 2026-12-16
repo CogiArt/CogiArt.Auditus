@@ -12,46 +12,51 @@ Normal users install with the setup; the scripts of the next sections stay the e
 
 | Setup | Content |
 |---|---|
-| `Distill-Setup-win-x64.exe`, `Distill-Setup-win-arm64.exe` | web flavour: when the PC lacks the pinned .NET runtime, the setup downloads the Microsoft installer from `builds.dotnet.microsoft.com` and checks its SHA-256 |
+| `Distill-Setup-win-x64.exe`, `Distill-Setup-win-arm64.exe` | web flavour: when the PC lacks the .NET runtime, the setup downloads the pinned Microsoft installers from `builds.dotnet.microsoft.com` and checks their SHA-256 |
 | `Distill-Setup-Store-win-x64.exe`, `Distill-Setup-Store-win-arm64.exe` | store flavour: carries the Microsoft runtime installers and never downloads |
 
 Built by `deploy/windows/New-DistillPackage.ps1 -Rid <rid> -BundleDirectory <bundle> -OutputDirectory <dir> -Flavour web|store
--BuildInstaller` (Inno Setup 6, in the gate the one of the runner image, `deploy/windows/installer/Distill.iss`). The package build pins the runtime with
+-BuildInstaller` with Inno Setup 6.4 or newer (`deploy/windows/installer/Distill.iss`; 6.4 protects the temporary folder of the setup
+against other users; the package script and the setup script both refuse an older one). The package build pins the runtime with
 `Get-DistillRuntimePin.ps1`: latest release of the channel 10.0 from Microsoft's `releases.json`, the installers of the ASP.NET Core
 Runtime and the .NET Runtime downloaded, Microsoft's SHA-512 compared, the Authenticode signature valid with the organisation
-`Microsoft Corporation` (the signer's name is `.NET`), the pin written to `runtime.json`. `-SignToolCommand` is the empty hook for P6;
-without it the setup is unsigned.
+`Microsoft Corporation` (the signer's name is `.NET`), the pin written to `runtime.json`. Every pin value is checked for its shape
+(version `x.y.z`, plain file names, SHA-256 of 64 hex digits, address on `builds.dotnet.microsoft.com`) by the package script and
+again by the setup script before the build. `-SignToolCommand` is the empty hook for P6; without it the setup is unsigned.
+
+The .NET threshold is the minimum of the bundle's `RELEASE` (the version the app was built against), the same rule as
+`Install-Distill.ps1`; the pin is only the install source. A PC whose runtime is at or above that minimum installs nothing and needs no
+internet connection, also with the web setup. Offline and without the runtime, the web setup stops before any change (exit code 7,
+"the .NET runtime could not be downloaded"); the store setup then works, because it carries the installers.
 
 What the setup does, in this order:
 
 1. Refuses the wrong Windows: the x64 setup runs only on x64 Windows (not on ARM64, also not under emulation), the arm64 setup only on
    ARM64; Windows 10 1809 or newer; administrator rights. Refuses another installed version of Distill (until the updater exists:
    uninstall, which keeps the data, then install).
-2. Before any change: ports 5080 and 5095 must be free or held by Distill's own services (`Test-DistillSetupPorts.ps1`), then the .NET
-   runtime: the ASP.NET Core Runtime installer first, the .NET Runtime installer only if `Microsoft.NETCore.App` is still missing (each
-   `/install /quiet /norestart`, once `/repair` when the framework is still missing afterwards). A refusal here ends the setup with
-   exit code 7 and changes nothing of Distill.
-3. Copies the package to a temporary folder and runs `Install-DistillPackage.ps1 -Unattended -RuntimeMinimum <pin>`; the report
-   `Distill-Installation-Report-*.txt` stays in `C:\Program Files\KlacksDistillSetup`.
+2. Before any change: the setup folder must be `C:\Program Files\KlacksDistillSetup` (a `/DIR=` elsewhere is refused); ports 5080
+   and 5095 must be free or held by Distill's own services (`Test-DistillSetupPorts.ps1`); the .NET runtime is checked by
+   `Test-DistillSetupRuntime.ps1`. A missing runtime is installed: the ASP.NET Core Runtime installer first, then the .NET Runtime
+   installer, because the ASP.NET Core Runtime installer does not bring `Microsoft.NETCore.App` (seen in the CI gate); each
+   `/install /quiet /norestart`, once `/repair` when the framework is still missing afterwards, the check script run again after each
+   one. A refusal here ends the setup with exit code 7 and changes nothing of Distill.
+3. Copies the package to a temporary folder and runs `Install-DistillPackage.ps1 -Unattended`; the report
+   `Distill-Installation-Report-*.txt` stays in `C:\Program Files\KlacksDistillSetup\reports`, a folder only SYSTEM and the
+   administrators can read (it names folders, accounts and ports). A failed installation names the report on its last page.
 4. Last page: "Open Distill" (ticked) starts the launcher as the signed-in user (`runasoriginaluser`), never as administrator and never
    in a silent setup. The Start menu entry "Distill" for all users runs the same command: the 64-bit `conhost.exe --headless` with the
    64-bit Windows PowerShell on `C:\Program Files\KlacksDistill\scripts\Open-Distill.ps1`.
 
-Runtime findings of the gate (2026-12-16, .NET 10.0.16; the runner images carry 10.0.8 to 10.0.15, below the pin, so all six setup
-legs had to install the runtime, on x64 and on ARM64, web and store; the two legs that also moved every 10.x folder away behaved the
-same): the ASP.NET Core Runtime installer (`aspnetcore-runtime-10.0.16-win-<arch>.exe /install /quiet /norestart`, exit code 0
-after about 6 to 10 s) does NOT bring `Microsoft.NETCore.App`; the setup then ran the .NET Runtime installer (exit code 0 after
-about 4 to 7 s), and both frameworks were present. So the setup needs both installers, in this order. No restart was asked for (no
-3010). The web setup downloaded both installers from `builds.dotnet.microsoft.com` (Inno checks the SHA-256 of the pin and fails on a
-mismatch). Because the pin is the latest patch of the channel, every PC below it gets a runtime installation. Not exercised: the
-`/repair` fallback.
+Every script that runs elevated (and the launcher) first sets `PSModulePath` to the machine's value, so it never loads a module of the
+calling user or of PowerShell 7. Role passwords reach `psql` only through standard input, and what `psql` prints is written to the
+report with every password replaced by `***`.
 
 Uninstalling: Windows settings, Apps, Distill. The uninstaller asks whether to remove the data as well (default No) and runs
 `Uninstall-Distill.ps1` (with `-RemoveData` on Yes). Silent: `unins000.exe /VERYSILENT` keeps the data, `/REMOVEDATA` removes it.
 
 Silent installation: `Distill-Setup-win-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=<file>`. Exit codes: 0 installed;
-1 refused at the start or the install script failed (see the report); 2 cancelled; 7 refused before any change (port, runtime); 8 like
-7 and Windows must restart.
+1 refused at the start or the install script failed (see the report); 2 cancelled; 7 refused before any change (setup folder, port,
+runtime).
 
 The setup's own files (uninstaller, icon, reports) are in `C:\Program Files\KlacksDistillSetup`, apart from the program folder,
 because `Uninstall-Distill.ps1` deletes the program folder as a whole.
@@ -113,8 +118,8 @@ database service through `COPY ... PROGRAM`).
 - `Get-DistillDiagnostics.ps1 [-OutputPath <file>]`: read-only report (services, accounts, ports, `/health`, runtimes, folder rights,
   names of the secret files, event log warnings), no secret.
 - `Open-Distill.ps1 [-PrintUrlOnly]`: the launcher (Start menu entry of the setup), run as the signed-in user; see "First setup".
-- `Test-DistillSetupPorts.ps1 -ResultPath <file>`, `Get-DistillRuntimePin.ps1`, `New-DistillPackage.ps1`: used by the setup and its
-  build, see "Setup program".
+- `Test-DistillSetupPorts.ps1 -ResultPath <file>`, `Test-DistillSetupRuntime.ps1 -ReleasePath <RELEASE> -ResultPath <file>`,
+  `Get-DistillRuntimePin.ps1`, `New-DistillPackage.ps1`: used by the setup and its build, see "Setup program".
 - `Reset-DistillOwner.ps1 [-Reset [-ClearRecipient] [-SetupReaderSid <sid>]]` (elevated): `Klacks.Distill.Api.exe --reset-owner` with
   the service environment; a confirmed reset sets the rights of `setup` back to the base plus read for one account (`-SetupReaderSid`,
   else the account that runs it) and restarts the service. Then open Distill from the Start menu: the setup opens with a new code.
@@ -160,6 +165,7 @@ Residual risks (accepted):
 - The interactive setup: the download page of the web flavour, the progress page while the runtime installs, the texts of the last
   page and the uninstall question are seen only in a silent CI run; whether `conhost --headless` hides every window on a real desktop.
   Both need a person at a PC (package P11).
+- The `/repair` fallback of the runtime installation: no CI leg leaves a framework missing after its installer.
 
 - The whole installation on a real Windows (only the CI job will show it): virtual accounts reaching their folders through the closed
   data folder, the event log under a virtual account, PostgreSQL under NetworkService in `C:\ProgramData\KlacksDistill\pgdata`, the

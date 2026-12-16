@@ -2,7 +2,7 @@
 
 On Windows, Distill is installed with its setup program and runs in the background as Windows services, also when nobody is signed in. Its address on the PC is http://127.0.0.1:5080 (local_address). The program is in C:\Program Files\KlacksDistill, the data (database, keys, settings, logs, backups) in C:\ProgramData\KlacksDistill.
 
-Installing: run the setup (Distill-Setup-win-x64.exe, on ARM64 PCs Distill-Setup-win-arm64.exe) and allow it as administrator. If the .NET runtime is missing, the setup installs it from Microsoft first. If another program uses port 5080 or 5095, it stops before changing anything. The last page has "Open Distill", ticked.
+Installing: run the setup (Distill-Setup-win-x64.exe, on ARM64 PCs Distill-Setup-win-arm64.exe) and allow it as administrator. If the .NET runtime is missing, the setup installs it from Microsoft first. If another program uses port 5080 or 5095, it stops before changing anything. The last page has "Open Distill", ticked. The setup is a preview build for now: until it is signed, Windows may warn about an unknown publisher.
 
 Starting Distill: open the Start menu and choose "Distill". It waits until Distill answers and opens it in its own window (Microsoft Edge, otherwise the default browser). After the setup it opens the start page; the owner signs in with the password.
 
