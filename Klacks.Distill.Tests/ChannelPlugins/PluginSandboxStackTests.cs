@@ -65,12 +65,6 @@ public class PluginSandboxStackTests
             .ShouldBe(PluginRunOutcome.Ok);
     }
 
-    [Test]
-    public async Task A_deep_source_expression_ends_the_run()
-    {
-        (await CheckAsync("return " + new string('(', 50_000) + "1" + new string(')', 50_000) + ";")).ShouldBe(PluginRunOutcome.Failed);
-    }
-
     [TestCase("return { userId: String('x'.repeat(2 ** 28).length) };")]
     [TestCase("return { userId: String(''.padEnd(2 ** 28, 'ab').length) };")]
     [TestCase("return { userId: String(new ArrayBuffer(2 ** 28).byteLength) };")]

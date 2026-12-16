@@ -34,6 +34,7 @@ public static class PluginPackageRefusalWords
         [PluginPackageRefusal.SignatureInvalid] = "signatureInvalid",
         [PluginPackageRefusal.FieldInUse] = "fieldInUse",
         [PluginPackageRefusal.HashMismatch] = "hashMismatch",
+        [PluginPackageRefusal.ScriptInvalid] = "scriptInvalid",
     };
 
     /// <summary>

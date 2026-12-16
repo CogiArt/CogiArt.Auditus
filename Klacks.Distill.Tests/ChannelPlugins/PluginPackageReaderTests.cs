@@ -147,6 +147,44 @@ public class PluginPackageReaderTests
         Unkeyed.Read(PluginZip.Build(badScript)).Refusal.ShouldBe(PluginPackageRefusal.ScriptMissing);
     }
 
+    private static PluginPackageRefusal? ScriptRefusal(string script)
+    {
+        var entries = PluginZip.ValidEntries();
+        entries["plugin.js"] = Encoding.UTF8.GetBytes(script);
+        return Unkeyed.Read(PluginZip.Build(entries)).Refusal;
+    }
+
+    private static string Template(int parts) => "`" + string.Concat(Enumerable.Repeat("${s}", parts)) + "`";
+
+    [Test]
+    public void A_template_literal_with_at_most_sixteen_expressions_is_read()
+    {
+        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = " + Template(16) + ";\n").ShouldBeNull();
+        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = `${`${s}`}` + `${s}`;\n").ShouldBeNull();
+    }
+
+    [TestCase("const s = 'x'; export const t = {0};", 17)]
+    [TestCase("const s = 'x'; export const t = `${s}${{0}}`;", 16)]
+    [TestCase("const s = 'x'; const tag = (a) => a; export const t = tag{0};", 17)]
+    public void A_template_literal_with_more_than_sixteen_expressions_is_refused(string code, int parts)
+    {
+        ScriptRefusal(PluginZip.Script + code.Replace("{0}", Template(parts), StringComparison.Ordinal) + "\n").ShouldBe(PluginPackageRefusal.ScriptInvalid);
+    }
+
+    [TestCase("export function check(ctx) { return ; ")]
+    [TestCase("export function check(ctx) { return `${ctx; }")]
+    public void A_script_that_is_no_module_is_refused(string script)
+    {
+        ScriptRefusal(script).ShouldBe(PluginPackageRefusal.ScriptInvalid);
+    }
+
+    [Test]
+    public void A_deeply_nested_script_is_refused_without_a_crash()
+    {
+        ScriptRefusal("export function check(ctx) { return " + new string('(', 50_000) + "1" + new string(')', 50_000) + "; }")
+            .ShouldBe(PluginPackageRefusal.ScriptInvalid);
+    }
+
     [Test]
     public void Translations_are_used_and_fall_back_to_the_manifest()
     {
@@ -232,7 +270,7 @@ public class PluginPackageReaderTests
             "notZip", "tooLarge", "tooManyEntries", "unsafeEntry", "unknownEntry", "manifestMissing", "manifestInvalid", "scriptMissing",
             "scriptTooLarge", "formatUnsupported", "typeLanguage", "typeUnknown", "apiTooNew", "invalidId", "invalidVersion", "invalidText",
             "invalidField", "invalidRoute", "invalidHost", "invalidAuth", "invalidOpenLink", "invalidTranslation", "signatureInvalid",
-            "fieldInUse", "hashMismatch",
+            "fieldInUse", "hashMismatch", "scriptInvalid",
         ]);
     }
 }

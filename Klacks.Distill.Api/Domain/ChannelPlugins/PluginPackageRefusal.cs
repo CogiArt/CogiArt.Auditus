@@ -32,4 +32,5 @@ public enum PluginPackageRefusal
     SignatureInvalid = 22,
     FieldInUse = 23,
     HashMismatch = 24,
+    ScriptInvalid = 25,
 }
