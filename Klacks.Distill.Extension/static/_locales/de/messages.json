@@ -233,6 +233,9 @@
   "errorPasswordRequired": {
     "message": "Gib das Passwort neu ein, wenn du die Login-Adresse oder die weiteren Adressen änderst."
   },
+  "passwordDroppedHint": {
+    "message": "Neue Adresse: bitte das Passwort neu eingeben."
+  },
   "manageSubtitle": {
     "message": "Verbindung zu Distill, Tresor-Passwort und gespeicherte Anmeldungen"
   },

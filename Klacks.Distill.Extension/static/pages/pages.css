@@ -262,6 +262,10 @@ summary:focus-visible {
   outline-offset: 1px;
 }
 
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
 small {
   color: var(--muted);
 }

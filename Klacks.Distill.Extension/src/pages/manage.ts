@@ -13,12 +13,15 @@
  * the field is still empty); the eye icon shows or masks it, and every closing of the form masks it again. Once the service, the
  * login address or the sites are changed, the filled-in stored password is taken out again (also when the change comes before the
  * stored password arrives, which then stays out, and also when the owner only edited it; a password typed into the emptied field
- * stays), so it never travels to another address unless the owner types it there. When the vault locks by itself (auto-lock, idle),
+ * stays), so it never travels to another address unless the owner types it there; while it is out, a hint at the password field says
+ * so and the field is marked as required and invalid until the owner types a password, and a refusal of a save for a missing password
+ * shows the same hint and puts the focus into the field. When the vault locks by itself (auto-lock, idle),
  * the page reads the state again and so clears the form. An empty password field keeps the stored one only while login address and
  * sites stay the same (the service worker decides). Every password field is cleared as soon as its value is sent, and the login form
  * with its password is cleared when it is cancelled or the vault is no longer unlocked. Texts from the server or the vault are set as
  * text.
  */
+import { ANSWER_ERRORS } from '../shared/answer-errors.js';
 import { hostPattern, toDistillOrigin, toServiceOrigin } from '../origin/origin-rules.js';
 import { navigatorBrands, proposedLabel, readDevicePlatform, sharesPlatform } from '../shared/device-platform.js';
 import type { EntrySummary } from '../shared/entry-summary.interface.js';
@@ -48,6 +51,7 @@ const LINE_BREAK = '\n';
 const TEXT_INPUT = 'text';
 const PASSWORD_INPUT = 'password';
 const PRESSED = 'aria-pressed';
+const INVALID = 'aria-invalid';
 const SESSION_AREA = 'session';
 const EDIT_SELECTOR = '[data-action="edit"]';
 const DELETE_SELECTOR = '[data-action="delete"]';
@@ -100,6 +104,7 @@ const sitesField = required<HTMLTextAreaElement>(document, 'entry-sites');
 const usernameField = required<HTMLInputElement>(document, 'entry-username');
 const entryPassword = required<HTMLInputElement>(document, 'entry-password');
 const revealButton = required<HTMLButtonElement>(document, 'entry-password-reveal');
+const passwordHint = required<HTMLElement>(document, 'entry-password-hint');
 
 let currentEntries: readonly EntrySummary[] = [];
 let entryFormOpening = 0;
@@ -159,10 +164,18 @@ function reveal(shown: boolean): void {
   setTooltip(revealButton, text(shown ? MANAGE_TEXT_KEYS.hidePassword : MANAGE_TEXT_KEYS.showPassword));
 }
 
+function markPasswordNeeded(needed: boolean): void {
+  passwordHint.hidden = !needed;
+  entryPassword.required = needed;
+  if (needed) entryPassword.setAttribute(INVALID, String(true));
+  else entryPassword.removeAttribute(INVALID);
+}
+
 function closeEntryForm(): void {
   entryFormOpening += 1;
   passwordFromVault = false;
   targetChanged = false;
+  markPasswordNeeded(false);
   reveal(false);
   entryPassword.value = EMPTY;
   usernameField.value = EMPTY;
@@ -204,7 +217,10 @@ async function fillStoredPassword(entryId: string, opening: number): Promise<voi
 
 function dropFilledPasswordOnNewTarget(): void {
   targetChanged = true;
-  if (passwordFromVault) entryPassword.value = EMPTY;
+  if (passwordFromVault) {
+    entryPassword.value = EMPTY;
+    markPasswordNeeded(true);
+  }
   passwordFromVault = false;
 }
 
@@ -396,6 +412,10 @@ async function saveEntry(event: Event): Promise<void> {
   if (answer.ok) closeEntryForm();
   await refresh();
   sayAnswer(answer, text(MANAGE_TEXT_KEYS.entrySaved, [serviceLabel(serviceKey)]));
+  if (!answer.ok && answer.error === ANSWER_ERRORS.passwordRequired && !entryForm.hidden) {
+    markPasswordNeeded(true);
+    entryPassword.focus();
+  }
 }
 
 localize(document, chrome);
@@ -418,6 +438,7 @@ revealButton.addEventListener('click', () => reveal(entryPassword.type === PASSW
 chrome.storage.onChanged.addListener(refreshWhenLocked);
 entryPassword.addEventListener('input', () => {
   if (entryPassword.value === EMPTY) passwordFromVault = false;
+  else markPasswordNeeded(false);
 });
 loginUrlField.addEventListener('input', dropFilledPasswordOnNewTarget);
 sitesField.addEventListener('input', dropFilledPasswordOnNewTarget);

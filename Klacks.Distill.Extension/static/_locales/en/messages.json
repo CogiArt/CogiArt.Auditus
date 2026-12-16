@@ -233,6 +233,9 @@
   "errorPasswordRequired": {
     "message": "Enter the password again when you change the login address or the further addresses."
   },
+  "passwordDroppedHint": {
+    "message": "New address: please enter the password again."
+  },
   "manageSubtitle": {
     "message": "Connection to Distill, vault password and stored logins"
   },

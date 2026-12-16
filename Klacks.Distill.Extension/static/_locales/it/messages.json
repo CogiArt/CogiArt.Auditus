@@ -233,6 +233,9 @@
   "errorPasswordRequired": {
     "message": "Inserisci di nuovo la password quando cambi l'indirizzo di accesso o gli altri indirizzi."
   },
+  "passwordDroppedHint": {
+    "message": "Nuovo indirizzo: inserisci di nuovo la password."
+  },
   "manageSubtitle": {
     "message": "Collegamento a Distill, password della cassaforte e accessi salvati"
   },

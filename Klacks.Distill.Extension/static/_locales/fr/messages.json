@@ -233,6 +233,9 @@
   "errorPasswordRequired": {
     "message": "Saisissez à nouveau le mot de passe lorsque vous modifiez l'adresse de connexion ou les autres adresses."
   },
+  "passwordDroppedHint": {
+    "message": "Nouvelle adresse : veuillez saisir à nouveau le mot de passe."
+  },
   "manageSubtitle": {
     "message": "Connexion à Distill, mot de passe du coffre et identifiants enregistrés"
   },
