@@ -50,7 +50,8 @@ public static class ChannelPluginDescriptions
                 ? new PluginAccessChange(
                     access.Hosts,
                     access.PostRoutes.Select(route => route.Name).ToList(),
-                    access.Routes.Where(route => route.UsesCredential).Select(route => route.Name).ToList())
+                    access.Routes.Where(route => route.UsesCredential).Select(route => route.Name).ToList(),
+                    [])
                 : PluginAccessSummary.Compare(installedPackage.Manifest, manifest);
         return new ChannelPluginPreview(
             manifest.Id, manifest.Version, package.NameIn(language), package.DescriptionIn(language), manifest.Author, manifest.Homepage,
