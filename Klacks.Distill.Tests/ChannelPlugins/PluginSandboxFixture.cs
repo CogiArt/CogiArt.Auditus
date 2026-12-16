@@ -31,7 +31,7 @@ internal static class PluginSandboxFixture
         var entries = PluginZip.ValidEntries();
         entries["plugin.js"] = Encoding.UTF8.GetBytes(script);
         entries["manifest.json"] = Encoding.UTF8.GetBytes(manifest);
-        var package = new PluginPackageReader(null).Read(PluginZip.Build(entries)).Package!;
+        var package = new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.Build(entries)).Package!;
         return new PluginRunInput(
             package,
             new Dictionary<string, string> { ["server"] = "social.example", ["user"] = "owner" },

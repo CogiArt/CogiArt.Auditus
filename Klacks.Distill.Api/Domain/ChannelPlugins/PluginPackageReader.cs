@@ -17,7 +17,8 @@ namespace Klacks.Distill.Api.Domain.ChannelPlugins;
 /// never executed here.
 /// </summary>
 /// <param name="publicKey">The SubjectPublicKeyInfo of the publisher key; null or empty when Distill has none</param>
-public sealed class PluginPackageReader(byte[]? publicKey)
+/// <param name="scriptCheck">Checks the shape of <c>plugin.js</c> (in the host: <c>PluginScriptShape</c>)</param>
+public sealed class PluginPackageReader(byte[]? publicKey, IPluginScriptCheck scriptCheck)
 {
     public const string ManifestEntry = "manifest.json";
     public const string ScriptEntry = "plugin.js";
@@ -93,7 +94,7 @@ public sealed class PluginPackageReader(byte[]? publicKey)
         var manifest = PluginManifestReader.Read(Decode(manifestBytes, PluginPackageRefusal.ManifestInvalid));
         var script = Decode(scriptBytes, PluginPackageRefusal.ScriptMissing);
         PluginManifestReader.Require(script.Trim().Length > 0, PluginPackageRefusal.ScriptMissing);
-        PluginManifestReader.Require(PluginScriptShape.IsAccepted(script), PluginPackageRefusal.ScriptInvalid);
+        PluginManifestReader.Require(scriptCheck.IsAccepted(script), PluginPackageRefusal.ScriptInvalid);
 
         var texts = new Dictionary<string, PluginTexts>(StringComparer.Ordinal);
         foreach (var language in Languages)

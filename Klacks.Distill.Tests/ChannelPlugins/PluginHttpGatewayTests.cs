@@ -45,7 +45,7 @@ public class PluginHttpGatewayTests
     }
 
     private static PluginManifest Manifest(string manifest = PluginZip.Manifest) =>
-        new PluginPackageReader(null).Read(PluginZip.WithManifest(manifest)).Package!.Manifest;
+        new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.WithManifest(manifest)).Package!.Manifest;
 
     private static PluginCall Call(
         string route, (string, string)[]? path = null, (string, string)[]? query = null, (string, string)[]? body = null) =>
@@ -339,7 +339,7 @@ public class PluginHttpGatewayTests
     public void The_secret_values_never_print()
     {
         Secrets.ToString().ShouldNotContain(Secret);
-        new PluginRunInput(new PluginPackageReader(null).Read(PluginZip.Valid()).Package!, Settings, Secrets, null).ToString()
+        new PluginRunInput(new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.Valid()).Package!, Settings, Secrets, null).ToString()
             .ShouldNotContain(Secret);
     }
 }

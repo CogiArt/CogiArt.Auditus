@@ -31,6 +31,7 @@ using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.HackerNews;
 using Klacks.Distill.Api.Infrastructure.Mastodon;
 using Klacks.Distill.Api.Infrastructure.Mediator;
+using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.Misskey;
 using Klacks.Distill.Api.Infrastructure.Network;
@@ -169,6 +170,7 @@ builder.Services.AddSingleton<IMisskeyAuthorisation, MisskeyAuthorisationService
 builder.Services.AddGuardedNetworkHttpClient(
     ChannelPluginHttpConstants.HttpClientName, ChannelPluginHttpConstants.ClientOptions, ReadOnlyRequestGuardHandler.PerRequest);
 builder.Services.AddSingleton<IChannelPluginRunner, ChannelPluginRunner>();
+builder.Services.AddSingleton<IPluginScriptCheck, PluginScriptShape>();
 builder.Services.AddSingleton<SlackChatReader>();
 builder.Services.AddSingleton<IChatSourceKindReader>(provider => provider.GetRequiredService<SlackChatReader>());
 builder.Services.AddScoped<TelegramChatReader>();

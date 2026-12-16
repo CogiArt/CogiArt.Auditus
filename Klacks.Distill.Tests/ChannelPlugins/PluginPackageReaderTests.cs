@@ -14,7 +14,7 @@ namespace Klacks.Distill.Tests.ChannelPlugins;
 [TestFixture]
 public class PluginPackageReaderTests
 {
-    private static readonly PluginPackageReader Unkeyed = new(null);
+    private static readonly PluginPackageReader Unkeyed = new(null, new PluginScriptShape());
 
     [Test]
     public void A_valid_package_is_read()
@@ -154,21 +154,20 @@ public class PluginPackageReaderTests
         return Unkeyed.Read(PluginZip.Build(entries)).Refusal;
     }
 
-    private static string Template(int parts) => "`" + string.Concat(Enumerable.Repeat("${s}", parts)) + "`";
-
     [Test]
-    public void A_template_literal_with_at_most_sixteen_expressions_is_read()
+    public void A_template_literal_without_expressions_is_read()
     {
-        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = " + Template(16) + ";\n").ShouldBeNull();
-        ScriptRefusal(PluginZip.Script + "const s = 'x'; export const t = `${`${s}`}` + `${s}`;\n").ShouldBeNull();
+        ScriptRefusal(PluginZip.Script + "export const t = `plain\\n text`;\n").ShouldBeNull();
     }
 
-    [TestCase("const s = 'x'; export const t = {0};", 17)]
-    [TestCase("const s = 'x'; export const t = `${s}${{0}}`;", 16)]
-    [TestCase("const s = 'x'; const tag = (a) => a; export const t = tag{0};", 17)]
-    public void A_template_literal_with_more_than_sixteen_expressions_is_refused(string code, int parts)
+    [TestCase("const s = 'x'; export const t = `${s}`;")]
+    [TestCase("const s = 'x'; export const t = `a${s}b${s}`;")]
+    [TestCase("export const t = `${`x`}`;")]
+    [TestCase("const tag = (a) => a; export const t = tag`plain`;")]
+    [TestCase("export const t = String.raw`a\\b`;")]
+    public void A_template_literal_with_an_expression_or_a_tag_is_refused(string code)
     {
-        ScriptRefusal(PluginZip.Script + code.Replace("{0}", Template(parts), StringComparison.Ordinal) + "\n").ShouldBe(PluginPackageRefusal.ScriptInvalid);
+        ScriptRefusal(PluginZip.Script + code + "\n").ShouldBe(PluginPackageRefusal.ScriptInvalid);
     }
 
     [TestCase("export function check(ctx) { return ; ")]
@@ -220,7 +219,7 @@ public class PluginPackageReaderTests
     public void A_package_signed_with_the_key_is_signed_and_a_tampered_one_is_refused()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var reader = new PluginPackageReader(key.ExportSubjectPublicKeyInfo());
+        var reader = new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape());
         var entries = PluginZip.ValidEntries();
         entries["signature.sig"] = PluginSignature.Sign(PluginSignature.CanonicalBytes(entries), key);
         var tampered = new Dictionary<string, byte[]>(entries) { ["plugin.js"] = Encoding.UTF8.GetBytes(PluginZip.Script + "//") };
@@ -239,7 +238,7 @@ public class PluginPackageReaderTests
         var entries = PluginZip.ValidEntries();
         entries["signature.sig"] = PluginSignature.Sign(PluginSignature.CanonicalBytes(entries), other);
 
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(PluginZip.Build(entries)).Refusal
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(PluginZip.Build(entries)).Refusal
             .ShouldBe(PluginPackageRefusal.SignatureInvalid);
     }
 

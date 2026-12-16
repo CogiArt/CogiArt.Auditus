@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Shouldly;
 
 namespace Klacks.Distill.Tests.ChannelPlugins;
@@ -13,7 +14,7 @@ namespace Klacks.Distill.Tests.ChannelPlugins;
 public class PluginAccessSummaryTests
 {
     private static PluginManifest Manifest(string manifest = PluginZip.Manifest) =>
-        new PluginPackageReader(null).Read(PluginZip.WithManifest(manifest)).Package!.Manifest;
+        new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.WithManifest(manifest)).Package!.Manifest;
 
     [Test]
     public void The_summary_lists_hosts_routes_reasons_and_credential_use()
