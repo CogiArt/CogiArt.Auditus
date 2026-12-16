@@ -2,6 +2,7 @@
 
 using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Shouldly;
 
@@ -59,7 +60,7 @@ public sealed class PluginFieldUseTests
     private static PluginManifest ManifestOf(string manifest)
     {
         manifest.ShouldContain("\"key\": \"server\"");
-        var read = new PluginPackageReader(null).Read(PluginZip.WithManifest(manifest));
+        var read = new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.WithManifest(manifest));
         read.Refusal.ShouldBeNull();
         return read.Package!.Manifest;
     }

@@ -9,6 +9,7 @@ using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Domain.Services;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Tests.Api;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Klacks.Distill.Tests.Telegram;
@@ -62,7 +63,7 @@ public sealed class PluginConnectionTestHandlerTests
             TelegramAccountSessions.Create(new FakeTelegram(), _repository, _credentials, Substitute.For<ISecretProtector>()),
             LinkedDeviceAccountSessions.Unused(_repository), Substitute.For<IMastodonTokenVerifier>(), new FakeHackerNewsUserLookup(),
             Substitute.For<IDiscourseIdentityLookup>(), Substitute.For<IMisskeyTokenProbe>(), new SignInHaltLedger(),
-            new PluginAccountRuntime(_plugins, new PluginPackageReader(null)), _runner);
+            new PluginAccountRuntime(_plugins, new PluginPackageReader(null, new PluginScriptShape())), _runner);
     }
 
     [Test]

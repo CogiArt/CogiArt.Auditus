@@ -5,6 +5,7 @@ using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -40,7 +41,7 @@ public sealed class PluginChatReaderTests
         };
         _runner = new FakeChannelPluginRunner();
         _reader = new PluginChatReader(
-            new PluginAccountRuntime(_plugins, new PluginPackageReader(null)), _runner, new FixedClock(Now),
+            new PluginAccountRuntime(_plugins, new PluginPackageReader(null, new PluginScriptShape())), _runner, new FixedClock(Now),
             NullLogger<PluginChatReader>.Instance);
     }
 

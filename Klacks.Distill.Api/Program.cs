@@ -380,7 +380,7 @@ builder.Services.AddScoped<IMicrosoftSignInSettingRepository, MicrosoftSignInSet
 builder.Services.AddScoped<IChannelSetupRepository, ChannelSetupRepository>();
 builder.Services.AddScoped<IChannelVaultRepository, ChannelVaultRepository>();
 builder.Services.AddScoped<IChannelPluginRepository, ChannelPluginRepository>();
-builder.Services.AddSingleton(_ => new PluginPackageReader(PluginSigningKey.Embedded()));
+builder.Services.AddSingleton(services => new PluginPackageReader(PluginSigningKey.Embedded(), services.GetRequiredService<IPluginScriptCheck>()));
 builder.Services.AddScoped<PluginAccountRuntime>();
 builder.Services.Configure<VaultExtensionOptions>(builder.Configuration.GetSection(VaultExtensionOptions.SectionName));
 builder.Services.AddSingleton<IVaultExtensionPackage, VaultExtensionPackage>();

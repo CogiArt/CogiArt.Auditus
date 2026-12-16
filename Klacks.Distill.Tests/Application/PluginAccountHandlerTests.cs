@@ -8,6 +8,7 @@ using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Domain.Services;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.Concurrency;
 using Klacks.Distill.Api.Infrastructure.Security;
 using Klacks.Distill.Tests.ChannelPlugins;
@@ -140,7 +141,7 @@ public sealed class PluginAccountHandlerTests
         _runner.Checks[^1].Settings["user"].ShouldBe("me");
     }
 
-    private PluginAccountRuntime Runtime() => new(_plugins, new PluginPackageReader(null));
+    private PluginAccountRuntime Runtime() => new(_plugins, new PluginPackageReader(null, new PluginScriptShape()));
 
     private Task<CreatePluginAccountOutcome> CreateAsync(Dictionary<string, string> values) =>
         new CreatePluginAccountCommandHandler(
