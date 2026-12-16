@@ -11,6 +11,7 @@ describe('channel plugin refusals', () => {
     ['signatureInvalid', 'channel-plugins.refusal.signature-invalid'],
     ['hashMismatch', 'channel-plugins.refusal.hash-mismatch'],
     ['fieldInUse', 'channel-plugins.refusal.field-in-use'],
+    ['scriptInvalid', 'channel-plugins.refusal.script-invalid'],
   ])('turns the reason %s into its text key', (reason, key) => {
     expect(refusalReasonKey(refused({ reason }))).toBe(key);
     expect(hasRefusalReason(refused({ reason }))).toBe(true);

@@ -3,10 +3,10 @@
 /**
  * The i18n keys of the channel plugins: the fixed refusal reasons of a preview or an install (the API sends only these codes, never a
  * text of the plugin; an unknown code gets the general refusal), the texts of the HTTP answers of each call, and the account errors
- * and connection test answers of a plugin account.
+ * and connection test answers of a plugin account. A 404 on replacing a secret means the account is gone or its plugin was removed or
+ * switched off; the API does not tell which, so the text holds for both.
  */
 import { HttpStatus } from '../../domain/constants/http-status.constants';
-import { MAILBOX_GONE_KEY } from '../mailboxes/mailbox-text-keys.constants';
 
 export const PLUGIN_REFUSAL_FALLBACK_KEY = 'channel-plugins.refusal.unknown';
 
@@ -36,6 +36,7 @@ export const PLUGIN_REFUSAL_KEYS: Readonly<Record<string, string>> = {
   signatureInvalid: 'channel-plugins.refusal.signature-invalid',
   fieldInUse: 'channel-plugins.refusal.field-in-use',
   hashMismatch: 'channel-plugins.refusal.hash-mismatch',
+  scriptInvalid: 'channel-plugins.refusal.script-invalid',
 };
 
 export const PLUGIN_GONE_KEY = 'channel-plugins.error.gone';
@@ -75,7 +76,7 @@ export const PLUGIN_ACCOUNT_CREATE_ERROR_KEYS: Readonly<Partial<Record<number, s
 
 export const PLUGIN_ACCOUNT_RENEW_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.BAD_REQUEST]: 'channel-plugins.account.error.invalid',
-  [HttpStatus.NOT_FOUND]: MAILBOX_GONE_KEY,
+  [HttpStatus.NOT_FOUND]: 'channel-plugins.account.error.renew-gone',
   [HttpStatus.UNPROCESSABLE_ENTITY]: 'channel-plugins.account.error.other-user',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'channel-plugins.account.error.invalid',
   [HttpStatus.FAILED_DEPENDENCY]: 'channel-plugins.account.error.refused',

@@ -175,6 +175,17 @@ describe('PluginAccountDialogComponent', () => {
     expect(activeModal.close).toHaveBeenCalledWith({ accountId: 'acc-7', displayName: 'My Lemmy', renewed: true });
   });
 
+  it('says for a 404 on replacing a secret that the account or its plugin is no longer available', async () => {
+    await open({ mode: 'renew', plugin: pluginOf(), accountId: 'acc-7', displayName: 'anna@lemmy.example' });
+    await type('#plugin-account-field-0', TOKEN);
+    await submit();
+    http.expectOne({ method: 'PUT', url: SECRET_URL }).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    expect(textOf(el('#plugin-account-error'))).toBe(
+      'This account or its plugin is no longer available (removed or switched off). Close the dialog and look at the list again.',
+    );
+  });
+
   it('says that a replaced secret of another user of the channel is refused (422)', async () => {
     await open({ mode: 'renew', plugin: pluginOf(), accountId: 'acc-7', displayName: 'My Lemmy' });
     await type('#plugin-account-field-0', TOKEN);
