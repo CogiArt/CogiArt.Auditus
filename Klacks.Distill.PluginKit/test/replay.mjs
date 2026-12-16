@@ -37,7 +37,7 @@ const KINDS = new Set(['mention', 'reply', 'direct']);
 const LANGUAGES = ['de', 'en', 'fr', 'it'];
 const TEXT_LIMITS = { name: 60, description: 300, label: 80, help: 400 };
 const BUILT_IN_CHANNEL_NAMES = new Set([
-  'DISCORD', 'DISCOURSE', 'FACEBOOK', 'HACKERNEWS', 'IMAP', 'INSTAGRAM', 'LINKEDIN', 'MAIL', 'MASTODON', 'MISSKEY', 'PINTEREST', 'QUORA',
+  'DISCORD', 'DISCOURSE', 'FACEBOOK', 'HACKERNEWS', 'IMAP', 'INSTAGRAM', 'LINKEDIN', 'MAIL', 'MASTODON', 'MISSKEY', 'PINTEREST', 'PLUGIN', 'QUORA',
   'REDDIT', 'SIGNAL', 'SLACK', 'SNAPCHAT', 'TEAMS', 'TELEGRAM', 'TIKTOK', 'TUMBLR', 'WHATSAPP',
 ]);
 const FORMAT_CHARACTER = /(?![\u200c\u200d])\p{Cf}/u;
