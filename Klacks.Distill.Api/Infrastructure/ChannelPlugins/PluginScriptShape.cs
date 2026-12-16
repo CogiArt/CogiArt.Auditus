@@ -2,8 +2,9 @@
 
 using Acornima;
 using Acornima.Ast;
+using Klacks.Distill.Api.Domain.ChannelPlugins;
 
-namespace Klacks.Distill.Api.Domain.ChannelPlugins;
+namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 
 /// <summary>
 /// Checks the shape of a plugin script when the package is read: it must parse as a module (with the parser the engine uses), and it
@@ -12,13 +13,13 @@ namespace Klacks.Distill.Api.Domain.ChannelPlugins;
 /// <c>String.raw</c> or a tag function called with a frozen strings array), and those built-ins are bounded by the prelude. A script
 /// nested too deeply to parse on the reading thread is refused as well.
 /// </summary>
-public static class PluginScriptShape
+public sealed class PluginScriptShape : IPluginScriptCheck
 {
     /// <summary>
     /// True when the script parses as a module and holds no template literal with an expression and no tagged template.
     /// </summary>
     /// <param name="script">The text of <c>plugin.js</c></param>
-    public static bool IsAccepted(string script)
+    public bool IsAccepted(string script)
     {
         Module module;
         try

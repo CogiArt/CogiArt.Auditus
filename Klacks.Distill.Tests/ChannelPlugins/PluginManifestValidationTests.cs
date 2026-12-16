@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Shouldly;
 
 namespace Klacks.Distill.Tests.ChannelPlugins;
@@ -14,7 +15,7 @@ public class PluginManifestValidationTests
     private const string ItemRoute = """{ "name": "item", "method": "GET", "host": "hacker-news.firebaseio.com", "path": "/v0/item/{id}.json", "query": [], "auth": "none" }""";
     private const string BearerAuth = """ "auth": { "token": { "type": "bearer", "secret": "token" } }""";
 
-    private static readonly PluginPackageReader Reader = new(null);
+    private static readonly PluginPackageReader Reader = new(null, new PluginScriptShape());
 
     private static PluginPackageRefusal? Refusal(string from, string to)
     {

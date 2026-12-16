@@ -20,7 +20,7 @@ public class PluginSecretEchoTests
 
     private static bool Echoes(string secret, string json)
     {
-        var manifest = new PluginPackageReader(null).Read(PluginZip.Valid()).Package!.Manifest;
+        var manifest = new PluginPackageReader(null, new PluginScriptShape()).Read(PluginZip.Valid()).Package!.Manifest;
         var echo = PluginSecretEcho.Of(
             manifest, new Dictionary<string, string>(), new PluginSecretValues(new Dictionary<string, string> { ["token"] = secret }));
         using var document = JsonDocument.Parse(json);

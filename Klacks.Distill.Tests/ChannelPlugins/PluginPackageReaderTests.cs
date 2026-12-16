@@ -14,7 +14,7 @@ namespace Klacks.Distill.Tests.ChannelPlugins;
 [TestFixture]
 public class PluginPackageReaderTests
 {
-    private static readonly PluginPackageReader Unkeyed = new(null);
+    private static readonly PluginPackageReader Unkeyed = new(null, new PluginScriptShape());
 
     [Test]
     public void A_valid_package_is_read()
@@ -219,7 +219,7 @@ public class PluginPackageReaderTests
     public void A_package_signed_with_the_key_is_signed_and_a_tampered_one_is_refused()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var reader = new PluginPackageReader(key.ExportSubjectPublicKeyInfo());
+        var reader = new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape());
         var entries = PluginZip.ValidEntries();
         entries["signature.sig"] = PluginSignature.Sign(PluginSignature.CanonicalBytes(entries), key);
         var tampered = new Dictionary<string, byte[]>(entries) { ["plugin.js"] = Encoding.UTF8.GetBytes(PluginZip.Script + "//") };
@@ -238,7 +238,7 @@ public class PluginPackageReaderTests
         var entries = PluginZip.ValidEntries();
         entries["signature.sig"] = PluginSignature.Sign(PluginSignature.CanonicalBytes(entries), other);
 
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(PluginZip.Build(entries)).Refusal
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(PluginZip.Build(entries)).Refusal
             .ShouldBe(PluginPackageRefusal.SignatureInvalid);
     }
 
