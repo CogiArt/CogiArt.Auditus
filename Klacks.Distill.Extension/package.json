@@ -7,6 +7,8 @@
   "engines": { "node": "^22.22.3 || ^24.14.0" },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:store": "node scripts/build-store.mjs",
+    "sign:firefox": "node scripts/sign-firefox-unlisted.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },

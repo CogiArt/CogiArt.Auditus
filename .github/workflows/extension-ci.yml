@@ -31,3 +31,7 @@ jobs:
       - run: npm run build
       - name: the guard specs hold for the built folder too
         run: npx vitest run test/guards
+      - run: npm run build:store
+      - run: npm ci --prefix signing --ignore-scripts
+      - name: the Firefox store package passes the AMO linter (no credentials needed)
+        run: node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox --warnings-as-errors --no-config-discovery

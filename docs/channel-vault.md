@@ -48,6 +48,84 @@ Risiken). Beim Koppeln schlägt Firefox keinen Namen vor, und die Erweiterung sc
 Anfrage (die übliche Browser-Kennung im Kopf jeder Anfrage speichert Distill dafür nicht); du gibst dem
 Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine technischen Daten als übertragen ausweist). Schritt-für-Schritt-Prüfung: `Klacks.Distill.Extension/docs/manual-test-firefox-opera.md`.
 
+### Store-Pakete bauen (Owner-Entscheid 2026-12-16)
+
+Die ZIP-Datei aus Distill hat **ein** Manifest für alle Browser (darum meldet Opera «'background.scripts' requires manifest version
+of 2 or lower» und Firefox einen Hinweis zu `background.service_worker`). Für die Stores gibt es eigene Pakete, eines je Ziel. Im
+Ordner `Klacks.Distill.Extension`:
+
+```
+npm ci
+npm run build:store
+```
+
+Das schreibt in `Klacks.Distill.Extension/store/` (nicht eingecheckt):
+
+| Datei | Wofür |
+|-------|-------|
+| `distill-channel-vault-<Version>-chromium.zip` | Chrome Web Store, Edge Add-ons, Opera addons. Manifest nur mit `background.service_worker`, ohne Firefox-Angaben. |
+| `distill-channel-vault-<Version>-firefox.zip` | addons.mozilla.org (AMO). Manifest nur mit `background.scripts`, gleiche Add-on-ID, `strict_min_version` 153.0 und Datenangabe `authenticationInfo` wie bisher. |
+| `distill-channel-vault-<Version>-firefox-source.zip` | Der Quellcode, den AMO zusätzlich verlangt, weil das ausgelieferte JavaScript aus TypeScript übersetzt ist. Enthält eine `AMO-SOURCE-README.md` mit den genauen Bauschritten und den Node-/npm-Versionen des Baus. |
+| `chromium/`, `firefox/` | Dieselben Pakete entpackt, zum Probeladen und für die Signierung. |
+
+Die Version im Dateinamen ist die aus `package.json` (sie muss mit `static/manifest.json` übereinstimmen, sonst bricht der Bau ab).
+Zwei Bauten aus demselben Stand mit derselben Node-Version ergeben byte-gleiche ZIP-Dateien (geprüft auf Windows; auch der Neubau
+aus dem Source-ZIP ergab dieselben Bytes). Zeilenenden und Zeitstempel sind festgelegt, damit die Dateien im Paket auf jedem System
+gleich sind; byte-gleiche ZIPs zwischen Windows und Linux sind nicht geprüft. Rechte, Tastenkürzel (Strg+Umschalt+F,
+Mac Control+Umschalt+F) und Sicherheitsregeln sind in allen Paketen gleich; das prüft `test/guards/store-build.spec.ts`. Vor dem
+Hochladen zu AMO prüfst du das Firefox-Paket ohne Zugangsdaten: `npm ci --prefix signing`, dann
+`node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox` (erwartet: 0 Fehler, 0 Warnungen). Beim
+Einreichen: in Chrome, Edge und Opera das Chromium-ZIP hochladen; bei AMO das Firefox-ZIP und auf die Frage nach dem Quellcode das
+Source-ZIP.
+
+Eine Versionsnummer nimmt AMO pro Add-on nur **einmal** an, egal ob gelistet oder nicht gelistet (die AMO-Schnittstelle antwortet
+409 «version already exists»; in der aktuellen Mozilla-Doku nicht ausdrücklich für beide Kanäle gefunden, Stand 2026-12-16, darum
+vorsichtshalber so behandeln). Wer eine Version unlisted signiert hat, braucht für die öffentliche Einreichung die nächste Nummer:
+`version` in `package.json` **und** `static/manifest.json` gemeinsam erhöhen.
+
+Was Distill heute zum Herunterladen anbietet, bleibt das gemeinsame Paket aus `npm run build` (`deploy/build-release.sh`). Ob Distill
+später stattdessen das Chromium-ZIP und die signierte Firefox-Datei anbietet, ist offen und noch nicht umgesetzt.
+
+### Firefox dauerhaft: nicht gelistet signieren (AMO unlisted)
+
+Für deinen eigenen Firefox (und erste Tests) lässt du das Firefox-Paket von Mozilla als **nicht gelistetes** Add-on signieren. Die
+signierte `.xpi`-Datei bleibt nach dem Neustart installiert. Sie aktualisiert sich aber nicht von selbst; für Kunden ist der
+gelistete AMO-Eintrag gedacht (automatische Updates).
+
+**Einmalig: AMO-Zugang anlegen und in einer geschützten GitHub-Umgebung hinterlegen.** Die Werte tippst du nie in einen Chat und
+speicherst sie in keiner Datei. Sie gehören als **Umgebungs-Secrets** in die Umgebung `distill-amo-signing`, **nicht** als
+Repository-Secrets: so kommt nur ein Lauf von `main` an sie heran, und erst nachdem du ihn freigegeben hast (gleiches Muster wie
+`distill-plugin-signing` beim Plugin-Signieren).
+
+1. Auf addons.mozilla.org mit deinem Entwicklerkonto anmelden, «Developer Hub» öffnen, dort «Tools», «Manage API Keys»
+   (Seite `https://addons.mozilla.org/developers/addon/api/key/`). Die Vereinbarung bestätigen, falls gefragt, und
+   «Generate new credentials» wählen.
+2. Mozilla zeigt zwei Werte: «JWT issuer» (beginnt mit `user:`) und «JWT secret». Wer das Secret hat, handelt als dein AMO-Konto;
+   bei Verdacht auf ein Leck dort neue Zugangsdaten erzeugen und beide Secrets auf GitHub ersetzen. (Die Knopf-Namen sind Stand
+   2026-12-16 nicht im Browser geprüft und können abweichen.)
+3. Auf GitHub im Repository `Klacks.Distill`: «Settings», «Environments», «New environment», Name `distill-amo-signing`,
+   «Configure environment». Dort:
+   - «Required reviewers» anhaken, dich selbst eintragen, «Save protection rules».
+   - «Deployment branches and tags»: «Selected branches and tags», «Add deployment branch or tag rule», Muster `main`.
+   - Unter «Environment secrets» zweimal «Add environment secret»: `AMO_JWT_ISSUER` mit dem Wert «JWT issuer» und
+     `AMO_JWT_SECRET` mit dem Wert «JWT secret».
+   Hast du die beiden Werte früher schon als Repository-Secrets angelegt, lösche sie dort («Settings», «Secrets and variables»,
+   «Actions»), damit sie nur noch in der Umgebung liegen.
+
+**Signieren.** Auf GitHub unter «Actions» den Workflow **extension-amo-sign** wählen, «Run workflow» mit dem Zweig `main` (ein
+anderer Zweig wird übersprungen). Der Lauf wartet auf deine Freigabe («Review deployments», «Approve and deploy»). Er baut die Pakete, prüft sie
+mit dem AMO-Linter, schickt das Firefox-Paket samt Quellcode-ZIP mit `web-ext sign --channel=unlisted` an Mozilla und wartet bis zu
+30 Minuten auf die Signatur (meist sind es wenige Minuten). Die signierte Datei liegt danach beim Lauf unter «Artifacts»
+(`distill-channel-vault-firefox-signed`, 7 Tage aufbewahrt: rechtzeitig herunterladen). Fehlen die beiden Umgebungs-Secrets,
+endet der Lauf sofort mit einer Fehlermeldung, die das sagt. Lokal geht dasselbe mit `npm run build:store`, `npm ci --prefix signing` und `npm run sign:firefox`, wenn `AMO_JWT_ISSUER` und
+`AMO_JWT_SECRET` als Umgebungsvariablen gesetzt sind; die Datei landet in `store/signed/` (der nächste `npm run build:store`
+leert `store/` wieder, die Datei also vorher wegkopieren).
+
+**Installieren.** Die `.xpi`-Datei aus dem ZIP des Artefakts nehmen und in Firefox auf `about:addons` über das Zahnrad «Add-on aus
+Datei installieren…» wählen (oder die Datei ins Firefox-Fenster ziehen). Eine temporär geladene Version vorher unter
+`about:debugging` entfernen. Ob die Kopplung dabei erhalten bleibt (gleiche Add-on-ID), ist nicht geprüft; meldet die Erweiterung
+«Nicht mit Distill verbunden», den alten Firefox-Eintrag unter «Gekoppelte Browser» trennen und neu koppeln.
+
 ## Die Verwaltungsseite
 
 Oben steht der Zustand mit dem einen nächsten Schritt: «Nicht mit Distill verbunden», «Mit Distill verbunden, noch kein
