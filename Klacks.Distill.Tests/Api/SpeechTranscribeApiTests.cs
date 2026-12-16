@@ -143,7 +143,7 @@ public class SpeechTranscribeApiTests
             forwarded.HeaderNames.ShouldNotContain(name, StringComparer.OrdinalIgnoreCase);
         }
 
-        forwarded.Parts.Select(part => part.Name).ShouldBe(["file", "language"]);
+        forwarded.Parts.Select(part => part.Name).ShouldBe(["file", "language", "model"]);
         forwarded.Parts[0].Bytes.ShouldBe(wav);
         forwarded.Parts[0].ContentType.ShouldBe("audio/wav");
         Encoding.UTF8.GetString(forwarded.Parts[1].Bytes).ShouldBe(language);

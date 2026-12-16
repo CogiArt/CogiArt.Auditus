@@ -60,7 +60,8 @@ public class SpeechSettingsApiTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var settings = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         settings.EnumerateObject().Select(property => property.Name).ShouldBe(
-            ["engine", "spokenReplies", "replyVoice", "aiCorrection", "cleanup", "cleanupService", "cleanupOftenSlow"], ignoreOrder: true);
+            ["engine", "spokenReplies", "replyVoice", "aiCorrection", "cleanup", "cleanupService", "cleanupOftenSlow", "recognitionModel"],
+            ignoreOrder: true);
         settings.GetProperty("engine").GetString().ShouldBe("LocalStt");
         settings.GetProperty("spokenReplies").GetBoolean().ShouldBeTrue();
         settings.GetProperty("replyVoice").GetString().ShouldBe("supertonic:F1");
@@ -68,6 +69,19 @@ public class SpeechSettingsApiTests
         settings.GetProperty("cleanup").GetBoolean().ShouldBeFalse();
         settings.GetProperty("cleanupService").GetString().ShouldBe("NotConfigured");
         settings.GetProperty("cleanupOftenSlow").GetBoolean().ShouldBeFalse();
+        settings.GetProperty("recognitionModel").GetString().ShouldBe("parakeet-tdt-0.6b-v3-int8");
+    }
+
+    [Test]
+    public async Task An_unknown_recognition_model_is_400_with_its_field_and_nothing_is_stored()
+    {
+        var response = await PutAsync(new { engine = "LocalStt", recognitionModel = "whisper-1" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("errors")
+            .TryGetProperty("RecognitionModel", out _).ShouldBeTrue();
+        await using var context = TestDatabase.CreateContext();
+        (await context.SpeechSettings.AsNoTracking().CountAsync()).ShouldBe(0);
     }
 
     [Test]
