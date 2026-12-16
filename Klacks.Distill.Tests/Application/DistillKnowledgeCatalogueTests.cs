@@ -860,6 +860,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("Anmeldung hinzufügen");
         text.ShouldContain("ask inside the page first");
         text.ShouldContain("no login is stored for this site");
+        text.ShouldContain("a red × on the icon means \"not filled\", not \"locked\"");
+        text.ShouldContain("the popup names the last outcome of the current tab");
         text.ShouldContain("the browser did not allow access");
         text.ShouldContain("Service Worker");
         text.ShouldContain("never a user name or password");

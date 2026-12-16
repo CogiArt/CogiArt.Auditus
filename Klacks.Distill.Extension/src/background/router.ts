@@ -65,6 +65,7 @@ export class Router {
     [MESSAGE_TYPES.deleteEntry, (message) => this.deleteEntry(message)],
     [MESSAGE_TYPES.entryPassword, (message) => this.entryPassword(message)],
     [MESSAGE_TYPES.fillActiveTab, () => this.fillActiveTab()],
+    [MESSAGE_TYPES.lastFillOutcome, () => this.lastFillOutcome()],
   ]);
 
   constructor(
@@ -171,5 +172,11 @@ export class Router {
     if (tab === undefined) return { ok: false, outcome: 'refused' };
     const outcome = await this.fills.fillActiveTab(tab, (origin) => this.vault.findEntryByOrigin(origin));
     return { ok: FILLED_OUTCOMES.includes(outcome), outcome };
+  }
+
+  private async lastFillOutcome(): Promise<PageCommandAnswer> {
+    const [tab] = await this.chromeApi.tabs.query({ active: true, lastFocusedWindow: true });
+    const outcome = tab?.id === undefined ? null : await this.fills.lastOutcome(tab.id);
+    return outcome === null ? OK : { ok: true, outcome };
   }
 }

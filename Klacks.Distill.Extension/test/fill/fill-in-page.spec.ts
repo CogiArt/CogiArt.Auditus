@@ -12,7 +12,7 @@ const request: FillRequest = {
   username: 'owner@example.ch',
   password: 'S3cret!-pass',
   mode: 'full',
-  onlyOnPath: null,
+  onlyOnPath: '',
   dryRun: false,
   waitMs: 500,
   pollMs: 20,
@@ -239,7 +239,7 @@ describe('fillInPage', () => {
   it('11. without a path limit fills on any page of the origin (fill this tab, and the password step)', async () => {
     window.history.replaceState(null, '', '/challenge/password/');
     build('<form><input id="u" type="text"><input id="p" type="password"></form>');
-    const outcome = await fillInPage({ ...request, onlyOnPath: null });
+    const outcome = await fillInPage({ ...request, onlyOnPath: '' });
     window.history.replaceState(null, '', LOGIN_PATH);
     expect(outcome).toBe('filled');
     expect(input('#p').value).toBe(request.password);
@@ -342,7 +342,7 @@ describe('fillInPage', () => {
     expect(input('#p').value).toBe(request.password);
   });
 
-  it('13. resolves a relative address against the base of the page, and no address against the page itself', async () => {
+  it('13. refuses every form of a page whose base lies on another origin, with a relative address or none', async () => {
     const base = document.createElement('base');
     base.href = 'https://evil.example/';
     document.head.append(base);
@@ -354,7 +354,8 @@ describe('fillInPage', () => {
     base.remove();
     expect(relative).toBe('refused');
     expect(relativeValue).toBe('');
-    expect(none).toBe('filled');
+    expect(none).toBe('refused');
+    expect(input('#p').value).toBe('');
   });
 
   it('13. fills a password field outside any form, where there is no address to check', async () => {

@@ -18,4 +18,5 @@ export const MESSAGE_TYPES = {
   deleteEntry: 'delete-entry',
   entryPassword: 'entry-password',
   fillActiveTab: 'fill-active-tab',
+  lastFillOutcome: 'last-fill-outcome',
 } as const;

@@ -45,7 +45,7 @@ const request: FillRequest = {
   username: 'octo-owner',
   password: 'S3cret!-pass',
   mode: 'full',
-  onlyOnPath: null,
+  onlyOnPath: '',
   dryRun: false,
   waitMs: 200,
   pollMs: 20,

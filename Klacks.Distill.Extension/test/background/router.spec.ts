@@ -47,7 +47,7 @@ const vault = {
   entryPassword: vi.fn(async () => ({ ok: true, password: 'S3cret!-pass' })),
   findEntryByOrigin: vi.fn(async () => ENTRY_ID),
 };
-const fills = { fillActiveTab: vi.fn(async () => 'filled') };
+const fills = { fillActiveTab: vi.fn(async () => 'filled'), lastOutcome: vi.fn(async (): Promise<string | null> => null) };
 
 function vaultCalls(): number {
   return Object.values(vault).reduce((sum, method) => sum + method.mock.calls.length, 0);
@@ -162,6 +162,18 @@ describe('router: the extension pages', () => {
     expect(await handle({ type: 'fill-active-tab' }, extensionPage)).toEqual({ ok: false, outcome: 'locked' });
     fake.tabs.activeTab = null;
     expect(await handle({ type: 'fill-active-tab' }, extensionPage)).toEqual({ ok: false, outcome: 'refused' });
+  });
+
+  it('2. says the last fill outcome of the active tab, and nothing for a tab without one', async () => {
+    fake.tabs.activeTab = { id: 7, url: LOGIN_URL };
+    fills.lastOutcome.mockResolvedValueOnce('no-form');
+    expect(await handle({ type: 'last-fill-outcome' }, extensionPage)).toEqual({ ok: true, outcome: 'no-form' });
+    expect(fills.lastOutcome).toHaveBeenCalledExactlyOnceWith(7);
+    expect(await handle({ type: 'last-fill-outcome' }, extensionPage)).toEqual({ ok: true });
+    fake.tabs.activeTab = null;
+    expect(await handle({ type: 'last-fill-outcome' }, extensionPage)).toEqual({ ok: true });
+    expect(await handle({ type: 'last-fill-outcome' }, distillPage)).toBeUndefined();
+    expect(fills.lastOutcome).toHaveBeenCalledTimes(2);
   });
 
   it.each([

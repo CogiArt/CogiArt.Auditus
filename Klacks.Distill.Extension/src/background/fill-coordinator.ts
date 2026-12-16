@@ -12,7 +12,9 @@
  * when its own login address has the origin being filled. Events are handled one after the other. "Fill this tab" answers which case
  * happened (filled, no stored login for this site, page not on the stored address, no form, a form that sends elsewhere, injection
  * not allowed, locked) and writes the reason to the service worker console: outcome, origin and the browser's error text, never a
- * user name or a password. For a pending fill a refused injection counts as "no form yet", so the fill keeps waiting.
+ * user name or a password. For a pending fill a refused injection counts as "no form yet", so the fill keeps waiting. Whatever put a
+ * sign on the toolbar icon is also kept as the last fill outcome of that tab in session storage (only the word, never a secret), so
+ * the popup can say it in words later; it goes away with a new page in the tab, with the tab and with the lock.
  * @param chromeApi - The extension API (injected for tests)
  * @param lock - Tells whether the vault is unlocked
  * @param loadSecret - Decrypts one entry by id, or gives null
@@ -22,6 +24,7 @@ import type { EntrySecret } from '../crypto/entry-secret.interface.js';
 import { fillInPage } from '../fill/fill-in-page.js';
 import type { FillMode } from '../fill/fill-mode.type.js';
 import type { FillOutcome } from '../fill/fill-outcome.type.js';
+import { ANY_PATH } from '../fill/any-path.js';
 import type { FillRequest } from '../fill/fill-request.interface.js';
 import type { TabFillOutcome } from '../fill/tab-fill-outcome.type.js';
 import { toServiceOrigin } from '../origin/origin-rules.js';
@@ -53,9 +56,19 @@ const BADGE_OF: Readonly<Record<TabFillOutcome, BadgeKind>> = {
   locked: 'locked',
 };
 const SILENT_AFTER_OPEN: readonly TabFillOutcome[] = ['no-form', 'refused', 'wrong-address'];
+const TAB_FILL_OUTCOMES: readonly TabFillOutcome[] = [...FILL_OUTCOMES, 'locked', 'no-entry', 'not-allowed'];
+const COMMITTED: NavigationPhase = 'committed';
+const PATH_START = '/';
 
 function asPendingFillOutcome(outcome: FillOutcome | 'not-allowed'): FillOutcome {
   return outcome === NOT_ALLOWED ? 'no-form' : outcome;
+}
+
+function asOutcomeMap(value: unknown): Record<string, TabFillOutcome> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, TabFillOutcome] => TAB_FILL_OUTCOMES.some((known) => known === entry[1])),
+  );
 }
 
 function isPendingFillState(value: unknown): value is PendingFillState {
@@ -67,6 +80,7 @@ function isPendingFillState(value: unknown): value is PendingFillState {
     typeof candidate.entryId === 'string' &&
     typeof candidate.loginOrigin === 'string' &&
     typeof candidate.loginPath === 'string' &&
+    candidate.loginPath.startsWith(PATH_START) &&
     Array.isArray(candidate.allowedOrigins) &&
     candidate.allowedOrigins.every((origin: unknown) => typeof origin === 'string') &&
     typeof candidate.deadline === 'number' &&
@@ -114,13 +128,21 @@ export class FillCoordinator {
       url: details.url,
       documentId: details.documentId,
     };
-    return this.inTurn(() => this.decide(event));
+    return this.inTurn(async () => {
+      if (phase === COMMITTED && event.frameId === TOP_FRAME_ID) await this.forgetOutcome(event.tabId);
+      await this.decide(event);
+    });
   }
 
   onTabRemoved(tabId: number): Promise<void> {
     return this.inTurn(async () => {
       if ((await this.loadPending())?.tabId === tabId) await this.clearPending();
+      await this.forgetOutcome(tabId);
     });
+  }
+
+  lastOutcome(tabId: number): Promise<TabFillOutcome | null> {
+    return this.inTurn(async () => (await this.loadOutcomes())[String(tabId)] ?? null);
   }
 
   async fillActiveTab(
@@ -129,9 +151,12 @@ export class FillCoordinator {
   ): Promise<TabFillOutcome> {
     const tabId = tab.id;
     if (tabId === undefined) return 'no-entry';
-    const outcome = await this.inTurn(() => this.fillTab(tabId, tab.url, findEntryByOrigin));
+    const outcome = await this.inTurn(async () => {
+      const result = await this.fillTab(tabId, tab.url, findEntryByOrigin);
+      await this.show(tabId, result);
+      return result;
+    });
     if (outcome !== NOT_ALLOWED) logFillReason(outcome, tab.url === undefined ? null : toServiceOrigin(tab.url));
-    await setBadge(this.chromeApi, tabId, BADGE_OF[outcome]);
     return outcome;
   }
 
@@ -152,7 +177,7 @@ export class FillCoordinator {
     await this.clearPending();
     if (decision.kind === 'abort') return;
     const outcome = await this.fillOpenedTab(pending, decision.documentId, decision.mode);
-    if (!SILENT_AFTER_OPEN.includes(outcome)) await setBadge(this.chromeApi, pending.tabId, BADGE_OF[outcome]);
+    if (!SILENT_AFTER_OPEN.includes(outcome)) await this.show(pending.tabId, outcome);
     if (outcome === 'locked') return;
     const next = afterFill(pending, outcome, this.now());
     if (next !== null) await this.savePending(next);
@@ -161,7 +186,7 @@ export class FillCoordinator {
   private async fillOpenedTab(pending: PendingFillState, documentId: string, mode: FillMode): Promise<FillOutcome | 'locked'> {
     if (documentId === '') return 'refused';
     const target: chrome.scripting.InjectionTarget = { tabId: pending.tabId, documentIds: [documentId] };
-    const onlyOnPath = mode === 'full' ? pending.loginPath : null;
+    const onlyOnPath = mode === 'full' ? pending.loginPath : ANY_PATH;
     const seen = asPendingFillOutcome(await this.inject(target, this.request(pending.loginOrigin, mode, onlyOnPath, null)));
     if (!OUTCOMES_WITH_A_FORM.includes(seen)) return seen;
     const secret = await this.secretFor(pending.entryId, pending.loginOrigin);
@@ -187,7 +212,7 @@ export class FillCoordinator {
     }
     if (entryId === null) return 'no-entry';
     const secret = await this.secretFor(entryId, origin);
-    return typeof secret === 'string' ? secret : this.inject({ tabId, frameIds: [TOP_FRAME_ID] }, this.request(origin, 'full', null, secret));
+    return typeof secret === 'string' ? secret : this.inject({ tabId, frameIds: [TOP_FRAME_ID] }, this.request(origin, 'full', ANY_PATH, secret));
   }
 
   private async secretFor(entryId: string, loginOrigin: string): Promise<EntrySecret | 'locked' | 'refused' | 'wrong-address'> {
@@ -202,7 +227,7 @@ export class FillCoordinator {
     return toServiceOrigin(secret.loginUrl) === loginOrigin ? secret : 'wrong-address';
   }
 
-  private request(loginOrigin: string, mode: FillMode, onlyOnPath: string | null, secret: EntrySecret | null): FillRequest {
+  private request(loginOrigin: string, mode: FillMode, onlyOnPath: string, secret: EntrySecret | null): FillRequest {
     return {
       expectedOrigin: loginOrigin,
       username: secret?.username ?? NO_SECRET,
@@ -224,6 +249,26 @@ export class FillCoordinator {
       logFillReason(NOT_ALLOWED, request.expectedOrigin, error instanceof Error ? error.message : String(error));
       return NOT_ALLOWED;
     }
+  }
+
+  private async show(tabId: number, outcome: TabFillOutcome): Promise<void> {
+    await setBadge(this.chromeApi, tabId, BADGE_OF[outcome]);
+    if (outcome === 'locked') return;
+    const outcomes = await this.loadOutcomes();
+    await this.chromeApi.storage.session.set({ [SESSION_KEYS.fillOutcomes]: { ...outcomes, [String(tabId)]: outcome } });
+  }
+
+  private async forgetOutcome(tabId: number): Promise<void> {
+    const outcomes = await this.loadOutcomes();
+    const key = String(tabId);
+    if (!Object.hasOwn(outcomes, key)) return;
+    const rest = Object.fromEntries(Object.entries(outcomes).filter(([tab]) => tab !== key));
+    await this.chromeApi.storage.session.set({ [SESSION_KEYS.fillOutcomes]: rest });
+  }
+
+  private async loadOutcomes(): Promise<Record<string, TabFillOutcome>> {
+    const stored = await this.chromeApi.storage.session.get(SESSION_KEYS.fillOutcomes);
+    return asOutcomeMap(stored[SESSION_KEYS.fillOutcomes]);
   }
 
   private async loadPending(): Promise<PendingFillState | null> {
