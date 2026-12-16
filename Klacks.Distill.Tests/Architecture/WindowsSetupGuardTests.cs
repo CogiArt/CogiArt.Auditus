@@ -197,6 +197,12 @@ public partial class WindowsSetupGuardTests
     }
 
     [Test]
+    public void No_field_is_read_into_the_variable_it_is_read_from()
+    {
+        SelfAssignedField().Matches(Setup()).Select(match => match.Value).ShouldBeEmpty();
+    }
+
+    [Test]
     public void The_uninstaller_keeps_the_data_unless_the_user_agrees_or_removedata_is_given()
     {
         var setup = Setup();
@@ -284,6 +290,10 @@ public partial class WindowsSetupGuardTests
 
         return outside;
     }
+
+    /// <summary>Pascal Script keeps the rest, not the result, in <c>X := NextField(X, ...)</c> (seen in the CI gate on 2026-12-16).</summary>
+    [GeneratedRegex(@"\b(?<target>[A-Za-z]+) := NextField\(\k<target>\b")]
+    private static partial Regex SelfAssignedField();
 
     [GeneratedRegex(@"^AppId=\{\{(?<id>[0-9A-F-]{36})\}$", RegexOptions.Multiline)]
     private static partial Regex AppIdLine();

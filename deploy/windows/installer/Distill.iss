@@ -291,7 +291,8 @@ begin
 end;
 
 
-{ The text before the first separator; Line keeps the rest (empty when there is no separator). }
+{ The text before the first separator; Line keeps the rest (empty when there is no separator). Never assign the result to the
+  variable passed as Line: Pascal Script then keeps the rest, not the result. }
 function NextField(var Line: String; const Separator: String): String;
 var
   P: Integer;
@@ -311,19 +312,20 @@ end;
 
 { The numeric part of a runtime folder name ("10.0.16", "10.0.0-rc.2" -> 10.0.0) as up to four numbers, missing ones -1; False when
   it is no version of two to four numbers. The rule of ConvertTo-DistillRuntimeVersion in DistillInstallCommon.ps1. }
-function ParseRuntimeVersion(Name: String; var Version: TRuntimeVersion): Boolean;
+function ParseRuntimeVersion(const Name: String; var Version: TRuntimeVersion): Boolean;
 var
   Count: Integer;
-  Part: String;
+  Part, Rest, Numeric: String;
 begin
-  Name := NextField(Name, '-');
+  Rest := Name;
+  Numeric := NextField(Rest, '-');
   for Count := 0 to VersionParts - 1 do
     Version[Count] := -1;
   Count := 0;
-  Result := Name <> '';
-  while Result and (Name <> '') do
+  Result := Numeric <> '';
+  while Result and (Numeric <> '') do
   begin
-    Part := NextField(Name, '.');
+    Part := NextField(Numeric, '.');
     if (Count >= VersionParts) or (not IsDigits(Part)) or (Length(Part) > MaxVersionDigits) then
       Result := False
     else

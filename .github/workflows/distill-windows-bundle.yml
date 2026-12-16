@@ -129,15 +129,14 @@ jobs:
         with:
           name: distill-bundle-${{ matrix.rid }}
           path: ${{ runner.temp }}/artifact
-      - name: Inno Setup 6 (6.7.3 when the image has none)
+      - name: Inno Setup 6.7.3 (the image may carry another version)
         shell: powershell
         run: |
-          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path -LiteralPath $iscc)) {
-            choco install innosetup --version 6.7.3 --no-progress -y
-            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed with $LASTEXITCODE." }
-          }
-          (Get-Item -LiteralPath $iscc).VersionInfo.ProductVersion
+          choco upgrade innosetup --version 6.7.3 --allow-downgrade --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "choco upgrade innosetup failed with $LASTEXITCODE." }
+          $entry = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
+          if ($entry.DisplayVersion -ne '6.7.3') { throw "Inno Setup $($entry.DisplayVersion) is installed, expected 6.7.3." }
+          Write-Host "Inno Setup $($entry.DisplayVersion) in $($entry.InstallLocation)"
       - name: package and setup (Windows PowerShell 5.1, unsigned)
         shell: powershell
         run: |
