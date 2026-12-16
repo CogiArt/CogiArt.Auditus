@@ -93,6 +93,7 @@ public sealed class PluginPackageReader(byte[]? publicKey)
         var manifest = PluginManifestReader.Read(Decode(manifestBytes, PluginPackageRefusal.ManifestInvalid));
         var script = Decode(scriptBytes, PluginPackageRefusal.ScriptMissing);
         PluginManifestReader.Require(script.Trim().Length > 0, PluginPackageRefusal.ScriptMissing);
+        PluginManifestReader.Require(PluginScriptShape.IsAccepted(script), PluginPackageRefusal.ScriptInvalid);
 
         var texts = new Dictionary<string, PluginTexts>(StringComparer.Ordinal);
         foreach (var language in Languages)
