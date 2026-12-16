@@ -10,7 +10,8 @@ repository, sections 3 to 6 and 12.
 | | Value |
 |---|---|
 | Program folder | `C:\Program Files\KlacksDistill` (`versions\<x.y.z>\{app,stt}`, junction `current`, `pgsql`) |
-| Data folder | `C:\ProgramData\KlacksDistill` (`config`, `config\secrets`, `keyring`, `helpers`, `logs`, `backups`, `admin`, `pgdata`, `stt-models`) |
+| Data folder | `C:\ProgramData\KlacksDistill` (`config`, `config\secrets`, `keyring`, `helpers`, `logs`, `backups`, `admin`, `pgdata`, `stt-models`, `setup`) |
+| Scripts kept after the installation | `C:\Program Files\KlacksDistill\scripts` (`Open-Distill.ps1`, `Reset-DistillOwner.ps1`, `Get-DistillDiagnostics.ps1`, `DistillInstallCommon.ps1`) |
 | Service API | `KlacksDistill`, account `NT SERVICE\KlacksDistill`, `http://127.0.0.1:5080/` (fixed) |
 | Service database | `KlacksDistillPostgres`, account `NT AUTHORITY\NetworkService`, PostgreSQL 19 on `127.0.0.1`, first free port from 5470 |
 | Service speech | `KlacksDistillStt`, account `NT SERVICE\KlacksDistillStt`, `http://127.0.0.1:5095/`, no key, loopback only |
@@ -19,13 +20,15 @@ repository, sections 3 to 6 and 12.
 
 The API gets its settings from the service environment (no secret there): `Urls`, `DISTILL_SECRETS_DIRECTORY`,
 `Security__KeyRingPath`, `Security__KeyRingCertificatePath`, `Helpers__DataPath`, `Distill__Speech__LocalSttUrl`, `Distill__TimeZoneId`
-(the Windows time zone of the PC, written again on every install). The secrets are files in `config\secrets` (key per file):
+(the Windows time zone of the PC, written again on every install), `Distill__Deployment__RequireSetupCode=true` and
+`Distill__Deployment__SetupCodePath` (`setup\setup-code.txt`). The secrets are files in `config\secrets` (key per file):
 `ConnectionStrings__Default` and `Security__KeyRingCertificatePassword`; the key ring certificate is `config\keyring-certificate.pfx`.
 As a Windows service the API refuses relative folder settings (its working folder is `C:\Windows\System32`).
 
 Rights are set by SID (never by account name, which is localised): data folder SYSTEM and Administrators only, the API and speech
 accounts may only open the folder itself; `config` and `config\secrets` API read; `keyring`, `helpers`, `logs` API modify; `pgdata`
-SYSTEM, Administrators, NetworkService; `stt-models` speech modify; `backups` and `admin` SYSTEM and Administrators. Every folder is
+SYSTEM, Administrators, NetworkService; `stt-models` speech modify; `backups` and `admin` SYSTEM and Administrators; `setup` SYSTEM and Administrators full, API modify, read
+for single user accounts (see "First setup"). Every folder is
 owned by the Administrators group and created with its rights in one step; a folder that already exists as a link or belongs to
 another account is refused (any user may create folders in `C:\ProgramData`). The uninstaller deletes with `rd`, which removes a link
 as a link and never enters its target.
@@ -52,8 +55,10 @@ database service through `COPY ... PROGRAM`).
   `-RemoveData`; key ring, certificate and database always stay or go together. .NET and the Visual C++ runtime stay.
 - `Get-DistillDiagnostics.ps1 [-OutputPath <file>]`: read-only report (services, accounts, ports, `/health`, runtimes, folder rights,
   names of the secret files, event log warnings), no secret.
-- `Reset-DistillOwner.ps1 [-Reset [-ClearRecipient]]` (elevated): `Klacks.Distill.Api.exe --reset-owner` with the service environment,
-  then restarts the service; set a new password on `http://127.0.0.1:5080/`.
+- `Open-Distill.ps1 [-PrintUrlOnly]`: the launcher (Start menu entry of P4), run as the signed-in user; see "First setup".
+- `Reset-DistillOwner.ps1 [-Reset [-ClearRecipient] [-SetupReaderSid <sid>]]` (elevated): `Klacks.Distill.Api.exe --reset-owner` with
+  the service environment; a confirmed reset sets the rights of `setup` back to the base plus read for one account (`-SetupReaderSid`,
+  else the account that runs it) and restarts the service. Then open Distill from the Start menu: the setup opens with a new code.
 
 - `ci\*.ps1`: steps of the CI install job only (lay out the package, check the installation, take the state a re-install must keep,
   install again, uninstall twice); never part of a package.
@@ -61,6 +66,33 @@ database service through `COPY ... PROGRAM`).
 Folder names, the health address and the ready marker are defined once in `DistillInstallCommon.ps1` (`Get-DistillLayout`,
 `Get-DistillHealthUrl`). No script that runs on the installing PC downloads anything; its only web request is the local health
 check (guard test `WindowsInstallScriptsGuardTests`).
+
+## First setup and the setup code
+
+The API runs with `RequireSetupCode`: 127.0.0.1 answers every user account of the PC, so the first setup needs the one-time setup code
+also here. The API writes it to `C:\ProgramData\KlacksDistill\setup\setup-code.txt`; `Open-Distill.ps1` reads it and opens
+`/setup#code=<code>`.
+
+- Who may read the code: SYSTEM and Administrators, the API account (it writes and renews the file), and the user accounts that got a
+  read entry: the account that ran the installation (or `-SetupReaderSid`), and every account that `Open-Distill.ps1 -GrantSetupRead`
+  added after one Windows prompt. Only SIDs of existing user accounts are accepted there (shape `S-1-5-21-...` or `S-1-12-1-...`,
+  relative id at least 1000, and Windows names the SID a user, not a group).
+- Running the installation again keeps only the allow entries on `setup` whose SID has the user shape (`S-1-5-21-...` or
+  `S-1-12-1-...`, relative id at least 1000; Windows is not asked, so a created group of that shape would stay). Every other entry is
+  dropped, deny entries and built-in groups included, and the base entries are written again. `Reset-DistillOwner.ps1 -Reset` drops the user read entries too.
+- The launcher opens nothing when another program holds port 5080: it compares every listener on the port with the process of the
+  service `KlacksDistill` (`Get-NetTCPConnection`, `Win32_Service`, both without administrator rights) before it reads the code.
+- Started elevated (UAC off, an administrator console), the launcher never starts Edge itself: it hands the address to `explorer.exe`,
+  which opens it in the default browser of the user's desktop, without the app window.
+
+Residual risks (accepted):
+
+- The block after 6 wrong setup codes holds for 15 minutes for everybody on the PC, also with the right code, and any user of the PC
+  can cause it. Wait the 15 minutes, or run `Reset-DistillOwner.ps1 -Reset` as administrator: the restart of the service lifts the
+  block (the count is kept in memory only).
+- The code stays on the command line of the Edge window as long as that window runs. Other standard users cannot read another user's
+  process command line; administrators can, but they can read the code file anyway.
+- Between the port check and the start of the browser another program could take the port only if the service stopped in that moment.
 
 ## Not yet verified
 

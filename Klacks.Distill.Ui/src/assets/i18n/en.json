@@ -2394,6 +2394,7 @@
   "setup.rule.length": "{{min}} to {{max}} characters",
   "setup.rule.match": "Both entries match",
   "setup.server-intro": "To set up Distill you need the code from the setup link. That makes sure this server belongs to you.",
+  "setup.start-menu": "Open Distill from the Windows Start menu; the setup then continues with your setup code.",
   "setup.submit": "Save the password and sign in",
   "setup.title": "Set up Distill",
   "setup.to-login": "Go to sign-in",

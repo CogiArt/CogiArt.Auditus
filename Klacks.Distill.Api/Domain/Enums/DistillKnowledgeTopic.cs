@@ -61,4 +61,5 @@ public enum DistillKnowledgeTopic
     CommandIcons,
     ServiceMailLinks,
     LiabilityAndWarranty,
+    WindowsInstallation,
 }

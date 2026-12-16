@@ -11,7 +11,11 @@ namespace Klacks.Distill.Tests.Architecture;
 /// The Windows install scripts under Windows PowerShell 5.1 (powershell.exe, the PowerShell of every Windows PC): every script parses;
 /// the service SIDs the scripts grant rights to equal what Windows derives (<c>sc.exe showsid</c>); the key ring certificate the
 /// installer writes is loaded by the API's own check; the runtime detection accepts the same major version at or above the minimum and
-/// nothing else; the elevation relaunch of the package script hands every parameter over unchanged. Only functions of DistillInstallCommon.ps1 run, which change nothing on the machine; values go in through
+/// nothing else; the elevation relaunch of the package script hands every parameter over unchanged; only a person's account SID passes the
+/// check of the setup read grant, the grant reaches the code file already there and a code renewed later through a temporary file, and a
+/// re-run finds it again; Windows names the runner's own SID a user and a group of the same domain not; the port check accepts a port only
+/// when every listener is the process of the named service; a 32-bit PowerShell is refused before it acts on the wrong program folder;
+/// the launcher builds the setup link only from a well-formed code and refuses a grant for anything but a user SID. Only functions of DistillInstallCommon.ps1 run, which change nothing on the machine; values go in through
 /// environment variables, never through the command text.
 /// </summary>
 [TestFixture]
@@ -23,6 +27,8 @@ public class WindowsInstallScriptsWindowsTests
     private const string ValueVariable = "DISTILL_TEST_VALUE";
     private const string SecondValueVariable = "DISTILL_TEST_SECOND_VALUE";
     private const int TimeoutMilliseconds = 60_000;
+    private const string GrantNeedsUserAccount = "-GrantSetupRead needs the SID of a user account.";
+    private const string GrantNeedsAdministrator = "-GrantSetupRead needs administrator rights.";
 
     private string _folder = null!;
 
@@ -97,6 +103,156 @@ public class WindowsInstallScriptsWindowsTests
             "Unattended=True",
             "exit=0",
         ]);
+    }
+
+    [TestCase("S-1-5-21-1004336348-1177238915-682003330-1001", "True")]
+    [TestCase("S-1-12-1-1234567890-1234567890-1234567890-1234567890", "True")]
+    [TestCase("S-1-1-0", "False")]
+    [TestCase("S-1-5-11", "False")]
+    [TestCase("S-1-5-32-544", "False")]
+    [TestCase("S-1-5-18", "False")]
+    [TestCase("S-1-5-21-1-2-3", "False")]
+    [TestCase("S-1-5-21-1-2-3-1000", "True")]
+    [TestCase("S-1-5-21-1-2-3-999", "False")]
+    [TestCase("S-1-5-21-1-2-3-500", "False")]
+    [TestCase("S-1-5-21-1-2-3-513", "False")]
+    [TestCase("S-1-5-21-1-2-3-1001\n", "False")]
+    [TestCase("S-1-5-21-1-2-3-1001; whoami", "False")]
+    [TestCase("S-1-5-21-1-2-3-123456789012345678901234", "False")]
+    [TestCase("s-1-5-21-1-2-3-1001", "False")]
+    public void Only_the_sid_of_a_persons_account_may_get_the_setup_read_grant(string sid, string expected)
+    {
+        RunCommon("Test-DistillUserSid $env:DISTILL_TEST_VALUE", sid).Single().ShouldBe(expected);
+    }
+
+    [Test]
+    public void Windows_names_the_own_sid_a_user_and_a_group_of_the_same_domain_not()
+    {
+        var output = RunCommon(
+            "$own = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; " +
+            "$group = ($own -replace '-[0-9]+$', '') + '-513'; " +
+            "'own=' + (Get-DistillSidUse $own); 'same=' + ((Test-DistillUserAccount $own) -eq (Test-DistillUserSid $own)); " +
+            "'group=' + (Get-DistillSidUse $group); " +
+            "'administrators=' + (Get-DistillSidUse 'S-1-5-32-544'); 'unknown=' + (Get-DistillSidUse 'S-1-5-21-1-2-3-4000')",
+            string.Empty);
+
+        Assume.That(System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value, Does.StartWith("S-1-5-21-"), "the runner is no local or domain account");
+        output.ShouldBe(["own=1", "same=True", "group=2", "administrators=4", "unknown=0"]);
+    }
+
+    [Test]
+    public void The_port_counts_as_distills_only_when_every_listener_is_the_process_of_the_service()
+    {
+        var output = RunCommon(
+            "$l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0); $l.Start(); " +
+            "try { $port = $l.LocalEndpoint.Port; " +
+            "'foreign=' + (Test-DistillPortHeldByService $port 'RpcEptMapper'); " +
+            "'missing=' + (Test-DistillPortHeldByService $port 'KlacksDistillNotInstalled') } finally { $l.Stop() }; " +
+            "'free=' + (Test-DistillPortHeldByService $port 'RpcEptMapper'); " +
+            "'rpc=' + (Test-DistillPortHeldByService 135 'RpcEptMapper')",
+            string.Empty);
+
+        output.ShouldBe(["foreign=False", "missing=False", "free=False", "rpc=True"]);
+    }
+
+    [Test]
+    public void A_32_bit_powershell_is_refused_before_it_acts_on_the_program_folder()
+    {
+        var wow = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SysWOW64", "WindowsPowerShell", "v1.0", WindowsPowerShell);
+        Assume.That(Environment.Is64BitOperatingSystem && File.Exists(wow), "no 32-bit Windows PowerShell on this PC");
+
+        var command = $". '{WindowsInstallScriptsGuardTests.ScriptPath(WindowsInstallScriptsGuardTests.CommonScript)}'; " +
+            "try { Get-DistillProgramRoot; 'used' } catch { 'refused' }; Get-DistillDataRoot";
+        var output = RunProcess(wow, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{command}\"", new Dictionary<string, string>());
+
+        output.ShouldBe(["refused", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "KlacksDistill")]);
+    }
+
+    [Test]
+    public void The_read_grant_reaches_the_existing_code_file_a_renewed_one_and_is_found_again_on_a_re_run()
+    {
+        const string reader = "S-1-5-21-1004336348-1177238915-682003330-1001";
+        File.WriteAllText(Path.Combine(_folder, "setup-code.txt"), "ABCD-EFGH-JKMN-PQRS");
+
+        var output = RunCommon(
+            "$f = $env:DISTILL_TEST_VALUE; $s = $env:DISTILL_TEST_SECOND_VALUE; Add-DistillReadAccess $f $s; " +
+            "$file = Join-Path $f 'setup-code.txt'; $tmp = $file + '.tmp'; " +
+            "function Get-Inherited([string]$p) { @((Get-Acl -LiteralPath $p).GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]) | " +
+            "Where-Object { $_.IdentityReference.Value -eq $s -and $_.IsInherited }).Count }; " +
+            "'existing=' + (Get-Inherited $file); " +
+            "[System.IO.File]::WriteAllText($tmp, 'WXYZ-WXYZ-WXYZ-WXYZ'); [System.IO.File]::Delete($file); [System.IO.File]::Move($tmp, $file); " +
+            "'renewed=' + (Get-Inherited $file); " +
+            "'found=' + (@(Get-DistillGrantedUserSids $f @()) -join ',')",
+            _folder, reader);
+
+        output.ShouldBe(["existing=1", "renewed=1", "found=" + reader]);
+    }
+
+    [Test]
+    public void The_read_grant_refuses_anything_but_a_user_sid_and_changes_nothing()
+    {
+        var output = RunCommon(
+            "$f = $env:DISTILL_TEST_VALUE; $before = (Get-Acl -LiteralPath $f).Sddl; " +
+            "try { Add-DistillReadAccess $f 'S-1-1-0'; 'added' } catch { 'refused' }; " +
+            "'same=' + ((Get-Acl -LiteralPath $f).Sddl -eq $before)",
+            _folder);
+
+        output.ShouldBe(["refused", "same=True"]);
+    }
+
+    [TestCase("True", "ABCD-EFGH-JKMN-PQRS", "http://127.0.0.1:5080/setup#code=ABCD-EFGH-JKMN-PQRS")]
+    [TestCase("True", "abcd-efgh-jkmn-pqrs", "http://127.0.0.1:5080/setup")]
+    [TestCase("True", "ABCD-EFGH-JKMN-PQRS&x=1", "http://127.0.0.1:5080/setup")]
+    [TestCase("True", "", "http://127.0.0.1:5080/setup")]
+    [TestCase("False", "ABCD-EFGH-JKMN-PQRS", "http://127.0.0.1:5080/")]
+    public void The_launcher_puts_only_a_well_formed_code_into_the_setup_link(string setupOpen, string code, string expected)
+    {
+        RunCommon(
+                "Get-DistillLaunchUrl ($env:DISTILL_TEST_VALUE -eq 'True') $env:DISTILL_TEST_SECOND_VALUE", setupOpen, code)
+            .Single().ShouldBe(expected);
+    }
+
+    [TestCase("S-1-1-0")]
+    [TestCase("S-1-5-32-544")]
+    public void The_launcher_refuses_a_grant_for_a_group_and_opens_nothing(string sid)
+    {
+        var (exitCode, output, error) = RunLauncherGrant(sid);
+
+        exitCode.ShouldBe(1);
+        output.ShouldBeEmpty();
+        error.ShouldContain(GrantNeedsUserAccount);
+    }
+
+    [Test]
+    public void The_launcher_refuses_a_grant_for_a_user_without_administrator_rights()
+    {
+        var principal = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent());
+        Assume.That(!principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator), "the test runs elevated, it would change the real setup folder");
+
+        var (exitCode, output, error) = RunLauncherGrant(System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
+
+        exitCode.ShouldBe(1);
+        output.ShouldBeEmpty();
+        error.ShouldContain(GrantNeedsAdministrator);
+    }
+
+    private static (int ExitCode, string Output, string Error) RunLauncherGrant(string sid)
+    {
+        var launcher = WindowsInstallScriptsGuardTests.ScriptPath(WindowsInstallScriptsGuardTests.LauncherScript);
+        var start = new ProcessStartInfo(
+            WindowsPowerShell, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{launcher}\" -GrantSetupRead {sid}")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        process.WaitForExit(TimeoutMilliseconds).ShouldBeTrue();
+        Task.WaitAll(output, error);
+        return (process.ExitCode, output.Result, error.Result);
     }
 
     [TestCase("10.0.3", "10.0.2", "0")]

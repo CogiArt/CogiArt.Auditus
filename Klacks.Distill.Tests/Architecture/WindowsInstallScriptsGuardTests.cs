@@ -1,13 +1,19 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Options;
+using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Security;
 using Klacks.Distill.Api.Presentation.Constants;
+using Klacks.Distill.Api.Presentation.Controllers;
 using Klacks.Distill.Api.Presentation.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Shouldly;
 
 namespace Klacks.Distill.Tests.Architecture;
@@ -16,9 +22,13 @@ namespace Klacks.Distill.Tests.Architecture;
 /// The Windows install scripts (installer package P3) as text, on every system: each script is plain ASCII without a byte order
 /// mark (Windows PowerShell 5.1 reads a file without one in the ANSI code page) and starts with the copyright header; the names,
 /// folders and ports of DistillInstallCommon.ps1 are the table of spec section 5 and agree with the API (listening port, speech
-/// address, event log source, secret file names, path settings, health path); no script of the installing PC downloads, web requests
-/// go only to the local health check; the install script sets every path the API
-/// refuses relative under a service; the uninstaller never removes the event log source Klacks shares; the PostgreSQL pins are
+/// address, event log source, secret file names, path settings, health path, session path, setup code file, shape and link); no script of
+/// the installing PC downloads, web requests go only to the local health check and the session state; the install script sets every
+/// path the API refuses relative under a service, turns the setup code on, gives the setup folder its rights and copies the scripts
+/// needed later; the launcher elevates only its installed copy for the read grant, never with -PrintUrlOnly or when already elevated,
+/// checks the SID (a user account) and administrator rights first in the grant mode, reads nothing before the service holds the port and
+/// never starts a browser itself when elevated; the reset puts the setup folder back to its base rights; the scripts take their folders
+/// from Windows, never from environment variables; the uninstaller never removes the event log source Klacks shares; the PostgreSQL pins are
 /// complete. The Windows-only checks (parse under PowerShell 5.1, service SIDs, key ring certificate) are in
 /// <see cref="WindowsInstallScriptsWindowsTests"/>.
 /// </summary>
@@ -29,7 +39,9 @@ public partial class WindowsInstallScriptsGuardTests
     internal const string CommonScript = "DistillInstallCommon.ps1";
     private const string InstallScript = "Install-Distill.ps1";
     private const string UninstallScript = "Uninstall-Distill.ps1";
+    private const string ResetScript = "Reset-DistillOwner.ps1";
     internal const string PackageScript = "Install-DistillPackage.ps1";
+    internal const string LauncherScript = "Open-Distill.ps1";
     private const string PinFile = "postgres.json";
     private const string CopyrightHeader = "# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only";
     private const int AsciiLimit = 0x7F;
@@ -120,6 +132,32 @@ public partial class WindowsInstallScriptsGuardTests
         values["DistillConnectionStringSecret"].ShouldBe(EnvironmentKey(DistillDatabaseSetup.ConnectionSettingKey));
         values["DistillCertificatePasswordSecret"].ShouldBe(EnvironmentKey(DataProtectionSetup.CertificatePasswordKey));
         values["DistillHealthPath"].ShouldBe(HealthEndpoint.Path);
+        values["DistillSessionPath"].ShouldBe("/" + typeof(SessionController).GetCustomAttribute<RouteAttribute>()!.Template);
+        values["DistillSetupOpenState"].ShouldBe(nameof(SessionState.SetupRequired));
+        values["DistillSetupCodeFileName"].ShouldBe(SetupCodeRules.FileName);
+    }
+
+    [Test]
+    public void The_launcher_builds_the_setup_link_of_the_api_and_the_ui()
+    {
+        var values = CommonValues();
+        var group = $"[{SetupCodeRules.Alphabet}]{{{SetupCodeRules.GroupLength}}}";
+        var groups = SetupCodeRules.Length / SetupCodeRules.GroupLength;
+        var appPaths = File.ReadAllText(RepositoryPaths.UiAppFile("domain", "constants", "app-paths.constants.ts"));
+        var codeConstants = File.ReadAllText(RepositoryPaths.UiAppFile("domain", "constants", "setup-code.constants.ts"));
+
+        values["DistillSetupCodePattern"].ShouldBe($"^{group}({SetupCodeRules.GroupSeparator}{group}){{{groups - 1}}}\\z");
+        appPaths.ShouldContain($"SETUP_URL = '{values["DistillSetupPagePath"]}';");
+        values["DistillSetupCodeFragment"].ShouldBe("#" + FragmentKey().Match(codeConstants).Groups["key"].Value + "=");
+    }
+
+    [Test]
+    public void The_launcher_reads_the_fields_the_session_state_sends()
+    {
+        var script = File.ReadAllText(ScriptPath(LauncherScript));
+
+        script.ShouldContain($"$state.{JsonNamingPolicy.CamelCase.ConvertName(nameof(SessionStateResponse.State))} -eq $DistillSetupOpenState", Case.Sensitive);
+        script.ShouldContain($"$state.{JsonNamingPolicy.CamelCase.ConvertName(nameof(SessionStateResponse.SetupCodeRequired))}", Case.Sensitive);
     }
 
     [Test]
@@ -128,6 +166,7 @@ public partial class WindowsInstallScriptsGuardTests
         var common = File.ReadAllText(ScriptPath(CommonScript));
         common.ShouldContain("function Get-DistillBaseUrl { return \"http://${DistillLoopbackAddress}:$DistillHttpPort\" }", Case.Sensitive);
         common.ShouldContain("function Get-DistillHealthUrl { return (Get-DistillBaseUrl) + $DistillHealthPath }", Case.Sensitive);
+        common.ShouldContain("function Get-DistillSessionUrl { return (Get-DistillBaseUrl) + $DistillSessionPath }", Case.Sensitive);
 
         foreach (var name in InstallScripts().Where(name => !DownloadingScripts.Contains(Path.GetFileName(name))))
         {
@@ -137,7 +176,7 @@ public partial class WindowsInstallScriptsGuardTests
             requests.Count.ShouldBe(Regex.Count(script, "Invoke-WebRequest", RegexOptions.IgnoreCase), name + ": every web request names -Uri");
             foreach (Match request in requests)
             {
-                request.Groups["uri"].Value.ShouldBe("(Get-DistillHealthUrl)", name);
+                request.Groups["uri"].Value.ShouldBeOneOf(["(Get-DistillHealthUrl)", "(Get-DistillSessionUrl)"], name);
             }
         }
     }
@@ -147,12 +186,110 @@ public partial class WindowsInstallScriptsGuardTests
     {
         var script = File.ReadAllText(ScriptPath(InstallScript));
 
-        foreach (var key in WindowsServicePathCheck.PathKeys.Where(key => !key.EndsWith(nameof(DeploymentOptions.SetupCodePath), StringComparison.Ordinal)))
+        foreach (var key in WindowsServicePathCheck.PathKeys)
         {
             script.ShouldContain($"\"{EnvironmentKey(key)}=$", Case.Sensitive, key);
         }
 
         script.ShouldContain($"\"{WindowsServicePathCheck.SecretsDirectoryVariable}=$", Case.Sensitive);
+    }
+
+    [Test]
+    public void The_install_script_turns_the_setup_code_on_secures_its_folder_and_copies_the_scripts_needed_later()
+    {
+        var script = File.ReadAllText(ScriptPath(InstallScript));
+        var requireKey = EnvironmentKey($"{DeploymentOptions.SectionName}:{nameof(DeploymentOptions.RequireSetupCode)}");
+
+        script.ShouldContain($"'{requireKey}=true'", Case.Sensitive);
+        script.ShouldContain($"\"{EnvironmentKey($"{DeploymentOptions.SectionName}:{nameof(DeploymentOptions.SetupCodePath)}")}=$setupCodeFile\"", Case.Sensitive);
+        script.ShouldContain("$sttModelDirectory, $setupDirectory)", Case.Sensitive);
+        script.ShouldContain("$setupReaders = @(Get-DistillGrantedUserSids $setupDirectory ($adminSids + $apiSid))", Case.Sensitive);
+        script.ShouldContain("Set-DistillSetupFolderAccess $setupDirectory $apiSid $setupReaders", Case.Sensitive);
+        script.ShouldContain("if (-not (Test-DistillUserAccount $SetupReaderSid))", Case.Sensitive);
+        script.ShouldContain("foreach ($name in $DistillInstalledScripts)", Case.Sensitive);
+        InstalledScripts().ShouldContain(LauncherScript);
+        InstalledScripts().ShouldContain(CommonScript);
+        InstalledScripts().ShouldAllBe(name => File.Exists(ScriptPath(name)));
+    }
+
+    [Test]
+    public void The_launcher_elevates_only_its_installed_copy_for_the_read_grant_and_never_with_print_url_only()
+    {
+        var script = File.ReadAllText(ScriptPath(LauncherScript));
+        var grant = script[script.IndexOf("if ($GrantSetupRead) {", StringComparison.Ordinal)..script.IndexOf("# --- Open Distill", StringComparison.Ordinal)];
+
+        Regex.Count(script, "-Verb RunAs").ShouldBe(1);
+        script.ShouldContain("$installed = Join-Path (Get-DistillLayout).Scripts $DistillLauncherScriptName", Case.Sensitive);
+        script.ShouldContain("ConvertTo-DistillRelaunchArguments $installed @{ GrantSetupRead = $Sid }", Case.Sensitive);
+        script.ShouldContain("if ($read.Denied -and -not $PrintUrlOnly -and -not $elevated -and", Case.Sensitive);
+        var sidCheck = grant.IndexOf("Test-DistillUserAccount $GrantSetupRead", StringComparison.Ordinal);
+        sidCheck.ShouldBeGreaterThanOrEqualTo(0);
+        sidCheck.ShouldBeLessThan(grant.IndexOf("Test-DistillAdministrator", StringComparison.Ordinal));
+        grant.IndexOf("Test-DistillAdministrator", StringComparison.Ordinal).ShouldBeLessThan(grant.IndexOf("Add-DistillReadAccess", StringComparison.Ordinal));
+        grant.ShouldNotContain("Start-DistillBrowser");
+        grant.ShouldNotContain("Start-Process");
+        script.ShouldContain("$EdgeAppPathKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\msedge.exe'", Case.Sensitive);
+        script.ShouldContain("$EdgeAppSwitch = '--app='", Case.Sensitive);
+    }
+
+    [Test]
+    public void The_launcher_reads_nothing_before_the_distill_service_holds_the_port()
+    {
+        var script = File.ReadAllText(ScriptPath(LauncherScript));
+        var main = script[script.IndexOf("# --- Open Distill", StringComparison.Ordinal)..];
+        var portCheck = main.IndexOf("if (-not (Test-DistillPortHeldByService $DistillHttpPort $DistillApiServiceName)) {", StringComparison.Ordinal);
+
+        portCheck.ShouldBeGreaterThanOrEqualTo(0);
+        portCheck.ShouldBeLessThan(main.IndexOf("Get-DistillSessionState", StringComparison.Ordinal));
+        portCheck.ShouldBeLessThan(main.IndexOf("Read-SetupCode", StringComparison.Ordinal));
+        main[portCheck..main.IndexOf("$state = ", StringComparison.Ordinal)].ShouldContain("exit $ExitFailed", Case.Sensitive);
+        File.ReadAllText(ScriptPath(CommonScript))
+            .ShouldContain("if ([int]$listener.OwningProcess -ne $servicePid) { return $false }", Case.Sensitive);
+    }
+
+    [Test]
+    public void The_launcher_never_starts_edge_itself_when_it_runs_elevated()
+    {
+        var script = File.ReadAllText(ScriptPath(LauncherScript));
+        var browser = script[script.IndexOf("function Start-DistillBrowser", StringComparison.Ordinal)..script.IndexOf("function Show-DistillProblem", StringComparison.Ordinal)];
+        var main = script[script.IndexOf("# --- Open Distill", StringComparison.Ordinal)..];
+        var handOver = browser.IndexOf("if ($Elevated) {", StringComparison.Ordinal);
+        var edge = browser.IndexOf("$EdgeAppPathKey", StringComparison.Ordinal);
+
+        main.ShouldContain("$elevated = Test-DistillAdministrator", Case.Sensitive);
+        main.ShouldContain("Start-DistillBrowser $url $elevated", Case.Sensitive);
+        handOver.ShouldBeGreaterThanOrEqualTo(0);
+        handOver.ShouldBeLessThan(edge);
+        browser[handOver..edge].ShouldContain("'explorer.exe'", Case.Sensitive);
+        browser[handOver..edge].ShouldContain("return", Case.Sensitive);
+    }
+
+    [Test]
+    public void The_owner_reset_puts_the_setup_folder_back_to_its_base_rights()
+    {
+        var script = File.ReadAllText(ScriptPath(ResetScript));
+        var common = File.ReadAllText(ScriptPath(CommonScript));
+
+        common.ShouldContain(
+            "Set-DistillDirectoryAccess $Path @($DistillLocalSystemSid, $DistillAdministratorsSid) $ReaderSids @($ApiSid)", Case.Sensitive);
+        script.ShouldContain("Set-DistillSetupFolderAccess $layout.Setup (Get-DistillServiceSid $DistillApiServiceName) $setupReaders", Case.Sensitive);
+        script.ShouldContain("if (-not (Test-DistillUserAccount $SetupReaderSid))", Case.Sensitive);
+        common.ShouldContain("return ((Get-DistillSidUse $Sid) -eq $DistillSidTypeUser)", Case.Sensitive);
+        script.IndexOf("Set-DistillSetupFolderAccess", StringComparison.Ordinal).ShouldBeLessThan(script.IndexOf("$service.Start()", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void The_scripts_take_their_folders_from_windows_never_from_environment_variables()
+    {
+        foreach (var name in InstallScripts())
+        {
+            FolderVariable().Matches(File.ReadAllText(ScriptPath(name))).Select(match => match.Value).ShouldBeEmpty(name);
+        }
+
+        var common = File.ReadAllText(ScriptPath(CommonScript));
+        common.ShouldContain("[Environment]::GetFolderPath('ProgramFiles')", Case.Sensitive);
+        common.ShouldContain("[Environment]::GetFolderPath('CommonApplicationData')", Case.Sensitive);
+        common.ShouldContain("if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {", Case.Sensitive);
     }
 
     [Test]
@@ -188,6 +325,16 @@ public partial class WindowsInstallScriptsGuardTests
         }
     }
 
+    private static List<string> InstalledScripts()
+    {
+        var line = InstalledScriptList().Match(File.ReadAllText(ScriptPath(CommonScript)));
+        line.Success.ShouldBeTrue();
+        var values = CommonValues();
+        return line.Groups["list"].Value.Split(',', StringSplitOptions.TrimEntries)
+            .Select(item => item.StartsWith('$') ? values[item[1..]] : QuotedName().Match(item).Groups[1].Value)
+            .ToList();
+    }
+
     private static string EnvironmentKey(string configurationKey) => configurationKey.Replace(":", "__", StringComparison.Ordinal);
 
     [GeneratedRegex(@"^\$(?<name>Distill\w+) = '?(?<value>[^'\r\n]*?)'?\r?$", RegexOptions.Multiline)]
@@ -203,4 +350,16 @@ public partial class WindowsInstallScriptsGuardTests
 
     [GeneratedRegex(@"^\$RemovedEventSources = @\((?<list>[^)]*)\)", RegexOptions.Multiline)]
     private static partial Regex RemovedSources();
+
+    [GeneratedRegex(@"^\$DistillInstalledScripts = @\((?<list>[^)]*)\)", RegexOptions.Multiline)]
+    private static partial Regex InstalledScriptList();
+
+    [GeneratedRegex(@"\$env:(ProgramFiles|ProgramData|SystemRoot|windir|ProgramW6432|CommonProgramFiles)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex FolderVariable();
+
+    [GeneratedRegex("'([^']+)'")]
+    private static partial Regex QuotedName();
+
+    [GeneratedRegex(@"SETUP_CODE_FRAGMENT_KEY = '(?<key>[a-z]+)';")]
+    private static partial Regex FragmentKey();
 }

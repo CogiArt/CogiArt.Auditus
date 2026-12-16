@@ -12,7 +12,10 @@
  * or outdated code (403) brings the code window with an empty field and a plain hint to open the setup link of the installation again;
  * a block (429) says how long to wait; an owner that exists meanwhile (404) offers the sign-in; any other failure keeps the code in the
  * window so that "Next" tries again. Without a valid code in the link the first step asks the owner to confirm the server with the
- * code, checked the same way before the password. After
+ * code, checked the same way before the password. In the local mode of the Windows installation (setupCodeSource StartMenu) the
+ * setup needs the code as well, but the page without a valid code shows only one sentence: open Distill from the Windows Start menu,
+ * whose entry opens the setup with the current code (no code field and no server hint; a block still says how long to wait); after the
+ * password that mode signs in at once like the plain local mode, without a second factor. After
  * the password the owner chooses the second way in (owner decision 2026-12-07): a passkey (recommended; offered only when the browser
  * can do passkeys, otherwise a line says why only the app is left) or the authenticator app; the other can be added later in the
  * profile. The password and the setup code wait in memory only until the setup is sent. The passkey step explains in plain words what
@@ -86,6 +89,8 @@ export class SetupComponent implements OnDestroy {
   readonly minLength = this.session.passwordMinLength;
   readonly maxLength = this.session.passwordMaxLength;
   readonly codeRequired = this.session.setupCodeRequired;
+  readonly secondFactorAtSetup = this.session.secondFactorRequired;
+  readonly codeFromStartMenu = computed(() => this.session.setupCodeSource() === 'StartMenu');
   readonly codeMaxLength = SETUP_CODE_MAX_LENGTH;
   readonly codeFromLink = signal(this.linkCode !== null);
   readonly phase = signal<SetupPhase>(this.initialPhase());
@@ -100,6 +105,7 @@ export class SetupComponent implements OnDestroy {
   readonly errorKey = signal<string | null>(null);
   readonly ownerExists = signal(false);
   readonly errorParams = signal<Record<string, number>>({});
+  readonly startMenuHint = computed(() => this.phase() === 'server' && this.codeFromStartMenu());
 
   readonly lengthOk = computed(() => {
     const length = this.password().length;
@@ -140,7 +146,7 @@ export class SetupComponent implements OnDestroy {
     const password = this.password();
     this.password.set('');
     this.repeat.set('');
-    if (this.codeRequired()) {
+    if (this.secondFactorAtSetup()) {
       this.heldPassword = password;
       this.heldSetupCode = this.setupCode();
       this.errorKey.set(null);
@@ -150,7 +156,7 @@ export class SetupComponent implements OnDestroy {
     this.busy.set(true);
     this.errorKey.set(null);
     this.session
-      .setup(password)
+      .setup(password, this.codeRequired() ? this.setupCode() : undefined)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => void this.router.navigateByUrl(DEFAULT_SIGNED_IN_URL),
@@ -259,9 +265,7 @@ export class SetupComponent implements OnDestroy {
     }
     if (BACK_TO_CODE_STATUSES.includes(status)) {
       this.backToCode(status);
-      const minutes = lockedWaitMinutes(error);
-      if (minutes !== null) this.showKey(SETUP_CODE_BLOCKED_KEY, { minutes });
-      else this.showKey(errorKeyFor(status, SETUP_ERROR_KEYS));
+      this.showSetupError(status, error);
       return;
     }
     this.phase.set('server');
@@ -347,12 +351,15 @@ export class SetupComponent implements OnDestroy {
       this.forgetSecrets();
       this.backToCode(status);
     }
+    if (this.ownerExists()) this.showKey(SETUP_EXISTS_KEY);
+    else this.showSetupError(status, error);
+  }
+
+  private showSetupError(status: number, error: unknown): void {
     const minutes = lockedWaitMinutes(error);
-    if (minutes !== null) {
-      this.showKey(SETUP_CODE_BLOCKED_KEY, { minutes });
-      return;
-    }
-    this.showKey(this.ownerExists() ? SETUP_EXISTS_KEY : errorKeyFor(status, SETUP_ERROR_KEYS));
+    if (minutes !== null) this.showKey(SETUP_CODE_BLOCKED_KEY, { minutes });
+    else if (status === HttpStatus.FORBIDDEN && this.codeFromStartMenu()) this.errorKey.set(null);
+    else this.showKey(errorKeyFor(status, SETUP_ERROR_KEYS));
   }
 
   ngOnDestroy(): void {

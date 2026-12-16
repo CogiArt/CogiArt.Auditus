@@ -1321,4 +1321,26 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("do not widen, soften or add to it");
         text.ShouldNotContain("Klacksy");
     }
+
+    [Test]
+    public void The_windows_nugget_names_the_start_menu_the_setup_code_and_its_reason_the_folders_and_the_reset_and_claims_no_updater()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.WindowsInstallation);
+
+        text.ShouldContain("choose \"Distill\"");
+        text.ShouldContain("one-time setup code in the link");
+        text.ShouldContain("another user of the same PC could set up the owner account first");
+        text.ShouldContain("open Distill from the Windows Start menu, do exactly that");
+        text.ShouldContain("Windows asks once for permission as administrator");
+        text.ShouldContain("the browser never runs as administrator");
+        text.ShouldContain(@"C:\ProgramData\KlacksDistill");
+        text.ShouldContain("stays unless the owner chooses to remove the data");
+        text.ShouldContain(@"C:\Program Files\KlacksDistill\scripts\Reset-DistillOwner.ps1 -Reset");
+        text.ShouldContain($"after {SetupCodeRules.MaxAgeDays} days");
+        text.ShouldContain($"After {SetupCodeRules.MaxFailedAttempts} wrong codes the setup is blocked for {SetupCodeRules.BlockMinutes} minutes");
+        text.ShouldContain($"({OwnerPasswordRules.MinLength} to {OwnerPasswordRules.MaxLength} characters)");
+        text.ShouldContain("cannot be replaced by another one yet");
+        text.ShouldNotContain("sudo");
+        text.ShouldNotContain("Klacksy");
+    }
 }

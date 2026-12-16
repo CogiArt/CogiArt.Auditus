@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Constants;
+using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Infrastructure.Security;
 using Klacks.Distill.Tests.Api;
@@ -15,7 +16,8 @@ namespace Klacks.Distill.Tests.Infrastructure;
 /// restart, keeps the code still in the file and its age; a damaged file or a code older than the maximum age gets a new code, at the
 /// start, at the next check and when renewing), six wrong codes block every
 /// check for fifteen minutes (also the right code), a failed write keeps the previous code, retiring deletes the file and never throws,
-/// and the local mode never issues, writes, accepts or deletes anything.
+/// the local mode of the Windows installation points to the Start menu instead of the server command, and the local mode without a
+/// setup code never issues, writes, accepts or deletes anything.
 /// </summary>
 [TestFixture]
 public class SetupCodeGateTests
@@ -204,9 +206,26 @@ public class SetupCodeGateTests
     }
 
     [Test]
+    public void The_local_mode_of_the_windows_installation_issues_the_code_and_points_to_the_start_menu_never_to_sudo()
+    {
+        var gate = new SetupCodeGate(SetupCodeSource.StartMenu, _file, _time, new CapturingLogger<SetupCodeGate>(_logs));
+
+        gate.Issue();
+        _time.Advance(TimeSpan.FromDays(SetupCodeRules.MaxAgeDays));
+        gate.RenewIfExpired();
+
+        gate.IsRequired.ShouldBeTrue();
+        gate.Source.ShouldBe(SetupCodeSource.StartMenu);
+        gate.Verify(ReadCode()).Result.ShouldBe(SetupCodeCheck.Accepted);
+        _logs.Messages.Count(message => message.Contains("Start menu", StringComparison.Ordinal)).ShouldBe(2);
+        _logs.AllText.ShouldNotContain(text => text.Contains("sudo", StringComparison.Ordinal)
+            || text.Contains(SetupCodeRules.LinkCommand, StringComparison.Ordinal));
+    }
+
+    [Test]
     public void The_local_mode_issues_writes_logs_accepts_and_deletes_nothing()
     {
-        var gate = new SetupCodeGate(false, _file, _time, new CapturingLogger<SetupCodeGate>(_logs));
+        var gate = new SetupCodeGate(null, _file, _time, new CapturingLogger<SetupCodeGate>(_logs));
 
         gate.Issue();
 
@@ -444,7 +463,7 @@ public class SetupCodeGateTests
         File.Exists(_file).ShouldBeFalse();
     }
 
-    private SetupCodeGate InternetGate() => new(true, _file, _time, new CapturingLogger<SetupCodeGate>(_logs));
+    private SetupCodeGate InternetGate() => new(SetupCodeSource.Server, _file, _time, new CapturingLogger<SetupCodeGate>(_logs));
 
     private string ReadCode() => File.ReadAllText(_file).Trim();
 

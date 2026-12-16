@@ -105,6 +105,7 @@ public class InternetModeApiTests
         var state = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         state.GetProperty("state").GetString().ShouldBe(nameof(SessionState.SetupRequired));
         state.GetProperty("setupCodeRequired").GetBoolean().ShouldBeTrue();
+        state.GetProperty("setupCodeSource").GetString().ShouldBe(nameof(SetupCodeSource.Server));
         File.Exists(_codeFile).ShouldBeTrue();
     }
 
@@ -117,7 +118,9 @@ public class InternetModeApiTests
         var response = await client.GetAsync(StatePath);
 
         response.Headers.Contains(HeaderNames.StrictTransportSecurity).ShouldBeFalse();
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("setupCodeRequired").GetBoolean().ShouldBeFalse();
+        var state = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        state.GetProperty("setupCodeRequired").GetBoolean().ShouldBeFalse();
+        state.GetProperty("setupCodeSource").ValueKind.ShouldBe(JsonValueKind.Null);
         File.Exists(_codeFile).ShouldBeFalse();
     }
 

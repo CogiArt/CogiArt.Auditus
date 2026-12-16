@@ -51,7 +51,7 @@ if (-not (Test-DistillAdministrator)) {
     # ends with its exit code, so a caller (Setup.exe, CI) sees the result (origin: Install-KlacksPackage.ps1, which does not wait).
     $elevatedArguments = ConvertTo-DistillRelaunchArguments $PSCommandPath $PSBoundParameters
     try {
-        $elevated = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList $elevatedArguments -Verb RunAs -Wait -PassThru
+        $elevated = Start-Process -FilePath (Get-DistillWindowsPowerShell) -ArgumentList $elevatedArguments -Verb RunAs -Wait -PassThru
     }
     catch {
         Write-Host 'Distill needs administrator rights. Please start the installation again and confirm the Windows prompt with "Yes".' -ForegroundColor Red

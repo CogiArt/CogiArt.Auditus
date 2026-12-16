@@ -30,8 +30,9 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 /// means "locked, try later" with
 /// <c>Retry-After</c> in seconds. A body over <see cref="SessionRequestLimits.MaxBodyBytes"/> is refused with 413 before it is read.
 /// The setup answers 409 when an owner exists in the local mode and 404 in the internet mode (the route then does not exist for a
-/// caller); in the internet mode a wrong or missing setup code is 403, and 429 with <c>Retry-After</c> while the code is blocked. The
-/// internet mode checks the code on its own first: <c>setup/code</c> (anonymous, setup code) answers 204 for the right code, so the page
+/// caller); wherever the setup needs the one-time code (the internet mode, and the local mode with <c>RequireSetupCode</c> of the Windows
+/// installation) a wrong or missing setup code is 403, and 429 with <c>Retry-After</c> while the code is blocked. The page checks the code
+/// on its own first: <c>setup/code</c> (anonymous, setup code) answers 204 for the right code, so the page
 /// from the setup link goes straight on. The internet mode sets up the authenticator in the setup: <c>setup/authenticator</c> (anonymous,
 /// setup code) starts it, the setup confirms
 /// it and answers 200 with the first recovery codes. The second factor of a signed-in owner (login design §7.1): its state, the step-up

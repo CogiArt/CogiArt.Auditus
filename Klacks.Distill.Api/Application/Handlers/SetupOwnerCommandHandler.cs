@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Klacks.Distill.Api.Application.Commands;
 using Klacks.Distill.Api.Application.Interfaces;
+using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
@@ -11,11 +12,13 @@ using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Domain.Services;
 using Klacks.Distill.Api.Infrastructure.Mediator;
+using Microsoft.Extensions.Options;
 
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
-/// Creates the owner on first start, only while none exists. In the internet mode the request must name the one-time setup code,
+/// Creates the owner on first start, only while none exists. When the setup code gate requires it (the internet mode, and the local mode
+/// of the Windows installation) the request must name the one-time setup code,
 /// checked after the owner check and before anything is stored; the code is retired once the owner exists; too many wrong codes block
 /// the setup for a while. The internet mode also sets up exactly one second factor in the same step (login design §8; owner decision
 /// 2026-12-07 "passkey or app"): either the authenticator, named by the enrolment id of the waiting set-up of
@@ -28,18 +31,19 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// (the passkey was just verified with user verification, so the session also counts as passkey-proved). The recovery codes are in the
 /// answer, the only time they are shown. A missing set-up or ceremony, a wrong enrolment id, a wrong code or a refused passkey answer
 /// store nothing (every attempt with a set-up waiting counts against it, a wrong enrolment id too; a ceremony is used up by any answer).
-/// The local mode needs no second factor. The password is hashed before it reaches the repository. A wrong setup code and the finished
+/// The local mode needs no second factor (also with the setup code of the Windows installation). The password is hashed before it reaches the repository. A wrong setup code and the finished
 /// setup are written to the sign-in log; a blocked code and a setup refused because an owner exists write nothing.
 /// </summary>
 /// <param name="repository">Stores the owner row</param>
 /// <param name="hasher">Hashes the password</param>
 /// <param name="clock">Creation time</param>
-/// <param name="setupCode">Checks and retires the setup code of the internet mode</param>
+/// <param name="setupCode">Checks and retires the setup code</param>
 /// <param name="pending">The waiting authenticator set-up of the internet mode</param>
 /// <param name="secondFactor">Checks the confirming code, protects the secret, makes the recovery codes</param>
 /// <param name="passkeys">Checks the first passkey of the setup</param>
 /// <param name="sessions">Opens the first session</param>
 /// <param name="events">Writes the sign-in log</param>
+/// <param name="deployment">The deployment mode: only the internet mode sets up a second factor in the setup</param>
 /// <param name="logger">Logs the outcome kind only</param>
 public sealed class SetupOwnerCommandHandler(
     IOwnerAccountRepository repository,
@@ -51,6 +55,7 @@ public sealed class SetupOwnerCommandHandler(
     SetupPasskeyRegistrar passkeys,
     OwnerSessionIssuer sessions,
     SignInEventRecorder events,
+    IOptions<DeploymentOptions> deployment,
     ILogger<SetupOwnerCommandHandler> logger) : IRequestHandler<SetupOwnerCommand, SetupOwnerOutcome>
 {
     public async Task<SetupOwnerOutcome> Handle(SetupOwnerCommand request, CancellationToken cancellationToken)
@@ -61,7 +66,8 @@ public sealed class SetupOwnerCommandHandler(
             return new SetupOwnerOutcome(SetupOwnerResult.AlreadyExists, null);
         }
 
-        if (setupCode.IsRequired && !NamesExactlyOneSecondFactor(request))
+        var secondFactorAtSetup = deployment.Value.IsInternet;
+        if (secondFactorAtSetup && !NamesExactlyOneSecondFactor(request))
         {
             return new SetupOwnerOutcome(SetupOwnerResult.SecondFactorMissing, null);
         }
@@ -80,7 +86,7 @@ public sealed class SetupOwnerCommandHandler(
             PasswordChangedUtc = now,
         };
 
-        var (refusal, codes, firstPasskey) = setupCode.IsRequired
+        var (refusal, codes, firstPasskey) = secondFactorAtSetup
             ? await ConfirmSecondFactorAsync(request, owner, now, cancellationToken)
             : (null, null, null);
         if (refusal is not null)

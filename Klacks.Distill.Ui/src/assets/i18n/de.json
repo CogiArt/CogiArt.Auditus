@@ -2394,6 +2394,7 @@
   "setup.rule.length": "{{min}} bis {{max}} Zeichen",
   "setup.rule.match": "Beide Eingaben stimmen überein",
   "setup.server-intro": "Für die Einrichtung braucht Distill den Code aus dem Einrichtungslink. So ist sicher, dass dir dieser Server gehört.",
+  "setup.start-menu": "Öffne Distill über das Windows-Startmenü, dann geht die Einrichtung mit deinem Einrichtungscode weiter.",
   "setup.submit": "Passwort speichern und anmelden",
   "setup.title": "Distill einrichten",
   "setup.to-login": "Zur Anmeldung",

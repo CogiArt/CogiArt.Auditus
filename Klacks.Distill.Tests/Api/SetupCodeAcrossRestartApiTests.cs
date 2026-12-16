@@ -2,7 +2,9 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Klacks.Distill.Api.Application.Constants;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,7 +16,8 @@ namespace Klacks.Distill.Tests.Api;
 /// <summary>
 /// The setup code of the internet mode on the real application across restarts (a new test server on the same code file): the code
 /// survives a restart while the setup is open, <c>POST api/session/setup/code</c> checks it on its own (204 right, 403 wrong or missing,
-/// 429 while blocked, 404 once an owner exists and in the local mode), a wrong check is counted like a wrong setup, a start with an
+/// 429 while blocked, 404 once an owner exists and in the local mode without a required code; the local mode of the Windows installation
+/// issues and checks the code like the internet mode and names the Start menu as its source), a wrong check is counted like a wrong setup, a start with an
 /// owner deletes a left-over code file, and reading the session state (as distill-setup-link does first) replaces a code older than
 /// the maximum age.
 /// </summary>
@@ -24,6 +27,9 @@ public class SetupCodeAcrossRestartApiTests
     private const string PublicOrigin = "https://distill.klacks-software.ch";
     private const string StatePath = "/api/session";
     private const string CodeCheckPath = "/api/session/setup/code";
+    private const string SetupAuthenticatorPath = "/api/session/setup/authenticator";
+    private const string RequireSetupCodeKey = "Distill:Deployment:RequireSetupCode";
+    private const string SetupCodePathKey = "Distill:Deployment:SetupCodePath";
     private const string ProxyNetwork = "172.30.0.0/24";
     private const string WrongCode = "AAAA-AAAA-AAAA-AAAA";
     private const string LeftOverCode = "ABCD-EFGH-JKMN-PQRS";
@@ -136,6 +142,29 @@ public class SetupCodeAcrossRestartApiTests
         using var client = _factory.CreateGuardedClient();
 
         (await client.PostAsJsonAsync(CodeCheckPath, new { setupCode = WrongCode })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task The_local_mode_with_a_required_setup_code_issues_it_names_the_start_menu_and_checks_it()
+    {
+        _factory = new DistillApiFactory(settings: new Dictionary<string, string?>
+        {
+            [RequireSetupCodeKey] = bool.TrueString,
+            [SetupCodePathKey] = _codeFile,
+        });
+        using var client = _factory.CreateGuardedClient();
+
+        var state = JsonDocument.Parse(await client.GetStringAsync(StatePath)).RootElement;
+
+        state.GetProperty("setupCodeRequired").GetBoolean().ShouldBeTrue();
+        state.GetProperty("setupCodeSource").GetString().ShouldBe(nameof(SetupCodeSource.StartMenu));
+        state.GetProperty("secondFactorRequired").GetBoolean().ShouldBeFalse();
+        state.GetProperty("passkeysEnabled").GetBoolean().ShouldBeFalse();
+        var code = File.ReadAllText(_codeFile).Trim();
+        (await CheckAsync(client, WrongCode)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await CheckAsync(client, code)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.PostAsJsonAsync(SetupAuthenticatorPath, new { setupCode = code })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        _factory.Logs.AllText.ShouldNotContain(text => text.Contains("sudo", StringComparison.Ordinal));
     }
 
     private DistillApiFactory Start()

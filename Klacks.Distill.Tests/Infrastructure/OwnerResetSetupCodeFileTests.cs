@@ -40,7 +40,7 @@ public class OwnerResetSetupCodeFileTests
     {
         var logs = new LogCapture();
         var time = new AdjustableTimeProvider(DateTimeOffset.UnixEpoch);
-        new SetupCodeGate(true, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
+        new SetupCodeGate(SetupCodeSource.Server, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
         var code = File.ReadAllText(_file).Trim();
         File.WriteAllText(_file + SetupCodeRules.TemporaryFileSuffix, code);
 
@@ -48,7 +48,7 @@ public class OwnerResetSetupCodeFileTests
 
         File.Exists(_file).ShouldBeFalse();
         File.Exists(_file + SetupCodeRules.TemporaryFileSuffix).ShouldBeFalse();
-        var restarted = new SetupCodeGate(true, _file, time, new CapturingLogger<SetupCodeGate>(logs));
+        var restarted = new SetupCodeGate(SetupCodeSource.Server, _file, time, new CapturingLogger<SetupCodeGate>(logs));
         restarted.Issue();
         File.ReadAllText(_file).Trim().ShouldNotBe(code);
         restarted.Verify(code).Result.ShouldBe(SetupCodeCheck.Refused);
@@ -59,14 +59,14 @@ public class OwnerResetSetupCodeFileTests
     {
         var logs = new LogCapture();
         var time = new AdjustableTimeProvider(DateTimeOffset.UnixEpoch);
-        new SetupCodeGate(true, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
+        new SetupCodeGate(SetupCodeSource.Server, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
         time.Advance(TimeSpan.FromDays(SetupCodeRules.MaxAgeDays - 1));
         SetupCodeFile.TryDelete(_file).ShouldBeTrue();
-        new SetupCodeGate(true, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
+        new SetupCodeGate(SetupCodeSource.Server, _file, time, new CapturingLogger<SetupCodeGate>(logs)).Issue();
         var code = File.ReadAllText(_file).Trim();
         time.Advance(TimeSpan.FromDays(SetupCodeRules.MaxAgeDays - 1));
 
-        var restarted = new SetupCodeGate(true, _file, time, new CapturingLogger<SetupCodeGate>(logs));
+        var restarted = new SetupCodeGate(SetupCodeSource.Server, _file, time, new CapturingLogger<SetupCodeGate>(logs));
         restarted.Issue();
 
         File.ReadAllText(_file).Trim().ShouldBe(code);
