@@ -92,7 +92,7 @@ public sealed class PluginChatReaderTests
 
         result.LastError.ShouldBeNull();
         result.Messages.Select(message => message.ExternalId).ShouldBe(["c|1", "3"]);
-        result.Messages.ShouldAllBe(message => message.Platform == MessagePlatform.Plugin && message.Subject == "Hacker News");
+        result.Messages.ShouldAllBe(message => message.Platform == MessagePlatform.Plugin && message.Subject == "Hacker News (example)");
         result.BacklogWalked.ShouldBeTrue();
         var state = result.Cursors.ShouldHaveSingleItem();
         state.CursorKind.ShouldBe(ChatCursorKind.PluginState);
