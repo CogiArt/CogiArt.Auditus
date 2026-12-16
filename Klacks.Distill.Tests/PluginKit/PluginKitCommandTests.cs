@@ -2,6 +2,7 @@
 
 using System.Security.Cryptography;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.PluginKit.Cli;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Klacks.Distill.PluginKit.Cli.Live;
@@ -135,10 +136,10 @@ public class PluginKitCommandTests
 
         code.ShouldBe(ExitCodes.Ok);
         var signed = await File.ReadAllBytesAsync(zip);
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(signed).Package!.IsSigned.ShouldBeTrue();
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(signed).Package!.IsSigned.ShouldBeTrue();
         var entries = PackageFiles.ReadZip(signed);
         entries["README.md"] = [.. entries["README.md"], (byte)'x'];
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(StoredZipWriter.Build(entries)).Refusal.ShouldBe(PluginPackageRefusal.SignatureInvalid);
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(StoredZipWriter.Build(entries)).Refusal.ShouldBe(PluginPackageRefusal.SignatureInvalid);
     }
 
     [Test]

@@ -39,7 +39,7 @@ public static class PackageSource
     /// <param name="warnings">The warnings to carry along</param>
     public static LoadedPackage Check(byte[] zip, IReadOnlyList<string> warnings)
     {
-        var result = new PluginPackageReader(PluginSigningKey.Embedded()).Read(zip);
+        var result = new PluginPackageReader(PluginSigningKey.Embedded(), new PluginScriptShape()).Read(zip);
         if (!result.IsOk)
         {
             var refusal = result.Refusal!.Value;

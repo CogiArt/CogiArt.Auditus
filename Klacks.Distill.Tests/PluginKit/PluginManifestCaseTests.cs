@@ -2,6 +2,7 @@
 
 using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Shouldly;
 
@@ -14,7 +15,7 @@ namespace Klacks.Distill.Tests.PluginKit;
 [TestFixture]
 public class PluginManifestCaseTests
 {
-    private static readonly PluginPackageReader Reader = new(null);
+    private static readonly PluginPackageReader Reader = new(null, new PluginScriptShape());
 
     [TestCaseSource(typeof(PluginManifestCases), nameof(PluginManifestCases.All))]
     public void The_server_gives_the_verdict_of_the_case(string manifest, string verdict)
