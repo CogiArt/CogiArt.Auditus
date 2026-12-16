@@ -21,14 +21,46 @@ npm run build
 
 `npm run build` writes `dist/` (compiled modules plus `static/`: manifest, translations, pages and the icons in `static/icons`, drawn
 from the Distill logo). In Chrome open `chrome://extensions` (Edge: `edge://extensions`), switch on the developer mode, choose "Load
-unpacked" ("Entpackte Erweiterung laden") and pick the folder `dist`. There is no store listing; owners get the built folder as a zip
+unpacked" ("Entpackte Erweiterung laden") and pick the folder `dist`. There is no store listing yet (store packages: see below); owners get the built folder as a zip
 from Distill (Settings, "Kanal-Tresor", download icon), which `deploy/build-release.sh` packs into every release. Node.js
 `^22.22.3 || ^24.14.0` (a minimum: 24.14.0 lets the Mozilla review build, which uses Node 24.14.0, build it; CI and releases use the
 current 24.x). Opera: `opera://extensions`, the same steps. Firefox: `about:debugging`, "This Firefox", "Load Temporary
-Add-on", pick `dist/manifest.json`; an unsigned add-on lives only until Firefox closes (a lasting install needs a Mozilla-signed XPI,
-not built yet). The German manual test guide is `docs/manual-test-firefox-opera.md`.
+Add-on", pick `dist/manifest.json`; an unsigned add-on lives only until Firefox closes (a lasting install needs a Mozilla-signed XPI:
+`npm run sign:firefox`, see below). The German manual test guide is `docs/manual-test-firefox-opera.md`.
 
-### One build for every browser
+### Store packages (`npm run build:store`)
+
+`npm run build:store` (`scripts/build-store.mjs`) compiles `src/` into a staging folder, adds `static/` and writes into `store/`
+(ignored by git) one unpacked folder and one ZIP per target, named with the version of `package.json` (the build stops when
+`static/manifest.json` has another version):
+
+- `distill-channel-vault-<version>-chromium.zip` for the Chrome Web Store, Edge Add-ons and Opera addons: `background` has only
+  `service_worker` (and `type`), no `browser_specific_settings`.
+- `distill-channel-vault-<version>-firefox.zip` for addons.mozilla.org: `background` has only `scripts` (and `type`), no
+  `minimum_chrome_version`; `browser_specific_settings.gecko` (id, `strict_min_version`, `data_collection_permissions`) as in the
+  shared manifest. Mozilla requires `data_collection_permissions` for every extension created since 2025-11-03
+  (https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/).
+- `distill-channel-vault-<version>-firefox-source.zip`: the sources AMO asks for because the JavaScript is generated from TypeScript
+  (https://extensionworkshop.com/documentation/publish/source-code-submission/): the tracked files of this folder without
+  `signing/`, the repository `LICENSE`, `SOURCE-FILES.txt` and an `AMO-SOURCE-README.md` with the Node.js and npm versions of the
+  build and the two commands (`npm ci`, `npm run build:store`) that rebuild the Firefox package.
+
+The manifest transformation lives in `scripts/store-targets.mjs`, the ZIP writer in `scripts/zip-writer.mjs` (no dependency). The
+ZIPs are deterministic: sorted entries, a fixed timestamp, LF line endings for every text file, no source maps; two builds give the
+same bytes on Windows and Linux. `test/guards/store-build.spec.ts` builds twice into temporary folders and checks the background key
+per target, identical permissions, hosts, shortcut (Ctrl+Shift+F, macOS MacCtrl+Shift+F) and CSP, the version, the absence of test
+files, `.map`, `.ts`, build files and `node_modules`, the 132-character store description in every language, and the source ZIP.
+The dev build (`npm run build`, `dist/`) keeps the shared manifest; it is what Distill hands out today.
+
+`signing/` pins `web-ext` with its own lockfile, so the extension build never installs it. `npm ci --prefix signing`, then
+`node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox` checks the Firefox package without credentials
+(CI does this with `--warnings-as-errors`). `npm run sign:firefox` (`scripts/sign-firefox-unlisted.mjs`) has AMO sign it unlisted
+(`web-ext sign --channel=unlisted`, source ZIP uploaded with it) into `store/signed/`; it reads `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`
+from the environment only, passes them to web-ext as environment, and stops with exit code 2 and a clear message when one is missing.
+The manual workflow `.github/workflows/extension-amo-sign.yml` does the same with the repository secrets of these names and uploads
+the `.xpi` as an artifact. How the owner creates the credentials: `docs/channel-vault.md`, "Firefox dauerhaft".
+
+### One build for every browser (dev build)
 
 There is one `dist/` and one manifest. The differences live in the manifest and in a few run-time checks:
 

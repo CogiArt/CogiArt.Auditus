@@ -1,0 +1,11 @@
+{
+  "name": "klacks-distill-extension-signing",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Pins web-ext with a lockfile for linting and the AMO unlisted signing of the store build; kept apart so the extension build installs nothing of it.",
+  "engines": { "node": "^22.22.3 || ^24.14.0" },
+  "devDependencies": {
+    "web-ext": "10.10.0"
+  }
+}

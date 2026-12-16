@@ -35,7 +35,8 @@ Firefox-Erweiterungen annehmen). Mit dem alten Distill scheitert in Firefox scho
 Gut zu wissen für Firefox:
 
 - Firefox entfernt eine so geladene Erweiterung **beim Schliessen** wieder. Das ist bei unsignierten Erweiterungen immer so. Eine
-  dauerhafte Installation braucht ein von Mozilla signiertes Paket; das gibt es noch nicht.
+  dauerhafte Installation braucht ein von Mozilla signiertes Paket: der Workflow «extension-amo-sign» erzeugt es, sobald dein
+  AMO-Zugang als GitHub-Secret hinterlegt ist (`docs/channel-vault.md`, «Firefox dauerhaft»).
 - Firefox meldet keine Bildschirmsperre. Der Tresor sperrt sich dort nach 15 Minuten ohne Nutzung, nicht sofort beim Sperren des PCs.
 
 ## Teil C: Koppeln und Tresor prüfen (beide Browser)
