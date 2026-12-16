@@ -2,6 +2,7 @@
 
 using System.Security.Cryptography;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.PluginKit.Cli.Packaging;
 using Shouldly;
 
@@ -57,6 +58,19 @@ public class PluginPackageSourceTests
         var bytes = File.ReadAllBytes(PluginPackageCatalogue.ZipOf(entry));
 
         StoredZipWriter.Build(PackageFiles.ReadZip(bytes)).ShouldBe(bytes);
+    }
+
+    [TestCaseSource(typeof(PluginPackageCatalogue), nameof(PluginPackageCatalogue.PackageCases))]
+    public void A_signature_in_a_committed_package_belongs_to_the_built_in_key(PluginIndexEntry entry)
+    {
+        var entries = PackageFiles.ReadZip(File.ReadAllBytes(PluginPackageCatalogue.ZipOf(entry)));
+        if (!entries.Remove(PackageFiles.SignatureEntry, out var signature))
+        {
+            Assert.Pass("The package carries no signature.");
+        }
+
+        var key = PluginSigningKey.Embedded().ShouldNotBeNull();
+        PluginSignature.Verifies(PluginSignature.CanonicalBytes(entries), signature!, key).ShouldBeTrue();
     }
 
     [Test]

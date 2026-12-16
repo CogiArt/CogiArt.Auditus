@@ -254,9 +254,17 @@ public class PluginPackageReaderTests
     }
 
     [Test]
-    public void The_shipped_key_file_is_empty_so_nothing_counts_as_signed()
+    public void The_shipped_key_file_is_empty_or_holds_a_p256_public_key()
     {
-        PluginSigningKey.Embedded().ShouldBeNull();
+        if (PluginSigningKey.Embedded() is not { } publicKey)
+        {
+            return;
+        }
+
+        using var key = ECDsa.Create();
+        key.ImportSubjectPublicKeyInfo(publicKey, out var read);
+        read.ShouldBe(publicKey.Length);
+        key.ExportParameters(includePrivateParameters: false).Curve.Oid.Value.ShouldBe(ECCurve.NamedCurves.nistP256.Oid.Value);
     }
 
     [Test]

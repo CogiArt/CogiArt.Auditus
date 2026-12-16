@@ -35,11 +35,13 @@ public class PluginKitCommandTests
     [Test]
     public async Task Validate_of_a_committed_package_prints_the_access_and_exits_zero()
     {
-        var (code, output, _) = await Run("validate", PluginPackageCatalogue.ZipOf(PluginPackageCatalogue.Index().Single(entry => entry.Id == "hacker-news")));
+        var committed = PluginPackageCatalogue.Index().Single(entry => entry.Id == "hacker-news");
+
+        var (code, output, _) = await Run("validate", PluginPackageCatalogue.ZipOf(committed));
 
         code.ShouldBe(ExitCodes.Ok);
         output.ShouldContain("hacker-news.firebaseio.com");
-        output.ShouldContain("Not signed");
+        output.Contains("Not signed", StringComparison.Ordinal).ShouldBe(!committed.Signed);
     }
 
     [Test]

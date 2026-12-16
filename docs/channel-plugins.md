@@ -447,8 +447,14 @@ same SHA-256 on every machine, so a published hash can be checked against the so
 `sign` adds `signature.sig` and rewrites the ZIP in the same form. The signature (ECDSA P-256, SHA-256, DER encoded as in RFC 3279) covers the list of `name + "\n" + sha256 hex (lower case) + "\n"`, sorted by name (ordinal),
 of every entry except `signature.sig`, so changing any file breaks it. The tool checks the signature with the public half of your key before it writes.
 An unsigned plugin installs too, with a clear warning; a signature only says who published the package. Distill shows a package as signed
-only when its own publisher key is built in; **a build without that key shows every package as unsigned, also a signed one** (today none is built in).
-The reference plugins in `Klacks.Distill.Plugins/packages/` are unsigned.
+only when its own publisher key is built in; **a build without that key shows every package as unsigned, also a signed one** (`deploy/distill-plugin-signing.pub`; an empty file means no key).
+**A build with that key refuses a package that is signed with any other key** (`signatureInvalid`). So do not sign a plugin of your own for
+other people with your own key: hand it out unsigned. `sign` is for the publisher of a Distill build.
+
+The publisher key of Distill itself is made once with `scripts/new-plugin-signing-key.ps1`. The private half exists only as the secret
+`DISTILL_PLUGIN_SIGNING_KEY` of the GitHub environment `distill-plugin-signing` (runs of `main` only, each approved by the owner). The
+workflow `plugin-sign` signs the packages in `Klacks.Distill.Plugins/packages/` and hands them over as an artifact with the updated
+`index.json`; they are checked and committed by hand. `signed` in `index.json` says for each package whether it carries a signature.
 
 Installing, updating, enabling and removing a plugin need an unrestricted session and write a security alert, because foreign code
 reads messages. A plugin that still has accounts cannot be removed. An update is refused when it drops or retypes a field an account
