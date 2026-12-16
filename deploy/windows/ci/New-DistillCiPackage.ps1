@@ -17,7 +17,6 @@ $scripts = Split-Path -Parent $PSScriptRoot
 . (Join-Path $scripts 'DistillInstallCommon.ps1')
 
 $BundleFolderPattern = 'distill-*'
-$ScriptsFolderName = 'scripts'
 
 & (Join-Path $scripts 'Save-DistillPayload.ps1') -Rid $Rid -OutputDirectory $PackageDirectory
 $bundle = $ArtifactDirectory
@@ -25,7 +24,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $ArtifactDirectory $DistillReleaseFi
     $bundle = (Get-ChildItem -LiteralPath $ArtifactDirectory -Directory -Filter $BundleFolderPattern | Select-Object -First 1).FullName
 }
 Copy-Item -Recurse -LiteralPath $bundle -Destination (Join-Path $PackageDirectory $DistillPackageBundleFolderName)
-$packageScripts = Join-Path $PackageDirectory $ScriptsFolderName
-New-Item -ItemType Directory -Force -Path $packageScripts | Out-Null
-Copy-Item -Path (Join-Path $scripts '*.ps1') -Destination $packageScripts
+$packageScriptFolder = Join-Path $PackageDirectory $DistillScriptsFolderName
+New-Item -ItemType Directory -Force -Path $packageScriptFolder | Out-Null
+Copy-Item -Path (Join-Path $scripts '*.ps1') -Destination $packageScriptFolder
 Get-Content -LiteralPath (Join-Path (Join-Path $PackageDirectory $DistillPackageBundleFolderName) $DistillReleaseFileName)

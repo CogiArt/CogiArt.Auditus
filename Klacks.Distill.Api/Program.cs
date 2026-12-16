@@ -112,12 +112,12 @@ builder.Services.AddSingleton<ISetupCodeGate>(provider =>
 {
     var deployment = provider.GetRequiredService<IOptions<DeploymentOptions>>().Value;
     return new SetupCodeGate(
-        deployment.IsInternet,
+        deployment.SetupCodeOrigin,
         deployment.ResolveSetupCodePath(DataProtectionSetup.ResolveKeyRingPath(builder.Configuration[DataProtectionSetup.KeyRingPathKey])),
         provider.GetRequiredService<TimeProvider>(),
         provider.GetRequiredService<ILogger<SetupCodeGate>>());
 });
-builder.Services.AddScoped<InternetModeOwnerStartup>();
+builder.Services.AddScoped<OwnerStartup>();
 
 builder.Services.AddSingleton<ILocalAddressSource, NetworkInterfaceLocalAddressSource>();
 builder.Services.AddSingleton<ApprovedPrivateDestinations>();
@@ -459,7 +459,7 @@ if (!EF.IsDesignTime)
         await startupScope.ServiceProvider.GetRequiredService<IApprovedPrivateDestinationRepository>().ListAsync(CancellationToken.None));
     await startupScope.ServiceProvider.GetRequiredService<LlmProviderPresetSeeder>().SeedAsync(CancellationToken.None);
     await startupScope.ServiceProvider.GetRequiredService<SenderBlockRuleCleanup>().RunAsync(CancellationToken.None);
-    await startupScope.ServiceProvider.GetRequiredService<InternetModeOwnerStartup>().RunAsync(CancellationToken.None);
+    await startupScope.ServiceProvider.GetRequiredService<OwnerStartup>().RunAsync(CancellationToken.None);
 }
 
 var uiFiles = app.FindUiFiles();

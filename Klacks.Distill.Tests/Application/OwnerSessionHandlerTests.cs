@@ -176,14 +176,15 @@ public class OwnerSessionHandlerTests
         var file = Path.Combine(folder, SetupCodeRules.FileName);
         try
         {
-            var gate = new SetupCodeGate(true, file, _time, new CapturingLogger<SetupCodeGate>(_logs));
-            gate.Issue();
+            var setup = NewSetup(new DeploymentOptions { Mode = DeploymentMode.Internet }, file);
+            setup.Gate.Issue();
             var code = File.ReadAllText(file).Trim();
-            var handler = new SetupOwnerCommandHandler(
-                _repository, _hasher, _clock, gate, _pending, NewSecondFactor(), NewPasskeyRegistrar(), NewIssuer(), NewRecorder(), new CapturingLogger<SetupOwnerCommandHandler>(_logs));
-            var state = new GetSessionStateQueryHandler(_repository, _pictures, gate, Options.Create(new DeploymentOptions { Mode = DeploymentMode.Internet }));
+            var handler = NewSetupHandler(setup);
+            var state = NewStateHandler(setup);
 
-            (await state.Handle(new GetSessionStateQuery(false), CancellationToken.None)).SetupCodeRequired.ShouldBeTrue();
+            var open = await state.Handle(new GetSessionStateQuery(false), CancellationToken.None);
+            open.SetupCodeRequired.ShouldBeTrue();
+            open.SetupCodeSource.ShouldBe(SetupCodeSource.Server);
             (await handler.Handle(new SetupOwnerCommand(Password, Device, null, UnknownEnrolment, AnyCode), CancellationToken.None))
                 .Result.ShouldBe(SetupOwnerResult.SetupCodeRefused);
             _repository.Owner.ShouldBeNull();
@@ -198,7 +199,7 @@ public class OwnerSessionHandlerTests
             _repository.Owner.ShouldBeNull();
             _time.Advance(TimeSpan.FromMinutes(SetupCodeRules.BlockMinutes));
 
-            var enrolment = (await NewSetupEnrolmentHandler(gate).Handle(new StartSetupTotpEnrolmentCommand(code, Device), CancellationToken.None))
+            var enrolment = (await NewSetupEnrolmentHandler(setup).Handle(new StartSetupTotpEnrolmentCommand(code, Device), CancellationToken.None))
                 .Enrolment.ShouldNotBeNull();
             var created = await handler.Handle(
                 new SetupOwnerCommand(Password, Device, code, enrolment.EnrolmentId, CodeAt(enrolment.Base32Secret, Start.UtcDateTime)),
@@ -207,7 +208,9 @@ public class OwnerSessionHandlerTests
             created.RecoveryCodes.ShouldNotBeNull().Count.ShouldBe(RecoveryCodeDefaults.Count);
             _repository.Owner.ShouldNotBeNull().HasTotp.ShouldBeTrue();
             File.Exists(file).ShouldBeFalse();
-            (await state.Handle(new GetSessionStateQuery(false), CancellationToken.None)).SetupCodeRequired.ShouldBeFalse();
+            var done = await state.Handle(new GetSessionStateQuery(false), CancellationToken.None);
+            done.SetupCodeRequired.ShouldBeFalse();
+            done.SetupCodeSource.ShouldBeNull();
             (await handler.Handle(new SetupOwnerCommand(NewPassword, Device, code, UnknownEnrolment, AnyCode), CancellationToken.None))
                 .Result.ShouldBe(SetupOwnerResult.AlreadyExists);
         }
@@ -223,9 +226,56 @@ public class OwnerSessionHandlerTests
     [Test]
     public async Task In_the_local_mode_the_setup_needs_no_code_and_the_state_asks_for_none()
     {
-        (await NewStateHandler().Handle(new GetSessionStateQuery(false), CancellationToken.None)).SetupCodeRequired.ShouldBeFalse();
+        var state = await NewStateHandler().Handle(new GetSessionStateQuery(false), CancellationToken.None);
+        state.SetupCodeRequired.ShouldBeFalse();
+        state.SetupCodeSource.ShouldBeNull();
         (await SetupAsync()).Result.ShouldBe(SetupOwnerResult.Created);
         File.Exists(LocalSetupCodePath).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task In_the_local_mode_of_the_windows_installation_the_setup_needs_the_code_from_the_start_menu_and_no_second_factor()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"distill-setup-start-menu-{Guid.NewGuid():N}");
+        var file = Path.Combine(folder, SetupCodeRules.FileName);
+        try
+        {
+            var setup = NewSetup(new DeploymentOptions { Mode = DeploymentMode.Local, RequireSetupCode = true }, file);
+            setup.Gate.Issue();
+            var code = File.ReadAllText(file).Trim();
+            var handler = NewSetupHandler(setup);
+            var state = NewStateHandler(setup);
+
+            var open = await state.Handle(new GetSessionStateQuery(false), CancellationToken.None);
+            open.SetupCodeRequired.ShouldBeTrue();
+            open.SetupCodeSource.ShouldBe(SetupCodeSource.StartMenu);
+            open.SecondFactorRequired.ShouldBeFalse();
+            open.PasskeysEnabled.ShouldBeFalse();
+            (await NewSetupEnrolmentHandler(setup).Handle(new StartSetupTotpEnrolmentCommand(code, Device), CancellationToken.None))
+                .Result.ShouldBe(SecondFactorResult.NotPossible);
+            (await new CheckSetupCodeCommandHandler(_repository, setup.Gate, NewRecorder()).Handle(new CheckSetupCodeCommand(code, Device), CancellationToken.None))
+                .Result.ShouldBe(SecondFactorResult.Done);
+            (await handler.Handle(new SetupOwnerCommand(Password, Device), CancellationToken.None)).Result.ShouldBe(SetupOwnerResult.SetupCodeRefused);
+            _repository.Owner.ShouldBeNull();
+
+            var created = await handler.Handle(new SetupOwnerCommand(Password, Device, code), CancellationToken.None);
+
+            created.Result.ShouldBe(SetupOwnerResult.Created);
+            created.RecoveryCodes.ShouldBeNull();
+            _repository.Owner.ShouldNotBeNull().HasTotp.ShouldBeFalse();
+            _sessions.Rows.ShouldHaveSingleItem().AuthMethod.ShouldBe(OwnerAuthMethod.Password);
+            File.Exists(file).ShouldBeFalse();
+            var done = await state.Handle(new GetSessionStateQuery(false), CancellationToken.None);
+            done.SetupCodeRequired.ShouldBeFalse();
+            done.SetupCodeSource.ShouldBeNull();
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
     }
 
     [Test]
@@ -441,10 +491,9 @@ public class OwnerSessionHandlerTests
         var folder = Path.Combine(Path.GetTempPath(), $"distill-setup-log-{Guid.NewGuid():N}");
         try
         {
-            var gate = new SetupCodeGate(true, Path.Combine(folder, SetupCodeRules.FileName), _time, new CapturingLogger<SetupCodeGate>(_logs));
-            gate.Issue();
-            var handler = new SetupOwnerCommandHandler(
-                _repository, _hasher, _clock, gate, _pending, NewSecondFactor(), NewPasskeyRegistrar(), NewIssuer(), NewRecorder(), new CapturingLogger<SetupOwnerCommandHandler>(_logs));
+            var setup = NewSetup(new DeploymentOptions { Mode = DeploymentMode.Internet }, Path.Combine(folder, SetupCodeRules.FileName));
+            setup.Gate.Issue();
+            var handler = NewSetupHandler(setup);
 
             await handler.Handle(new SetupOwnerCommand(Password, Device, "AAAA-AAAA-AAAA-AAAA", UnknownEnrolment, AnyCode), CancellationToken.None);
 
@@ -562,19 +611,34 @@ public class OwnerSessionHandlerTests
             CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2,
         })).HashPassword(new OwnerAccount(), password);
 
-    private GetSessionStateQueryHandler NewStateHandler() =>
-        new(_repository, _pictures, LocalSetupCode(), Options.Create(new DeploymentOptions { Mode = DeploymentMode.Local }));
+    private GetSessionStateQueryHandler NewStateHandler() => NewStateHandler(LocalSetup());
 
-    private SetupOwnerCommandHandler NewSetupHandler() =>
-        new(_repository, _hasher, _clock, LocalSetupCode(), _pending, NewSecondFactor(), NewPasskeyRegistrar(), NewIssuer(), NewRecorder(), new CapturingLogger<SetupOwnerCommandHandler>(_logs));
+    private GetSessionStateQueryHandler NewStateHandler((SetupCodeGate Gate, IOptions<DeploymentOptions> Deployment) setup) =>
+        new(_repository, _pictures, setup.Gate, setup.Deployment);
+
+    private SetupOwnerCommandHandler NewSetupHandler() => NewSetupHandler(LocalSetup());
+
+    private SetupOwnerCommandHandler NewSetupHandler((SetupCodeGate Gate, IOptions<DeploymentOptions> Deployment) setup) =>
+        new(
+            _repository,
+            _hasher,
+            _clock,
+            setup.Gate,
+            _pending,
+            NewSecondFactor(),
+            NewPasskeyRegistrar(),
+            NewIssuer(),
+            NewRecorder(),
+            setup.Deployment,
+            new CapturingLogger<SetupOwnerCommandHandler>(_logs));
 
     private SetupPasskeyRegistrar NewPasskeyRegistrar() =>
         new(new PasskeyCeremonyStore(_time, new EphemeralDataProtectionProvider()), new RefusingRelyingParty());
 
     private OwnerSecondFactor NewSecondFactor() => new(_protector, _hasher, _factors, new CapturingLogger<OwnerSecondFactor>(_logs));
 
-    private StartSetupTotpEnrolmentCommandHandler NewSetupEnrolmentHandler(SetupCodeGate gate) =>
-        new(_repository, gate, _pending, _clock, NewRecorder());
+    private StartSetupTotpEnrolmentCommandHandler NewSetupEnrolmentHandler((SetupCodeGate Gate, IOptions<DeploymentOptions> Deployment) setup) =>
+        new(_repository, setup.Gate, setup.Deployment, _pending, _clock, NewRecorder());
 
     private static string CodeAt(string base32Secret, DateTime utc)
     {
@@ -586,7 +650,11 @@ public class OwnerSessionHandlerTests
 
     private OwnerSessionIssuer NewIssuer() => new(_sessions, _time);
 
-    private SetupCodeGate LocalSetupCode() => new(false, LocalSetupCodePath, _time, new CapturingLogger<SetupCodeGate>(_logs));
+    private (SetupCodeGate Gate, IOptions<DeploymentOptions> Deployment) LocalSetup() =>
+        NewSetup(new DeploymentOptions { Mode = DeploymentMode.Local }, LocalSetupCodePath);
+
+    private (SetupCodeGate Gate, IOptions<DeploymentOptions> Deployment) NewSetup(DeploymentOptions deployment, string codeFile) =>
+        (new SetupCodeGate(deployment.SetupCodeOrigin, codeFile, _time, new CapturingLogger<SetupCodeGate>(_logs)), Options.Create(deployment));
 
     private Task<SetupOwnerOutcome> SetupAsync() => NewSetupHandler().Handle(new SetupOwnerCommand(Password, Device), CancellationToken.None);
 

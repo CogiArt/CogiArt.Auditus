@@ -293,10 +293,13 @@ schütze den Rechner entsprechend. Mit `-Pruefen` prüft das Skript nur die Verb
 
 ## Windows-PC (in Vorbereitung)
 
-Entwurf: Distill soll auf einem Windows-PC mit einem Setup-Programm laufen, als Dienst unter `http://127.0.0.1:5080/`, mit eigener
-Datenbank und eigener Spracherkennung. Das Setup gibt es noch nicht; vorhanden sind die Installationsskripte in `deploy/windows`
-(Installieren, Deinstallieren mit Erhalt der Daten, Diagnose, Zugang zurücksetzen), noch nicht auf einem echten PC geprüft. Was sie
-einrichten und wie sie arbeiten: [`docs/windows-installation.md`](docs/windows-installation.md).
+Distill läuft auf einem Windows-PC als Dienst unter `http://127.0.0.1:5080/`, mit eigener Datenbank und eigener Spracherkennung.
+Installiert wird mit einem Setup-Programm: `Distill-Setup-win-x64.exe` (auf ARM64-PCs `Distill-Setup-win-arm64.exe`) lädt die
+.NET-Laufzeit bei Bedarf von Microsoft, die Store-Ausgabe `Distill-Setup-Store-win-<arch>.exe` bringt sie mit. Danach öffnest du
+Distill über das Startmenü ("Distill"); deinstalliert wird über die Windows-Einstellungen (Apps), die Daten bleiben, wenn du nicht
+ausdrücklich ja sagst. Noch nicht für Anwender: das Setup ist nicht signiert und läuft bisher nur im CI-Test. Für Fachleute bleiben
+die Installationsskripte in `deploy/windows` (Installieren, Deinstallieren mit Erhalt der Daten, Diagnose, Zugang zurücksetzen).
+Was Setup und Skripte einrichten und wie sie arbeiten: [`docs/windows-installation.md`](docs/windows-installation.md).
 
 ## Betrieb im Internet (in Vorbereitung)
 

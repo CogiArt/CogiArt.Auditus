@@ -12,7 +12,7 @@
 #   <package>\scripts\                this script and the other install scripts
 #
 # Setup.exe (P4) runs it hidden with -Unattended (no pause), -ReportPath, -StatusFile (progress lines; the last line is READY,
-# COMPLETED or FAILED), -HealthTimeoutSeconds and -RuntimeMinimum (the runtime pin of the setup). DISTILL_NO_PAUSE (CI) also skips
+# COMPLETED or FAILED) and -HealthTimeoutSeconds. -RuntimeMinimum raises the runtime minimum of RELEASE (experts; the setup passes none). DISTILL_NO_PAUSE (CI) also skips
 # the pause.
 #
 # Windows PowerShell 5.1 compatible on purpose.
@@ -26,12 +26,12 @@ param(
     [string]$RuntimeMinimum = ''
 )
 
+# Modules only from the machine's folders: an elevated script never loads a module of the calling user or of PowerShell 7.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'DistillInstallCommon.ps1')
 
 $NoPauseVariable = 'DISTILL_NO_PAUSE'
-$CompletedMarker = 'COMPLETED'
-$FailedMarker = 'FAILED'
 
 function Write-StatusOnce([string]$Marker) {
     if (-not $StatusFile) { return }
@@ -51,7 +51,7 @@ if (-not (Test-DistillAdministrator)) {
     # ends with its exit code, so a caller (Setup.exe, CI) sees the result (origin: Install-KlacksPackage.ps1, which does not wait).
     $elevatedArguments = ConvertTo-DistillRelaunchArguments $PSCommandPath $PSBoundParameters
     try {
-        $elevated = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList $elevatedArguments -Verb RunAs -Wait -PassThru
+        $elevated = Start-Process -FilePath (Get-DistillWindowsPowerShell) -ArgumentList $elevatedArguments -Verb RunAs -Wait -PassThru
     }
     catch {
         Write-Host 'Distill needs administrator rights. Please start the installation again and confirm the Windows prompt with "Yes".' -ForegroundColor Red
@@ -64,7 +64,10 @@ if (-not (Test-DistillAdministrator)) {
 $packageRoot = Split-Path -Parent $PSScriptRoot
 $reportName = "Distill-Installation-Report-$(Get-Date -Format 'yyyyMMdd-HHmmss').txt"
 if ($ReportPath) {
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ReportPath) | Out-Null
+    # A report folder that does not exist yet (the setup's reports folder) is created readable by SYSTEM and the administrators only:
+    # the report names folders, accounts and ports of the installation. An existing folder keeps its rights.
+    $reportFolder = Split-Path -Parent $ReportPath
+    if (-not (Test-Path -LiteralPath $reportFolder)) { Set-DistillDirectoryAccess $reportFolder @($DistillLocalSystemSid, $DistillAdministratorsSid) }
 }
 else {
     $ReportPath = Join-Path $packageRoot $reportName
@@ -81,16 +84,16 @@ try {
     $arguments = @{
         BundleDirectory   = $bundle
         PostgresDirectory = (Join-Path $packageRoot $DistillPostgresFolderName)
-        VcRedistPath      = (Join-Path $packageRoot "vc_redist.$($rid.Substring('win-'.Length)).exe")
+        VcRedistPath      = (Join-Path $packageRoot (Get-DistillVcRedistFileName $rid))
     }
     if ($HealthTimeoutSeconds -gt 0) { $arguments.HealthTimeoutSeconds = $HealthTimeoutSeconds }
     if ($RuntimeMinimum) { $arguments.RuntimeMinimum = $RuntimeMinimum }
     & (Join-Path $PSScriptRoot 'Install-Distill.ps1') @arguments
-    Write-StatusOnce $CompletedMarker
+    Write-StatusOnce $DistillCompletedMarker
 }
 catch {
     $failed = $true
-    Write-StatusOnce $FailedMarker
+    Write-StatusOnce $DistillFailedMarker
     Write-Host "INSTALLATION FAILED: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host $_.ScriptStackTrace
 }

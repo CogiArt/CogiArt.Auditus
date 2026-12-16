@@ -10,6 +10,7 @@ import { provideRouter, Router, Routes } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SessionService } from '../../../application/session/session.service';
 import { SetupLinkCodeService } from '../../../application/session/setup-link-code.service';
+import { SetupCodeSource } from '../../../domain/models/session/setup-code-source.type';
 import { BrowserPasskeyService } from '../../../infrastructure/webauthn/browser-passkey.service';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { expectPasswordManagerOptOut, expectUsernameHint } from '../../../testing/username-hint.testing';
@@ -26,7 +27,13 @@ describe('SetupComponent', () => {
   let passkeySupported = true;
   let platform: MockPlatformLocation;
 
-  const configure = (codeRequired: boolean, passkeysEnabled: boolean, hash: string, routes: Routes): void => {
+  const configure = (
+    codeRequired: boolean,
+    passkeysEnabled: boolean,
+    hash: string,
+    routes: Routes,
+    codeSource: SetupCodeSource | null = codeRequired ? 'Server' : null,
+  ): void => {
     platform = new MockPlatformLocation({ startUrl: `http://distill.test/setup${hash}` });
     passkeyCreate = vi.fn();
     TestBed.configureTestingModule({
@@ -47,12 +54,19 @@ describe('SetupComponent', () => {
     session.passwordMinLength.set(14);
     session.passwordMaxLength.set(100);
     session.setupCodeRequired.set(codeRequired);
+    session.setupCodeSource.set(codeSource);
+    session.secondFactorRequired.set(codeSource === 'Server');
     session.passkeysEnabled.set(passkeysEnabled);
     http = TestBed.inject(HttpTestingController);
   };
 
-  const create = async (codeRequired = false, passkeysEnabled = false, hash = ''): Promise<void> => {
-    configure(codeRequired, passkeysEnabled, hash, []);
+  const create = async (
+    codeRequired = false,
+    passkeysEnabled = false,
+    hash = '',
+    codeSource: SetupCodeSource | null = codeRequired ? 'Server' : null,
+  ): Promise<void> => {
+    configure(codeRequired, passkeysEnabled, hash, [], codeSource);
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(SetupComponent);
     fixture.detectChanges();
@@ -270,6 +284,78 @@ describe('SetupComponent', () => {
     expect(host.querySelector('#setup-password')).toBeNull();
     http.expectNone('/api/session/setup/authenticator');
     http.expectNone('/api/session/setup/code');
+  });
+
+  describe('in the local mode of the Windows installation (code from the Start menu)', () => {
+    const START_MENU_SENTENCE = 'Open Distill from the Windows Start menu; the setup then continues with your setup code.';
+    const createStartMenu = (hash = ''): Promise<void> => create(true, false, hash, 'StartMenu');
+
+    it('shows only the sentence to open Distill from the Start menu when the link brought no code', async () => {
+      await createStartMenu();
+
+      expect(host.querySelector('#setup-start-menu')?.textContent?.trim()).toBe(START_MENU_SENTENCE);
+      expect(host.querySelector('#setup-server-intro')).toBeNull();
+      expect(host.querySelector('#setup-code')).toBeNull();
+      expect(host.querySelector('#setup-code-hint')).toBeNull();
+      expect(host.querySelector('#setup-admin-hint')).toBeNull();
+      expect(host.querySelector('#setup-submit')).toBeNull();
+      expect(host.textContent).not.toContain('sudo');
+      http.expectNone('/api/session/setup/code');
+    });
+
+    it('says the same sentence in German, French and Italian', async () => {
+      await createStartMenu();
+      const sentences: Record<string, string> = {
+        de: 'Öffne Distill über das Windows-Startmenü, dann geht die Einrichtung mit deinem Einrichtungscode weiter.',
+        fr: 'Ouvrez Distill depuis le menu Démarrer de Windows ; la configuration continue alors avec votre code de configuration.',
+        it: 'Apri Distill dal menu Start di Windows; la configurazione continua poi con il tuo codice di configurazione.',
+      };
+
+      for (const [language, sentence] of Object.entries(sentences)) {
+        translate.use(language);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(host.querySelector('#setup-start-menu')?.textContent?.trim()).toBe(sentence);
+      }
+    });
+
+    it('checks the code from the link, then sets up with password and code only and opens the dashboard', async () => {
+      await createStartMenu('#code=ABCD-EFGH-JKMN-PQRS');
+      await codeAnswer(204);
+      await fill('a long enough password');
+
+      expect((host.querySelector('#setup-submit') as HTMLButtonElement).textContent?.trim()).toBe('Save the password and sign in');
+      await submit();
+
+      expect(host.querySelector('#setup-choose-app')).toBeNull();
+      const request = http.expectOne({ method: 'POST', url: '/api/session/setup' });
+      expect(request.request.body).toEqual({ password: 'a long enough password', setupCode: 'ABCD-EFGH-JKMN-PQRS' });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+      expect(navigateByUrl).toHaveBeenCalledWith('/dashboard');
+      http.expectNone('/api/session/setup/authenticator');
+    });
+
+    it('shows the Start menu sentence without the server hint when the link code is refused (403)', async () => {
+      await createStartMenu('#code=ABCD-EFGH-JKMN-PQRS');
+
+      await codeAnswer(403);
+
+      expect(host.querySelector('#setup-start-menu')?.textContent?.trim()).toBe(START_MENU_SENTENCE);
+      expect(alertText()).toBe('');
+      expect(host.querySelector('#setup-code')).toBeNull();
+      expect(host.querySelector('#setup-admin-hint')).toBeNull();
+      expect(host.querySelector('#setup-password')).toBeNull();
+    });
+
+    it('still says how long to wait when the check of the link code is blocked (429)', async () => {
+      await createStartMenu('#code=ABCD-EFGH-JKMN-PQRS');
+
+      await codeAnswer(429, { 'Retry-After': '900' });
+
+      expect(alertText()).toBe('Too many wrong codes. The setup is blocked for 15 min; try again afterwards.');
+      expect(host.querySelector('#setup-start-menu')).not.toBeNull();
+    });
   });
 
   it('checks a typed code with the API before it goes on to the password', async () => {

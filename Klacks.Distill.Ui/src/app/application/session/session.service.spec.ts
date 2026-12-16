@@ -64,6 +64,26 @@ describe('SessionService', () => {
     expect(session.setupCodeRequired()).toBe(false);
   });
 
+  it('takes the source of the setup code from the state and forgets it once the answer names none', () => {
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({
+      state: 'SetupRequired',
+      passwordMinLength: 14,
+      passwordMaxLength: 100,
+      setupCodeRequired: true,
+      setupCodeSource: 'StartMenu',
+    });
+    expect(session.setupCodeSource()).toBe('StartMenu');
+
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ state: 'SignedOut', passwordMinLength: 14, passwordMaxLength: 100, setupCodeSource: null });
+    expect(session.setupCodeSource()).toBeNull();
+
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ state: 'SetupRequired', passwordMinLength: 14, passwordMaxLength: 100, setupCodeRequired: true });
+    expect(session.setupCodeSource()).toBeNull();
+  });
+
   it('treats a server error of the state request like an unreachable API', () => {
     let result: string | null | undefined;
     session.refresh().subscribe((state) => (result = state));

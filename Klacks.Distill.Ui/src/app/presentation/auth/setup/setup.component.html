@@ -8,7 +8,11 @@
       }
       @case ('server') {
         @if (!ownerExists()) {
-          <p class="intro" id="setup-server-intro">{{ 'setup.server-intro' | translate }}</p>
+          @if (startMenuHint()) {
+            <p class="intro" id="setup-start-menu">{{ 'setup.start-menu' | translate }}</p>
+          } @else {
+            <p class="intro" id="setup-server-intro">{{ 'setup.server-intro' | translate }}</p>
+          }
         }
       }
       @case ('password') {
@@ -33,7 +37,7 @@
     }
 
     <form class="auth-form" (submit)="submit($event)" novalidate>
-      @if (phase() === 'server' && !ownerExists()) {
+      @if (phase() === 'server' && !ownerExists() && !startMenuHint()) {
         <label class="form-label" for="setup-code">{{ 'setup.code' | translate }}</label>
         <input
           class="form-control"
@@ -170,9 +174,9 @@
         <button type="button" class="btn normal-btn mt-2" id="setup-back-to-choice" [disabled]="busy()" (click)="backToChoice()">
           {{ 'setup.back-to-choice' | translate }}
         </button>
-      } @else if (phase() !== 'choice' && phase() !== 'checking') {
+      } @else if (phase() !== 'choice' && phase() !== 'checking' && !startMenuHint()) {
         <button type="submit" class="btn btn-primary save-btn mt-3" id="setup-submit" [disabled]="busy()">
-          {{ (phase() === 'authenticator' ? 'setup.confirm-authenticator' : codeRequired() ? 'setup.next' : 'setup.submit') | translate }}
+          {{ (phase() === 'authenticator' ? 'setup.confirm-authenticator' : phase() === 'server' || secondFactorAtSetup() ? 'setup.next' : 'setup.submit') | translate }}
         </button>
         @if (phase() === 'authenticator') {
           <button type="button" class="btn normal-btn mt-2" id="setup-back-to-choice" [disabled]="busy()" (click)="backToChoice()">

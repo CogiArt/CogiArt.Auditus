@@ -2540,6 +2540,7 @@
   "setup.rule.length": "Da {{min}} a {{max}} caratteri",
   "setup.rule.match": "I due inserimenti coincidono",
   "setup.server-intro": "Per configurare Distill serve il codice del link di configurazione. Così è sicuro che questo server è tuo.",
+  "setup.start-menu": "Apri Distill dal menu Start di Windows; la configurazione continua poi con il tuo codice di configurazione.",
   "setup.submit": "Salva la password e accedi",
   "setup.title": "Configura Distill",
   "setup.to-login": "All'accesso",

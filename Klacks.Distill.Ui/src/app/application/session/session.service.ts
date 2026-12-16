@@ -13,7 +13,8 @@
  * @param profilePictureVersion - Time of the last picture change as the API reports it; the cache key of the picture URL
  * @param profilePictureInfoKnown - False from a sign-in until the next answer of GET /api/session, so the page asks for the picture
  * state once
- * @param setupCodeRequired - True when the API asks for the one-time setup code of the internet mode at the first setup
+ * @param setupCodeRequired - True when the API asks for the one-time setup code at the first setup (internet mode, Windows installation)
+ * @param setupCodeSource - Where the setup code comes from (the server's setup link or the Windows Start menu); null when none is needed
  * @param secondFactorRequired - True when the sign-in needs an authenticator code or a recovery code with the password
  * @param passkeysEnabled - True when the API offers passkeys (internet mode only)
  */
@@ -26,6 +27,7 @@ import { SessionInfo } from '../../domain/models/session/session-info.interface'
 import { SetupRequest } from '../../domain/models/session/setup-request.interface';
 import { TotpEnrolment } from '../../domain/models/session/totp-enrolment.interface';
 import { SessionState } from '../../domain/models/session/session-state.type';
+import { SetupCodeSource } from '../../domain/models/session/setup-code-source.type';
 import { DataSessionService } from '../../infrastructure/api/data-session.service';
 
 const DEFAULT_PASSWORD_MIN_LENGTH = 12;
@@ -43,6 +45,7 @@ export class SessionService {
   readonly profilePictureVersion = signal(0);
   readonly profilePictureInfoKnown = signal(false);
   readonly setupCodeRequired = signal(false);
+  readonly setupCodeSource = signal<SetupCodeSource | null>(null);
   readonly secondFactorRequired = signal(false);
   readonly passkeysEnabled = signal(false);
 
@@ -58,7 +61,8 @@ export class SessionService {
   }
 
   /**
-   * Sets up the owner and signs in. Answers the first recovery codes (internet mode, where the setup also confirms the authenticator or
+   * Sets up the owner and signs in; the setup code goes along wherever the API asks for one. Answers the first recovery codes (internet
+   * mode, where the setup also confirms the authenticator or
    * the first passkey) or null (local mode).
    */
   setup(
@@ -73,7 +77,10 @@ export class SessionService {
     );
   }
 
-  /** Checks the one-time setup code of the internet mode on its own, before the password step (204 right, 403 wrong, 429 blocked). */
+  /**
+   * Checks the one-time setup code (internet mode, Windows installation) on its own, before the password step (204 right, 403 wrong,
+   * 429 blocked).
+   */
   checkSetupCode(setupCode: string): Observable<void> {
     return this.api.checkSetupCode(setupCode);
   }
@@ -136,6 +143,7 @@ export class SessionService {
     this.passwordMinLength.set(info.passwordMinLength);
     this.passwordMaxLength.set(info.passwordMaxLength);
     this.setupCodeRequired.set(info.setupCodeRequired ?? false);
+    this.setupCodeSource.set(info.setupCodeSource ?? null);
     this.secondFactorRequired.set(info.secondFactorRequired ?? false);
     this.passkeysEnabled.set(info.passkeysEnabled ?? false);
     this.acceptProfilePicture(info);

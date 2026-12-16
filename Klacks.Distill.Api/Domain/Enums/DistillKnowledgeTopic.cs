@@ -63,4 +63,5 @@ public enum DistillKnowledgeTopic
     LiabilityAndWarranty,
     ChannelPlugins,
     ChannelPluginSafety,
+    WindowsInstallation,
 }

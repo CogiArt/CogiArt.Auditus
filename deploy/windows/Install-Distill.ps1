@@ -21,10 +21,19 @@
 # Layout:  <ProgramRoot>\versions\<x.y.z>\{app,stt}   <ProgramRoot>\current -> junction   <ProgramRoot>\pgsql\{bin,lib,share}
 #          <DataRoot>\config\keyring-certificate.pfx   <DataRoot>\config\secrets\{ConnectionStrings__Default,
 #          Security__KeyRingCertificatePassword}   <DataRoot>\{keyring,helpers,logs,backups,pgdata,stt-models}
+#          <DataRoot>\setup\setup-code.txt   <ProgramRoot>\scripts\ (Open-Distill.ps1, Reset-DistillOwner.ps1, ... for later use)
 # Rights (well-known and service SIDs, never account names): DataRoot SYSTEM/Administrators full, the API and Stt accounts may only
 # open the folder itself; config and secrets: API read; keyring, helpers, logs: API modify; pgdata: SYSTEM/Administrators/
 # NetworkService; stt-models: Stt modify; backups: SYSTEM/Administrators; ProgramRoot: SYSTEM/Administrators full, everyone signed in
-# and the three service accounts read and run.
+# and the three service accounts read and run; setup: SYSTEM/Administrators full, API modify, read for -SetupReaderSid (default: the
+# account that runs this script, unless that is no person's account, e.g. SYSTEM) and for every user an earlier run or Open-Distill.ps1
+# granted it. A re-run keeps only those read entries of user SIDs; it drops every other entry of the setup folder, deny entries
+# included (Reset-DistillOwner.ps1 -Reset drops the user entries too). The entries are inherited, so the code file the API renews
+# (temporary file + rename) keeps them.
+#
+# First setup (spec section 6): the API runs with Distill__Deployment__RequireSetupCode=true, so the first setup needs the one-time
+# setup code even on 127.0.0.1 (which answers every user of the PC); the API writes it to <DataRoot>\setup\setup-code.txt and
+# Open-Distill.ps1 opens the setup with the code in the link.
 #
 # Example (elevated):
 #   .\Install-Distill.ps1 -BundleDirectory C:\pkg\distill-1.0.0-win-x64 -PostgresDirectory C:\pkg\pgsql -VcRedistPath C:\pkg\vc_redist.x64.exe
@@ -37,9 +46,12 @@ param(
     [Parameter(Mandatory = $true)][string]$PostgresDirectory,
     [string]$VcRedistPath = '',
     [string]$RuntimeMinimum = '',
-    [int]$HealthTimeoutSeconds = 900
+    [int]$HealthTimeoutSeconds = 900,
+    [string]$SetupReaderSid = ''
 )
 
+# Modules only from the machine's folders: an elevated script never loads a module of the calling user or of PowerShell 7.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'DistillInstallCommon.ps1')
 
@@ -57,18 +69,12 @@ $LaterRestartDelayMilliseconds = 300000
 $RestartOnErrorExitFlag = 1
 
 function Assert-DistillPortAvailable([int]$Port, [string]$ServiceName, [string]$ProgramRoot) {
-    $owner = Get-DistillPortOwner $Port
-    if ($owner) {
-        $ownService = $owner.Id -eq (Get-DistillServiceProcessId $ServiceName)
-        $ownPath = $owner.Path -and $owner.Path.StartsWith($ProgramRoot.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
-        if (-not ($ownService -or $ownPath)) {
-            throw "Port $Port is used by $($owner.Name) (process $($owner.Id)). Distill needs this port; stop or reconfigure that program and run the installation again. Nothing was changed."
-        }
-        return
-    }
-    if (-not (Test-DistillPortFree $Port)) {
+    $problem = Get-DistillPortProblem $Port $ServiceName $ProgramRoot
+    if (-not $problem) { return }
+    if ($problem.Reserved) {
         throw "Port $Port cannot be used on this PC (it may be reserved by Windows, e.g. by Hyper-V or WSL). Nothing was changed."
     }
+    throw "Port $Port is used by $($problem.Name) (process $($problem.Id)). Distill needs this port; stop or reconfigure that program and run the installation again. Nothing was changed."
 }
 
 function Register-DistillService([string]$Name, [string]$Executable, [string]$DisplayName, [string]$Description, [string[]]$DependsOn,
@@ -110,6 +116,13 @@ function Wait-DistillHealthy([int]$TimeoutSeconds) {
 
 # --- 0. Checks (nothing is changed before all of them pass) ---------------------------------------------------------
 if (-not (Test-DistillAdministrator)) { throw 'Run the Distill installation as administrator.' }
+if ($SetupReaderSid) {
+    if (-not (Test-DistillUserAccount $SetupReaderSid)) { throw "-SetupReaderSid '$SetupReaderSid' is not the SID of a user account. Nothing was changed." }
+}
+else {
+    $installingSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if (Test-DistillUserAccount $installingSid) { $SetupReaderSid = $installingSid }
+}
 
 $layout = Get-DistillLayout
 $programRoot = $layout.ProgramRoot
@@ -130,15 +143,11 @@ if ($processorRid -ne $rid) {
 }
 
 $dotnetRoot = Get-DistillDotnetRoot $rid
-$minimums = @{}
-foreach ($framework in $DistillRequiredFrameworks) {
-    if (-not $release.Runtimes.ContainsKey($framework)) { throw "RELEASE names no minimum for $framework." }
-    $minimums[$framework] = Select-DistillHigherVersion $release.Runtimes[$framework] $RuntimeMinimum
-}
+$minimums = Get-DistillReleaseMinimums $release $RuntimeMinimum
 $missingRuntimes = Get-DistillMissingRuntimes $dotnetRoot $minimums
 if ($missingRuntimes.Count -gt 0) {
     $named = ($missingRuntimes.Keys | Sort-Object | ForEach-Object { "$_ $($missingRuntimes[$_]) or newer" }) -join ', '
-    throw "Distill needs $named in $dotnetRoot. Install the .NET Runtime and the ASP.NET Core Runtime 10 for $($rid.Substring('win-'.Length)) from https://dotnet.microsoft.com/download/dotnet/10.0 and run the installation again. Nothing was changed."
+    throw "Distill needs $named in $dotnetRoot. Install the .NET Runtime and the ASP.NET Core Runtime 10 for $(Get-DistillArchitecture $rid) from https://dotnet.microsoft.com/download/dotnet/10.0 and run the installation again. Nothing was changed."
 }
 Write-DistillStep ".NET runtimes found in $dotnetRoot"
 
@@ -160,6 +169,9 @@ $adminDirectory = $layout.Admin
 $superUserSecret = $layout.SuperUserSecret
 $connectionSecret = $layout.ConnectionSecret
 $passwordSecret = $layout.CertificatePasswordSecret
+$setupDirectory = $layout.Setup
+$setupCodeFile = $layout.SetupCode
+$scriptsDirectory = $layout.Scripts
 
 if (Test-Path -LiteralPath $currentLink) {
     $activeTarget = [string](Get-Item -LiteralPath $currentLink -Force).Target
@@ -203,7 +215,7 @@ foreach ($secret in @($connectionSecret, $superUserSecret)) {
 # Folders the installer owns and sets rights on. Folders below the program folder are left out: they inherit its rights, nobody but
 # administrators can create them, and their owner is whoever installed (Windows' default owner is the creating account).
 $managedFolders = @($programRoot, $dataRoot, $configDirectory, $secretsDirectory, $adminDirectory,
-    $keyRingDirectory, $helpersDirectory, $logDirectory, $backupDirectory, $pgData, $sttModelDirectory)
+    $keyRingDirectory, $helpersDirectory, $logDirectory, $backupDirectory, $pgData, $sttModelDirectory, $setupDirectory)
 foreach ($folder in $managedFolders) { Assert-DistillSafeFolder $folder }
 
 # --- 1. Visual C++ runtime (PostgreSQL and the speech engine are MSVC builds) ---------------------------------------------
@@ -233,6 +245,9 @@ foreach ($directory in @($keyRingDirectory, $helpersDirectory, $logDirectory)) {
 Set-DistillDirectoryAccess $backupDirectory $adminSids
 Set-DistillDirectoryAccess $adminDirectory $adminSids
 Set-DistillDirectoryAccess $sttModelDirectory $adminSids @() @($sttSid)
+$setupReaders = @(Get-DistillGrantedUserSids $setupDirectory ($adminSids + $apiSid))
+if ($SetupReaderSid -and $setupReaders -notcontains $SetupReaderSid) { $setupReaders += $SetupReaderSid }
+Set-DistillSetupFolderAccess $setupDirectory $apiSid $setupReaders
 
 # --- 3. Secrets and key ring certificate (generated once, kept on every re-run) -------------------------------------------
 if (-not $certificateExists) {
@@ -332,8 +347,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "PostgreSQL on port $postgresPort does not answer." }
     if ("$roleExists".Trim() -ne '1') {
         Write-DistillStep "Creating the database role $DistillDatabaseUser"
-        "CREATE ROLE $DistillDatabaseUser LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '$databasePassword';" | & $psql @connection -q -f - | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "The database role $DistillDatabaseUser could not be created." }
+        $exitCode = Invoke-DistillPsqlScript $psql $connection "CREATE ROLE $DistillDatabaseUser LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '$databasePassword';" @($databasePassword, $superUserPassword)
+        if ($exitCode -ne 0) { throw "The database role $DistillDatabaseUser could not be created." }
     }
     $databaseExists = & $psql @connection -tAc "SELECT 1 FROM pg_database WHERE datname = '$DistillDatabaseName'"
     if ("$databaseExists".Trim() -ne '1') {
@@ -361,6 +376,13 @@ if (-not (Test-Path -LiteralPath $currentLink)) {
     cmd /c mklink /J "$currentLink" "$versionDirectory" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Could not create the junction $currentLink." }
 }
+# The scripts needed after the installation; written again on every run (they inherit the rights of the program folder).
+New-Item -ItemType Directory -Force -Path $scriptsDirectory | Out-Null
+foreach ($name in $DistillInstalledScripts) {
+    $source = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot $name))
+    $target = [System.IO.Path]::GetFullPath((Join-Path $scriptsDirectory $name))
+    if ($source -ne $target) { Copy-Item -LiteralPath $source -Destination $target -Force }
+}
 
 # --- 6. Event log sources (the virtual accounts cannot create them; a missing source breaks logging, Klacks v1.0.49) --------
 foreach ($source in @($DistillApiEventSource, $DistillSttEventSource)) {
@@ -378,7 +400,8 @@ $apiEnvironment = @(
     'ASPNETCORE_ENVIRONMENT=Production', 'DOTNET_ENVIRONMENT=Production', "Urls=$baseUrl",
     "DISTILL_SECRETS_DIRECTORY=$secretsDirectory", "Security__KeyRingPath=$keyRingDirectory",
     "Security__KeyRingCertificatePath=$certificatePath", "Helpers__DataPath=$helpersDirectory",
-    "Distill__Speech__LocalSttUrl=$sttUrl/", "Distill__TimeZoneId=$timeZoneId")
+    "Distill__Speech__LocalSttUrl=$sttUrl/", "Distill__TimeZoneId=$timeZoneId",
+    'Distill__Deployment__RequireSetupCode=true', "Distill__Deployment__SetupCodePath=$setupCodeFile")
 $sttEnvironment = @(
     'ASPNETCORE_ENVIRONMENT=Production', 'DOTNET_ENVIRONMENT=Production', "ASPNETCORE_URLS=$sttUrl",
     "AllowedHosts=$DistillLoopbackAddress;localhost", "Stt__ModelDirectory=$sttModelDirectory", "Stt__NumThreads=$SttThreads",
@@ -413,4 +436,4 @@ if (Wait-DistillHealthy $HealthTimeoutSeconds) {
 else {
     throw "Distill did not answer on $(Get-DistillHealthUrl) within $HealthTimeoutSeconds seconds; see Get-DistillDiagnostics.ps1 and the Application event log (source $DistillApiEventSource)."
 }
-Write-Host "First visit: open $baseUrl/ and set the owner password (12 to 128 characters)." -ForegroundColor Green
+Write-Host "First visit: open Distill from the Start menu, or run $scriptsDirectory\Open-Distill.ps1 in a PowerShell window that is NOT run as administrator; it opens the setup with the setup code in the link." -ForegroundColor Green

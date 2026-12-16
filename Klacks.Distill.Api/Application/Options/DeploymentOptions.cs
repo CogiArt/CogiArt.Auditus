@@ -9,7 +9,8 @@ namespace Klacks.Distill.Api.Application.Options;
 /// <summary>
 /// The section <c>Distill:Deployment</c>: how this installation is reached. <see cref="DeploymentMode.Local"/> (the default) is the
 /// owner's own computer on 127.0.0.1, unchanged; <see cref="DeploymentMode.Internet"/> is a server behind a reverse proxy, which
-/// starts only when <c>InternetModeStartupCheck</c> finds every setting in order.
+/// starts only when <c>InternetModeStartupCheck</c> finds every setting in order. <see cref="RequireSetupCode"/> asks for the one-time
+/// setup code in the local mode too (set only by the Windows installation).
 /// </summary>
 public sealed class DeploymentOptions
 {
@@ -30,7 +31,19 @@ public sealed class DeploymentOptions
     /// <summary>Where the one-time setup code is written; by default <c>setup-code.txt</c> in the data folder next to the key ring.</summary>
     public string? SetupCodePath { get; set; }
 
+    /// <summary>
+    /// True when the first setup in the local mode needs the one-time setup code as well (default false). Only the Windows installation
+    /// sets it: 127.0.0.1 answers every user of the PC, so the code keeps other users of the same PC from taking over a fresh Distill.
+    /// The internet mode always needs the code.
+    /// </summary>
+    public bool RequireSetupCode { get; set; }
+
     public bool IsInternet => Mode == DeploymentMode.Internet;
+
+    /// <summary>Where the setup code comes from, or null when the first setup needs none (the local mode without <see cref="RequireSetupCode"/>).</summary>
+    public SetupCodeSource? SetupCodeOrigin => IsInternet
+        ? SetupCodeSource.Server
+        : RequireSetupCode ? SetupCodeSource.StartMenu : null;
 
     /// <summary>The public origin in its normalised form (<c>https://host</c> or <c>https://host:port</c>, lower case); null when invalid.</summary>
     public string? NormalizedPublicOrigin => PublicOriginRule.Normalize(PublicOrigin);

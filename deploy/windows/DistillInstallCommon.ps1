@@ -1,7 +1,8 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Shared names and helpers of the Distill install scripts (Install-Distill.ps1, Install-DistillPackage.ps1, Uninstall-Distill.ps1,
-# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1). Dot-sourced, never run on its own; it changes
+# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1, Test-DistillSetupPorts.ps1, Test-DistillSetupRuntime.ps1,
+# New-DistillPackage.ps1, Get-DistillRuntimePin.ps1) and of the launcher Open-Distill.ps1. Dot-sourced, never run on its own; it changes
 # nothing when loaded. The names, folders and ports are the table of spec section 5
 # (docs/superpowers/specs/2026-12-14-klacks-distill-windows-installer-design.md in the super repository), kept apart from Klacks so
 # both products run side by side on one PC. Every variable starts with "Distill" so a dot-sourcing script never collides with it
@@ -44,7 +45,12 @@ $DistillCertificateFileName = 'keyring-certificate.pfx'
 $DistillCertificateSubject = 'CN=Klacks Distill key ring'
 $DistillCertificateKeyBits = 4096
 $DistillCertificateValidYears = 20
-$DistillRequiredFrameworks = @('Microsoft.NETCore.App', 'Microsoft.AspNetCore.App')
+$DistillNetCoreFramework = 'Microsoft.NETCore.App'
+$DistillAspNetCoreFramework = 'Microsoft.AspNetCore.App'
+$DistillRequiredFrameworks = @($DistillNetCoreFramework, $DistillAspNetCoreFramework)
+# The .NET pin of a package (Get-DistillRuntimePin.ps1): the version and the Microsoft installers the setup installs when a PC lacks
+# the runtime. The threshold is the minimum of RELEASE; the pin is only the install source.
+$DistillRuntimePinFileName = 'runtime.json'
 $DistillSupportedRids = @('win-x64', 'win-arm64')
 # Folder layout (spec section 5): <ProgramRoot>\versions\<x.y.z>, <ProgramRoot>\current (junction to the active version),
 # <ProgramRoot>\pgsql; below <DataRoot>: config (with secrets and the key ring certificate), keyring, helpers, logs, backups, admin,
@@ -60,11 +66,50 @@ $DistillLogsFolderName = 'logs'
 $DistillBackupsFolderName = 'backups'
 $DistillPgDataFolderName = 'pgdata'
 $DistillSttModelsFolderName = 'stt-models'
+# <DataRoot>\setup holds the one-time setup code of the first start (Distill:Deployment:SetupCodePath, file name as SetupCodeRules.FileName).
+$DistillSetupFolderName = 'setup'
+$DistillSetupCodeFileName = 'setup-code.txt'
+# <ProgramRoot>\scripts: the scripts needed after the installation (launcher, reset, diagnostics), copied there by Install-Distill.ps1.
+$DistillScriptsFolderName = 'scripts'
+$DistillLauncherScriptName = 'Open-Distill.ps1'
+$DistillResetScriptName = 'Reset-DistillOwner.ps1'
+$DistillDiagnosticsScriptName = 'Get-DistillDiagnostics.ps1'
+$DistillInstalledScripts = @('DistillInstallCommon.ps1', $DistillLauncherScriptName, $DistillResetScriptName, $DistillDiagnosticsScriptName)
+# Windows PowerShell below the system folder: elevated relaunches start this one, never whatever "powershell" resolves to.
+$DistillWindowsPowerShellPath = 'WindowsPowerShell\v1.0\powershell.exe'
 $DistillHealthPath = '/health'
+# The anonymous session state of the API (GET); while its "state" is SetupRequired the first setup is open.
+$DistillSessionPath = '/api/session'
+$DistillSetupOpenState = 'SetupRequired'
+# The setup page and the fragment that carries the code (/setup#code=XXXX-XXXX-XXXX-XXXX, as the setup link of a server).
+$DistillSetupPagePath = '/setup'
+$DistillSetupCodeFragment = '#code='
+# The shape of a setup code (SetupCodeRules: four groups of four characters of its alphabet, separated by '-').
+$DistillSetupCodePattern = '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){3}\z'
+# The SID shape of an account that may get read access to the setup folder: a local or domain account (S-1-5-21-...) or a Microsoft
+# Entra account (S-1-12-1-...), whose last part (the relative id) is at least 1000, the first id Windows gives to a created account
+# (below are the built-in ones such as Administrator 500 or the group "None" 513). It is a shape check: well-known SIDs (Everyone,
+# Authenticated Users, built-in groups, SYSTEM) never pass, but a created local or domain group shares the shape; the entry points that
+# grant on a SID from outside (-GrantSetupRead, -SetupReaderSid) also ask Windows that it is a user (Test-DistillUserAccount).
+$DistillUserSidPattern = '^S-1-(5-21|12-1)(-[0-9]{1,10}){4}\z'
+$DistillFirstAccountRid = 1000
+# SID_NAME_USE of LookupAccountSid for a user account (SidTypeUser).
+$DistillSidTypeUser = 1
+$DistillAccountNameCapacity = 256
 # Package folder of Install-DistillPackage.ps1: bundle\, pgsql\ (the PostgreSQL folder name above), vc_redist.<arch>.exe, scripts\.
 $DistillPackageBundleFolderName = 'bundle'
-# The last progress line of a successful install (Setup.exe of P4 and Install-DistillPackage.ps1 read it).
+# The last progress line of a successful install (Setup.exe of P4 and Install-DistillPackage.ps1 read it); Install-DistillPackage.ps1
+# adds COMPLETED or FAILED when READY did not come (installer\Distill.iss uses the same words, guard test WindowsSetupGuardTests).
 $DistillReadyMarker = 'READY'
+$DistillCompletedMarker = 'COMPLETED'
+$DistillFailedMarker = 'FAILED'
+# Exit codes of the checks the setup runs before any change (Test-DistillSetupPorts.ps1, Test-DistillSetupRuntime.ps1): passed;
+# found something (a port held by another program, a missing framework); the check itself failed; a port Windows refuses to bind.
+$DistillCheckPassed = 0
+$DistillCheckFound = 1
+$DistillCheckFailed = 2
+$DistillCheckReservedPort = 3
+$DistillCheckFieldSeparator = '|'
 $DistillServiceStopTimeout = [TimeSpan]::FromMinutes(2)
 
 $DistillLocalSystemSid = 'S-1-5-18'
@@ -100,14 +145,39 @@ function Test-DistillAdministrator {
     return $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Get-DistillProgramRoot { return (Join-Path $env:ProgramFiles $DistillFolderName) }
+# The 64-bit program folder (C:\Program Files). A 32-bit PowerShell on a 64-bit Windows would get C:\Program Files (x86) and the
+# redirected system folder, so the scripts refuse to run there instead of acting on the wrong folders.
+function Get-DistillProgramFilesFolder {
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+        throw "This is a 32-bit PowerShell. Start the Distill scripts with the 64-bit Windows PowerShell ($(Join-Path (Join-Path ([Environment]::GetFolderPath('Windows')) 'System32') $DistillWindowsPowerShellPath))."
+    }
+    return [Environment]::GetFolderPath('ProgramFiles')
+}
 
-function Get-DistillDataRoot { return (Join-Path $env:ProgramData $DistillFolderName) }
+function Get-DistillWindowsPowerShell {
+    [void](Get-DistillProgramFilesFolder)
+    return (Join-Path ([Environment]::GetFolderPath('System')) $DistillWindowsPowerShellPath)
+}
+
+function Get-DistillProgramRoot { return (Join-Path (Get-DistillProgramFilesFolder) $DistillFolderName) }
+
+function Get-DistillDataRoot { return (Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $DistillFolderName) }
 
 # The address of Distill on this PC, without a trailing slash, and its health check.
 function Get-DistillBaseUrl { return "http://${DistillLoopbackAddress}:$DistillHttpPort" }
 
 function Get-DistillHealthUrl { return (Get-DistillBaseUrl) + $DistillHealthPath }
+
+function Get-DistillSessionUrl { return (Get-DistillBaseUrl) + $DistillSessionPath }
+
+# The address the launcher opens: the setup page with the code in the fragment, the setup page alone (no readable code), or the start
+# page once the setup is done. A code that does not have the shape of a setup code is never put into the address.
+function Get-DistillLaunchUrl([bool]$SetupOpen, [string]$Code) {
+    $base = Get-DistillBaseUrl
+    if (-not $SetupOpen) { return "$base/" }
+    if ($Code -and $Code -cmatch $DistillSetupCodePattern) { return $base + $DistillSetupPagePath + $DistillSetupCodeFragment + $Code }
+    return $base + $DistillSetupPagePath
+}
 
 # Every absolute path of an installation, from the two roots and the folder names above.
 function Get-DistillLayout {
@@ -117,6 +187,7 @@ function Get-DistillLayout {
     $secrets = Join-Path $config $DistillSecretsFolderName
     $admin = Join-Path $dataRoot $DistillAdminFolderName
     $postgres = Join-Path $programRoot $DistillPostgresFolderName
+    $setup = Join-Path $dataRoot $DistillSetupFolderName
     return [pscustomobject]@{
         ProgramRoot = $programRoot
         Versions = Join-Path $programRoot $DistillVersionsFolderName
@@ -124,6 +195,7 @@ function Get-DistillLayout {
         Staging = Join-Path $programRoot $DistillStagingFolderName
         Postgres = $postgres
         PostgresBin = Join-Path $postgres 'bin'
+        Scripts = Join-Path $programRoot $DistillScriptsFolderName
         DataRoot = $dataRoot
         Config = $config
         Secrets = $secrets
@@ -138,6 +210,8 @@ function Get-DistillLayout {
         SuperUserSecret = Join-Path $admin $DistillSuperUserPasswordFile
         PgData = Join-Path $dataRoot $DistillPgDataFolderName
         SttModels = Join-Path $dataRoot $DistillSttModelsFolderName
+        Setup = $setup
+        SetupCode = Join-Path $setup $DistillSetupCodeFileName
     }
 }
 
@@ -224,6 +298,71 @@ function Set-DistillDirectoryAccess([string]$Path, [string[]]$FullControlSids, [
     }
 }
 
+# True for a SID of the account shape ($DistillUserSidPattern, relative id at least $DistillFirstAccountRid); false for well-known SIDs
+# and anything else. Shape only: it asks Windows nothing (Test-DistillUserAccount does).
+function Test-DistillUserSid([string]$Sid) {
+    if (-not ($Sid -cmatch $DistillUserSidPattern)) { return $false }
+    return ([UInt64]($Sid.Split('-')[-1]) -ge $DistillFirstAccountRid)
+}
+
+# The SID_NAME_USE Windows reports for a SID (1 user, 2 group, 4 alias, 5 well-known group, ...), or 0 when Windows does not know it.
+function Get-DistillSidUse([string]$Sid) {
+    if (-not ('Distill.SidLookup' -as [type])) {
+        Add-Type -Namespace 'Distill' -Name 'SidLookup' -MemberDefinition (
+            '[System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)] ' +
+            'public static extern bool LookupAccountSid(string systemName, byte[] sid, System.Text.StringBuilder name, ref int nameLength, ' +
+            'System.Text.StringBuilder domain, ref int domainLength, out int use);')
+    }
+    $identifier = New-Object System.Security.Principal.SecurityIdentifier($Sid)
+    $bytes = New-Object byte[] ($identifier.BinaryLength)
+    $identifier.GetBinaryForm($bytes, 0)
+    $name = New-Object System.Text.StringBuilder $DistillAccountNameCapacity
+    $domain = New-Object System.Text.StringBuilder $DistillAccountNameCapacity
+    $nameLength = $DistillAccountNameCapacity
+    $domainLength = $DistillAccountNameCapacity
+    $use = 0
+    if (-not [Distill.SidLookup]::LookupAccountSid($null, $bytes, $name, [ref]$nameLength, $domain, [ref]$domainLength, [ref]$use)) { return 0 }
+    return $use
+}
+
+# True only for the SID of an existing user account: the shape of Test-DistillUserSid and Windows names it a user (not a group).
+function Test-DistillUserAccount([string]$Sid) {
+    if (-not (Test-DistillUserSid $Sid)) { return $false }
+    return ((Get-DistillSidUse $Sid) -eq $DistillSidTypeUser)
+}
+
+# The rights of the setup folder: SYSTEM and Administrators full, the API account modify (it writes and renews the code), read for the
+# given user accounts. Every other entry is dropped, deny entries included.
+function Set-DistillSetupFolderAccess([string]$Path, [string]$ApiSid, [string[]]$ReaderSids) {
+    Set-DistillDirectoryAccess $Path @($DistillLocalSystemSid, $DistillAdministratorsSid) $ReaderSids @($ApiSid)
+}
+
+# The user SIDs that hold an explicit allow entry on a folder besides the given ones: the read grants of an earlier installation and of
+# Open-Distill.ps1, so a re-run keeps them. Empty for a missing folder.
+function Get-DistillGrantedUserSids([string]$Path, [string[]]$KnownSids) {
+    if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    $sids = @()
+    foreach ($rule in (Get-Acl -LiteralPath $Path).GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {
+        $sid = $rule.IdentityReference.Value
+        if ($rule.AccessControlType -ne 'Allow' -or $KnownSids -contains $sid -or $sids -contains $sid) { continue }
+        if (Test-DistillUserSid $sid) { $sids += $sid }
+    }
+    return $sids
+}
+
+# Adds one inherited read entry for a person's account to a folder (the grant of Open-Distill.ps1 on the setup folder). Only the access
+# list is written: the owner and the other entries stay, and Windows passes the entry on to the files below, also to a code the API
+# renews later (a temporary file renamed in the folder). Throws for anything but a user SID.
+function Add-DistillReadAccess([string]$Path, [string]$Sid) {
+    if (-not (Test-DistillUserSid $Sid)) { throw "'$Sid' is not the SID of a user account; nothing was changed." }
+    $directory = New-Object System.IO.DirectoryInfo($Path)
+    $acl = $directory.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+        (New-Object System.Security.Principal.SecurityIdentifier($Sid)), 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+    $acl.AddAccessRule($rule)
+    $directory.SetAccessControl($acl)
+}
+
 # Throws when an existing folder is a link (junction or symbolic link) or is owned by anybody but SYSTEM, the Administrators group
 # or TrustedInstaller: a folder another user created beforehand (C:\ProgramData lets every user create folders) would let that user
 # take its rights back, and a link would make the elevated installer change rights or write secrets elsewhere.
@@ -245,7 +384,7 @@ function Assert-DistillSafeFolder([string]$Path) {
 function Remove-DistillTree([string]$Path, [int]$Attempts, [int]$DelaySeconds) {
     for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
         if (-not (Test-Path -LiteralPath $Path)) { return }
-        & "$env:SystemRoot\System32\cmd.exe" /d /c rd /s /q $Path | Out-Null
+        & (Join-Path ([Environment]::GetFolderPath('System')) 'cmd.exe') /d /c rd /s /q $Path | Out-Null
         if (-not (Test-Path -LiteralPath $Path)) { return }
         if ($attempt -lt $Attempts) {
             Write-Warning "Files in $Path are still in use, retrying ($attempt/$Attempts)."
@@ -271,6 +410,41 @@ function Read-DistillRelease([string]$Path) {
     return $release
 }
 
+# The architecture part of a runtime identifier (win-x64 -> x64, win-arm64 -> arm64): the name Windows, .NET and Microsoft's
+# installers use. Every value derived from a runtime identifier goes through this function or the ones below.
+function Get-DistillArchitecture([string]$Rid) {
+    if ($DistillSupportedRids -notcontains $Rid) { throw "'$Rid' is no supported runtime identifier." }
+    return $Rid.Substring($Rid.IndexOf('-') + 1)
+}
+
+# The file name of the Visual C++ redistributable of a runtime identifier in a package (vc_redist.<arch>.exe, Microsoft's name).
+function Get-DistillVcRedistFileName([string]$Rid) { return "vc_redist.$(Get-DistillArchitecture $Rid).exe" }
+
+# The file name of the setup without .exe: Distill-Setup-win-<arch> (web) or Distill-Setup-Store-win-<arch> (store).
+function Get-DistillSetupBaseName([string]$Rid, [string]$Flavour) {
+    $architecture = Get-DistillArchitecture $Rid
+    if ($Flavour -eq 'store') { return "Distill-Setup-Store-win-$architecture" }
+    if ($Flavour -eq 'web') { return "Distill-Setup-win-$architecture" }
+    throw "'$Flavour' is no setup flavour."
+}
+
+# The same minimum version for every framework Distill needs (framework name -> version), as Get-DistillMissingRuntimes takes it.
+function New-DistillRuntimeMinimums([string]$Version) {
+    $minimums = @{}
+    foreach ($framework in $DistillRequiredFrameworks) { $minimums[$framework] = $Version }
+    return $minimums
+}
+
+# The minimums of a bundle's RELEASE (framework name -> version), each raised to -RuntimeMinimum when that is higher.
+function Get-DistillReleaseMinimums($Release, [string]$RuntimeMinimum = '') {
+    $minimums = @{}
+    foreach ($framework in $DistillRequiredFrameworks) {
+        if (-not $Release.Runtimes.ContainsKey($framework)) { throw "RELEASE names no minimum for $framework." }
+        $minimums[$framework] = Select-DistillHigherVersion $Release.Runtimes[$framework] $RuntimeMinimum
+    }
+    return $minimums
+}
+
 # The numeric part of a runtime folder name ("10.0.16", "10.0.0-rc.2.25502.107" -> 10.0.0); $null when it is no version.
 function ConvertTo-DistillRuntimeVersion([string]$Text) {
     $numeric = $Text.Split('-')[0]
@@ -282,10 +456,10 @@ function ConvertTo-DistillRuntimeVersion([string]$Text) {
 # The folder the apphost of a framework-dependent app takes the runtimes from: the registered install location of this
 # architecture, else <Program Files>\dotnet.
 function Get-DistillDotnetRoot([string]$Rid) {
-    $architecture = $Rid.Substring('win-'.Length)
+    $architecture = Get-DistillArchitecture $Rid
     $registered = (Get-ItemProperty -Path "HKLM:\SOFTWARE\dotnet\Setup\InstalledVersions\$architecture" -Name 'InstallLocation' -ErrorAction SilentlyContinue).InstallLocation
     if ($registered -and (Test-Path -LiteralPath $registered)) { return $registered.TrimEnd([char]92) }
-    return (Join-Path $env:ProgramFiles 'dotnet')
+    return (Join-Path (Get-DistillProgramFilesFolder) 'dotnet')
 }
 
 # The frameworks (name -> minimum) that have no installed version of the same major version at or above the minimum.
@@ -359,6 +533,22 @@ function Get-DistillPortOwner([int]$Port) {
     return [pscustomobject]@{ Id = [int]$connection.OwningProcess; Name = $name; Path = $path }
 }
 
+# Why Distill cannot take a port, as @{ Port; Reserved; Id; Name }: another program listens on it (Reserved false, its process id and
+# name) or Windows refuses to bind it (Reserved true, e.g. a Hyper-V or WSL excluded range). $null when the port is free or held by
+# Distill itself (the process of the named service, or a program below the program folder). Used by Install-Distill.ps1 and, before
+# the setup changes anything, by Test-DistillSetupPorts.ps1.
+function Get-DistillPortProblem([int]$Port, [string]$ServiceName, [string]$ProgramRoot) {
+    $owner = Get-DistillPortOwner $Port
+    if ($owner) {
+        $ownService = $owner.Id -eq (Get-DistillServiceProcessId $ServiceName)
+        $ownPath = $owner.Path -and $owner.Path.StartsWith($ProgramRoot.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
+        if ($ownService -or $ownPath) { return $null }
+        return [pscustomobject]@{ Port = $Port; Reserved = $false; Id = $owner.Id; Name = $owner.Name }
+    }
+    if (Test-DistillPortFree $Port) { return $null }
+    return [pscustomobject]@{ Port = $Port; Reserved = $true; Id = 0; Name = '' }
+}
+
 # Free = nobody listens on it and it can be bound (Hyper-V/WSL excluded port ranges refuse the bind without a listener).
 # Origin: Install-Klacks.ps1 Test-PortFree.
 function Test-DistillPortFree([int]$Port) {
@@ -379,6 +569,19 @@ function Get-DistillServiceProcessId([string]$ServiceName) {
     $service = Get-CimInstance Win32_Service -Filter "Name='$ServiceName'" -ErrorAction SilentlyContinue
     if ($service) { return [int]$service.ProcessId }
     return 0
+}
+
+# True only when the service runs and every listener on the port (any address) is its process: another program that took the port
+# first (port squatting) must never get the setup code. Needs no administrator rights.
+function Test-DistillPortHeldByService([int]$Port, [string]$ServiceName) {
+    $servicePid = Get-DistillServiceProcessId $ServiceName
+    if ($servicePid -le 0) { return $false }
+    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+    if ($listeners.Count -eq 0) { return $false }
+    foreach ($listener in $listeners) {
+        if ([int]$listener.OwningProcess -ne $servicePid) { return $false }
+    }
+    return $true
 }
 
 # Port of an existing cluster (last "port =" line of postgresql.conf), or $null. Origin: Install-Klacks.ps1 Get-ClusterPort.
@@ -412,7 +615,7 @@ function Get-DistillPostgresBinaryMajor([string]$BinDirectory) {
 }
 
 function Test-DistillVcRuntime([string]$Rid) {
-    $architecture = $Rid.Substring('win-'.Length)
+    $architecture = Get-DistillArchitecture $Rid
     foreach ($root in $DistillVcRuntimeKeyRoots) {
         $entry = Get-ItemProperty -Path (Join-Path $root $architecture) -ErrorAction SilentlyContinue
         if ($entry -and $entry.Installed -eq 1) { return $true }
@@ -480,4 +683,29 @@ function Get-DistillConnectionValue([string]$ConnectionString, [string]$Key) {
 
 function New-DistillConnectionString([int]$Port, [string]$Password) {
     return "Host=$DistillLoopbackAddress;Port=$Port;Database=$DistillDatabaseName;Username=$DistillDatabaseUser;Password=$Password"
+}
+
+# Runs psql with the SQL on standard input (never on a command line other processes can read) and returns its exit code. What psql
+# writes is printed with every secret replaced by ***: a failed statement makes psql echo the statement, and the installation
+# report must never hold a password.
+function Invoke-DistillPsqlScript([string]$Psql, [string[]]$ArgumentList, [string]$Sql, [string[]]$Secrets) {
+    $start = New-Object System.Diagnostics.ProcessStartInfo($Psql, ((@($ArgumentList) + @('-q', '-f', '-') | ForEach-Object { ConvertTo-DistillQuotedArgument $_ }) -join ' '))
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [System.Diagnostics.Process]::Start($start)
+    try {
+        $errorText = $process.StandardError.ReadToEndAsync()
+        $outputText = $process.StandardOutput.ReadToEndAsync()
+        $process.StandardInput.Write($Sql)
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+        foreach ($text in @($outputText.Result, $errorText.Result)) {
+            foreach ($secret in $Secrets) { if ($secret) { $text = $text.Replace($secret, '***') } }
+            if ($text.Trim()) { Write-Host $text.Trim() }
+        }
+        return $process.ExitCode
+    }
+    finally { $process.Dispose() }
 }

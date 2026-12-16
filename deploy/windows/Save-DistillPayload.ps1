@@ -64,10 +64,10 @@ if ($major -ne [int]$pins.major) { throw "The PostgreSQL binaries are version $m
 if ((Get-DistillPeRid (Join-Path $pgsql 'bin\postgres.exe')) -ne $Rid) { throw "postgres.exe is not built for $Rid." }
 Remove-Item -LiteralPath $expanded, $download -Recurse -Force
 
-$architecture = $Rid.Substring('win-'.Length)
-$vcRedist = Join-Path $output "vc_redist.$architecture.exe"
-Write-DistillStep "Downloading the Microsoft Visual C++ redistributable ($architecture)"
-Invoke-WebRequest -UseBasicParsing -Uri "$VcRedistBaseUrl/vc_redist.$architecture.exe" -OutFile $vcRedist
+$vcRedistName = Get-DistillVcRedistFileName $Rid
+$vcRedist = Join-Path $output $vcRedistName
+Write-DistillStep "Downloading the Microsoft Visual C++ redistributable ($(Get-DistillArchitecture $Rid))"
+Invoke-WebRequest -UseBasicParsing -Uri "$VcRedistBaseUrl/$vcRedistName" -OutFile $vcRedist
 Assert-DistillVcRedistSignature $vcRedist
 
 Write-Host "PostgreSQL $($pins.version) ($Rid, SHA-256 $actual) in $pgsql; $vcRedist signed by Microsoft." -ForegroundColor Green

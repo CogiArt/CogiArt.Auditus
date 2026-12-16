@@ -10,9 +10,9 @@ using Klacks.Distill.Api.Infrastructure.Mediator;
 namespace Klacks.Distill.Api.Application.Handlers;
 
 /// <summary>
-/// Checks the one-time setup code of the first setup in the internet mode without starting anything: only while no owner exists, checked
+/// Checks the one-time setup code of the first setup (the internet mode, or the local mode of the Windows installation) without starting anything: only while no owner exists, checked
 /// and counted by the setup code gate like the steps of the setup (a wrong code counts towards the block and is written to the sign-in
-/// log). The setup itself checks the code again. The local mode has no setup code.
+/// log). The setup itself checks the code again. The local mode without <c>RequireSetupCode</c> has no setup code.
 /// </summary>
 /// <param name="repository">Reads whether an owner exists</param>
 /// <param name="setupCode">Checks the setup code</param>

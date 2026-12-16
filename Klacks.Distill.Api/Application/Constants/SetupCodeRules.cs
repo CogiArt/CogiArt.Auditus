@@ -3,7 +3,7 @@
 namespace Klacks.Distill.Api.Application.Constants;
 
 /// <summary>
-/// The one-time setup code of the internet mode: <see cref="Length"/> characters from <see cref="Alphabet"/> (32 symbols, 5 bits
+/// The one-time setup code of the internet mode and of the local mode of the Windows installation (<c>RequireSetupCode</c>): <see cref="Length"/> characters from <see cref="Alphabet"/> (32 symbols, 5 bits
 /// each, 80 bits), shown in groups of <see cref="GroupLength"/> separated by <see cref="GroupSeparator"/>. Spaces and separators are
 /// ignored and letters may be typed in lower case. The code stays the same until the setup is done (no rotation), also across
 /// restarts: it is kept in the code file, which the setup deletes and the owner reset deletes too (the next start makes a new one). A

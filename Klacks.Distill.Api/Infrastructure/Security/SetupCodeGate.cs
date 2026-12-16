@@ -10,8 +10,10 @@ using Klacks.Distill.Api.Domain.Enums;
 namespace Klacks.Distill.Api.Infrastructure.Security;
 
 /// <summary>
-/// Holds the one-time setup code of the internet mode in memory, only as its SHA-256, and writes the code itself only to the code file;
-/// the log only names the command that shows the setup link (<see cref="SetupCodeRules.LinkCommand"/>). The code file is the code's only
+/// Holds the one-time setup code (internet mode, and the local mode of the Windows installation) in memory, only as its SHA-256, and
+/// writes the code itself only to the code file; the log only says where the owner gets the setup link: the server command
+/// <see cref="SetupCodeRules.LinkCommand"/> in the internet mode, the Start menu entry "Distill" in the local mode (never <c>sudo</c>
+/// there). The code file is the code's only
 /// store at rest: the server command reads it to print the link, so it cannot hold a hash. On Linux and macOS it is written with the mode
 /// 0600 (owner: the service user; its folder, when it is new, with 0700), atomically through a temporary file, and a kept file gets 0600
 /// again on every start; on Windows it inherits the folder's rights. <see cref="Issue"/> keeps a code that is still in the file, so a
@@ -23,11 +25,12 @@ namespace Klacks.Distill.Api.Infrastructure.Security;
 /// never replaced while the setup is open: after <see cref="SetupCodeRules.MaxFailedAttempts"/> wrong candidates every check is blocked for
 /// <see cref="SetupCodeRules.BlockMinutes"/> minutes (one window for all callers, in memory), then the count starts again. Thread-safe.
 /// </summary>
-/// <param name="isRequired">True in the internet mode; in the local mode nothing is issued, written, accepted or deleted</param>
+/// <param name="source">Where the owner gets the code from (it chooses the hint in the log); null when no code is required (the local mode
+/// without <c>RequireSetupCode</c>): then nothing is issued, written, accepted or deleted</param>
 /// <param name="filePath">The code file</param>
 /// <param name="time">The clock of the block window</param>
 /// <param name="logger">Receives the hint to the setup link once per issue (never the code), and the outcome kinds</param>
-public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider time, ILogger<SetupCodeGate> logger) : ISetupCodeGate
+public sealed class SetupCodeGate(SetupCodeSource? source, string filePath, TimeProvider time, ILogger<SetupCodeGate> logger) : ISetupCodeGate
 {
     private const UnixFileMode OwnerReadWrite = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const UnixFileMode OwnerFolder = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
@@ -39,11 +42,11 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
     private DateTimeOffset _issuedUtc;
     private bool _renewalFailed;
 
-    public bool IsRequired => isRequired;
+    public SetupCodeSource? Source => source;
 
     public void Issue()
     {
-        if (!isRequired)
+        if (!this.IsRequired)
         {
             return;
         }
@@ -64,8 +67,7 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
             _renewalFailed = false;
             _failures = 0;
             _blockedUntil = null;
-            logger.LogWarning("Distill setup is open: run `sudo {SetupLinkCommand}` on the server to show the setup link.",
-                SetupCodeRules.LinkCommand);
+            LogWhereTheCodeComesFrom(renewed: false);
         }
     }
 
@@ -73,7 +75,7 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
     {
         lock (_lock)
         {
-            if (!isRequired || _hash is null)
+            if (!this.IsRequired || _hash is null)
             {
                 return new SetupCodeVerdict(SetupCodeCheck.Refused, null);
             }
@@ -117,7 +119,7 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
 
     public void RenewIfExpired()
     {
-        if (!isRequired)
+        if (!this.IsRequired)
         {
             return;
         }
@@ -130,7 +132,7 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
 
     public void Retire()
     {
-        if (!isRequired)
+        if (!this.IsRequired)
         {
             return;
         }
@@ -187,15 +189,37 @@ public sealed class SetupCodeGate(bool isRequired, string filePath, TimeProvider
         {
             MakeNewCode(now);
             _renewalFailed = false;
-            logger.LogWarning(
-                "The setup code was older than {MaxAgeDays} days and was replaced: run `sudo {SetupLinkCommand}` on the server to show the new setup link.",
-                SetupCodeRules.MaxAgeDays, SetupCodeRules.LinkCommand);
+            LogWhereTheCodeComesFrom(renewed: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _hash = null;
             _renewalFailed = true;
             logger.LogWarning("The expired setup code could not be replaced; the next check or session read tries again");
+        }
+    }
+
+    private void LogWhereTheCodeComesFrom(bool renewed)
+    {
+        switch (source, renewed)
+        {
+            case (SetupCodeSource.Server, false):
+                logger.LogWarning("Distill setup is open: run `sudo {SetupLinkCommand}` on the server to show the setup link.",
+                    SetupCodeRules.LinkCommand);
+                break;
+            case (SetupCodeSource.Server, true):
+                logger.LogWarning(
+                    "The setup code was older than {MaxAgeDays} days and was replaced: run `sudo {SetupLinkCommand}` on the server to show the new setup link.",
+                    SetupCodeRules.MaxAgeDays, SetupCodeRules.LinkCommand);
+                break;
+            case (_, false):
+                logger.LogWarning("Distill setup is open: open Distill from the Start menu of this PC; it opens the setup with the setup code in the link.");
+                break;
+            default:
+                logger.LogWarning(
+                    "The setup code was older than {MaxAgeDays} days and was replaced: open Distill from the Start menu of this PC to open the setup with the new code.",
+                    SetupCodeRules.MaxAgeDays);
+                break;
         }
     }
 
