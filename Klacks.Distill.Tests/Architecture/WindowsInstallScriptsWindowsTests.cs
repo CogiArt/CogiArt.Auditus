@@ -24,6 +24,8 @@ namespace Klacks.Distill.Tests.Architecture;
 public class WindowsInstallScriptsWindowsTests
 {
     private const string WindowsPowerShell = "powershell.exe";
+    /// <summary>A PowerShell 7 parent (the CI shell) leaves its module folders here; Windows PowerShell 5.1 then fails to load Get-Acl.</summary>
+    private const string InheritedModulePathVariable = "PSModulePath";
     private const string ValueVariable = "DISTILL_TEST_VALUE";
     private const string SecondValueVariable = "DISTILL_TEST_SECOND_VALUE";
     private const int TimeoutMilliseconds = 60_000;
@@ -246,6 +248,7 @@ public class WindowsInstallScriptsWindowsTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        start.Environment.Remove(InheritedModulePathVariable);
 
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
@@ -289,6 +292,7 @@ public class WindowsInstallScriptsWindowsTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        start.Environment.Remove(InheritedModulePathVariable);
         foreach (var (name, value) in environment)
         {
             start.Environment[name] = value;
