@@ -481,6 +481,69 @@ describe('manage page: logins', () => {
     expect(element<HTMLInputElement>('entry-password').value).toBe('');
   });
 
+  it('says at the password field that it was emptied, marks it required, and takes the hint away once a password is typed', async () => {
+    entries = [{ ...instagram, username: 'owner@example.ch' }];
+    answers['entry-password'] = { ok: true, password: 'S3cret!-pass' };
+    await loadPage('manage');
+    await editInstagram();
+    const field = element<HTMLInputElement>('entry-password');
+    expect(element('entry-password-hint').hidden).toBe(true);
+    expect(field.required).toBe(false);
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+    await type('entry-login-url', 'https://evil.example/login');
+    expect(field.value).toBe('');
+    expect(shown('entry-password-hint')).toBe(true);
+    expect(element('entry-password-hint').textContent).toBe('passwordDroppedHint');
+    expect(field.required).toBe(true);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    await type('entry-password', 'N3w!-pass-word');
+    expect(element('entry-password-hint').hidden).toBe(true);
+    expect(field.required).toBe(false);
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('shows no hint when the change comes before the stored password arrives or when nothing was filled in', async () => {
+    entries = [{ ...instagram, username: 'owner@example.ch' }];
+    answers['entry-password'] = { ok: false, error: 'locked' };
+    await loadPage('manage');
+    await editInstagram();
+    await type('entry-sites', 'https://other.example');
+    expect(element('entry-password-hint').hidden).toBe(true);
+    expect(element<HTMLInputElement>('entry-password').required).toBe(false);
+  });
+
+  it('removes the hint when the form is cancelled and when it is opened again', async () => {
+    entries = [{ ...instagram, username: 'owner@example.ch' }];
+    answers['entry-password'] = { ok: true, password: 'S3cret!-pass' };
+    await loadPage('manage');
+    await editInstagram();
+    await type('entry-sites', 'https://other.example');
+    expect(shown('entry-password-hint')).toBe(true);
+    await press('cancel-entry');
+    expect(element('entry-password-hint').hidden).toBe(true);
+    await editInstagram();
+    expect(element('entry-password-hint').hidden).toBe(true);
+    expect(element<HTMLInputElement>('entry-password').required).toBe(false);
+    expect(element<HTMLInputElement>('entry-password').hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('shows the missing-password refusal in the alert line, shows the hint and puts the focus into the password field', async () => {
+    entries = [{ ...instagram, username: 'owner@example.ch' }];
+    answers['entry-password'] = { ok: false, error: 'locked' };
+    answers['save-entry'] = { ok: false, error: 'password-required' };
+    await loadPage('manage');
+    await editInstagram();
+    await type('entry-sites', 'https://other.example');
+    expect(element('entry-password-hint').hidden).toBe(true);
+    await press('save-entry');
+    expect(shown('message')).toBe(true);
+    expect(element('message').textContent).toBe('errorPasswordRequired');
+    expect(shown('entry-password-hint')).toBe(true);
+    expect(element<HTMLInputElement>('entry-password').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(element('entry-password'));
+    expect(shown('entry-form')).toBe(true);
+  });
+
   it('keeps a stored password that arrives after the login address changed out of the form', async () => {
     entries = [{ ...instagram, username: 'owner@example.ch' }];
     let release: (answer: unknown) => void = () => undefined;
