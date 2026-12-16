@@ -50,6 +50,8 @@ param(
     [string]$SetupReaderSid = ''
 )
 
+# Modules only from the machine's folders: an elevated script never loads a module of the calling user or of PowerShell 7.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'DistillInstallCommon.ps1')
 
@@ -141,15 +143,11 @@ if ($processorRid -ne $rid) {
 }
 
 $dotnetRoot = Get-DistillDotnetRoot $rid
-$minimums = @{}
-foreach ($framework in $DistillRequiredFrameworks) {
-    if (-not $release.Runtimes.ContainsKey($framework)) { throw "RELEASE names no minimum for $framework." }
-    $minimums[$framework] = Select-DistillHigherVersion $release.Runtimes[$framework] $RuntimeMinimum
-}
+$minimums = Get-DistillReleaseMinimums $release $RuntimeMinimum
 $missingRuntimes = Get-DistillMissingRuntimes $dotnetRoot $minimums
 if ($missingRuntimes.Count -gt 0) {
     $named = ($missingRuntimes.Keys | Sort-Object | ForEach-Object { "$_ $($missingRuntimes[$_]) or newer" }) -join ', '
-    throw "Distill needs $named in $dotnetRoot. Install the .NET Runtime and the ASP.NET Core Runtime 10 for $($rid.Substring('win-'.Length)) from https://dotnet.microsoft.com/download/dotnet/10.0 and run the installation again. Nothing was changed."
+    throw "Distill needs $named in $dotnetRoot. Install the .NET Runtime and the ASP.NET Core Runtime 10 for $(Get-DistillArchitecture $rid) from https://dotnet.microsoft.com/download/dotnet/10.0 and run the installation again. Nothing was changed."
 }
 Write-DistillStep ".NET runtimes found in $dotnetRoot"
 
@@ -349,8 +347,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "PostgreSQL on port $postgresPort does not answer." }
     if ("$roleExists".Trim() -ne '1') {
         Write-DistillStep "Creating the database role $DistillDatabaseUser"
-        "CREATE ROLE $DistillDatabaseUser LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '$databasePassword';" | & $psql @connection -q -f - | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "The database role $DistillDatabaseUser could not be created." }
+        $exitCode = Invoke-DistillPsqlScript $psql $connection "CREATE ROLE $DistillDatabaseUser LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '$databasePassword';" @($databasePassword, $superUserPassword)
+        if ($exitCode -ne 0) { throw "The database role $DistillDatabaseUser could not be created." }
     }
     $databaseExists = & $psql @connection -tAc "SELECT 1 FROM pg_database WHERE datname = '$DistillDatabaseName'"
     if ("$databaseExists".Trim() -ne '1') {

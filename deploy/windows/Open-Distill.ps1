@@ -30,6 +30,8 @@ param(
     [int]$HealthTimeoutSeconds = 120
 )
 
+# Modules only from the machine's folders: an elevated script never loads a module of the calling user or of PowerShell 7.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'DistillInstallCommon.ps1')
 

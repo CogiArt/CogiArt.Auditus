@@ -21,9 +21,9 @@ $ClusterVersionFile = 'PG_VERSION'
 $layout = Get-DistillLayout
 $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', "/LOG=$LogPath")
 if ($RemoveData) { $arguments += '/REMOVEDATA' }
-$exitCode = Invoke-DistillCiProcess (Join-Path (Get-DistillCiSetupFolder) 'unins000.exe') $arguments $DistillCiUninstallTimeoutSeconds
+$exitCode = Invoke-DistillCiProcess (Get-DistillCiUninstaller) $arguments $DistillCiUninstallTimeoutSeconds
 if ($exitCode -ne 0) {
-    Get-ChildItem -LiteralPath (Get-DistillCiSetupFolder) -Filter 'Distill-Uninstall-Report-*.txt' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName }
+    Get-DistillCiReports $DistillCiUninstallReportFilter | Select-Object -Last 1 | ForEach-Object { Get-Content -LiteralPath $_.FullName }
     Get-Content -LiteralPath $LogPath -Tail 40 -ErrorAction SilentlyContinue
     throw "The uninstaller exited with $exitCode."
 }

@@ -5,41 +5,54 @@
 # the setup turns into its own message in the language of the setup:
 #   in-use|<port>|<process id>|<process name>     another program listens on the port
 #   reserved|<port>                               Windows refuses to bind the port (e.g. a Hyper-V or WSL excluded range)
-# Exit code 0 = both ports can be used (empty result file), 1 = at least one problem (lines in the result file), 2 = the check itself
-# failed (the reason is the only line). Reads only; changes nothing.
+# The exit code says the kind of the first line, so the setup never reads the words: $DistillCheckPassed (both ports can be used, empty
+# result file), $DistillCheckFound (in use), $DistillCheckReservedPort (reserved), $DistillCheckFailed (the check itself failed; the
+# reason is the only line). Reads only; changes nothing.
 #
 # Windows PowerShell 5.1 compatible on purpose.
 
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$ResultPath)
 
+# Modules only from the machine's folders: an elevated script never loads a module of the calling user or of PowerShell 7.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
 $ErrorActionPreference = 'Stop'
 
-$ExitFree = 0
-$ExitProblem = 1
-$ExitFailed = 2
-$FieldSeparator = '|'
+$InUseKind = 'in-use'
+$ReservedKind = 'reserved'
+# The exit code of a failure before DistillInstallCommon.ps1 is loaded; equal to $DistillCheckFailed (guard test).
+$LoadFailedExitCode = 2
 
 try {
     . (Join-Path $PSScriptRoot 'DistillInstallCommon.ps1')
+}
+catch {
+    try { [System.IO.File]::WriteAllText($ResultPath, $_.Exception.Message, (New-Object System.Text.ASCIIEncoding)) } catch { }
+    exit $LoadFailedExitCode
+}
+
+try {
     $programRoot = Get-DistillProgramRoot
     $lines = @()
+    $exitCode = $DistillCheckPassed
     foreach ($check in @(@($DistillHttpPort, $DistillApiServiceName), @($DistillSttPort, $DistillSttServiceName))) {
         $problem = Get-DistillPortProblem $check[0] $check[1] $programRoot
         if (-not $problem) { continue }
         if ($problem.Reserved) {
-            $lines += (@('reserved', $problem.Port) -join $FieldSeparator)
+            $lines += (@($ReservedKind, $problem.Port) -join $DistillCheckFieldSeparator)
+            $kindCode = $DistillCheckReservedPort
         }
         else {
             $name = ($problem.Name -replace '[|\r\n]', '_')
-            $lines += (@('in-use', $problem.Port, $problem.Id, $name) -join $FieldSeparator)
+            $lines += (@($InUseKind, $problem.Port, $problem.Id, $name) -join $DistillCheckFieldSeparator)
+            $kindCode = $DistillCheckFound
         }
+        if ($exitCode -eq $DistillCheckPassed) { $exitCode = $kindCode }
     }
     [System.IO.File]::WriteAllLines($ResultPath, [string[]]$lines, (New-Object System.Text.ASCIIEncoding))
-    if ($lines.Count -gt 0) { exit $ExitProblem }
-    exit $ExitFree
+    exit $exitCode
 }
 catch {
     try { [System.IO.File]::WriteAllText($ResultPath, $_.Exception.Message, (New-Object System.Text.ASCIIEncoding)) } catch { }
-    exit $ExitFailed
+    exit $DistillCheckFailed
 }

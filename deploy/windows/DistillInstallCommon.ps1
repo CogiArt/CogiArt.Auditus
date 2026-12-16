@@ -1,8 +1,8 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Shared names and helpers of the Distill install scripts (Install-Distill.ps1, Install-DistillPackage.ps1, Uninstall-Distill.ps1,
-# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1, Test-DistillSetupPorts.ps1, New-DistillPackage.ps1,
-# Get-DistillRuntimePin.ps1) and of the launcher Open-Distill.ps1. Dot-sourced, never run on its own; it changes
+# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1, Test-DistillSetupPorts.ps1, Test-DistillSetupRuntime.ps1,
+# New-DistillPackage.ps1, Get-DistillRuntimePin.ps1) and of the launcher Open-Distill.ps1. Dot-sourced, never run on its own; it changes
 # nothing when loaded. The names, folders and ports are the table of spec section 5
 # (docs/superpowers/specs/2026-12-14-klacks-distill-windows-installer-design.md in the super repository), kept apart from Klacks so
 # both products run side by side on one PC. Every variable starts with "Distill" so a dot-sourcing script never collides with it
@@ -45,7 +45,12 @@ $DistillCertificateFileName = 'keyring-certificate.pfx'
 $DistillCertificateSubject = 'CN=Klacks Distill key ring'
 $DistillCertificateKeyBits = 4096
 $DistillCertificateValidYears = 20
-$DistillRequiredFrameworks = @('Microsoft.NETCore.App', 'Microsoft.AspNetCore.App')
+$DistillNetCoreFramework = 'Microsoft.NETCore.App'
+$DistillAspNetCoreFramework = 'Microsoft.AspNetCore.App'
+$DistillRequiredFrameworks = @($DistillNetCoreFramework, $DistillAspNetCoreFramework)
+# The .NET pin of a package (Get-DistillRuntimePin.ps1): the version and the Microsoft installers the setup installs when a PC lacks
+# the runtime. The threshold is the minimum of RELEASE; the pin is only the install source.
+$DistillRuntimePinFileName = 'runtime.json'
 $DistillSupportedRids = @('win-x64', 'win-arm64')
 # Folder layout (spec section 5): <ProgramRoot>\versions\<x.y.z>, <ProgramRoot>\current (junction to the active version),
 # <ProgramRoot>\pgsql; below <DataRoot>: config (with secrets and the key ring certificate), keyring, helpers, logs, backups, admin,
@@ -93,8 +98,18 @@ $DistillSidTypeUser = 1
 $DistillAccountNameCapacity = 256
 # Package folder of Install-DistillPackage.ps1: bundle\, pgsql\ (the PostgreSQL folder name above), vc_redist.<arch>.exe, scripts\.
 $DistillPackageBundleFolderName = 'bundle'
-# The last progress line of a successful install (Setup.exe of P4 and Install-DistillPackage.ps1 read it).
+# The last progress line of a successful install (Setup.exe of P4 and Install-DistillPackage.ps1 read it); Install-DistillPackage.ps1
+# adds COMPLETED or FAILED when READY did not come (installer\Distill.iss uses the same words, guard test WindowsSetupGuardTests).
 $DistillReadyMarker = 'READY'
+$DistillCompletedMarker = 'COMPLETED'
+$DistillFailedMarker = 'FAILED'
+# Exit codes of the checks the setup runs before any change (Test-DistillSetupPorts.ps1, Test-DistillSetupRuntime.ps1): passed;
+# found something (a port held by another program, a missing framework); the check itself failed; a port Windows refuses to bind.
+$DistillCheckPassed = 0
+$DistillCheckFound = 1
+$DistillCheckFailed = 2
+$DistillCheckReservedPort = 3
+$DistillCheckFieldSeparator = '|'
 $DistillServiceStopTimeout = [TimeSpan]::FromMinutes(2)
 
 $DistillLocalSystemSid = 'S-1-5-18'
@@ -395,6 +410,41 @@ function Read-DistillRelease([string]$Path) {
     return $release
 }
 
+# The architecture part of a runtime identifier (win-x64 -> x64, win-arm64 -> arm64): the name Windows, .NET and Microsoft's
+# installers use. Every value derived from a runtime identifier goes through this function or the ones below.
+function Get-DistillArchitecture([string]$Rid) {
+    if ($DistillSupportedRids -notcontains $Rid) { throw "'$Rid' is no supported runtime identifier." }
+    return $Rid.Substring($Rid.IndexOf('-') + 1)
+}
+
+# The file name of the Visual C++ redistributable of a runtime identifier in a package (vc_redist.<arch>.exe, Microsoft's name).
+function Get-DistillVcRedistFileName([string]$Rid) { return "vc_redist.$(Get-DistillArchitecture $Rid).exe" }
+
+# The file name of the setup without .exe: Distill-Setup-win-<arch> (web) or Distill-Setup-Store-win-<arch> (store).
+function Get-DistillSetupBaseName([string]$Rid, [string]$Flavour) {
+    $architecture = Get-DistillArchitecture $Rid
+    if ($Flavour -eq 'store') { return "Distill-Setup-Store-win-$architecture" }
+    if ($Flavour -eq 'web') { return "Distill-Setup-win-$architecture" }
+    throw "'$Flavour' is no setup flavour."
+}
+
+# The same minimum version for every framework Distill needs (framework name -> version), as Get-DistillMissingRuntimes takes it.
+function New-DistillRuntimeMinimums([string]$Version) {
+    $minimums = @{}
+    foreach ($framework in $DistillRequiredFrameworks) { $minimums[$framework] = $Version }
+    return $minimums
+}
+
+# The minimums of a bundle's RELEASE (framework name -> version), each raised to -RuntimeMinimum when that is higher.
+function Get-DistillReleaseMinimums($Release, [string]$RuntimeMinimum = '') {
+    $minimums = @{}
+    foreach ($framework in $DistillRequiredFrameworks) {
+        if (-not $Release.Runtimes.ContainsKey($framework)) { throw "RELEASE names no minimum for $framework." }
+        $minimums[$framework] = Select-DistillHigherVersion $Release.Runtimes[$framework] $RuntimeMinimum
+    }
+    return $minimums
+}
+
 # The numeric part of a runtime folder name ("10.0.16", "10.0.0-rc.2.25502.107" -> 10.0.0); $null when it is no version.
 function ConvertTo-DistillRuntimeVersion([string]$Text) {
     $numeric = $Text.Split('-')[0]
@@ -406,7 +456,7 @@ function ConvertTo-DistillRuntimeVersion([string]$Text) {
 # The folder the apphost of a framework-dependent app takes the runtimes from: the registered install location of this
 # architecture, else <Program Files>\dotnet.
 function Get-DistillDotnetRoot([string]$Rid) {
-    $architecture = $Rid.Substring('win-'.Length)
+    $architecture = Get-DistillArchitecture $Rid
     $registered = (Get-ItemProperty -Path "HKLM:\SOFTWARE\dotnet\Setup\InstalledVersions\$architecture" -Name 'InstallLocation' -ErrorAction SilentlyContinue).InstallLocation
     if ($registered -and (Test-Path -LiteralPath $registered)) { return $registered.TrimEnd([char]92) }
     return (Join-Path (Get-DistillProgramFilesFolder) 'dotnet')
@@ -565,7 +615,7 @@ function Get-DistillPostgresBinaryMajor([string]$BinDirectory) {
 }
 
 function Test-DistillVcRuntime([string]$Rid) {
-    $architecture = $Rid.Substring('win-'.Length)
+    $architecture = Get-DistillArchitecture $Rid
     foreach ($root in $DistillVcRuntimeKeyRoots) {
         $entry = Get-ItemProperty -Path (Join-Path $root $architecture) -ErrorAction SilentlyContinue
         if ($entry -and $entry.Installed -eq 1) { return $true }
@@ -633,4 +683,29 @@ function Get-DistillConnectionValue([string]$ConnectionString, [string]$Key) {
 
 function New-DistillConnectionString([int]$Port, [string]$Password) {
     return "Host=$DistillLoopbackAddress;Port=$Port;Database=$DistillDatabaseName;Username=$DistillDatabaseUser;Password=$Password"
+}
+
+# Runs psql with the SQL on standard input (never on a command line other processes can read) and returns its exit code. What psql
+# writes is printed with every secret replaced by ***: a failed statement makes psql echo the statement, and the installation
+# report must never hold a password.
+function Invoke-DistillPsqlScript([string]$Psql, [string[]]$ArgumentList, [string]$Sql, [string[]]$Secrets) {
+    $start = New-Object System.Diagnostics.ProcessStartInfo($Psql, ((@($ArgumentList) + @('-q', '-f', '-') | ForEach-Object { ConvertTo-DistillQuotedArgument $_ }) -join ' '))
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [System.Diagnostics.Process]::Start($start)
+    try {
+        $errorText = $process.StandardError.ReadToEndAsync()
+        $outputText = $process.StandardOutput.ReadToEndAsync()
+        $process.StandardInput.Write($Sql)
+        $process.StandardInput.Close()
+        $process.WaitForExit()
+        foreach ($text in @($outputText.Result, $errorText.Result)) {
+            foreach ($secret in $Secrets) { if ($secret) { $text = $text.Replace($secret, '***') } }
+            if ($text.Trim()) { Write-Host $text.Trim() }
+        }
+        return $process.ExitCode
+    }
+    finally { $process.Dispose() }
 }

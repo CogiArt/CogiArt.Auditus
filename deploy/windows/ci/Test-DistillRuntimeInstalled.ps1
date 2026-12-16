@@ -17,9 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 $pin = Get-Content -Raw -LiteralPath $PinPath | ConvertFrom-Json
 $root = Get-DistillDotnetRoot $pin.rid
-$minimums = @{}
-foreach ($framework in $DistillRequiredFrameworks) { $minimums[$framework] = $pin.version }
-$missing = Get-DistillMissingRuntimes $root $minimums
+$missing = Get-DistillMissingRuntimes $root (New-DistillRuntimeMinimums $pin.version)
 if ($missing.Count -gt 0) { throw "Still missing after the setup: $(@($missing.Keys) -join ', ')." }
 
 $lines = @(Select-String -LiteralPath $SetupLogPath -Pattern 'Runtime check|exited with|could not be started|Finding:|still missing|after .*: (present|missing)' | ForEach-Object { $_.Line })

@@ -35,13 +35,12 @@ $ErrorActionPreference = 'Stop'
 
 $MetadataBaseUrl = 'https://builds.dotnet.microsoft.com/dotnet/release-metadata'
 $DownloadHost = 'https://builds.dotnet.microsoft.com/'
-$PinFileName = 'runtime.json'
 $Sha512Pattern = '^[0-9a-f]{128}$'
 $OrganisationPrefix = 'O='
 # Metadata section, file name in the metadata and framework, in the order the setup runs them.
 $Installers = @(
-    @{ Section = 'aspnetcore-runtime'; Name = "aspnetcore-runtime-$Rid.exe"; Framework = 'Microsoft.AspNetCore.App' },
-    @{ Section = 'runtime'; Name = "dotnet-runtime-$Rid.exe"; Framework = 'Microsoft.NETCore.App' })
+    @{ Section = 'aspnetcore-runtime'; Name = "aspnetcore-runtime-$Rid.exe"; Framework = $DistillAspNetCoreFramework },
+    @{ Section = 'runtime'; Name = "dotnet-runtime-$Rid.exe"; Framework = $DistillNetCoreFramework })
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
@@ -109,6 +108,6 @@ $pin = [ordered]@{
     source = $metadataUrl
     installers = $pinned
 }
-$pinPath = Join-Path $output $PinFileName
+$pinPath = Join-Path $output $DistillRuntimePinFileName
 [System.IO.File]::WriteAllText($pinPath, ($pin | ConvertTo-Json -Depth 4), (New-Object System.Text.ASCIIEncoding))
 Write-Host ".NET $($versions[0]) for $Rid pinned in $pinPath (SHA-512 and Microsoft signature checked)." -ForegroundColor Green

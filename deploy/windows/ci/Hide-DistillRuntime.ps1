@@ -42,9 +42,7 @@ foreach ($framework in $DistillRequiredFrameworks) {
     }
 }
 
-$minimums = @{}
-foreach ($framework in $DistillRequiredFrameworks) { $minimums[$framework] = $pin.version }
-$missing = Get-DistillMissingRuntimes $root $minimums
+$missing = Get-DistillMissingRuntimes $root (New-DistillRuntimeMinimums $pin.version)
 foreach ($framework in $DistillRequiredFrameworks) {
     if (-not $missing.ContainsKey($framework)) { throw "$framework $($pin.version) or newer is still found in $root." }
 }
