@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,8 @@ const TARGETS = ['chromium', 'firefox'] as const;
 const LOCALES = ['de', 'en', 'fr', 'it'];
 const STORE_DESCRIPTION_LIMIT = 132;
 const BACKGROUND_MODULE = 'background/service-worker.js';
+const OUTPUT_MARKER = '.distill-store-build';
+const SOURCE_LIST_FILE = 'SOURCE-FILES.txt';
 const FORBIDDEN_ENTRY = /(^|\/)(test|tests|node_modules|__tests__)\/|\.spec\.|\.test\.|\.map$|\.ts$|\.mjs$|(^|\/)package(-lock)?\.json$|(^|\/)tsconfig/;
 const SHARED_KEYS = [
   'manifest_version',
@@ -44,6 +46,34 @@ function build(): string {
   outputs.push(folder);
   execFileSync(process.execPath, [BUILD_SCRIPT, '--out', folder], { cwd: PROJECT_ROOT, stdio: 'pipe' });
   return folder;
+}
+
+function temporaryFolder(): string {
+  const folder = mkdtempSync(join(tmpdir(), 'distill-store-guard-'));
+  outputs.push(folder);
+  return folder;
+}
+
+function failure(args: string[], scriptPath = BUILD_SCRIPT): string {
+  try {
+    execFileSync(process.execPath, [scriptPath, ...args], { cwd: PROJECT_ROOT, stdio: 'pipe' });
+  } catch (error) {
+    return String((error as { stderr?: Buffer }).stderr ?? '');
+  }
+  throw new Error('The store build did not refuse.');
+}
+
+function copiedProject(sourceList: string, extraStaticFile?: string): string {
+  const project = temporaryFolder();
+  for (const folder of ['scripts', 'static']) cpSync(join(PROJECT_ROOT, folder), join(project, folder), { recursive: true });
+  cpSync(join(PROJECT_ROOT, 'package.json'), join(project, 'package.json'));
+  writeFileSync(join(project, SOURCE_LIST_FILE), sourceList);
+  if (extraStaticFile !== undefined) writeFileSync(join(project, 'static', extraStaticFile), 'x');
+  return join(project, 'scripts', 'build-store.mjs');
+}
+
+function staticList(): string {
+  return `${treeOf(join(PROJECT_ROOT, 'static')).map((path) => `static/${path}`).join('\n')}\npackage.json\n`;
 }
 
 function zipName(target: string): string {
@@ -83,7 +113,7 @@ afterAll(() => {
 describe('store build', () => {
   it('writes one ZIP per target and the AMO source ZIP, named with the version, and nothing else at the top', () => {
     expect(readdirSync(first).sort()).toEqual(
-      [...TARGETS, ...TARGETS.map(zipName), `${PREFIX}-${version}-firefox-source.zip`].sort(),
+      [OUTPUT_MARKER, ...TARGETS, ...TARGETS.map(zipName), `${PREFIX}-${version}-firefox-source.zip`].sort(),
     );
   });
 
@@ -147,6 +177,27 @@ describe('store build', () => {
       expect(description.length).toBeGreaterThan(0);
       expect([...description].length).toBeLessThanOrEqual(STORE_DESCRIPTION_LIMIT);
     }
+  });
+
+  it('refuses to empty the extension folder, a parent of it, or a non-empty folder it did not write', () => {
+    expect(failure(['--out', PROJECT_ROOT])).toContain('the extension folder or one of its parents');
+    expect(failure(['--out', join(PROJECT_ROOT, '..')])).toContain('the extension folder or one of its parents');
+    const foreign = temporaryFolder();
+    writeFileSync(join(foreign, 'keep.txt'), 'x');
+    expect(failure(['--out', foreign])).toContain(`no ${OUTPUT_MARKER}`);
+    expect(readFileSync(join(foreign, 'keep.txt'), 'utf8')).toBe('x');
+  });
+
+  it.each(['../outside.txt', '/etc/passwd', 'C:/Windows/win.ini', 'static/../package.json', 'static\\manifest.json'])(
+    'refuses %s in SOURCE-FILES.txt',
+    (path) => {
+      expect(failure(['--out', temporaryFolder()], copiedProject(`${staticList()}${path}\n`))).toContain('names an unsafe path');
+    },
+  );
+
+  it('refuses a file in static/ that is not tracked', () => {
+    const script = copiedProject(staticList(), 'stray.txt');
+    expect(failure(['--out', temporaryFolder()], script)).toContain('Untracked files in static/');
   });
 
   it('ships the AMO source ZIP with the lockfile, the build steps and no build output', () => {

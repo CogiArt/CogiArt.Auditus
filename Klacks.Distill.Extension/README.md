@@ -58,8 +58,11 @@ The dev build (`npm run build`, `dist/`) keeps the shared manifest; it is what D
 (CI does this with `--warnings-as-errors`). `npm run sign:firefox` (`scripts/sign-firefox-unlisted.mjs`) has AMO sign it unlisted
 (`web-ext sign --channel=unlisted`, source ZIP uploaded with it) into `store/signed/`; it reads `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`
 from the environment only, passes them to web-ext as environment, and stops with exit code 2 and a clear message when one is missing.
-The manual workflow `.github/workflows/extension-amo-sign.yml` does the same with the repository secrets of these names and uploads
-the `.xpi` as an artifact. How the owner creates the credentials: `docs/channel-vault.md`, "Firefox dauerhaft".
+The manual workflow `.github/workflows/extension-amo-sign.yml` does the same, only on `main` and inside the GitHub environment
+`distill-amo-signing` (owner approval, environment secrets of these names), and uploads the `.xpi` as an artifact kept 7 days.
+The build reads only files git tracks (a rebuild from the source ZIP: the relative paths in `SOURCE-FILES.txt`), refuses symbolic
+links and untracked files in `static/`, and empties its output folder only when it is not the extension folder or a parent and
+either empty or marked `.distill-store-build` by an earlier store build. How the owner creates the credentials: `docs/channel-vault.md`, "Firefox dauerhaft".
 
 ### One build for every browser (dev build)
 

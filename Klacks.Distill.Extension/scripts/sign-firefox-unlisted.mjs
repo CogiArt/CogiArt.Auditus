@@ -4,8 +4,9 @@
  * Has addons.mozilla.org sign the Firefox store build as an unlisted add-on (npm run sign:firefox), for a lasting install in the
  * owner's Firefox outside the public listing. Needs the folders written by npm run build:store and the pinned web-ext of signing/
  * (npm ci --prefix signing). Uploads the AMO source ZIP with the add-on and puts the signed .xpi into store/signed/. The credentials
- * come only from the environment and go to web-ext only as environment, never as arguments; missing ones end the run with a clear
- * message and exit code 2. web-ext runs as a child of this Node with a fixed argument list and no shell.
+ * come only from the environment and go to web-ext only as WEB_EXT_API_KEY and WEB_EXT_API_SECRET, never as arguments: the child gets
+ * no AMO_JWT_* variable and no other inherited WEB_EXT_* option (which could, for example, redirect the upload); missing credentials
+ * end the run with a clear message and exit code 2. web-ext runs as a child of this Node with a fixed argument list and no shell.
  * @param AMO_JWT_ISSUER - Environment: the JWT issuer of the owner's AMO API credentials
  * @param AMO_JWT_SECRET - Environment: the JWT secret of the owner's AMO API credentials
  */
@@ -24,6 +25,15 @@ const SECRET_VARIABLE = 'AMO_JWT_SECRET';
 const MISSING_EXIT_CODE = 2;
 const SIGNED_EXTENSION = '.xpi';
 const APPROVAL_TIMEOUT_MS = '1800000';
+const SIGNING_ENVIRONMENT = 'distill-amo-signing';
+const WEB_EXT_VARIABLE_PREFIX = 'WEB_EXT_';
+
+function childEnvironment(apiKey, apiSecret) {
+  const inherited = Object.entries(process.env).filter(
+    ([name]) => name !== ISSUER_VARIABLE && name !== SECRET_VARIABLE && !name.toUpperCase().startsWith(WEB_EXT_VARIABLE_PREFIX),
+  );
+  return { ...Object.fromEntries(inherited), WEB_EXT_API_KEY: apiKey, WEB_EXT_API_SECRET: apiSecret };
+}
 
 function stop(message) {
   const prefix = process.env['GITHUB_ACTIONS'] === 'true' ? '::error::' : '';
@@ -37,7 +47,8 @@ const missing = [issuer.trim() === '' ? ISSUER_VARIABLE : '', secret.trim() === 
 if (missing.length > 0) {
   stop(
     `AMO signing skipped: ${missing.join(' and ')} not set. Create the API credentials on addons.mozilla.org (Developer Hub, ` +
-      `"Manage API Keys") and store them as the repository secrets ${ISSUER_VARIABLE} and ${SECRET_VARIABLE}; see docs/channel-vault.md.`,
+      `"Manage API Keys") and store them as the environment secrets ${ISSUER_VARIABLE} and ${SECRET_VARIABLE} of the GitHub ` +
+      `environment ${SIGNING_ENVIRONMENT} (locally: as environment variables); see docs/channel-vault.md.`,
   );
 }
 
@@ -70,7 +81,7 @@ execFileSync(
   {
     cwd: PROJECT_ROOT,
     stdio: 'inherit',
-    env: { ...process.env, WEB_EXT_API_KEY: issuer, WEB_EXT_API_SECRET: secret },
+    env: childEnvironment(issuer, secret),
   },
 );
 

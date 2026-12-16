@@ -92,8 +92,10 @@ Für deinen eigenen Firefox (und erste Tests) lässt du das Firefox-Paket von Mo
 signierte `.xpi`-Datei bleibt nach dem Neustart installiert. Sie aktualisiert sich aber nicht von selbst; für Kunden ist der
 gelistete AMO-Eintrag gedacht (automatische Updates).
 
-**Einmalig: AMO-Zugang anlegen und als GitHub-Secret hinterlegen.** Die Werte tippst du nie in einen Chat und speicherst sie in
-keiner Datei.
+**Einmalig: AMO-Zugang anlegen und in einer geschützten GitHub-Umgebung hinterlegen.** Die Werte tippst du nie in einen Chat und
+speicherst sie in keiner Datei. Sie gehören als **Umgebungs-Secrets** in die Umgebung `distill-amo-signing`, **nicht** als
+Repository-Secrets: so kommt nur ein Lauf von `main` an sie heran, und erst nachdem du ihn freigegeben hast (gleiches Muster wie
+`distill-plugin-signing` beim Plugin-Signieren).
 
 1. Auf addons.mozilla.org mit deinem Entwicklerkonto anmelden, «Developer Hub» öffnen, dort «Tools», «Manage API Keys»
    (Seite `https://addons.mozilla.org/developers/addon/api/key/`). Die Vereinbarung bestätigen, falls gefragt, und
@@ -101,16 +103,23 @@ keiner Datei.
 2. Mozilla zeigt zwei Werte: «JWT issuer» (beginnt mit `user:`) und «JWT secret». Wer das Secret hat, handelt als dein AMO-Konto;
    bei Verdacht auf ein Leck dort neue Zugangsdaten erzeugen und beide Secrets auf GitHub ersetzen. (Die Knopf-Namen sind Stand
    2026-12-16 nicht im Browser geprüft und können abweichen.)
-3. Auf GitHub im Repository `Klacks.Distill`: «Settings», «Secrets and variables», «Actions», «New repository secret». Ein Secret
-   mit dem Namen `AMO_JWT_ISSUER` und dem Wert «JWT issuer» anlegen, ein zweites mit dem Namen `AMO_JWT_SECRET` und dem Wert «JWT
-   secret».
+3. Auf GitHub im Repository `Klacks.Distill`: «Settings», «Environments», «New environment», Name `distill-amo-signing`,
+   «Configure environment». Dort:
+   - «Required reviewers» anhaken, dich selbst eintragen, «Save protection rules».
+   - «Deployment branches and tags»: «Selected branches and tags», «Add deployment branch or tag rule», Muster `main`.
+   - Unter «Environment secrets» zweimal «Add environment secret»: `AMO_JWT_ISSUER` mit dem Wert «JWT issuer» und
+     `AMO_JWT_SECRET` mit dem Wert «JWT secret».
+   Hast du die beiden Werte früher schon als Repository-Secrets angelegt, lösche sie dort («Settings», «Secrets and variables»,
+   «Actions»), damit sie nur noch in der Umgebung liegen.
 
-**Signieren.** Auf GitHub unter «Actions» den Workflow **extension-amo-sign** wählen, «Run workflow». Er baut die Pakete, prüft sie
+**Signieren.** Auf GitHub unter «Actions» den Workflow **extension-amo-sign** wählen, «Run workflow» mit dem Zweig `main` (ein
+anderer Zweig wird übersprungen). Der Lauf wartet auf deine Freigabe («Review deployments», «Approve and deploy»). Er baut die Pakete, prüft sie
 mit dem AMO-Linter, schickt das Firefox-Paket samt Quellcode-ZIP mit `web-ext sign --channel=unlisted` an Mozilla und wartet bis zu
 30 Minuten auf die Signatur (meist sind es wenige Minuten). Die signierte Datei liegt danach beim Lauf unter «Artifacts»
-(`distill-channel-vault-firefox-signed`, 30 Tage). Fehlen die beiden Secrets, endet der Lauf sofort mit einer Fehlermeldung, die das
-sagt. Lokal geht dasselbe mit `npm run build:store`, `npm ci --prefix signing` und `npm run sign:firefox`, wenn `AMO_JWT_ISSUER` und
-`AMO_JWT_SECRET` als Umgebungsvariablen gesetzt sind; die Datei landet in `store/signed/`.
+(`distill-channel-vault-firefox-signed`, 7 Tage aufbewahrt: rechtzeitig herunterladen). Fehlen die beiden Umgebungs-Secrets,
+endet der Lauf sofort mit einer Fehlermeldung, die das sagt. Lokal geht dasselbe mit `npm run build:store`, `npm ci --prefix signing` und `npm run sign:firefox`, wenn `AMO_JWT_ISSUER` und
+`AMO_JWT_SECRET` als Umgebungsvariablen gesetzt sind; die Datei landet in `store/signed/` (der nächste `npm run build:store`
+leert `store/` wieder, die Datei also vorher wegkopieren).
 
 **Installieren.** Die `.xpi`-Datei aus dem ZIP des Artefakts nehmen und in Firefox auf `about:addons` über das Zahnrad «Add-on aus
 Datei installieren…» wählen (oder die Datei ins Firefox-Fenster ziehen). Eine temporär geladene Version vorher unter

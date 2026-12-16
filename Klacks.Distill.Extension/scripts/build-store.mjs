@@ -6,13 +6,16 @@
  * that addons.mozilla.org asks for because the shipped JavaScript is compiled from TypeScript. Text files are written with LF line
  * endings so a Windows checkout and a Linux one give the same files. Only tracked files go into the source ZIP. The dev build in
  * dist/ (one shared manifest) is not touched.
- * Child processes (tsc, git) are started with a fixed argument list and no shell.
- * @param --out - Optional output folder (default: store/ in the extension folder); it is emptied first
+ * Child processes (tsc, git) are started with a fixed argument list and no shell. Only files git tracks are read (in a rebuild from
+ * the source ZIP: the files named in SOURCE-FILES.txt, relative paths only); a symbolic link or an untracked file in static/ stops
+ * the build.
+ * @param --out - Optional output folder (default: store/ in the extension folder). It is emptied first, so it must not be the
+ *   extension folder or one of its parents, and an existing non-empty folder is accepted only when an earlier store build marked it
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STORE_TARGETS, targetManifest } from './store-targets.mjs';
 import { writeZip } from './zip-writer.mjs';
@@ -21,7 +24,10 @@ const PROJECT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPOSITORY_ROOT = join(PROJECT_ROOT, '..');
 const DEFAULT_OUTPUT = join(PROJECT_ROOT, 'store');
 const OUT_OPTION = '--out';
-const STATIC_FOLDER = join(PROJECT_ROOT, 'static');
+const STATIC_FOLDER_NAME = 'static';
+const STATIC_FOLDER = join(PROJECT_ROOT, STATIC_FOLDER_NAME);
+const OUTPUT_MARKER = '.distill-store-build';
+const SYMLINK_MODE = '120000';
 const MANIFEST_FILE = 'manifest.json';
 const PACKAGE_FILE = join(PROJECT_ROOT, 'package.json');
 const LICENSE_FILE = 'LICENSE';
@@ -40,6 +46,29 @@ function outputFolder() {
   const value = index === -1 ? undefined : process.argv[index + 1];
   if (index !== -1 && value === undefined) throw new Error(`${OUT_OPTION} needs a folder.`);
   return value === undefined ? DEFAULT_OUTPUT : resolve(value);
+}
+
+function assertSafeOutput(folder) {
+  const towardsProject = relative(folder, resolve(PROJECT_ROOT));
+  if (towardsProject === '' || (!towardsProject.startsWith('..') && !isAbsolute(towardsProject))) {
+    throw new Error(`Refusing to empty ${folder}: it is the extension folder or one of its parents.`);
+  }
+  if (!existsSync(folder)) return;
+  if (lstatSync(folder).isSymbolicLink()) throw new Error(`Refusing to empty ${folder}: it is a symbolic link.`);
+  if (readdirSync(folder).length > 0 && !existsSync(join(folder, OUTPUT_MARKER))) {
+    throw new Error(`Refusing to empty ${folder}: it is not empty and was not written by a store build (no ${OUTPUT_MARKER}).`);
+  }
+}
+
+function assertRelativePath(path) {
+  const badSegment = path.split('/').some((part) => part === '' || part === '.' || part === '..');
+  if (badSegment || path.includes('\\') || isAbsolute(path) || /^[A-Za-z]:/.test(path)) {
+    throw new Error(`${SOURCE_LIST_FILE} names an unsafe path: ${path}`);
+  }
+}
+
+function assertRegularFile(path) {
+  if (lstatSync(join(PROJECT_ROOT, path)).isSymbolicLink()) throw new Error(`Refusing the symbolic link ${path}.`);
 }
 
 function isText(path) {
@@ -65,13 +94,34 @@ function byName(left, right) {
   return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
 }
 
-function compileInto(folder) {
+const STATIC_PREFIX = `${STATIC_FOLDER_NAME}/`;
+
+function trackedStaticFiles(tracked) {
+  const allowed = new Set(tracked.filter((path) => path.startsWith(STATIC_PREFIX)));
+  const onDisk = readdirSync(STATIC_FOLDER, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => `${STATIC_PREFIX}${relative(STATIC_FOLDER, join(entry.parentPath, entry.name)).split(sep).join('/')}`);
+  const untracked = onDisk.filter((path) => !allowed.has(path));
+  if (untracked.length > 0) throw new Error(`Untracked files in static/ (commit or remove them): ${untracked.join(', ')}`);
+  return [...allowed].sort();
+}
+
+function copyStatic(folder, staticPaths) {
+  for (const path of staticPaths) {
+    assertRegularFile(path);
+    const target = join(folder, path.slice(STATIC_PREFIX.length));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, readFileSync(join(PROJECT_ROOT, path)));
+  }
+}
+
+function compileInto(folder, staticPaths) {
   const compiler = createRequire(import.meta.url).resolve(COMPILER_MODULE);
   execFileSync(process.execPath, [compiler, '-p', BUILD_PROJECT, '--outDir', folder, '--newLine', 'lf', '--sourceMap', 'false'], {
     cwd: PROJECT_ROOT,
     stdio: 'inherit',
   });
-  cpSync(STATIC_FOLDER, folder, { recursive: true });
+  copyStatic(folder, staticPaths);
 }
 
 function writeTarget(stagingFolder, targetFolder, manifest, target) {
@@ -88,18 +138,35 @@ function writeTarget(stagingFolder, targetFolder, manifest, target) {
   return entries;
 }
 
-function sourceFiles() {
+function listedFiles(listFile) {
+  const paths = readFileSync(listFile, 'utf8').replace(/\r\n/g, '\n').split('\n').filter((path) => path.length > 0);
+  for (const path of paths) {
+    assertRelativePath(path);
+    if (!existsSync(join(PROJECT_ROOT, path))) throw new Error(`${SOURCE_LIST_FILE} names a missing file: ${path}`);
+  }
+  return paths;
+}
+
+function gitTrackedFiles() {
+  const listed = execFileSync('git', ['ls-files', '--cached', '--stage', '-z'], { cwd: PROJECT_ROOT, encoding: 'utf8' });
+  const paths = [];
+  for (const line of listed.split('\0').filter((entry) => entry.length > 0)) {
+    const [info = '', path = ''] = line.split('\t');
+    if (info.startsWith(SYMLINK_MODE)) throw new Error(`Refusing the tracked symbolic link ${path}.`);
+    if (existsSync(join(PROJECT_ROOT, path))) paths.push(path);
+  }
+  return paths;
+}
+
+function trackedFiles() {
   const listFile = join(PROJECT_ROOT, SOURCE_LIST_FILE);
-  if (existsSync(listFile)) return readFileSync(listFile, 'utf8').split('\n').filter((path) => path.length > 0);
-  const listed = execFileSync('git', ['ls-files', '--cached', '-z'], {
-    cwd: PROJECT_ROOT,
-    encoding: 'utf8',
-  });
-  return listed
-    .split('\0')
-    .filter((path) => path.length > 0 && existsSync(join(PROJECT_ROOT, path)))
-    .filter((path) => !SOURCE_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix)))
-    .sort();
+  const paths = existsSync(listFile) ? listedFiles(listFile) : gitTrackedFiles();
+  for (const path of paths) assertRegularFile(path);
+  return [...new Set(paths)].sort();
+}
+
+function sourceFiles(tracked) {
+  return tracked.filter((path) => !SOURCE_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix)));
 }
 
 function sourceReadme(version, firefoxZipName) {
@@ -133,8 +200,8 @@ function sourceReadme(version, firefoxZipName) {
   ].join('\n');
 }
 
-function writeSourceZip(output, version, firefoxZipName) {
-  const files = sourceFiles();
+function writeSourceZip(output, version, firefoxZipName, tracked) {
+  const files = sourceFiles(tracked);
   const entries = files.map((path) => ({ name: path, bytes: normalised(path, readFileSync(join(PROJECT_ROOT, path))) }));
   const licensePath = existsSync(join(PROJECT_ROOT, LICENSE_FILE)) ? join(PROJECT_ROOT, LICENSE_FILE) : join(REPOSITORY_ROOT, LICENSE_FILE);
   if (!files.includes(LICENSE_FILE)) entries.push({ name: LICENSE_FILE, bytes: normalised(LICENSE_FILE, readFileSync(licensePath)) });
@@ -153,9 +220,14 @@ const version = JSON.parse(readFileSync(PACKAGE_FILE, 'utf8')).version;
 const manifest = JSON.parse(readFileSync(join(STATIC_FOLDER, MANIFEST_FILE), 'utf8'));
 if (manifest.version !== version) throw new Error(`static/manifest.json has ${manifest.version}, package.json ${version}.`);
 
+const tracked = trackedFiles();
+const staticPaths = trackedStaticFiles(tracked);
+assertSafeOutput(output);
 rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+writeFileSync(join(output, OUTPUT_MARKER), '');
 const staging = join(output, '.staging');
-compileInto(staging);
+compileInto(staging, staticPaths);
 
 const written = [];
 for (const target of STORE_TARGETS) {
@@ -165,6 +237,6 @@ for (const target of STORE_TARGETS) {
   written.push(name);
 }
 rmSync(staging, { recursive: true, force: true });
-written.push(writeSourceZip(output, version, `${PACKAGE_PREFIX}-${version}-firefox.zip`));
+written.push(writeSourceZip(output, version, `${PACKAGE_PREFIX}-${version}-firefox.zip`, tracked));
 
 for (const name of written) console.info(`store package: ${join(output, name)}`);
