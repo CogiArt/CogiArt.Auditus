@@ -2850,6 +2850,7 @@
   "vault.devices.created": "Abbinato il {{time}}",
   "vault.devices.empty": "Nessun browser ancora abbinato.",
   "vault.devices.extension-too-old": "Estensione {{version}}: troppo vecchia per questo server, scaricala di nuovo",
+  "vault.devices.extension-unknown-too-old": "Estensione senza versione: troppo vecchia per questo server, scaricala di nuovo",
   "vault.devices.extension-version": "Estensione {{version}}",
   "vault.devices.hint": "Ogni browser su ogni computer si abbina una volta; un altro computer compare qui solo quando il suo browser è abbinato.",
   "vault.devices.label": "Nome del computer",

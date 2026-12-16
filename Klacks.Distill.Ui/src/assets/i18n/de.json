@@ -2850,6 +2850,7 @@
   "vault.devices.created": "Gekoppelt {{time}}",
   "vault.devices.empty": "Noch kein Browser gekoppelt.",
   "vault.devices.extension-too-old": "Erweiterung {{version}}: zu alt für diesen Server, neu herunterladen",
+  "vault.devices.extension-unknown-too-old": "Erweiterung ohne Versionsangabe: zu alt für diesen Server, neu herunterladen",
   "vault.devices.extension-version": "Erweiterung {{version}}",
   "vault.devices.hint": "Jeder Browser auf jedem Computer wird einmal gekoppelt; ein weiterer Computer erscheint hier erst, wenn sein Browser gekoppelt ist.",
   "vault.devices.label": "Name des Computers",

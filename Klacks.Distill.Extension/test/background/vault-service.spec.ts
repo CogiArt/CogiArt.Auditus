@@ -222,14 +222,17 @@ describe('vault service: status', () => {
     expect((await loadPairing(fake.api))?.invalid).toBe(false);
   });
 
-  it('finds no login for a fill and passes the refusal word on while the extension is too old', async () => {
+  it('finds no login for a fill, locks the vault and passes the refusal word on while the extension is too old', async () => {
     await givenUnlocked();
     await givenEntry('instagram', LOGIN_URL);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     server.failNext = new VaultApiError('too-old', 'ExtensionTooOld');
     expect(await service.findEntryByOrigin(LOGIN_ORIGIN)).toBeNull();
+    expect(await lock.current()).toBeNull();
+    await givenUnlocked();
     server.failNext = new VaultApiError('too-old', 'ExtensionTooOld');
     expect(await service.lookupByService('instagram')).toEqual({ status: 'refused' });
+    await givenUnlocked();
     server.failNext = new VaultApiError('too-old', 'ExtensionTooOld');
     expect(await service.listEntries()).toEqual({ ok: false, error: 'ExtensionTooOld' });
     expect((await loadPairing(fake.api))?.invalid).toBe(false);

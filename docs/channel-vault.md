@@ -61,7 +61,8 @@ beantwortet er nach der Token-Prüfung mit **426** und dem Wort `ExtensionTooOld
 Das anonyme Koppeln und die Routen der Distill-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
 Verwaltungsseite «Die Erweiterung ist zu alt für diesen Distill-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
 und füllt nichts aus. Die Liste «Gekoppelte Browser» zeigt je Browser die zuletzt gesehene Version («Erweiterung 0.2.0») und markiert
-eine zu alte. Folge für bestehende Installationen: Eine Erweiterung 0.2.0 von vor dieser Änderung schickt den Kopf noch nicht und
+eine zu alte; ein benutzter Browser, der nie eine Version geschickt hat, erscheint als «Erweiterung ohne Versionsangabe: zu alt»
+(direkt nach einem Distill-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 von vor dieser Änderung schickt den Kopf noch nicht und
 bekommt deshalb 426, bis sie neu heruntergeladen ist; sie kennt die neue Meldung nicht und zeigt einen allgemeinen Fehler.
 
 ### Store-Pakete bauen (Owner-Entscheid 2026-12-16)

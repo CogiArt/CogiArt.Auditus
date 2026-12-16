@@ -2850,6 +2850,7 @@
   "vault.devices.created": "Paired {{time}}",
   "vault.devices.empty": "No browser paired yet.",
   "vault.devices.extension-too-old": "Extension {{version}}: too old for this server, download it again",
+  "vault.devices.extension-unknown-too-old": "Extension without a version: too old for this server, download it again",
   "vault.devices.extension-version": "Extension {{version}}",
   "vault.devices.hint": "Each browser on each computer is paired once; another computer only shows up here once its browser is paired.",
   "vault.devices.label": "Name of the computer",

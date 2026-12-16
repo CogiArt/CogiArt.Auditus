@@ -40,6 +40,8 @@ public sealed class VaultExtensionVersionRuleTests
     [TestCase("0.2.0", VaultExtensionVersionCheck.Supported)]
     [TestCase("0.2.1", VaultExtensionVersionCheck.Supported)]
     [TestCase("0.10.0", VaultExtensionVersionCheck.Supported)]
+    [TestCase("0.2.10", VaultExtensionVersionCheck.Supported)]
+    [TestCase("0.99.99", VaultExtensionVersionCheck.Supported)]
     [TestCase("1.0.0", VaultExtensionVersionCheck.Supported)]
     [TestCase("0.1.9", VaultExtensionVersionCheck.ExtensionTooOld)]
     [TestCase("0.1.99", VaultExtensionVersionCheck.ExtensionTooOld)]
@@ -48,12 +50,6 @@ public sealed class VaultExtensionVersionRuleTests
     [TestCase(null, VaultExtensionVersionCheck.ExtensionTooOld)]
     public void A_version_below_the_minimum_or_none_is_too_old(string? version, VaultExtensionVersionCheck check) =>
         VaultExtensionVersionRule.Check(version).ShouldBe(check);
-
-    [TestCase("0.9.9", "0.10.0", -1)]
-    [TestCase("1.0.0", "0.99.99", 1)]
-    [TestCase("2.3.4", "2.3.4", 0)]
-    public void Versions_compare_as_numbers_part_by_part(string left, string right, int sign) =>
-        Math.Sign(VaultExtensionVersionRule.Compare(left, right)).ShouldBe(sign);
 
     [Test]
     public void The_minimum_is_a_well_formed_version_and_the_longest_version_fits_the_stored_length()

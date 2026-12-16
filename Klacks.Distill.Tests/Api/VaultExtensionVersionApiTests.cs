@@ -138,6 +138,20 @@ public class VaultExtensionVersionApiTests
         current.GetProperty(ExtensionTooOldProperty).GetBoolean().ShouldBeFalse();
     }
 
+    [Test]
+    public async Task A_used_browser_that_never_sent_a_version_shows_as_too_old_without_a_version()
+    {
+        var plainKey = await VaultApiTestSupport.PairAsync(_client);
+
+        var response = await _client.SendAsync(
+            VaultApiTestSupport.Request(HttpMethod.Get, VaultApiTestSupport.VaultPath, plainKey, extensionVersion: null));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.UpgradeRequired);
+        var device = (await ReadOverviewAsync()).GetProperty(DevicesProperty)[0];
+        device.GetProperty(ExtensionVersionProperty).ValueKind.ShouldBe(JsonValueKind.Null);
+        device.GetProperty(ExtensionTooOldProperty).GetBoolean().ShouldBeTrue();
+    }
+
     private async Task<JsonElement> ReadOverviewAsync()
     {
         using var owner = await _factory.CreateSignedInClientAsync();

@@ -207,7 +207,7 @@ export class VaultService {
         if (session !== null && isStale(session, view)) await this.lock.lock();
       } catch (error) {
         if (error instanceof VaultApiError && error.code === 'too-old') {
-          await this.lock.lock();
+          await this.refusal(error);
           return { state: 'too-old', distillOrigin, initialized: null, backoffMs };
         }
         if ((await this.refusal(error)).error === ANSWER_ERRORS.pairingInvalid) {
@@ -487,6 +487,7 @@ export class VaultService {
 
   private async refusal(error: unknown): Promise<PageCommandAnswer> {
     if (error instanceof VaultApiError) {
+      if (error.code === 'too-old') await this.lock.lock();
       if (error.code !== 'unauthorized') return fail(error.result ?? error.code);
       await markPairingInvalid(this.chromeApi);
       return fail(ANSWER_ERRORS.pairingInvalid);

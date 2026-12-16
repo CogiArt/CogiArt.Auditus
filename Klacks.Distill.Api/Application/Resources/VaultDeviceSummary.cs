@@ -14,7 +14,8 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <param name="LastUsedUtc">When it last called the server, null when never; written at most once a minute</param>
 /// <param name="RevokedUtc">When the owner revoked it, null while it is active</param>
 /// <param name="ExtensionVersion">The last extension version it sent on a device request, null until one was seen</param>
-/// <param name="ExtensionTooOld">Whether that version is older than this server serves; false while no version was seen</param>
+/// <param name="ExtensionTooOld">Whether the device needs a newer extension: active, used, and its version is below the minimum or was
+/// never seen</param>
 public sealed record VaultDeviceSummary(
     Guid Id,
     string Name,

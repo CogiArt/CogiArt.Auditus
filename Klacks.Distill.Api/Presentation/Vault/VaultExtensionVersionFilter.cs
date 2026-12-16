@@ -15,17 +15,24 @@ namespace Klacks.Distill.Api.Presentation.Vault;
 /// the same refusal shape as every other device route. The version comes from the header <see cref="VaultExtensionHeaders.Version"/>
 /// (exactly one value; none, several or a malformed one count as too old). The filter runs as a resource filter: after the token check,
 /// so a request without a valid device token still gets its 401 (the extension drops its pairing on a 401, never on a 426), and before
-/// the body is read. An anonymous action (the pairing) is left alone. The device id comes from the signed-in principal; a well-formed
-/// version is stored as the device's last seen version, also when it is too old.
+/// the body is read. An anonymous action (the pairing) is left alone. The device id comes from the signed-in principal (a principal
+/// without one is refused like a too old extension, so the check never fails open); a well-formed version is stored as the device's last
+/// seen version, also when it is too old.
 /// </summary>
 /// <param name="mediator">Dispatches the version check</param>
 public sealed class VaultExtensionVersionFilter(IMediator mediator) : IAsyncResourceFilter
 {
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
-        if (IsAnonymous(context) || !TryReadDeviceId(context.HttpContext, out var deviceId))
+        if (IsAnonymous(context))
         {
             await next();
+            return;
+        }
+
+        if (!TryReadDeviceId(context.HttpContext, out var deviceId))
+        {
+            context.Result = TooOld(VaultExtensionVersionCheck.ExtensionTooOld);
             return;
         }
 
@@ -38,8 +45,11 @@ public sealed class VaultExtensionVersionFilter(IMediator mediator) : IAsyncReso
             return;
         }
 
-        context.Result = new ObjectResult(new VaultRefusal(check.ToString())) { StatusCode = StatusCodes.Status426UpgradeRequired };
+        context.Result = TooOld(check);
     }
+
+    private static ObjectResult TooOld(VaultExtensionVersionCheck check) =>
+        new(new VaultRefusal(check.ToString())) { StatusCode = StatusCodes.Status426UpgradeRequired };
 
     private static bool IsAnonymous(ResourceExecutingContext context) =>
         context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any();

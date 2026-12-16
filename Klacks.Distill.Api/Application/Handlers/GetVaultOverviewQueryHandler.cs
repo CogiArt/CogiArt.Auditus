@@ -5,6 +5,7 @@ using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Domain.Services;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
@@ -13,7 +14,9 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// <summary>
 /// Builds the overview of the channel vault: whether a vault password was set, how many entries hold a stored login (version 1 or
 /// higher), the shown names of their services (<see cref="VaultServiceDisplayNames"/>, sorted, each once) and every device, newest first,
-/// with its last seen extension version and whether that version is too old for this server. Without a vault row the overview is empty; the read never creates one.
+/// with its last seen extension version and whether it is too old for this server: an active device that was used and whose last
+/// version is below the minimum or was never seen (an extension from before the version header). Right after an update of Distill a
+/// device with a new extension shows as too old until its next request. Without a vault row the overview is empty; the read never creates one.
 /// </summary>
 /// <param name="vaults">Reads the vault row and the entries</param>
 /// <param name="devices">Reads the paired devices</param>
@@ -40,7 +43,11 @@ public sealed class GetVaultOverviewQueryHandler(IChannelVaultRepository vaults,
                 device.LastUsedUtc,
                 device.RevokedUtc,
                 device.ExtensionVersion,
-                device.ExtensionVersion is not null
-                    && VaultExtensionVersionRule.Check(device.ExtensionVersion) == VaultExtensionVersionCheck.ExtensionTooOld)).ToList());
+                IsTooOld(device))).ToList());
     }
+
+    private static bool IsTooOld(VaultDevice device) =>
+        device.RevokedUtc is null
+        && device.LastUsedUtc is not null
+        && VaultExtensionVersionRule.Check(device.ExtensionVersion) == VaultExtensionVersionCheck.ExtensionTooOld;
 }

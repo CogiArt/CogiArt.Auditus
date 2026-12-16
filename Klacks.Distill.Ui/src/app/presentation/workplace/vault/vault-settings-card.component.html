@@ -197,6 +197,8 @@
                     <span class="meta extension-version" [class.too-old]="device.extensionTooOld">
                       {{ (device.extensionTooOld ? 'vault.devices.extension-too-old' : 'vault.devices.extension-version') | translate: { version: device.extensionVersion } }}
                     </span>
+                  } @else if (device.extensionTooOld) {
+                    <span class="meta extension-version too-old">{{ 'vault.devices.extension-unknown-too-old' | translate }}</span>
                   }
                   @if (device.revokedUtc !== null) {
                     <span class="meta revoked">{{ 'vault.devices.revoked' | translate: { time: time(device.revokedUtc) } }}</span>

@@ -132,8 +132,9 @@ public sealed partial class VaultMirrorTests
         var version = package.RootElement.GetProperty(VersionProperty).GetString();
 
         VaultExtensionVersionRule.Read(version).ShouldNotBeNull($"{ExtensionPackageFile} has no X.Y.Z version");
-        VaultExtensionVersionRule.Compare(VaultExtensionVersions.MinimumSupported, version!).ShouldBeLessThanOrEqualTo(
-            0, $"The server would refuse the extension it ships: minimum {VaultExtensionVersions.MinimumSupported}, package {version}");
+        VaultExtensionVersionRule.Check(version).ShouldBe(
+            VaultExtensionVersionCheck.Supported,
+            $"The server would refuse the extension it ships: minimum {VaultExtensionVersions.MinimumSupported}, package {version}");
     }
 
     [Test]

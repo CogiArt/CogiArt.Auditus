@@ -17,6 +17,10 @@ public static partial class VaultExtensionVersionRule
 {
     private const char Separator = '.';
 
+    private static readonly int[] Minimum = TryParts(VaultExtensionVersions.MinimumSupported, out var minimum)
+        ? minimum
+        : throw new InvalidOperationException("The minimum extension version is not a well-formed version.");
+
     /// <param name="value">The header value a client sent, or null</param>
     /// <returns>The version to store, or null when it is missing or malformed</returns>
     public static string? Read(string? value) => value is not null && TryParts(value, out _) ? value : null;
@@ -25,25 +29,12 @@ public static partial class VaultExtensionVersionRule
     /// <returns>Whether that version is at least <see cref="VaultExtensionVersions.MinimumSupported"/></returns>
     public static VaultExtensionVersionCheck Check(string? version)
     {
-        if (version is null || !TryParts(version, out var parts) || !TryParts(VaultExtensionVersions.MinimumSupported, out var minimum))
+        if (version is null || !TryParts(version, out var parts))
         {
             return VaultExtensionVersionCheck.ExtensionTooOld;
         }
 
-        return Compare(parts, minimum) >= 0 ? VaultExtensionVersionCheck.Supported : VaultExtensionVersionCheck.ExtensionTooOld;
-    }
-
-    /// <summary>Compares two well-formed versions part by part; negative when <paramref name="left"/> is older.</summary>
-    /// <param name="left">A well-formed version</param>
-    /// <param name="right">A well-formed version</param>
-    public static int Compare(string left, string right)
-    {
-        if (!TryParts(left, out var leftParts) || !TryParts(right, out var rightParts))
-        {
-            throw new ArgumentException("Both versions must be well-formed.");
-        }
-
-        return Compare(leftParts, rightParts);
+        return Compare(parts, Minimum) >= 0 ? VaultExtensionVersionCheck.Supported : VaultExtensionVersionCheck.ExtensionTooOld;
     }
 
     private static int Compare(int[] left, int[] right)

@@ -316,11 +316,14 @@ describe('VaultSettingsCardComponent', () => {
             vaultDeviceOf({ extensionVersion: '0.2.0' }),
             vaultDeviceOf({ id: 'device-2', extensionVersion: '0.1.9', extensionTooOld: true }),
             NEVER_USED_DEVICE,
+            vaultDeviceOf({ id: 'device-4', extensionTooOld: true }),
           ],
         }),
       );
 
-      const [current, tooOld, unknown] = devices();
+      const [current, tooOld, unknown, withoutVersion] = devices();
+      expect(textOf(part(withoutVersion, 'extension-version'))).toBe('Extension without a version: too old for this server, download it again');
+      expect(part(withoutVersion, 'extension-version').classList.contains('too-old')).toBe(true);
       expect(textOf(part(current, 'extension-version'))).toBe('Extension 0.2.0');
       expect(part(current, 'extension-version').classList.contains('too-old')).toBe(false);
       expect(textOf(part(tooOld, 'extension-version'))).toBe('Extension 0.1.9: too old for this server, download it again');

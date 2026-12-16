@@ -2850,6 +2850,7 @@
   "vault.devices.created": "Associé le {{time}}",
   "vault.devices.empty": "Aucun navigateur associé pour l'instant.",
   "vault.devices.extension-too-old": "Extension {{version}} : trop ancienne pour ce serveur, à télécharger à nouveau",
+  "vault.devices.extension-unknown-too-old": "Extension sans version : trop ancienne pour ce serveur, à télécharger à nouveau",
   "vault.devices.extension-version": "Extension {{version}}",
   "vault.devices.hint": "Chaque navigateur de chaque ordinateur s'associe une fois ; un autre ordinateur n'apparaît ici qu'une fois son navigateur associé.",
   "vault.devices.label": "Nom de l'ordinateur",
