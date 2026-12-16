@@ -71,7 +71,7 @@ describe('MicrophoneAccessService', () => {
       expect(await access.probe(null)).toBe('ok');
 
       expect(devices.getUserMedia).toHaveBeenCalledWith({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, advanced: [{ voiceIsolation: true }] },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, advanced: [{ voiceIsolation: true }] },
       });
       expect(stopped()).toBe(true);
     });
@@ -82,7 +82,7 @@ describe('MicrophoneAccessService', () => {
       await access.probe('usb');
 
       expect(devices.getUserMedia).toHaveBeenCalledWith({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, advanced: [{ voiceIsolation: true }], deviceId: { exact: 'usb' } },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, advanced: [{ voiceIsolation: true }], deviceId: { exact: 'usb' } },
       });
     });
 

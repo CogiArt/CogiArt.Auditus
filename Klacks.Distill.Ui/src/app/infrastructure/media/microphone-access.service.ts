@@ -51,7 +51,7 @@ export class MicrophoneAccessService {
 
   async probe(deviceId: string | null): Promise<MicrophoneProbe> {
     try {
-      stopTracks(await globalThis.navigator.mediaDevices.getUserMedia(audioConstraints(deviceId)));
+      stopTracks(await globalThis.navigator.mediaDevices.getUserMedia(audioConstraints(deviceId, true)));
       return 'ok';
     } catch (error) {
       return microphoneFailureOf(error);

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { FakeAudioContext, FakeMediaDevices, fakeStream, FakeStream, installAudio, removeAudio } from '../../testing/fake-audio.testing';
 import { AudioCaptureService } from './audio-capture.service';
 
-const VOICE = { echoCancellation: true, noiseSuppression: true, autoGainControl: false, advanced: [{ voiceIsolation: true }] };
+const VOICE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, advanced: [{ voiceIsolation: true }] };
 
 const feed = (context: FakeAudioContext, values: number[]): void => {
   context.processor.onaudioprocess?.({ inputBuffer: { getChannelData: () => Float32Array.from(values) } });
@@ -54,6 +54,12 @@ describe('AudioCaptureService', () => {
     await capture.start('usb', onLevel, onLost);
 
     expect(devices.getUserMedia).toHaveBeenCalledWith({ audio: { ...VOICE, deviceId: { exact: 'usb' } } });
+  });
+
+  it('asks for no automatic gain while it listens over a spoken reply', async () => {
+    await capture.start(null, onLevel, onLost, 0.8, null, true);
+
+    expect(devices.getUserMedia).toHaveBeenCalledWith({ audio: { ...VOICE, autoGainControl: false } });
   });
 
   it('hands each block to onBlock with its level and its length in milliseconds', async () => {

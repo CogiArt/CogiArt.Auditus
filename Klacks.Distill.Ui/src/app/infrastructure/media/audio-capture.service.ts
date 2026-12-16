@@ -7,7 +7,8 @@
  * page may load scripts from its own origin only), each block also reports its level as a number of lit meter bars. At most
  * the asked number of seconds (five when none is given) of samples are kept; later blocks are dropped. A rolling start keeps
  * only the newest seconds instead (the oldest blocks are dropped; the microphone listens over a spoken reply), and keepAll turns
- * it into a normal recording of the given length that keeps what was heard so far. Each block also goes to onBlock with its
+ * it into a normal recording of the given length that keeps what was heard so far. The browser raises a quiet voice, except in a
+ * rolling start, where it would raise the rest of the reply too. Each block also goes to onBlock with its
  * level and its length in milliseconds (the voice activity of the caller). When the microphone vanishes while recording (unplugged, or the
  * permission is revoked) the track ends and onLost is called once. stop ends the recording and gives the samples resampled to
  * 16 kHz, a quiet recording made louder (null when nothing was recorded). release drops everything at once (tracks, nodes, context, samples), also while the
@@ -88,7 +89,7 @@ export class AudioCaptureService {
   ): Promise<CaptureStart> {
     let stream: MediaStream;
     try {
-      stream = await globalThis.navigator.mediaDevices.getUserMedia(audioConstraints(deviceId));
+      stream = await globalThis.navigator.mediaDevices.getUserMedia(audioConstraints(deviceId, !this.rolling));
     } catch (error) {
       return microphoneFailureOf(error);
     }
