@@ -32,7 +32,12 @@ public class ChannelPluginSchemaTests
     private static readonly string SameAccountRefused = $"{UniqueViolation}/{SourceAccountCheckConstraints.PluginUserIndexName}";
     private static readonly string PluginValuesRefused = $"{CheckViolation}/{ChannelPluginTables.ValuesName}";
     private static readonly string PluginUnknown = $"{ForeignKeyViolation}/{ChannelPluginTables.AccountForeignKeyName}";
-    private static readonly string PluginInUse = $"{RestrictViolation}/{ChannelPluginTables.AccountForeignKeyName}";
+    // The key is ON DELETE RESTRICT on every server: PostgreSQL 18 and later report its violation as 23001, older ones as 23503.
+    private static readonly string[] PluginInUse =
+    [
+        $"{RestrictViolation}/{ChannelPluginTables.AccountForeignKeyName}",
+        $"{ForeignKeyViolation}/{ChannelPluginTables.AccountForeignKeyName}",
+    ];
     private static readonly string StateRefused = $"{CheckViolation}/{ChannelPluginTables.CursorStateOnlyPluginRowName}";
 
     [SetUp]
@@ -106,7 +111,7 @@ public class ChannelPluginSchemaTests
     {
         await ExecuteAsync(Insert(Guid.NewGuid(), Row()));
 
-        (await FailureOfAsync($"DELETE FROM channel_plugin WHERE id = '{PluginId}'")).ShouldBe(PluginInUse);
+        (await FailureOfAsync($"DELETE FROM channel_plugin WHERE id = '{PluginId}'")).ShouldBeOneOf(PluginInUse);
         await ExecuteAsync($"DELETE FROM channel_plugin WHERE id = '{OtherPluginId}'");
 
         (await CountAsync("SELECT count(*)::int AS \"Value\" FROM channel_plugin")).ShouldBe(1);
