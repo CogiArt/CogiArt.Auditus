@@ -76,4 +76,26 @@ describe('SpeechInputPreferencesService', () => {
     expect(preferences.bargeIn()).toBe(false);
     expect(globalThis.localStorage.getItem(StorageKeys.BARGE_IN)).toBe('off');
   });
+
+  it('keeps the talk mode in this browser, off by default, and asks for the microphone before switching it on', async () => {
+    const preferences = TestBed.inject(SpeechInputPreferencesService);
+    expect(preferences.talkMode()).toBe(false);
+
+    expect(await preferences.switchTalkMode(true)).toBe('ok');
+    expect(preferences.talkMode()).toBe(true);
+    expect(globalThis.localStorage.getItem(StorageKeys.TALK_MODE)).toBe('on');
+
+    expect(await preferences.switchTalkMode(false)).toBe('ok');
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(globalThis.localStorage.getItem(StorageKeys.TALK_MODE)).toBe('off');
+  });
+
+  it('keeps the talk mode off and says why when the microphone is refused', async () => {
+    probe.mockResolvedValue('denied');
+    const preferences = TestBed.inject(SpeechInputPreferencesService);
+
+    expect(await preferences.switchTalkMode(true)).toBe('denied');
+
+    expect(preferences.talkMode()).toBe(false);
+  });
 });

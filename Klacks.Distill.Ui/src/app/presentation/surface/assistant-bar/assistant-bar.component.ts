@@ -4,8 +4,9 @@
  * The input bar of the assistant, fixed at the bottom of the main area above the footer: a text field (Enter sends, Esc hides the
  * overlay) and the icon commands send (a paper plane; while a turn runs it is replaced by stop, a square) and show or hide the
  * transcript overlay, and, while an answer is read aloud, an icon that stops the voice. When the speech recognition is ready a
- * microphone icon records the question (a second click ends the recording, Esc cancels it) and puts the recognised text into the
- * field, where the owner sends it. When the server smoothed the dictation, an icon command "Original einsetzen" puts the text
+ * microphone icon switches the talk mode on and off; while it is on, holding the space bar records the question and letting go ends
+ * the recording (Esc cancels it). On a phone or tablet the icon records itself (a second click ends the recording). The
+ * recognised text goes into the field, where the owner sends it. When the server smoothed the dictation, an icon command "Original einsetzen" puts the text
  * before the smoothing into the field instead, offered only while the field still holds exactly what the recording put there and
  * nothing was sent. While the microphone listens over a spoken reply (speech interruption), the icon is in its
  * active tone and its label says so. The bar can be moved: a grip icon at its start is dragged with the mouse, a finger or a pen
@@ -32,6 +33,7 @@
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param originalOffer - The field as the last smoothed recording left it and the field with the text before the smoothing; null
  *   when there is nothing to offer
+ * @param canTalk - Holding the space bar talks: the talk mode is on, and no recording and no question runs
  * @param canCollapse - No recording and no question runs, so the bar may be folded
  */
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, untracked, viewChild } from '@angular/core';
@@ -66,10 +68,11 @@ import { AssistantGreetingBubbleComponent } from '../assistant-greeting/assistan
 import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-transcript.component';
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
+import { HoldToTalkDirective } from './hold-to-talk.directive';
 
 @Component({
   selector: 'app-assistant-bar',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, AssistantTranscriptComponent, AssistantGreetingBubbleComponent, ChannelSetupBubbleComponent],
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, HoldToTalkDirective, AssistantTranscriptComponent, AssistantGreetingBubbleComponent, ChannelSetupBubbleComponent],
   templateUrl: './assistant-bar.component.html',
   styleUrl: './assistant-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +110,9 @@ export class AssistantBarComponent implements OnInit {
   protected readonly canSend = computed(() => !this.turns.running() && this.text().trim() !== '');
   protected readonly collapsed = this.collapseState.collapsed;
   protected readonly canCollapse = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
+  protected readonly canTalk = computed(
+    () => this.mic.available() && this.mic.talkMode() && this.mic.phase() === 'idle' && !this.turns.running(),
+  );
   private readonly dialogCount = toSignal(this.modal.activeInstances.pipe(map((dialogs) => dialogs.length)), { initialValue: 0 });
   private readonly explainedInDialogs = signal<number | null>(null);
   protected readonly overDialog = computed(
@@ -256,8 +262,15 @@ export class AssistantBarComponent implements OnInit {
       case 'sending':
         return 'assistant.microphone.sending';
       default:
-        return this.mic.listening() ? 'assistant.microphone.listening' : 'assistant.microphone.start';
+        if (this.mic.listening()) return 'assistant.microphone.listening';
+        if (!this.mic.talkModeOffered) return 'assistant.microphone.start';
+        return this.mic.talkMode() ? 'assistant.microphone.talk-mode-off' : 'assistant.microphone.talk-mode-on';
     }
+  }
+
+  protected onMicrophone(): void {
+    this.mic.press();
+    if (this.mic.talkModeOffered) this.focusField();
   }
 
   protected onEnter(event: Event): void {

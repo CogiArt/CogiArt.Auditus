@@ -91,6 +91,7 @@ export class AudioCaptureService {
     try {
       stream = await globalThis.navigator.mediaDevices.getUserMedia(audioConstraints(deviceId, !this.rolling));
     } catch (error) {
+      if (run !== this.generation) return 'cancelled';
       return microphoneFailureOf(error);
     }
     if (run !== this.generation) {

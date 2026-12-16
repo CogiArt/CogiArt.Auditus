@@ -50,7 +50,11 @@ describe('AssistantBarComponent', () => {
   let open: ReturnType<typeof vi.fn>;
   let mic: {
     refresh: ReturnType<typeof vi.fn>;
-    toggle: ReturnType<typeof vi.fn>;
+    press: ReturnType<typeof vi.fn>;
+    talk: ReturnType<typeof vi.fn>;
+    endTalk: ReturnType<typeof vi.fn>;
+    talkMode: ReturnType<typeof signal<boolean>>;
+    talkModeOffered: boolean;
     cancel: ReturnType<typeof vi.fn>;
     clearMessage: ReturnType<typeof vi.fn>;
     available: ReturnType<typeof signal<boolean>>;
@@ -91,7 +95,11 @@ describe('AssistantBarComponent', () => {
     };
     mic = {
       refresh: vi.fn(),
-      toggle: vi.fn(),
+      press: vi.fn(),
+      talk: vi.fn(),
+      endTalk: vi.fn(),
+      talkMode: signal(false),
+      talkModeOffered: true,
       cancel: vi.fn(),
       clearMessage: vi.fn(),
       available: signal(false),
@@ -406,17 +414,58 @@ describe('AssistantBarComponent', () => {
       expect(micButton()).toBeNull();
     });
 
-    it('offers an icon command with a translated label and no text once the recognition is ready, and a click toggles', async () => {
+    it('offers an icon command with a translated label and no text once the recognition is ready, and a click presses it', async () => {
       await create();
       mic.available.set(true);
       await settle(fixture);
 
-      expect(micButton()?.getAttribute('aria-label')).toBe('Speak your question (at most 30 seconds)');
+      expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode on (then hold the space bar and speak)');
       expect(textOf(micButton())).toBe('');
       expect(micButton()?.querySelector('svg')).not.toBeNull();
 
       micButton()?.click();
-      expect(mic.toggle).toHaveBeenCalledTimes(1);
+      expect(mic.press).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the talk mode in the active tone, with its own label and a hint in the field, and moves the focus there', async () => {
+      await create();
+      mic.available.set(true);
+      await settle(fixture);
+      expect(micButton()?.classList.contains('tone-active')).toBe(false);
+
+      micButton()?.click();
+      mic.talkMode.set(true);
+      await settle(fixture);
+
+      const field = host.querySelector('#assistant-input') as HTMLInputElement;
+      expect(micButton()?.classList.contains('tone-active')).toBe(true);
+      expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode off (it is on: hold the space bar and speak)');
+      expect(field.placeholder).toBe('Hold the space bar and speak, or type');
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('talks while the space bar is held in the talk mode, and types a space while a question is answered', async () => {
+      await create();
+      mic.available.set(true);
+      mic.talkMode.set(true);
+      await settle(fixture);
+      const field = host.querySelector('#assistant-input') as HTMLInputElement;
+      const press = (type: string): KeyboardEvent => {
+        const event = new KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true });
+        field.dispatchEvent(event);
+        return event;
+      };
+
+      expect(press('keydown').defaultPrevented).toBe(true);
+      expect(mic.talk).toHaveBeenCalledTimes(1);
+      press('keyup');
+      expect(mic.endTalk).toHaveBeenCalledTimes(1);
+
+      turns.running.set(true);
+      await settle(fixture);
+      expect(press('keydown').defaultPrevented).toBe(false);
+      expect(mic.talk).toHaveBeenCalledTimes(1);
+      turns.running.set(false);
     });
 
     it('shows the listening of speech interruption as the active tone of the icon with its own label, no text and no meter', async () => {
@@ -477,7 +526,7 @@ describe('AssistantBarComponent', () => {
 
       expect(micButton()?.disabled).toBe(false);
       micButton()?.click();
-      expect(mic.toggle).toHaveBeenCalledTimes(1);
+      expect(mic.press).toHaveBeenCalledTimes(1);
       turns.running.set(false);
     });
 

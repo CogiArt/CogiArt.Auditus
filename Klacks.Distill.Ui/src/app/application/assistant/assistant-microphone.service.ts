@@ -1,7 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The microphone of the assistant bar. toggle starts a recording (with the microphone chosen in the microphone test card of the settings, else the
+ * The microphone of the assistant bar. press is the click on its icon: it ends a running recording, else it switches the talk mode
+ * on or off (kept in this browser; refused, the reason is shown and it stays off), and on a phone or
+ * tablet, which has no space bar to hold, it records like toggle. While the talk mode is on, talk starts a recording when the owner holds
+ * the space bar and endTalk sends it when the key is let go; while the key is held no pause ends it, and a key let go before the
+ * microphone was open, or a moment after, drops it. toggle starts a recording (with the microphone chosen in the microphone test card of the settings, else the
  * system default), a second toggle ends it and sends it once to the speech recognition in the page language, asking for the AI correction (the server decides whether it runs); the recognised text
  * goes out through transcripts (the bar puts it into the field, the owner sends it), with the text before the local smoothing when the
  * server smoothed it, and an empty text gives a hint instead.
@@ -21,9 +25,12 @@
  * @param phase - idle, starting (the permission is asked), recording or sending
  * @param level - Lit bars of the level meter
  * @param messageKey - i18n key of the last hint or failure; null when there is none
+ * @param talkMode - The talk mode is on, on a computer
+ * @param talkModeOffered - The icon switches the talk mode (not on a phone or tablet)
  * @param listening - The microphone listens during a spoken reply (speech interruption)
  * @param transcripts - Each recognised text, with the text before the smoothing or null
  */
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
@@ -34,6 +41,8 @@ import { MILLISECONDS_PER_SECOND } from '../../domain/constants/time.constants';
 import { SpeechLimits, WAV_MEDIA_TYPE } from '../../domain/constants/speech.constants';
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
 import { toAudioDeviceId } from '../../domain/helpers/audio-device-id.helper';
+import { TalkKey } from '../../domain/constants/talk-key.constants';
+import { isHandheldDevice } from '../../domain/helpers/handheld-device.helper';
 import { speechTranscribeErrorKey } from '../../domain/helpers/speech-transcribe-error-key.helper';
 import { bargeInConfirmed, nextVoiceActivity, pauseEndsRecording, VOICE_ACTIVITY_START } from '../../domain/helpers/voice-activity.helper';
 import { nextRecordingVoice, RECORDING_VOICE_START, voiceAfterInterruption } from '../../domain/helpers/recording-voice.helper';
@@ -60,6 +69,7 @@ const BARGE_IN_THRESHOLD = VoiceActivity.ONSET_RMS * VoiceActivity.BARGE_IN_THRE
 @Injectable({ providedIn: 'root' })
 export class AssistantMicrophoneService {
   private readonly api = inject(DataSpeechService);
+  private readonly browser = inject(DOCUMENT).defaultView?.navigator;
   private readonly capture = inject(AudioCaptureService);
   private readonly access = inject(MicrophoneAccessService);
   private readonly storage = inject(PreferenceStorageService);
@@ -80,6 +90,8 @@ export class AssistantMicrophoneService {
   private activity: VoiceActivityState = VOICE_ACTIVITY_START;
   private voice: RecordingVoiceState = RECORDING_VOICE_START;
   private monitoring = false;
+  private held = false;
+  private recordingSince = 0;
   private listenOpening = false;
   private lingerTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly listenSession = signal<number | null>(null);
@@ -88,6 +100,8 @@ export class AssistantMicrophoneService {
   readonly available = computed(() => this.statusValue()?.ready === true);
   readonly phase = this.phaseValue.asReadonly();
   readonly level = this.levelValue.asReadonly();
+  readonly talkModeOffered = !isHandheldDevice(this.browser?.userAgent ?? '', this.browser?.maxTouchPoints ?? 0);
+  readonly talkMode = computed(() => this.talkModeOffered && this.preferences.talkMode());
   readonly messageKey = this.message.asReadonly();
   readonly listening = computed(() => {
     const session = this.listenSession();
@@ -136,11 +150,36 @@ export class AssistantMicrophoneService {
     }
   }
 
+  press(): void {
+    if (this.phaseValue() === 'recording' || !this.talkModeOffered) {
+      this.toggle();
+    } else if (this.phaseValue() === 'idle') {
+      void this.switchTalkMode();
+    }
+  }
+
+  talk(): void {
+    if (!this.talkMode() || this.phaseValue() !== 'idle') return;
+    this.held = true;
+    void this.begin();
+  }
+
+  endTalk(): void {
+    if (!this.held) return;
+    this.held = false;
+    if (this.phaseValue() === 'recording' && Date.now() - this.recordingSince >= TalkKey.MIN_RECORDING_MS) {
+      this.finish();
+    } else if (this.phaseValue() !== 'sending') {
+      this.cancel();
+    }
+  }
+
   clearMessage(): void {
     this.message.set(null);
   }
 
   cancel(): void {
+    this.held = false;
     this.stopListening();
     this.run++;
     this.clearTimer();
@@ -149,6 +188,12 @@ export class AssistantMicrophoneService {
     if (this.phaseValue() !== 'idle') this.capture.release();
     this.levelValue.set(0);
     this.phaseValue.set('idle');
+  }
+
+  private async switchTalkMode(): Promise<void> {
+    this.message.set(null);
+    const answer = await this.preferences.switchTalkMode(!this.preferences.talkMode());
+    if (answer !== 'ok') this.message.set(MICROPHONE_RECORD_FAILURE_KEYS[answer]);
   }
 
   private async begin(): Promise<void> {
@@ -163,6 +208,7 @@ export class AssistantMicrophoneService {
     const started = await this.open();
     if (run !== this.run) return;
     if (started !== 'started') {
+      this.held = false;
       this.phaseValue.set('idle');
       if (started !== 'cancelled') this.message.set(MICROPHONE_RECORD_FAILURE_KEYS[started]);
       return;
@@ -171,6 +217,7 @@ export class AssistantMicrophoneService {
       this.failLost();
       return;
     }
+    this.recordingSince = Date.now();
     this.phaseValue.set('recording');
     this.timer = setTimeout(() => this.finish(), AssistantSpeech.RECORDING_SECONDS * MILLISECONDS_PER_SECOND);
   }
@@ -240,7 +287,7 @@ export class AssistantMicrophoneService {
     }
     if (this.phaseValue() !== 'recording') return;
     this.voice = nextRecordingVoice(this.voice, rms, blockMs);
-    if (pauseEndsRecording(this.voice.activity, this.preferences.pauseMs())) this.finish();
+    if (!this.held && pauseEndsRecording(this.voice.activity, this.preferences.pauseMs())) this.finish();
   }
 
   private async open(rolling = false): Promise<CaptureStart> {
@@ -272,6 +319,7 @@ export class AssistantMicrophoneService {
   }
 
   private failLost(): void {
+    this.held = false;
     this.run++;
     this.clearTimer();
     this.capture.release();
@@ -281,6 +329,7 @@ export class AssistantMicrophoneService {
   }
 
   private finish(): void {
+    this.held = false;
     this.clearTimer();
     this.levelValue.set(0);
     const recording = this.capture.stop();

@@ -7,6 +7,7 @@ export const StorageKeys = {
   AUDIO_INPUT_DEVICE: 'distill.audio-input-device',
   SPEECH_PAUSE_MS: 'distill.speech-pause-ms',
   BARGE_IN: 'distill.barge-in',
+  TALK_MODE: 'distill.talk-mode',
   ASSISTANT_BAR_OFFSET: 'distill.assistant-bar-offset',
   ASSISTANT_BAR_COLLAPSED: 'distill.assistant-bar-collapsed',
   GREETING_VARIANT: 'distill.greetingVariant',

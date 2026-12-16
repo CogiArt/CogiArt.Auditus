@@ -18,6 +18,7 @@ export interface PreferenceValues {
   readonly [StorageKeys.AUDIO_INPUT_DEVICE]: AudioDeviceId;
   readonly [StorageKeys.SPEECH_PAUSE_MS]: `${number}`;
   readonly [StorageKeys.BARGE_IN]: BargeInValue;
+  readonly [StorageKeys.TALK_MODE]: BargeInValue;
   readonly [StorageKeys.ASSISTANT_BAR_OFFSET]: AssistantBarOffsetValue;
   readonly [StorageKeys.ASSISTANT_BAR_COLLAPSED]: AssistantBarCollapsedValue;
   readonly [StorageKeys.GREETING_VARIANT]: GreetingVariantValue;

@@ -294,6 +294,17 @@ describe('AudioCaptureService', () => {
     expect(FakeAudioContext.instances).toEqual([]);
   });
 
+  it('answers cancelled, not no-device, when the microphone is missing but the start was released meanwhile', async () => {
+    let refuse: (error: unknown) => void = () => undefined;
+    devices.getUserMedia.mockReturnValue(new Promise<MediaStream>((_resolve, reject) => (refuse = reject)));
+
+    const starting = capture.start('usb', onLevel, onLost);
+    capture.release();
+    refuse(new DOMException('', 'NotFoundError'));
+
+    expect(await starting).toBe('cancelled');
+  });
+
   it('answers cancelled and keeps no audio when released while the context starts', async () => {
     const pending = capture.start(null, onLevel, onLost);
     await Promise.resolve();

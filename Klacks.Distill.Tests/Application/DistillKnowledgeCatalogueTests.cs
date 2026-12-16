@@ -337,11 +337,13 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_microphone_nugget_names_the_toggle_the_limit_and_that_the_owner_sends()
+    public void The_microphone_nugget_names_the_talk_mode_the_phone_the_limit_and_that_the_owner_sends()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.MicrophoneInput);
 
-        text.ShouldContain("click it again");
+        text.ShouldContain("the icon switches the talk mode on and off");
+        text.ShouldContain("hold the space bar and speak");
+        text.ShouldContain("On a phone or tablet the icon itself records");
         text.ShouldContain("30 seconds");
         text.ShouldContain("only sent to the assistant when the owner sends it");
     }

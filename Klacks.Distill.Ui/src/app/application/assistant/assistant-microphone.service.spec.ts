@@ -5,6 +5,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
+import { TalkKey } from '../../domain/constants/talk-key.constants';
 import { UiLanguage } from '../../domain/models/preferences/ui-language.type';
 import { AudioRecording } from '../../domain/models/speech/audio-recording.interface';
 import { CaptureStart } from '../../domain/models/speech/capture-start.type';
@@ -41,7 +42,12 @@ describe('AssistantMicrophoneService', () => {
   let starting: boolean;
   let api: { status: ReturnType<typeof vi.fn>; transcribe: ReturnType<typeof vi.fn> };
   let speech: { stop: ReturnType<typeof vi.fn>; answering: WritableSignal<boolean> };
-  let preferences: { pauseMs: WritableSignal<number>; bargeIn: WritableSignal<boolean> };
+  let preferences: {
+    pauseMs: WritableSignal<number>;
+    bargeIn: WritableSignal<boolean>;
+    talkMode: WritableSignal<boolean>;
+    switchTalkMode: ReturnType<typeof vi.fn>;
+  };
   let onBlock: (rms: number, blockMs: number) => void;
   let storage: { read: ReturnType<typeof vi.fn> };
   let statusAnswer: Subject<SpeechStatus>;
@@ -105,7 +111,15 @@ describe('AssistantMicrophoneService', () => {
       stop: vi.fn(() => speech.answering.set(false)),
       answering: signal(false),
     };
-    preferences = { pauseMs: signal(1000), bargeIn: signal(false) };
+    preferences = {
+      pauseMs: signal(1000),
+      bargeIn: signal(false),
+      talkMode: signal(false),
+      switchTalkMode: vi.fn(async (on: boolean) => {
+        preferences.talkMode.set(on);
+        return 'ok';
+      }),
+    };
     storage = { read: vi.fn(() => null) };
     TestBed.configureTestingModule({
       providers: [
@@ -344,6 +358,122 @@ describe('AssistantMicrophoneService', () => {
 
     expect(microphone.messageKey()).toBeNull();
     expect(api.transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  describe('talk mode', () => {
+    const talk = async (): Promise<void> => {
+      microphone.talk();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+
+    it('is switched on and off by a press of the icon, without a recording', async () => {
+      microphone.press();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(microphone.talkMode()).toBe(true);
+
+      microphone.press();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(microphone.talkMode()).toBe(false);
+      expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it('records with a press of the icon on a phone, which has no space bar', async () => {
+      vi.spyOn(globalThis.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15) Mobile');
+      const phone = TestBed.runInInjectionContext(() => new AssistantMicrophoneService());
+
+      phone.press();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(phone.talkModeOffered).toBe(false);
+      expect(phone.phase()).toBe('recording');
+      expect(preferences.switchTalkMode).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+    });
+
+    it('stays off and says why when the microphone is refused', async () => {
+      preferences.switchTalkMode.mockResolvedValue('denied');
+
+      microphone.press();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(microphone.talkMode()).toBe(false);
+      expect(microphone.messageKey()).toBe('settings.speech.microphone.record.denied');
+    });
+
+    it('ends a running recording with a press of the icon and leaves the mode alone', async () => {
+      preferences.talkMode.set(true);
+      await record();
+
+      microphone.press();
+
+      expect(capture.stop).toHaveBeenCalledTimes(1);
+      expect(microphone.talkMode()).toBe(true);
+    });
+
+    it('does not record on the key while the mode is off', async () => {
+      await talk();
+
+      expect(capture.start).not.toHaveBeenCalled();
+    });
+
+    it('records while the key is held, also through a pause, and sends once when it is let go', async () => {
+      preferences.talkMode.set(true);
+      await talk();
+      blocks(LOUD, 10);
+      blocks(0, 200);
+      expect(microphone.phase()).toBe('recording');
+      await vi.advanceTimersByTimeAsync(TalkKey.MIN_RECORDING_MS);
+
+      microphone.endTalk();
+      microphone.endTalk();
+
+      expect(microphone.phase()).toBe('sending');
+      expect(api.transcribe).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the recording when the key is let go before the microphone is open', async () => {
+      preferences.talkMode.set(true);
+      microphone.talk();
+      microphone.endTalk();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(microphone.phase()).toBe('idle');
+      expect(api.transcribe).not.toHaveBeenCalled();
+    });
+
+    it('drops a tap that ends a moment after the microphone opened', async () => {
+      preferences.talkMode.set(true);
+      await talk();
+      await vi.advanceTimersByTimeAsync(TalkKey.MIN_RECORDING_MS - 1);
+      microphone.endTalk();
+
+      expect(microphone.phase()).toBe('idle');
+      expect(capture.release).toHaveBeenCalled();
+      expect(api.transcribe).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when the recording was cancelled before the key is let go', async () => {
+      preferences.talkMode.set(true);
+      await talk();
+      microphone.cancel();
+      microphone.endTalk();
+
+      expect(microphone.phase()).toBe('idle');
+      expect(api.transcribe).not.toHaveBeenCalled();
+    });
+
+    it('lets the pause end a recording of the icon again after one of the key', async () => {
+      preferences.talkMode.set(true);
+      await talk();
+      await vi.advanceTimersByTimeAsync(TalkKey.MIN_RECORDING_MS);
+      microphone.endTalk();
+      transcription.next({ text: 'Hallo' });
+      await record();
+      blocks(LOUD, 10);
+      blocks(0, 200);
+
+      expect(api.transcribe).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('speech pause', () => {

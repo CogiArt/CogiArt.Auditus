@@ -3,11 +3,14 @@
 /**
  * The speech input preferences of this browser (per device, never on the server): the pause that ends a recording of the
  * assistant microphone by itself, and the switch for speech interruption (speaking over a spoken reply stops it and starts a
- * recording; off by default). Both are read once from the preference store and written back at once on every change, so the
+ * recording; off by default), and the talk mode (holding the space bar talks; off by default). All are read once from the preference store and written back at once on every change, so the
  * settings cards and the microphone of the bar always agree. switchBargeIn asks for the microphone once before it switches
  * speech interruption on (the listening never asks during a reply) and answers whether the switch is on; refused, it stays off.
+ * switchTalkMode does the same for the talk mode, so the permission dialog never appears while the key is held, and answers what
+ * the microphone said.
  * @param pauseMs - The pause in milliseconds (500 to 3000, default 1000)
  * @param bargeIn - Speech interruption is on
+ * @param talkMode - The talk mode is on
  * @param on - The switch as the owner set it
  */
 import { inject, Injectable, signal } from '@angular/core';
@@ -25,10 +28,13 @@ export class SpeechInputPreferencesService {
   private readonly access = inject(MicrophoneAccessService);
   private readonly pause = signal(pauseMsOf(this.storage.read(StorageKeys.SPEECH_PAUSE_MS)));
   private readonly bargeInOn = signal(bargeInOf(this.storage.read(StorageKeys.BARGE_IN)));
+  private readonly talkModeOn = signal(bargeInOf(this.storage.read(StorageKeys.TALK_MODE)));
   private switchRun = 0;
+  private talkRun = 0;
 
   readonly pauseMs = this.pause.asReadonly();
   readonly bargeIn = this.bargeInOn.asReadonly();
+  readonly talkMode = this.talkModeOn.asReadonly();
 
   setPauseMs(value: number): void {
     const pauseMs = clampPauseMs(value);
@@ -45,5 +51,15 @@ export class SpeechInputPreferencesService {
     this.bargeInOn.set(on && allowed);
     this.storage.write(StorageKeys.BARGE_IN, bargeInValue(on && allowed));
     return on && allowed;
+  }
+
+  async switchTalkMode(on: boolean): Promise<MicrophoneProbe> {
+    const run = ++this.talkRun;
+    const answer = on ? await this.access.probe(null) : MICROPHONE_ALLOWED;
+    if (run !== this.talkRun) return MICROPHONE_ALLOWED;
+    const next = on && answer === MICROPHONE_ALLOWED;
+    this.talkModeOn.set(next);
+    this.storage.write(StorageKeys.TALK_MODE, bargeInValue(next));
+    return answer;
   }
 }
