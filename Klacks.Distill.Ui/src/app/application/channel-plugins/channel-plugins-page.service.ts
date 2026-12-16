@@ -54,6 +54,7 @@ export class ChannelPluginsPageService {
         map(() => DONE),
         catchError((error: unknown) => of(refused(error))),
         tap((action) => {
+          if (action.done) this.store.changed();
           if (action !== SESSION_ENDED && !this.ended) this.store.load();
         }),
         finalize(() => this.busy.update((ids) => new Set([...ids].filter((value) => value !== id)))),

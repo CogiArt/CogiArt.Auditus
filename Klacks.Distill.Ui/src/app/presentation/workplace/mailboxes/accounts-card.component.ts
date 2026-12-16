@@ -8,7 +8,8 @@
  * The supervisor's sessions of the WhatsApp and Signal accounts are read when the set of those accounts changes, after each of
  * their connection tests and after a re-link, never by a timer. A Signal account offers «Hilfsprogramm einspielen» while Distill can
  * install its helper itself, and its state and test texts then point there (watchSignalAccounts, LinkedDevicesPageService). The channel setup guide can ask the card to open the add dialog of
- * one kind (it skips the kind dialog), and the button «Kanal mit Hilfe hinzufügen» starts the guide's selection. After the sign-in of
+ * one kind (it skips the kind dialog), and the button «Kanal mit Hilfe hinzufügen» starts the guide's selection. After a plugin change
+ * in this tab (installed, enabled, disabled, removed) the list is read again, because the API sets or clears the plugin's account errors. After the sign-in of
  * a new Microsoft mailbox the list is read only once its "Open in Outlook" offer is answered (and, for "Set up now", once that second
  * sign-in is closed), so the guide never opens the next channel over either dialog. The Discourse and Misskey dialogs open through
  * accounts-card-server-dialogs.helper, the plugin account dialog through accounts-card-plugin-dialogs.helper.
@@ -230,6 +231,13 @@ export class AccountsCardComponent implements OnInit {
       testing = now;
       const linkedIds = untracked(() => this.linkedDeviceIds()).split(ID_SEPARATOR);
       if (ended.some((id) => linkedIds.includes(id))) untracked(() => this.linkedDevices.loadSessions());
+    });
+    let pluginChanges = this.pluginStore.changes();
+    effect(() => {
+      const changes = this.pluginStore.changes();
+      if (changes === pluginChanges) return;
+      pluginChanges = changes;
+      untracked(() => this.page.load());
     });
     connectChannelGuide(this.channelGuide, this.page.accounts, this.page.answered, (choice) => this.addOfKind(choice));
   }

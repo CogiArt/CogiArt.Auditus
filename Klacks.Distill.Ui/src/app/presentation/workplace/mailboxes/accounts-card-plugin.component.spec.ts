@@ -14,6 +14,7 @@ import { inModal, modalAccessibleName, noAnimationProvider, renderAll } from '..
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { ToastService } from '../../toast/toast.service';
 import { AccountsCardComponent } from './accounts-card.component';
+import { ChannelPluginsStoreService } from '../../../application/channel-plugins/channel-plugins-store.service';
 
 const LIST = '/api/source-accounts';
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
@@ -197,5 +198,15 @@ describe('AccountsCardComponent: channel plugin accounts', () => {
       'This plugin is no longer installed or is switched off. Switch it on in the card "Channel plugins".',
     );
     expect(pendingPluginReads(http)).toHaveLength(0);
+  });
+
+  it('reads the accounts again after a plugin change in this tab, so a cleared plugin error disappears at once', async () => {
+    await open([pluginAccount({ lastError: 'PluginMissing' })]);
+    expect(textOf(state(rows()[0]))).toContain('removed or is switched off');
+    TestBed.inject(ChannelPluginsStoreService).changed();
+    await settle(fixture);
+    http.expectOne({ method: 'GET', url: LIST }).flush([pluginAccount({ lastError: null })]);
+    await settle(fixture);
+    expect(textOf(state(rows()[0]))).not.toContain('removed or is switched off');
   });
 });

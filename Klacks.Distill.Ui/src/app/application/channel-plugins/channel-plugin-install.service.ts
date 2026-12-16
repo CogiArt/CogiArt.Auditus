@@ -91,6 +91,7 @@ export class ChannelPluginInstallService {
           this.installed.set(installed);
           this.phase.set('installed');
           this.store.load();
+          this.store.changed();
         },
         error: (error: unknown) => this.installFailed(error, bytes),
       });
