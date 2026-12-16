@@ -29,7 +29,7 @@ describe('liftQuiet', () => {
   });
 
   it('does not raise the noise of a recording without a voice, but calls the microphone quiet', () => {
-    const samples = tone(0.001);
+    const samples = tone(0.003);
 
     expect(liftQuiet(samples).samples).toBe(samples);
     expect(liftQuiet(samples).quiet).toBe(true);

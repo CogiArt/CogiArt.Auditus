@@ -371,6 +371,19 @@ describe('AssistantMicrophoneService', () => {
       expect(api.transcribe).not.toHaveBeenCalled();
     });
 
+    it('ends a recording of a very quiet microphone after the pause too', async () => {
+      ready();
+      await record();
+
+      blocks(0.00005, 8);
+      blocks(0.006, 6);
+      blocks(0.00005, 7);
+      expect(microphone.phase()).toBe('recording');
+      blocks(0.00005, 1);
+
+      expect(microphone.phase()).toBe('sending');
+    });
+
     it('uses the pause of this browser', async () => {
       preferences.pauseMs.set(2000);
       await record();
@@ -390,19 +403,6 @@ describe('AssistantMicrophoneService', () => {
       await startReply();
 
       expect(capture.start).not.toHaveBeenCalled();
-    });
-
-    it('ends a recording of a very quiet microphone after the pause too', async () => {
-      ready();
-      await record();
-
-      blocks(0.00005, 8);
-      blocks(0.006, 6);
-      blocks(0.00005, 7);
-      expect(microphone.phase()).toBe('recording');
-      blocks(0.00005, 1);
-
-      expect(microphone.phase()).toBe('sending');
     });
 
     it('does not listen while the recognition is not ready', async () => {

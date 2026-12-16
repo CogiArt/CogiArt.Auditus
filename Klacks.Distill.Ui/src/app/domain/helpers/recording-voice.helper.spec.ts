@@ -51,8 +51,21 @@ describe('recording voice', () => {
     expect(endOf([...noise, 0.1, 0.12, 0.1, ...noise])).toBe(22);
   });
 
-  it('does not take the zeros of a starting microphone for a silent room', () => {
-    expect(heardIn([0, 0, 0, ...new Array<number>(12).fill(0.004)])).toBe(false);
+  it('still ends in an office with some noise when a soft voice speaks into a normal microphone', () => {
+    const office = new Array<number>(8).fill(0.002);
+
+    expect(endOf([...office, 0.05, 0.04, 0.05, ...office])).toBe(18);
+  });
+
+  it('does not take a short breath in a quiet room for the first word', () => {
+    const room = new Array<number>(10).fill(0.0003);
+
+    expect(heardIn([...room, 0.006, 0.006, ...room])).toBe(false);
+    expect(heardIn([...room, 0.006, 0.006, 0.006])).toBe(true);
+  });
+
+  it('does not take the silence of a starting microphone for a silent room', () => {
+    expect(heardIn([0, 0.00001, ...new Array<number>(12).fill(0.004)])).toBe(false);
   });
 
   it('goes on with the fixed level after an interruption', () => {

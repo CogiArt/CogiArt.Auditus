@@ -60,7 +60,7 @@ export const SpeechLimits = {
 
 export const RecordingLift = {
   LEVEL_QUANTILE: 0.995,
-  MIN_LEVEL: 0.002,
+  MIN_LEVEL: 0.004,
   QUIET_LEVEL: 0.03,
   LIFT_BELOW_LEVEL: 0.1,
   TARGET_LEVEL: 0.35,

@@ -4,6 +4,8 @@ import { VoiceActivityState } from './voice-activity-state.interface';
 
 export interface RecordingVoiceState {
   readonly activity: VoiceActivityState;
+  readonly elapsedMs: number;
+  readonly softMs: number;
   readonly previousRms: number;
   readonly noiseFloor: number;
   readonly loudestRms: number;
