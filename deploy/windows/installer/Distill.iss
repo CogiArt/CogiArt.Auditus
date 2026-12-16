@@ -3,25 +3,29 @@
 ; Inno Setup wrapper of the Distill installation on a Windows PC (spec 2026-12-14 sections 4, 5, 6 and 12, package P4): one
 ; Distill-Setup-win-<arch>.exe (flavour web) or Distill-Setup-Store-win-<arch>.exe (flavour store) built by New-DistillPackage.ps1.
 ; All installation logic stays in the PowerShell scripts of the package (proven by the CI gate); the setup only checks the PC before it
-; changes anything, installs the .NET runtime from Microsoft when it is missing, runs scripts\Install-DistillPackage.ps1 hidden, shows
-; its progress and finally opens Distill through the launcher as the signed-in user. Modelled on Klacks.Api
-; deploy/native/windows/installer/Klacks.iss (without the country page, the .url shortcut and the version comparison).
+; changes anything (through scripts of the package as well), installs the .NET runtime from Microsoft when it is missing, runs
+; scripts\Install-DistillPackage.ps1 hidden, shows its progress and finally opens Distill through the launcher as the signed-in user.
+; Modelled on Klacks.Api deploy/native/windows/installer/Klacks.iss (without the country page, the .url shortcut and the version
+; comparison).
 ;
 ; Order:
 ;   InitializeSetup    another installed version of Distill (current\RELEASE) -> refused with a message; updates come with P7.
-;   PrepareToInstall   ports 5080 and 5095 free or Distill's own (Test-DistillSetupPorts.ps1) -> else refused, naming the program;
-;                      .NET: Microsoft.AspNetCore.App and Microsoft.NETCore.App of the pinned major version at or above the pin, in
-;                      <InstallLocation of HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\<arch>> or {commonpf64}\dotnet\shared (the
-;                      same rule as Get-DistillMissingRuntimes). Missing -> the pinned Microsoft installers (web: downloaded with
-;                      their SHA-256; store: carried inside the setup, never downloaded) run with /install /quiet /norestart, the
-;                      ASP.NET Core Runtime first, the .NET Runtime only when Microsoft.NETCore.App is still missing; an installer that
-;                      ends without the framework in place is run once more with /repair. Success only when the detection holds
-;                      afterwards; exit codes go to the setup log, 3010 asks for a restart at the end.
-;   ssPostInstall      Install-DistillPackage.ps1 -Unattended -RuntimeMinimum <pin> (64-bit Windows PowerShell 5.1: 64-bit install
-;                      mode, so {sys} is the 64-bit System32 for Exec and [Run]); report {app}\Distill-Installation-Report-*.txt.
+;   PrepareToInstall   the setup folder is {commonpf64}\KlacksDistillSetup (a /DIR= elsewhere is refused); ports 5080 and 5095 free or
+;                      Distill's own (Test-DistillSetupPorts.ps1) -> else refused, naming the program; .NET: Test-DistillSetupRuntime.ps1
+;                      checks Microsoft.AspNetCore.App and Microsoft.NETCore.App against the minimums of the bundle's RELEASE (the rule
+;                      of Install-Distill.ps1). Missing -> the pinned Microsoft installers (web: downloaded with their SHA-256; store:
+;                      carried inside the setup, never downloaded) run with /install /quiet /norestart, the ASP.NET Core Runtime
+;                      first, the .NET Runtime only when Microsoft.NETCore.App is still missing (the CI gate showed that the ASP.NET
+;                      Core Runtime installer does not bring it); an installer that ends without its framework in place is run once
+;                      more with /repair. The check script runs again after each installer; exit codes go to the setup log, 3010
+;                      asks for a restart at the end. A PC with the runtime at or above the RELEASE minimum installs and downloads
+;                      nothing: the pin is only the install source.
+;   ssPostInstall      Install-DistillPackage.ps1 -Unattended (64-bit Windows PowerShell 5.1: 64-bit install mode, so {sys} is the
+;                      64-bit System32 for Exec and [Run]); report in {app}\reports, a folder only SYSTEM and the administrators
+;                      read (created so by Install-DistillPackage.ps1).
 ;   Finish             checkbox "Open Distill" (on): the launcher Open-Distill.ps1 as the original user, never elevated
 ;                      (runasoriginaluser), hidden through conhost.exe --headless. The Start menu entry "Distill" (all users) runs the
-;                      same launcher; Windows starts shortcuts without elevation.
+;                      same launcher; Windows starts shortcuts without elevation. A failed installation names the report path.
 ;   Uninstall          Uninstall-Distill.ps1 from {app}\scripts; the data stays unless the user agrees (question, default No) or
 ;                      /REMOVEDATA is given; a failed script aborts the uninstallation before Inno removes anything.
 ; The setup passes no -SetupReaderSid: Install-Distill.ps1 grants the read right on the setup code to the account of the elevated
@@ -29,18 +33,25 @@
 ; of the standard user then asks Windows once for the read right (Open-Distill.ps1 -GrantSetupRead). Accepted, it needs no second
 ; channel to learn the original user's SID.
 ;
-; Defines (iscc /D...): Version = x.y.z[-suffix], VersionCore = x.y.z; Arch = x64 or arm64; Flavour = web or store; SourceDir = package
-; folder of New-DistillPackage.ps1; RuntimeDir = folder of the Microsoft runtime installers (store); OutputDir; InstalledSizeBytes;
-; RuntimeVersion, AspNetCoreFile, AspNetCoreUrl, AspNetCoreSha256, NetCoreFile, NetCoreUrl, NetCoreSha256 = the pin of runtime.json;
-; Sign = sign setup and uninstaller (needs /Ssigntool=<command>; package P6, never in the CI gate).
+; Defines (iscc /D...): Version = x.y.z[-suffix], VersionCore = x.y.z; Arch = x64 or arm64; Flavour = web or store; SetupBaseName =
+; the file name of the setup without .exe (Get-DistillSetupBaseName); SourceDir = package folder of New-DistillPackage.ps1; RuntimeDir
+; = folder of the Microsoft runtime installers (store); OutputDir; InstalledSizeBytes; RuntimeVersion, AspNetCoreFile, AspNetCoreUrl,
+; AspNetCoreSha256, NetCoreFile, NetCoreUrl, NetCoreSha256 = the pin of runtime.json (their shapes are checked below as well); Sign =
+; sign setup and uninstaller (needs /Ssigntool=<command>; package P6, never in the CI gate). Needs Inno Setup 6.4 or newer.
+; The names shared with the PowerShell scripts (folders, markers, exit codes of the checks, framework names) are the values of
+; DistillInstallCommon.ps1; the guard test WindowsSetupGuardTests compares them.
 ;
 ; Silent use:  Distill-Setup-win-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup.log   (never opens a browser)
 ;              unins000.exe /VERYSILENT /SUPPRESSMSGBOXES [/REMOVEDATA]                          (keeps the data without /REMOVEDATA)
 ; Exit codes of the setup: 0 = Distill installed and answering; 1 = refused at the start (another installed version, wrong processor:
-; the x64 setup refuses ARM64 Windows, the arm64 setup any other) or the installation script failed (report in {app}); 2 = cancelled;
-; 7 = refused before any change (a port held by another program, the .NET runtime could not be downloaded or installed); other values
-; are Inno Setup's own. Uninstaller: 0 = removed, non-zero = not removed (Distill stays listed, see the uninstall report in {app}).
+; the x64 setup refuses ARM64 Windows, the arm64 setup any other) or the installation script failed (report in {app}\reports);
+; 2 = cancelled; 7 = refused before any change (another setup folder, a port held by another program, the .NET runtime could not be
+; downloaded or installed); other values are Inno Setup's own. Uninstaller: 0 = removed, non-zero = not removed (Distill stays listed,
+; see the uninstall report in {app}\reports).
 
+#if Ver < EncodeVer(6, 4, 0)
+  #error Distill needs Inno Setup 6.4 or newer (protected temporary folder).
+#endif
 #ifndef Version
   #error Pass /DVersion=x.y.z
 #endif
@@ -57,17 +68,17 @@
 #else
   #error Pass /DArch=x64 or /DArch=arm64
 #endif
-#ifndef Flavour
-  #define Flavour "web"
+#ifndef SetupBaseName
+  #error Pass /DSetupBaseName=<file name of the setup without .exe>
 #endif
-#if Flavour == "web"
-  #define SetupBaseName "Distill-Setup-win-" + Arch
-#elif Flavour == "store"
-  #define SetupBaseName "Distill-Setup-Store-win-" + Arch
+#ifndef Flavour
+  #error Pass /DFlavour=web or /DFlavour=store
+#endif
+#if Flavour == "store"
   #ifndef RuntimeDir
     #error Pass /DRuntimeDir=<folder of the Microsoft runtime installers>
   #endif
-#else
+#elif Flavour != "web"
   #error Pass /DFlavour=web or /DFlavour=store
 #endif
 #ifndef SourceDir
@@ -79,12 +90,76 @@
 #ifndef InstalledSizeBytes
   #error Pass /DInstalledSizeBytes=<bytes of the unpacked program, measured by New-DistillPackage.ps1>
 #endif
-#ifndef RuntimeVersion
+#if !Defined(RuntimeVersion) || !Defined(AspNetCoreFile) || !Defined(AspNetCoreUrl) || !Defined(AspNetCoreSha256) || !Defined(NetCoreFile) || !Defined(NetCoreUrl) || !Defined(NetCoreSha256)
   #error Pass the runtime pin (/DRuntimeVersion, /DAspNetCoreFile, /DAspNetCoreUrl, /DAspNetCoreSha256, /DNetCoreFile, /DNetCoreUrl, /DNetCoreSha256)
 #endif
 
+; Shape checks of the pin (New-DistillPackage.ps1 checks them as well): the values end up in Pascal strings and command lines.
+#define CheckBad 0
+#define CheckValue ""
+#define CheckAllowed ""
+#define CheckIndex 0
+#sub CheckOneCharacter
+  #if Pos(Copy(CheckValue, CheckIndex, 1), CheckAllowed) == 0
+    #expr CheckBad = 1
+  #endif
+#endsub
+#sub CheckCharacters
+  #expr CheckBad = (Len(CheckValue) == 0 ? 1 : 0)
+  #for {CheckIndex = 1; CheckIndex <= Len(CheckValue); CheckIndex++} CheckOneCharacter
+#endsub
+#define DigitCharacters "0123456789"
+#define HexCharacters DigitCharacters + "abcdef"
+#define FileNameCharacters DigitCharacters + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-"
+#define UrlCharacters FileNameCharacters + ":/"
+#define PinDownloadHost "https://builds.dotnet.microsoft.com/"
+#define Sha256Length 64
+#expr CheckValue = RuntimeVersion, CheckAllowed = DigitCharacters + "."
+#expr CheckCharacters
+#if CheckBad || Pos("..", RuntimeVersion) > 0 || Copy(RuntimeVersion, 1, 1) == "." || Copy(RuntimeVersion, Len(RuntimeVersion), 1) == "." || Len(RuntimeVersion) - Len(StringChange(RuntimeVersion, ".", "")) != 2
+  #error RuntimeVersion must have the form x.y.z
+#endif
+#expr CheckValue = AspNetCoreFile, CheckAllowed = FileNameCharacters
+#expr CheckCharacters
+#if CheckBad
+  #error AspNetCoreFile may only hold letters, digits, dot, underscore and hyphen
+#endif
+#expr CheckValue = NetCoreFile, CheckAllowed = FileNameCharacters
+#expr CheckCharacters
+#if CheckBad
+  #error NetCoreFile may only hold letters, digits, dot, underscore and hyphen
+#endif
+#expr CheckValue = AspNetCoreSha256, CheckAllowed = HexCharacters
+#expr CheckCharacters
+#if CheckBad || Len(AspNetCoreSha256) != Sha256Length
+  #error AspNetCoreSha256 must be 64 lowercase hexadecimal digits
+#endif
+#expr CheckValue = NetCoreSha256, CheckAllowed = HexCharacters
+#expr CheckCharacters
+#if CheckBad || Len(NetCoreSha256) != Sha256Length
+  #error NetCoreSha256 must be 64 lowercase hexadecimal digits
+#endif
+#expr CheckValue = AspNetCoreUrl, CheckAllowed = UrlCharacters
+#expr CheckCharacters
+#if CheckBad || Pos(PinDownloadHost, AspNetCoreUrl) != 1
+  #error AspNetCoreUrl must be an address on builds.dotnet.microsoft.com
+#endif
+#expr CheckValue = NetCoreUrl, CheckAllowed = UrlCharacters
+#expr CheckCharacters
+#if CheckBad || Pos(PinDownloadHost, NetCoreUrl) != 1
+  #error NetCoreUrl must be an address on builds.dotnet.microsoft.com
+#endif
+
+#define SetupFolder "{commonpf64}\KlacksDistillSetup"
 #define ProgramRoot "{commonpf64}\KlacksDistill"
+#define ScriptsFolder "scripts"
+#define BundleFolder "bundle"
+#define ReleaseFile "RELEASE"
+#define CurrentLink "current"
+#define LauncherScript "Open-Distill.ps1"
+#define ReportsFolder "reports"
 #define PowerShellExe "{sys}\WindowsPowerShell\v1.0\powershell.exe"
+#define LauncherParameters '--headless ""' + PowerShellExe + '"" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + ProgramRoot + '\' + ScriptsFolder + '\' + LauncherScript + '""'
 #define HealthWaitSeconds "600"
 #define ReadyMarker "READY"
 #define CompletedMarker "COMPLETED"
@@ -94,6 +169,7 @@
 #define InstallReportPrefix "Distill-Installation-Report-"
 #define UninstallReportPrefix "Distill-Uninstall-Report-"
 #define PortCheckScript "Test-DistillSetupPorts.ps1"
+#define RuntimeCheckScript "Test-DistillSetupRuntime.ps1"
 #define CommonScript "DistillInstallCommon.ps1"
 
 [Setup]
@@ -102,7 +178,7 @@ AppName=Distill
 AppVersion={#Version}
 AppPublisher=Heribert Gasparoli
 VersionInfoVersion={#VersionCore}
-DefaultDirName={commonpf64}\KlacksDistillSetup
+DefaultDirName={#SetupFolder}
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -143,11 +219,11 @@ english.RuntimeRestart=Windows asks for a restart to finish the installation of 
 english.PortInUse=Port %1 is used by the program %2 (process %3). Distill needs this port. Close that program or change its settings, then run the setup again. Nothing was changed.
 english.PortReserved=Port %1 cannot be used on this computer; Windows may reserve it (for example for Hyper-V or WSL). Nothing was changed.
 english.CheckFailed=The setup could not check this computer (%1). Nothing was changed.
+english.WrongFolder=This setup installs only into %1. Run it without /DIR. Nothing was changed.
 english.OtherVersionInstalled=Distill %1 is installed on this computer; this setup contains version %2. An installed version of Distill cannot be replaced yet.%n%nUninstall Distill in the Windows settings (Apps > Installed apps) and keep its data. Then run this setup again: it takes the data over.
 english.OpenDistill=Open Distill
-english.OpenReport=Open the installation report
 english.FinishReady=Distill is installed and running. When it opens for the first time, you set the owner password. Later you open Distill from the Start menu ("Distill").
-english.FinishFailed=The installation did not finish. The installation report is here:
+english.FinishFailed=The installation did not finish. The installation report (administrators only) is here:
 english.AskRemoveData=Also delete the data of Distill (database with notes and accounts, keys, settings, speech models and backups)?%n%nChoose No to keep the data for a later installation.
 english.UninstallFailed=Distill could not be removed completely. It stays in the list of installed apps, so you can start the uninstallation from there again.%n%nPlease restart the computer and then start the uninstallation again.
 english.UninstallFailedReport=The uninstallation report is here:
@@ -161,11 +237,11 @@ german.RuntimeRestart=Windows möchte neu starten, um die Installation von .NET 
 german.PortInUse=Port %1 wird vom Programm %2 (Prozess %3) verwendet. Distill braucht diesen Port. Beende dieses Programm oder ändere seine Einstellungen und starte das Setup danach erneut. Es wurde nichts verändert.
 german.PortReserved=Port %1 kann auf diesem Computer nicht verwendet werden; Windows reserviert ihn möglicherweise (zum Beispiel für Hyper-V oder WSL). Es wurde nichts verändert.
 german.CheckFailed=Das Setup konnte diesen Computer nicht prüfen (%1). Es wurde nichts verändert.
+german.WrongFolder=Dieses Setup installiert nur nach %1. Starte es ohne /DIR. Es wurde nichts verändert.
 german.OtherVersionInstalled=Auf diesem Computer ist Distill %1 installiert; dieses Setup enthält die Version %2. Eine installierte Version von Distill kann noch nicht ersetzt werden.%n%nDeinstalliere Distill in den Windows-Einstellungen (Apps > Installierte Apps) und behalte dabei die Daten. Starte danach dieses Setup erneut: Es übernimmt die Daten.
 german.OpenDistill=Distill öffnen
-german.OpenReport=Installationsbericht öffnen
 german.FinishReady=Distill ist installiert und läuft. Beim ersten Öffnen legst du das Passwort des Owners fest. Später öffnest du Distill über das Startmenü ("Distill").
-german.FinishFailed=Die Installation wurde nicht abgeschlossen. Der Installationsbericht liegt hier:
+german.FinishFailed=Die Installation wurde nicht abgeschlossen. Der Installationsbericht (nur für Administratoren) liegt hier:
 german.AskRemoveData=Sollen auch die Daten von Distill gelöscht werden (Datenbank mit Notizen und Konten, Schlüssel, Einstellungen, Sprachmodelle und Sicherungen)?%n%nMit Nein bleiben die Daten für eine spätere Installation erhalten.
 german.UninstallFailed=Distill konnte nicht vollständig entfernt werden. Distill bleibt in der Liste der installierten Apps, damit du die Deinstallation dort erneut starten kannst.%n%nBitte starte den Computer neu und starte die Deinstallation danach noch einmal.
 german.UninstallFailedReport=Der Deinstallationsbericht liegt hier:
@@ -179,11 +255,11 @@ french.RuntimeRestart=Windows demande un redémarrage pour terminer l'installati
 french.PortInUse=Le port %1 est utilisé par le programme %2 (processus %3). Distill a besoin de ce port. Fermez ce programme ou modifiez ses paramètres, puis relancez l'installation. Rien n'a été modifié.
 french.PortReserved=Le port %1 ne peut pas être utilisé sur cet ordinateur ; Windows le réserve peut-être (par exemple pour Hyper-V ou WSL). Rien n'a été modifié.
 french.CheckFailed=L'installation n'a pas pu vérifier cet ordinateur (%1). Rien n'a été modifié.
+french.WrongFolder=Cette installation s'installe uniquement dans %1. Lancez-la sans /DIR. Rien n'a été modifié.
 french.OtherVersionInstalled=Distill %1 est installé sur cet ordinateur ; cette installation contient la version %2. Une version installée de Distill ne peut pas encore être remplacée.%n%nDésinstallez Distill dans les paramètres de Windows (Applications > Applications installées) en conservant les données. Relancez ensuite cette installation : elle reprend les données.
 french.OpenDistill=Ouvrir Distill
-french.OpenReport=Ouvrir le rapport d'installation
 french.FinishReady=Distill est installé et fonctionne. À la première ouverture, vous définissez le mot de passe du propriétaire. Ensuite, vous ouvrez Distill depuis le menu Démarrer (« Distill »).
-french.FinishFailed=L'installation ne s'est pas terminée. Le rapport d'installation se trouve ici :
+french.FinishFailed=L'installation ne s'est pas terminée. Le rapport d'installation (administrateurs uniquement) se trouve ici :
 french.AskRemoveData=Supprimer aussi les données de Distill (base de données avec notes et comptes, clés, paramètres, modèles vocaux et sauvegardes) ?%n%nChoisissez Non pour conserver les données pour une installation ultérieure.
 french.UninstallFailed=Distill n'a pas pu être entièrement supprimé. Il reste dans la liste des applications installées, afin que vous puissiez relancer la désinstallation depuis celle-ci.%n%nVeuillez redémarrer l'ordinateur, puis relancer la désinstallation.
 french.UninstallFailedReport=Le rapport de désinstallation se trouve ici :
@@ -197,22 +273,25 @@ italian.RuntimeRestart=Windows chiede un riavvio per completare l'installazione 
 italian.PortInUse=La porta %1 è usata dal programma %2 (processo %3). Distill ha bisogno di questa porta. Chiudere quel programma o modificarne le impostazioni, poi avviare di nuovo l'installazione. Non è stato modificato nulla.
 italian.PortReserved=La porta %1 non può essere usata su questo computer; Windows potrebbe riservarla (ad esempio per Hyper-V o WSL). Non è stato modificato nulla.
 italian.CheckFailed=L'installazione non ha potuto verificare questo computer (%1). Non è stato modificato nulla.
+italian.WrongFolder=Questa installazione installa solo in %1. Avviarla senza /DIR. Non è stato modificato nulla.
 italian.OtherVersionInstalled=Su questo computer è installato Distill %1; questa installazione contiene la versione %2. Una versione installata di Distill non può ancora essere sostituita.%n%nDisinstallare Distill nelle impostazioni di Windows (App > App installate) conservando i dati. Poi avviare di nuovo questa installazione: riprende i dati.
 italian.OpenDistill=Apri Distill
-italian.OpenReport=Apri il rapporto di installazione
 italian.FinishReady=Distill è installato e in funzione. Alla prima apertura si imposta la password del proprietario. In seguito si apre Distill dal menu Start ("Distill").
-italian.FinishFailed=L'installazione non è stata completata. Il rapporto di installazione si trova qui:
+italian.FinishFailed=L'installazione non è stata completata. Il rapporto di installazione (solo amministratori) si trova qui:
 italian.AskRemoveData=Eliminare anche i dati di Distill (database con note e account, chiavi, impostazioni, modelli vocali e backup)?%n%nScegliere No per conservare i dati per un'installazione successiva.
 italian.UninstallFailed=Non è stato possibile rimuovere completamente Distill. Rimane nell'elenco delle app installate, così da poter avviare di nuovo la disinstallazione da lì.%n%nRiavviare il computer e poi avviare di nuovo la disinstallazione.
 italian.UninstallFailedReport=Il rapporto di disinstallazione si trova qui:
 italian.UninstallFailedNoReport=Non è stato scritto alcun rapporto di disinstallazione.
 
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{tmp}\package"; Flags: ignoreversion recursesubdirs createallsubdirs deleteafterinstall
-Source: "{#SourceDir}\scripts\Uninstall-Distill.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
-Source: "{#SourceDir}\scripts\{#CommonScript}"; DestDir: "{app}\scripts"; Flags: ignoreversion
-Source: "{#SourceDir}\scripts\{#PortCheckScript}"; Flags: dontcopy
-Source: "{#SourceDir}\scripts\{#CommonScript}"; Flags: dontcopy
+Source: "{#SourceDir}\{#ScriptsFolder}\Uninstall-Distill.ps1"; DestDir: "{app}\{#ScriptsFolder}"; Flags: ignoreversion
+Source: "{#SourceDir}\{#ScriptsFolder}\{#CommonScript}"; DestDir: "{app}\{#ScriptsFolder}"; Flags: ignoreversion
+Source: "{#SourceDir}\{#ScriptsFolder}\{#PortCheckScript}"; Flags: dontcopy
+Source: "{#SourceDir}\{#ScriptsFolder}\{#RuntimeCheckScript}"; Flags: dontcopy
+Source: "{#SourceDir}\{#ScriptsFolder}\{#CommonScript}"; Flags: dontcopy
+Source: "{#SourceDir}\{#BundleFolder}\{#ReleaseFile}"; Flags: dontcopy
 Source: "{#IconFileName}"; DestDir: "{app}"; Flags: ignoreversion
 #if Flavour == "store"
 Source: "{#RuntimeDir}\{#AspNetCoreFile}"; Flags: dontcopy noencryption
@@ -220,35 +299,33 @@ Source: "{#RuntimeDir}\{#NetCoreFile}"; Flags: dontcopy noencryption
 #endif
 
 [Icons]
-Name: "{autoprograms}\Distill"; Filename: "{sys}\conhost.exe"; Parameters: "--headless ""{sys}\WindowsPowerShell\v1.0\powershell.exe"" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{commonpf64}\KlacksDistill\scripts\Open-Distill.ps1"""; WorkingDir: "{commonpf64}\KlacksDistill\scripts"; IconFilename: "{app}\{#IconFileName}"
+Name: "{autoprograms}\Distill"; Filename: "{sys}\conhost.exe"; Parameters: "{#LauncherParameters}"; WorkingDir: "{#ProgramRoot}\{#ScriptsFolder}"; IconFilename: "{app}\{#IconFileName}"
 
 [UninstallDelete]
-Type: files; Name: "{app}\{#InstallReportPrefix}*.txt"
-Type: files; Name: "{app}\{#UninstallReportPrefix}*.txt"
+Type: files; Name: "{app}\{#ReportsFolder}\{#InstallReportPrefix}*.txt"
+Type: files; Name: "{app}\{#ReportsFolder}\{#UninstallReportPrefix}*.txt"
+Type: dirifempty; Name: "{app}\{#ReportsFolder}"
 
 [Run]
-Filename: "{sys}\conhost.exe"; Parameters: "--headless ""{sys}\WindowsPowerShell\v1.0\powershell.exe"" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{commonpf64}\KlacksDistill\scripts\Open-Distill.ps1"""; Description: "{cm:OpenDistill}"; Flags: postinstall runasoriginaluser nowait skipifsilent; Check: InstallSucceeded
-Filename: "{code:GetReportFile}"; Description: "{cm:OpenReport}"; Flags: postinstall runasoriginaluser shellexec nowait skipifsilent; Check: InstallFailed
+Filename: "{sys}\conhost.exe"; Parameters: "{#LauncherParameters}"; Description: "{cm:OpenDistill}"; Flags: postinstall runasoriginaluser nowait skipifsilent; Check: InstallSucceeded
 
 [Code]
 const
   PollMilliseconds = 500;
   ExitCodeInstallFailed = 1;
-  PortCheckFree = 0;
-  PortCheckProblem = 1;
+  { The exit codes of the check scripts ($DistillCheckPassed, ...Found, ...Failed, ...ReservedPort of DistillInstallCommon.ps1). }
+  CheckPassed = 0;
+  CheckFound = 1;
+  CheckFailedCode = 2;
+  CheckReservedPort = 3;
   RebootRequiredExitCode = 3010;
   NotStartedExitCode = -1;
+  { $DistillAspNetCoreFramework and $DistillNetCoreFramework of DistillInstallCommon.ps1. }
   AspNetCoreFramework = 'Microsoft.AspNetCore.App';
   NetCoreFramework = 'Microsoft.NETCore.App';
   ReleaseVersionPrefix = 'version ';
   FieldSeparator = '|';
-  ReservedPortKind = 'reserved';
-  VersionParts = 4;
-  MinVersionParts = 2;
-  MaxVersionDigits = 9;
-
-type
-  TRuntimeVersion = array[0..3] of Integer;
+  Sha256Length = {#Sha256Length};
 
 function SetTimer(Window: LongWord; EventId: LongWord; Elapse: LongWord; TimerProc: LongWord): LongWord;
   external 'SetTimer@user32.dll stdcall';
@@ -280,17 +357,6 @@ begin
       Result := True;
 end;
 
-function IsDigits(const Value: String): Boolean;
-var
-  I: Integer;
-begin
-  Result := Length(Value) > 0;
-  for I := 1 to Length(Value) do
-    if (Value[I] < '0') or (Value[I] > '9') then
-      Result := False;
-end;
-
-
 { The text before the first separator; Line keeps the rest (empty when there is no separator). Never assign the result to the
   variable passed as Line: Pascal Script then keeps the rest, not the result. }
 function NextField(var Line: String; const Separator: String): String;
@@ -310,83 +376,11 @@ begin
   end;
 end;
 
-{ The numeric part of a runtime folder name ("10.0.16", "10.0.0-rc.2" -> 10.0.0) as up to four numbers, missing ones -1; False when
-  it is no version of two to four numbers. The rule of ConvertTo-DistillRuntimeVersion in DistillInstallCommon.ps1. }
-function ParseRuntimeVersion(const Name: String; var Version: TRuntimeVersion): Boolean;
-var
-  Count: Integer;
-  Part, Rest, Numeric: String;
+function FirstLine(const Lines: TArrayOfString): String;
 begin
-  Rest := Name;
-  Numeric := NextField(Rest, '-');
-  for Count := 0 to VersionParts - 1 do
-    Version[Count] := -1;
-  Count := 0;
-  Result := Numeric <> '';
-  while Result and (Numeric <> '') do
-  begin
-    Part := NextField(Numeric, '.');
-    if (Count >= VersionParts) or (not IsDigits(Part)) or (Length(Part) > MaxVersionDigits) then
-      Result := False
-    else
-    begin
-      Version[Count] := StrToInt(Part);
-      Count := Count + 1;
-    end;
-  end;
-  Result := Result and (Count >= MinVersionParts);
-end;
-
-function CompareRuntimeVersions(const A, B: TRuntimeVersion): Integer;
-var
-  I: Integer;
-begin
-  Result := 0;
-  for I := 0 to VersionParts - 1 do
-    if A[I] <> B[I] then
-    begin
-      if A[I] > B[I] then
-        Result := 1
-      else
-        Result := -1;
-      Exit;
-    end;
-end;
-
-{ The folder the apphost takes the runtimes from: the registered install location of this architecture (64-bit registry view in
-  64-bit install mode, as Get-DistillDotnetRoot reads it), else dotnet in the 64-bit program folder. }
-function DotnetRoot: String;
-var
-  Location: String;
-begin
-  if RegQueryStringValue(HKLM, 'SOFTWARE\dotnet\Setup\InstalledVersions\{#Arch}', 'InstallLocation', Location) and
-    (Location <> '') and DirExists(Location) then
-    Result := RemoveBackslashUnlessRoot(Location)
-  else
-    Result := ExpandConstant('{commonpf64}\dotnet');
-end;
-
-{ True when a version of the framework with the major version of the pin, at or above the pin, is installed. }
-function FrameworkPresent(const Framework: String): Boolean;
-var
-  Find: TFindRec;
-  Root: String;
-  Pin, Installed: TRuntimeVersion;
-begin
-  Result := False;
-  if not ParseRuntimeVersion('{#RuntimeVersion}', Pin) then
-    RaiseException('The runtime pin {#RuntimeVersion} is no version.');
-  Root := DotnetRoot + '\shared\' + Framework + '\';
-  if FindFirst(Root + '*', Find) then
-  try
-    repeat
-      if ((Find.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ParseRuntimeVersion(Find.Name, Installed) and
-        (Installed[0] = Pin[0]) and (CompareRuntimeVersions(Installed, Pin) >= 0) then
-        Result := True;
-    until not FindNext(Find);
-  finally
-    FindClose(Find);
-  end;
+  Result := '';
+  if GetArrayLength(Lines) > 0 then
+    Result := Lines[0];
 end;
 
 function PresenceText(Present: Boolean): String;
@@ -404,7 +398,7 @@ var
   I: Integer;
 begin
   Result := '';
-  if LoadStringsFromFile(ExpandConstant('{#ProgramRoot}\current\RELEASE'), Lines) then
+  if LoadStringsFromFile(ExpandConstant('{#ProgramRoot}\{#CurrentLink}\{#ReleaseFile}'), Lines) then
     for I := 0 to GetArrayLength(Lines) - 1 do
       if Copy(Lines[I], 1, Length(ReleaseVersionPrefix)) = ReleaseVersionPrefix then
         Result := Trim(Copy(Lines[I], Length(ReleaseVersionPrefix) + 1, Length(Lines[I])));
@@ -434,53 +428,137 @@ begin
 #endif
 end;
 
-{ Runs Test-DistillSetupPorts.ps1; '' when ports 5080 and 5095 can be used, else the message naming the program or the reservation. }
-function CheckPorts: String;
-var
-  ResultFile, Arguments, Line, Kind, Port, ProcessId: String;
-  Lines: TArrayOfString;
-  Code: Integer;
+{ Puts the check scripts and the bundle's RELEASE into the temporary folder (before the package itself is copied). }
+procedure ExtractCheckFiles;
 begin
-  Result := '';
   ExtractTemporaryFile('{#CommonScript}');
   ExtractTemporaryFile('{#PortCheckScript}');
-  ResultFile := ExpandConstant('{tmp}\distill-port-check.txt');
-  Arguments := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\{#PortCheckScript}') + '" -ResultPath "' + ResultFile + '"';
-  if not Exec(PowerShellExe, Arguments, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then
-  begin
-    Result := FmtMessage(CustomMessage('CheckFailed'), [SysErrorMessage(Code)]);
-    Exit;
-  end;
-  Line := '';
-  if LoadStringsFromFile(ResultFile, Lines) and (GetArrayLength(Lines) > 0) then
-    Line := Lines[0];
-  Log('Port check: exit code ' + IntToStr(Code) + ', "' + Line + '"');
-  if Code = PortCheckFree then
-    Exit;
-  if Code <> PortCheckProblem then
-  begin
-    if Line = '' then
-      Line := 'exit code ' + IntToStr(Code);
-    Result := FmtMessage(CustomMessage('CheckFailed'), [Line]);
-    Exit;
-  end;
-  Kind := NextField(Line, FieldSeparator);
-  Port := NextField(Line, FieldSeparator);
-  if Kind = ReservedPortKind then
-    Result := FmtMessage(CustomMessage('PortReserved'), [Port])
+  ExtractTemporaryFile('{#RuntimeCheckScript}');
+  ExtractTemporaryFile('{#ReleaseFile}');
+end;
+
+{ Runs one check script of the package hidden with -ResultPath; True when it ran. Code is its exit code, Lines its result file. }
+function RunCheck(const Script, Arguments, ResultName: String; var Code: Integer; var Lines: TArrayOfString): Boolean;
+var
+  ResultFile: String;
+begin
+  ResultFile := ExpandConstant('{tmp}\') + ResultName;
+  DeleteFile(ResultFile);
+  SetArrayLength(Lines, 0);
+  Result := Exec(PowerShellExe, '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\') + Script + '" -ResultPath "' +
+    ResultFile + '"' + Arguments, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code);
+  if Result then
+    LoadStringsFromFile(ResultFile, Lines)
+  else
+    Log(Script + ' could not be started: ' + SysErrorMessage(Code));
+end;
+
+function CheckFailedText(Started: Boolean; Code: Integer; const Lines: TArrayOfString): String;
+var
+  Reason: String;
+begin
+  if not Started then
+    Reason := SysErrorMessage(Code)
   else
   begin
+    Reason := FirstLine(Lines);
+    if Reason = '' then
+      Reason := 'exit code ' + IntToStr(Code);
+  end;
+  Result := FmtMessage(CustomMessage('CheckFailed'), [Reason]);
+end;
+
+{ '' when ports 5080 and 5095 can be used, else the message naming the program or the reservation. The kind is the exit code of
+  Test-DistillSetupPorts.ps1; its first line holds the port (and the process). }
+function CheckPorts: String;
+var
+  Lines: TArrayOfString;
+  Code: Integer;
+  Started: Boolean;
+  Line, Port, ProcessId: String;
+begin
+  Result := '';
+  Started := RunCheck('{#PortCheckScript}', '', 'distill-port-check.txt', Code, Lines);
+  Line := FirstLine(Lines);
+  Log('Port check: exit code ' + IntToStr(Code) + ', "' + Line + '"');
+  if Started and (Code = CheckPassed) then
+    Exit;
+  if Started and (Code = CheckFound) then
+  begin
+    NextField(Line, FieldSeparator);
+    Port := NextField(Line, FieldSeparator);
     ProcessId := NextField(Line, FieldSeparator);
     Result := FmtMessage(CustomMessage('PortInUse'), [Port, Line, ProcessId]);
+  end
+  else if Started and (Code = CheckReservedPort) then
+  begin
+    NextField(Line, FieldSeparator);
+    Port := NextField(Line, FieldSeparator);
+    Result := FmtMessage(CustomMessage('PortReserved'), [Port]);
+  end
+  else
+    Result := CheckFailedText(Started, Code, Lines);
+end;
+
+{ Runs Test-DistillSetupRuntime.ps1 against the minimums of the bundle's RELEASE; '' with the missing frameworks set, else the
+  message of a failed check. }
+function CheckRuntime(var AspNetCoreMissing, NetCoreMissing: Boolean): String;
+var
+  Lines: TArrayOfString;
+  Code, I: Integer;
+  Started: Boolean;
+  Line, Name: String;
+begin
+  Result := '';
+  AspNetCoreMissing := False;
+  NetCoreMissing := False;
+  Started := RunCheck('{#RuntimeCheckScript}', ' -ReleasePath "' + ExpandConstant('{tmp}\{#ReleaseFile}') + '"',
+    'distill-runtime-check.txt', Code, Lines);
+  if not Started or ((Code <> CheckPassed) and (Code <> CheckFound)) then
+  begin
+    Result := CheckFailedText(Started, Code, Lines);
+    Log('Runtime check failed: ' + Result);
+    Exit;
   end;
+  for I := 1 to GetArrayLength(Lines) - 1 do
+  begin
+    Line := Lines[I];
+    Name := NextField(Line, FieldSeparator);
+    if Name = AspNetCoreFramework then
+      AspNetCoreMissing := True
+    else if Name = NetCoreFramework then
+      NetCoreMissing := True;
+  end;
+  Log('Runtime check in ' + FirstLine(Lines) + ' against the minimums of RELEASE: ' + AspNetCoreFramework + ' ' +
+    PresenceText(not AspNetCoreMissing) + ', ' + NetCoreFramework + ' ' + PresenceText(not NetCoreMissing));
+end;
+
+{ True when the check runs and finds the framework at or above its RELEASE minimum. }
+function FrameworkPresent(const Framework: String): Boolean;
+var
+  AspNetCoreMissing, NetCoreMissing: Boolean;
+begin
+  Result := False;
+  if CheckRuntime(AspNetCoreMissing, NetCoreMissing) <> '' then
+    Exit;
+  if Framework = AspNetCoreFramework then
+    Result := not AspNetCoreMissing
+  else
+    Result := not NetCoreMissing;
 end;
 
 #if Flavour == "web"
-{ Web flavour: downloads the needed installers of the pin into the temporary folder; DownloadTemporaryFile checks their SHA-256 and raises on any
-  difference. '' on success, else the message. }
+{ Web flavour: downloads the needed installers of the pin into the temporary folder; DownloadTemporaryFile checks their SHA-256 and
+  raises on any difference (an empty SHA-256 would switch that check off, so a pin without one is refused). '' on success, else the
+  message. }
 function FetchRuntimeInstallers(AspNetCore, NetCore: Boolean): String;
 begin
   Result := '';
+  if (Length('{#AspNetCoreSha256}') <> Sha256Length) or (Length('{#NetCoreSha256}') <> Sha256Length) then
+  begin
+    Result := FmtMessage(CustomMessage('RuntimeDownloadFailed'), ['no SHA-256 in the runtime pin']);
+    Exit;
+  end;
   try
     if WizardSilent then
     begin
@@ -563,12 +641,8 @@ var
   AspNetCoreMissing, NetCoreMissing: Boolean;
   Details: String;
 begin
-  Result := '';
-  AspNetCoreMissing := not FrameworkPresent(AspNetCoreFramework);
-  NetCoreMissing := not FrameworkPresent(NetCoreFramework);
-  Log('Runtime check in ' + DotnetRoot + ' against {#RuntimeVersion}: ' + AspNetCoreFramework + ' ' + PresenceText(not AspNetCoreMissing) +
-    ', ' + NetCoreFramework + ' ' + PresenceText(not NetCoreMissing));
-  if not (AspNetCoreMissing or NetCoreMissing) then
+  Result := CheckRuntime(AspNetCoreMissing, NetCoreMissing);
+  if (Result <> '') or not (AspNetCoreMissing or NetCoreMissing) then
     Exit;
   Result := FetchRuntimeInstallers(AspNetCoreMissing, NetCoreMissing);
   if Result <> '' then
@@ -611,7 +685,8 @@ begin
         Exit;
       end;
     end;
-    if not (FrameworkPresent(AspNetCoreFramework) and FrameworkPresent(NetCoreFramework)) then
+    Result := CheckRuntime(AspNetCoreMissing, NetCoreMissing);
+    if (Result = '') and (AspNetCoreMissing or NetCoreMissing) then
       Result := FmtMessage(CustomMessage('RuntimeFailed'), [Trim(Details)]);
   finally
     if not WizardSilent then
@@ -619,10 +694,18 @@ begin
   end;
 end;
 
-{ Before any change: ports, then the .NET runtime. A non-empty answer stops the setup (exit code 7) with that message. }
+{ Before any change: the setup folder (a /DIR= elsewhere is refused: the uninstaller and the reports belong there), the ports, then
+  the .NET runtime. A non-empty answer stops the setup (exit code 7) with that message. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  Result := CheckPorts;
+  Result := '';
+  if CompareText(ExpandConstant('{app}'), ExpandConstant('{#SetupFolder}')) <> 0 then
+    Result := FmtMessage(CustomMessage('WrongFolder'), [ExpandConstant('{#SetupFolder}')]);
+  if Result = '' then
+  begin
+    ExtractCheckFiles;
+    Result := CheckPorts;
+  end;
   if Result = '' then
     Result := EnsureRuntime;
   if Result <> '' then
@@ -634,19 +717,9 @@ begin
   Result := RuntimeRestartNeeded;
 end;
 
-function GetReportFile(Param: String): String;
-begin
-  Result := ReportFile;
-end;
-
 function InstallSucceeded: Boolean;
 begin
   Result := not Failed;
-end;
-
-function InstallFailed: Boolean;
-begin
-  Result := Failed;
 end;
 
 function ReadLastStatusLine(const StatusFile: String): String;
@@ -681,10 +754,10 @@ begin
 
   InstallStatusFile := ExpandConstant('{tmp}\distill-install-status.txt');
   DeleteFile(InstallStatusFile);
-  ReportFile := ExpandConstant('{app}\{#InstallReportPrefix}') + GetDateTimeString('{#ReportTimestampFormat}', #0, #0) + '.txt';
-  Arguments := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\package\scripts\Install-DistillPackage.ps1') + '"' +
+  ReportFile := ExpandConstant('{app}\{#ReportsFolder}\{#InstallReportPrefix}') + GetDateTimeString('{#ReportTimestampFormat}', #0, #0) + '.txt';
+  Arguments := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\package\{#ScriptsFolder}\Install-DistillPackage.ps1') + '"' +
     ' -Unattended -ReportPath "' + ReportFile + '" -StatusFile "' + InstallStatusFile + '"' +
-    ' -HealthTimeoutSeconds {#HealthWaitSeconds} -RuntimeMinimum {#RuntimeVersion}';
+    ' -HealthTimeoutSeconds {#HealthWaitSeconds}';
 
   Log('Install script arguments: ' + Arguments);
   WizardForm.StatusLabel.Caption := CustomMessage('InstallingStep');
@@ -755,8 +828,8 @@ var
 begin
   if CurUninstallStep <> usUninstall then
     Exit;
-  UninstallReport := ExpandConstant('{app}\{#UninstallReportPrefix}') + GetDateTimeString('{#ReportTimestampFormat}', #0, #0) + '.txt';
-  Arguments := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\Uninstall-Distill.ps1') + '"' +
+  UninstallReport := ExpandConstant('{app}\{#ReportsFolder}\{#UninstallReportPrefix}') + GetDateTimeString('{#ReportTimestampFormat}', #0, #0) + '.txt';
+  Arguments := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\{#ScriptsFolder}\Uninstall-Distill.ps1') + '"' +
     ' -LogPath "' + UninstallReport + '"';
   if AskRemoveData then
     Arguments := Arguments + ' -RemoveData';
