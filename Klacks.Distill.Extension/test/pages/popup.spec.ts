@@ -125,6 +125,33 @@ describe('popup', () => {
     expect(element('message').textContent).toBe(text);
   });
 
+  it.each([
+    ['no-form', 'fillNoForm'],
+    ['refused', 'fillForeignForm'],
+    ['wrong-address', 'fillWrongAddress'],
+    ['no-entry', 'fillNoEntry'],
+    ['not-allowed', 'fillNotAllowed'],
+    ['filled', 'badgeFilled'],
+  ])('says on opening what the last fill of this tab led to: %s as %s', async (outcome, text) => {
+    state = 'unlocked';
+    answers['last-fill-outcome'] = { ok: true, outcome };
+    await loadPage('popup');
+    expect(element('state').textContent).toBe('stateUnlocked');
+    expect(shown('message')).toBe(true);
+    expect(element('message').textContent).toBe(text);
+  });
+
+  it('says nothing on opening when this tab has no fill outcome, and does not ask while locked', async () => {
+    state = 'unlocked';
+    await loadPage('popup');
+    expect(sentOf('last-fill-outcome')).toEqual([{ type: 'last-fill-outcome' }]);
+    expect(shown('message')).toBe(false);
+    fake.runtime.sent.length = 0;
+    state = 'locked';
+    await loadPage('popup');
+    expect(sentOf('last-fill-outcome')).toEqual([]);
+  });
+
   it('locks, fills the current tab and opens the manage page from its icons', async () => {
     state = 'unlocked';
     answers['fill-active-tab'] = { ok: false, outcome: 'unknown-outcome' };

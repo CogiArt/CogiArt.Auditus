@@ -7,10 +7,13 @@
  * events so frameworks notice. The fill can be limited to one path, the path of the stored login address, so a form on another page
  * of the same site is never taken for the login; the path is checked again on every look. A dry run looks for the form in the same way, reports what a fill
  * would do and changes nothing; it carries no secret. A form whose own address, or the address of one of its submit controls, leads to
- * another origin is refused, in the dry run too; the addresses are read as attributes, so a field named "action" cannot hide them. The
+ * another origin is refused, in the dry run too; the addresses are read as attributes, so a field named "action" cannot hide them.
+ * A page whose base address lies on another origin is refused as well, because relative form and submit addresses resolve against it. The
  * function never submits, never clicks and reads nothing back. It stays
- * self-contained because the browser serialises it into the page.
- * @param request - Expected origin, username, password, mode (full or password-only), the only path to fill on (null for any path),
+ * self-contained because the browser serialises it into the page. Chromium passes the request through a serialisation that drops
+ * properties whose value is null, so every field is a plain string, number or boolean, and a missing path counts as a path that
+ * matches no page (fail closed).
+ * @param request - Expected origin, username, password, mode (full or password-only), the only path to fill on (an empty text for any path),
  * whether this is a dry run, wait time and poll interval
  */
 import type { FillOutcome } from './fill-outcome.type.js';
@@ -18,8 +21,12 @@ import type { FillRequest } from './fill-request.interface.js';
 
 export async function fillInPage(request: FillRequest): Promise<FillOutcome> {
   const passwordSelector = 'input[type="password"]';
-  const usernameSelector = 'input[autocomplete="username"], input[type="email"], input[type="text"], input[type="tel"], input:not([type])';
+  const usernameSelector = 'input[autocomplete~="username"], input[type="email"], input[type="text"], input[type="tel"], input:not([type])';
   const usernameAutocomplete = 'username';
+  const autocompleteAttribute = 'autocomplete';
+  const tokenSeparator = /\s+/;
+  const anyPath = '';
+  const noAutocomplete = '';
   const emailType = 'email';
   const hiddenType = 'hidden';
   const noDisplay = 'none';
@@ -68,10 +75,12 @@ export async function fillInPage(request: FillRequest): Promise<FillOutcome> {
     );
   };
 
+  const isUsernameByAutocomplete = (input: HTMLInputElement): boolean =>
+    (input.getAttribute(autocompleteAttribute) ?? noAutocomplete).trim().toLowerCase().split(tokenSeparator).includes(usernameAutocomplete);
+
   const findUsername = (scope: ParentNode, before: HTMLInputElement | null): HTMLInputElement | null => {
     const candidates = Array.from(scope.querySelectorAll<HTMLInputElement>(usernameSelector)).filter(isUsable);
-    const preferred =
-      candidates.find((input) => input.autocomplete === usernameAutocomplete) ?? candidates.find((input) => input.type === emailType);
+    const preferred = candidates.find(isUsernameByAutocomplete) ?? candidates.find((input) => input.type === emailType);
     if (preferred !== undefined) return preferred;
     const preceding =
       before === null
@@ -81,7 +90,8 @@ export async function fillInPage(request: FillRequest): Promise<FillOutcome> {
   };
 
   const attempt = (): FillOutcome | null => {
-    if (request.onlyOnPath !== null && window.location.pathname !== request.onlyOnPath) return null;
+    if (request.onlyOnPath !== anyPath && window.location.pathname !== request.onlyOnPath) return null;
+    if (leadsElsewhere(document.baseURI)) return 'refused';
     const password = Array.from(document.querySelectorAll<HTMLInputElement>(passwordSelector)).find(isUsable) ?? null;
     if (password !== null) {
       if (password.form !== null && submitsElsewhere(password.form)) return 'refused';

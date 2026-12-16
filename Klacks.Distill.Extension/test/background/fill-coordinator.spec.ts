@@ -196,8 +196,8 @@ describe('fill coordinator: a tab opened from Distill', () => {
     await settle();
     expect(fake.scripting.executed.length).toBe(4);
     expect(fake.scripting.executed[3]?.target).toEqual({ tabId: TAB_ID, documentIds: ['DOC2'] });
-    expect(requestOf(2)).toEqual({ ...DRY_RUN, mode: 'password-only', onlyOnPath: null });
-    expect(requestOf(3)).toEqual({ ...REAL_FILL, mode: 'password-only', onlyOnPath: null });
+    expect(requestOf(2)).toEqual({ ...DRY_RUN, mode: 'password-only', onlyOnPath: '' });
+    expect(requestOf(3)).toEqual({ ...REAL_FILL, mode: 'password-only', onlyOnPath: '' });
     fake.webNavigation.emitDomReady({ ...ready, documentId: 'DOC3' });
     await settle();
     expect(fake.scripting.executed.length).toBe(4);
@@ -332,6 +332,7 @@ describe('fill coordinator: a tab opened from Distill', () => {
     ['without its sites', { ...PENDING, allowedOrigins: undefined }],
     ['with sites that are not text', { ...PENDING, allowedOrigins: [7] }],
     ['with an unknown stage', { ...PENDING, stage: 'all' }],
+    ['with an empty login path, which would lift the path limit', { ...PENDING, loginPath: '' }],
   ])('ignores a stored pending fill %s', async (_name, stored) => {
     await fake.storage.session.set({ pendingFill: stored });
     fake.scripting.results.push('filled', 'filled');
@@ -362,7 +363,7 @@ describe('fill coordinator: fill this tab', () => {
     expect(fake.scripting.executed.length).toBe(1);
     expect(fake.scripting.executed[0]?.target).toEqual({ tabId: 7, frameIds: [0] });
     expect(fake.scripting.executed[0]?.func).toBe(fillInPage);
-    expect(requestOf(0)).toEqual({ ...REAL_FILL, onlyOnPath: null });
+    expect(requestOf(0)).toEqual({ ...REAL_FILL, onlyOnPath: '' });
     expect(fake.action.textOf(7)).toBe('✓');
     expect(pendingInStorage()).toBeUndefined();
   });
@@ -446,5 +447,80 @@ describe('fill coordinator: fill this tab', () => {
       expect(line).not.toContain(secret.password);
     }
     info.mockRestore();
+  });
+});
+
+describe('fill coordinator: what reaches the page and what the popup can say later', () => {
+  const findEntry = async (origin: string): Promise<string | null> => (origin === LOGIN_ORIGIN ? ENTRY_ID : null);
+
+  function nullFields(): string[] {
+    return fake.scripting.executed.flatMap((injection) =>
+      Object.entries((injection.args?.[0] ?? {}) as Record<string, unknown>)
+        .filter(([, value]) => value === null || value === undefined)
+        .map(([name]) => name),
+    );
+  }
+
+  it('sends no null field to the page, because Chromium drops it on the way (fill this tab and the password step)', async () => {
+    fake.scripting.results.push('filled');
+    await fills.fillActiveTab({ id: 7, url: POST_URL }, findEntry);
+    await fake.storage.session.set({ pendingFill: { ...PENDING, stage: 'password-only' } });
+    fake.scripting.results.push('filled', 'filled');
+    fake.webNavigation.emitDomReady(ready);
+    await settle();
+    expect(fake.scripting.executed.length).toBe(3);
+    expect(nullFields()).toEqual([]);
+  });
+
+  it('remembers the last outcome of fill this tab per tab, as a word only', async () => {
+    fake.scripting.results.push('no-form');
+    await fills.fillActiveTab({ id: 7, url: LOGIN_URL }, findEntry);
+    await fills.fillActiveTab({ id: 8, url: 'https://evil.example/' }, findEntry);
+    expect(await fills.lastOutcome(7)).toBe('no-form');
+    expect(await fills.lastOutcome(8)).toBe('no-entry');
+    expect(await fills.lastOutcome(9)).toBeNull();
+    expect(fake.storage.session.json()).not.toContain(secret.password);
+    expect(fake.storage.session.json()).not.toContain(secret.username);
+  });
+
+  it('forgets the outcome of a tab when its top frame commits a new page or the tab closes, not on a subframe', async () => {
+    fake.scripting.results.push('no-form', 'no-form');
+    await fills.fillActiveTab({ id: 7, url: LOGIN_URL }, findEntry);
+    await fills.fillActiveTab({ id: 8, url: LOGIN_URL }, findEntry);
+    fake.webNavigation.emitCommitted({ ...ready, tabId: 7, frameId: 3 });
+    await settle();
+    expect(await fills.lastOutcome(7)).toBe('no-form');
+    fake.webNavigation.emitCommitted({ ...ready, tabId: 7 });
+    fake.tabs.emitRemoved(8);
+    await settle();
+    expect(await fills.lastOutcome(7)).toBeNull();
+    expect(await fills.lastOutcome(8)).toBeNull();
+  });
+
+  it('does not put the outcome of the old page onto a page the tab committed while the fill ran', async () => {
+    const execute = fake.scripting.executeScript;
+    fake.scripting.executeScript = async (injection) => {
+      fake.webNavigation.emitCommitted({ ...ready, tabId: 7 });
+      return execute(injection);
+    };
+    fake.scripting.results.push('no-form');
+    expect(await fills.fillActiveTab({ id: 7, url: LOGIN_URL }, findEntry)).toBe('no-form');
+    await settle();
+    expect(await fills.lastOutcome(7)).toBeNull();
+  });
+
+  it('keeps no outcome for a locked vault and loses every outcome with the lock', async () => {
+    fake.scripting.results.push('no-form');
+    await fills.fillActiveTab({ id: 7, url: LOGIN_URL }, findEntry);
+    await lock.lock();
+    expect(await fills.fillActiveTab({ id: 8, url: LOGIN_URL }, findEntry)).toBe('locked');
+    expect(await fills.lastOutcome(7)).toBeNull();
+    expect(await fills.lastOutcome(8)).toBeNull();
+  });
+
+  it('ignores a stored outcome that is not a known word', async () => {
+    await fake.storage.session.set({ fillOutcomes: { 7: 'opened', 8: 'refused' } });
+    expect(await fills.lastOutcome(7)).toBeNull();
+    expect(await fills.lastOutcome(8)).toBe('refused');
   });
 });

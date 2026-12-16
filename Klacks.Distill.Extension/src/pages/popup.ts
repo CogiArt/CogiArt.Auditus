@@ -2,7 +2,9 @@
 
 /**
  * The popup of the vault extension: the same state card as the manage page (state and its next step), the vault password field while
- * locked, and the commands as icons with tooltips (unlock, lock, fill this tab, open the manage page). It keeps no state of its own;
+ * locked, and the commands as icons with tooltips (unlock, lock, fill this tab, open the manage page). While unlocked it also says in
+ * words what the last fill of the current tab led to (the meaning of the sign on the toolbar icon), whether it was started here, by
+ * the keyboard shortcut or by a link opened from Distill. It keeps no state of its own;
  * every command goes to the service worker and the state is read again afterwards. The password field is cleared as soon as its value
  * is sent.
  */
@@ -35,6 +37,12 @@ async function refresh(): Promise<void> {
   unlockForm.hidden = view !== 'locked';
   lockButton.hidden = status?.state !== 'unlocked';
   fillButton.hidden = status?.state !== 'unlocked';
+  if (status?.state === 'unlocked') await showLastFillOutcome();
+}
+
+async function showLastFillOutcome(): Promise<void> {
+  const outcome = (await sendCommand(chrome, { type: MESSAGE_TYPES.lastFillOutcome })).outcome;
+  if (outcome !== undefined) showMessage(messageLine, chrome.i18n.getMessage(outcomeTextKey(outcome)));
 }
 
 async function unlock(event: Event): Promise<void> {
