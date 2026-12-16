@@ -344,6 +344,18 @@ describe('AudioCaptureService', () => {
     expect(await starting).toBe('cancelled');
   });
 
+  it('answers cancelled, not a failure, when the request fails after release, so no caller falls back to another microphone', async () => {
+    let refuse: (error: DOMException) => void = () => undefined;
+    devices.getUserMedia.mockImplementation(() => new Promise<MediaStream>((_resolve, reject) => (refuse = reject)));
+
+    const pending = capture.start('usb', onLevel, onLost);
+    capture.release();
+    refuse(new DOMException('gone', 'OverconstrainedError'));
+
+    expect(await pending).toBe('cancelled');
+    expect(FakeAudioContext.instances).toEqual([]);
+  });
+
   it('answers cancelled and keeps no audio when released while the context starts', async () => {
     const pending = capture.start(null, onLevel, onLost);
     await Promise.resolve();
