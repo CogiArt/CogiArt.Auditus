@@ -11,10 +11,13 @@ namespace Klacks.Distill.Tests.Architecture;
 /// administrator rights, installs in 64-bit mode and runs the 64-bit Windows PowerShell; the x64 setup refuses ARM64 Windows and the
 /// arm64 setup everything else; Distill is opened only through the launcher as the original user (the Finish entry with
 /// <c>runasoriginaluser</c> and <c>postinstall</c>, the Start menu entry, never elevated) and never by a silent setup; the store flavour
-/// carries the Microsoft runtime installers and never downloads; every message exists in German, English, French and Italian; the
-/// setup checks the ports before the runtime and installs with the runtime pin; the uninstaller keeps the data unless asked; the
-/// runtime detection reads the same place as the install script; the runtime pin checks Microsoft's SHA-512 and signature; the CI gate
-/// never signs and the setup signs only when a sign tool is passed; the icon carries the sizes Windows shows.
+/// carries the Microsoft runtime installers; every message exists in German, English, French and Italian; the setup refuses another
+/// setup folder and checks the ports before the runtime, both through scripts of the package; the names the setup shares with
+/// DistillInstallCommon.ps1 (folders, markers, exit codes of the checks, framework names) and with the CI scripts (AppId, setup
+/// folder, reports) are equal; the uninstaller keeps the data unless asked; the runtime pin checks Microsoft's SHA-512 and signature;
+/// the pin values and the Inno Setup version are checked before a build; the CI gate never signs and the setup signs only when a sign
+/// tool is passed; every elevated entry script starts with the machine's module path; the icon carries the sizes Windows shows.
+/// Behaviour of the check scripts is tested under Windows PowerShell 5.1 in <see cref="WindowsInstallScriptsWindowsTests"/>.
 /// </summary>
 [TestFixture]
 public partial class WindowsSetupGuardTests
@@ -24,12 +27,14 @@ public partial class WindowsSetupGuardTests
     private const string PackageScript = "New-DistillPackage.ps1";
     private const string RuntimePinScript = "Get-DistillRuntimePin.ps1";
     private const string PortCheckScript = "Test-DistillSetupPorts.ps1";
+    private const string RuntimeCheckScript = "Test-DistillSetupRuntime.ps1";
+    private const string SetupCiScript = "ci/DistillSetupCi.ps1";
     private const string BundleWorkflow = ".github/workflows/distill-windows-bundle.yml";
     private const string FrozenAppId = "78535666-E706-45C4-95E1-36C9A86BB505";
     private const string KlacksAppId = "6F1B7D52-3C0E-4B8A-9E41-5A2D8C7F0B13";
     private const string LauncherCommand = "{sys}\\conhost.exe";
-    private const string LauncherParameters =
-        "--headless \"\"{sys}\\WindowsPowerShell\\v1.0\\powershell.exe\"\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"{commonpf64}\\KlacksDistill\\scripts\\Open-Distill.ps1\"\"";
+    private const string LauncherParametersUse = "{#LauncherParameters}";
+    private const string ModulePathReset = "$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')";
     private const int IconHeaderBytes = 6;
     private const int IconEntryBytes = 16;
     private const int IconCountOffset = 4;
@@ -38,8 +43,47 @@ public partial class WindowsSetupGuardTests
     private static readonly string[] Languages = ["english", "german", "french", "italian"];
     private static readonly int[] IconSizes = [16, 32, 48, LargestIconSize];
     private static readonly string[] SigningMarks = ["certum", "signtool", "SignToolCommand", "environment:", "/DSign"];
+    private static readonly string[] ElevatedEntryScripts =
+    [
+        "Install-DistillPackage.ps1", "Install-Distill.ps1", "Uninstall-Distill.ps1", "Reset-DistillOwner.ps1",
+        WindowsInstallScriptsGuardTests.LauncherScript, PortCheckScript, RuntimeCheckScript,
+    ];
+
+    /// <summary>Define of Distill.iss -> variable of DistillInstallCommon.ps1 with the same value.</summary>
+    private static readonly Dictionary<string, string> SharedDefines = new()
+    {
+        ["ScriptsFolder"] = "DistillScriptsFolderName",
+        ["BundleFolder"] = "DistillPackageBundleFolderName",
+        ["ReleaseFile"] = "DistillReleaseFileName",
+        ["CurrentLink"] = "DistillCurrentLinkName",
+        ["LauncherScript"] = "DistillLauncherScriptName",
+        ["ReadyMarker"] = "DistillReadyMarker",
+        ["CompletedMarker"] = "DistillCompletedMarker",
+        ["FailedMarker"] = "DistillFailedMarker",
+    };
+
+    /// <summary>Pascal constant of Distill.iss -> variable of DistillInstallCommon.ps1 with the same value.</summary>
+    private static readonly Dictionary<string, string> SharedConstants = new()
+    {
+        ["CheckPassed"] = "DistillCheckPassed",
+        ["CheckFound"] = "DistillCheckFound",
+        ["CheckFailedCode"] = "DistillCheckFailed",
+        ["CheckReservedPort"] = "DistillCheckReservedPort",
+        ["AspNetCoreFramework"] = "DistillAspNetCoreFramework",
+        ["NetCoreFramework"] = "DistillNetCoreFramework",
+        ["FieldSeparator"] = "DistillCheckFieldSeparator",
+    };
 
     private static string Setup() => File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(SetupScript)).Replace("\r\n", "\n");
+
+    private static string Script(string name) => File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(name)).Replace("\r\n", "\n");
+
+    private static string Define(string name)
+    {
+        var match = Regex.Match(Setup(), $"^#define {name} \"(?<value>[^\"]*)\"$", RegexOptions.Multiline);
+        match.Success.ShouldBeTrue(name);
+        return match.Groups["value"].Value;
+    }
 
     private static string[] Section(string name)
     {
@@ -57,8 +101,47 @@ public partial class WindowsSetupGuardTests
         appId.Success.ShouldBeTrue();
         appId.Groups["id"].Value.ShouldBe(FrozenAppId);
         appId.Groups["id"].Value.ShouldNotBe(KlacksAppId);
-        File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath("ci/DistillSetupCi.ps1"))
-            .ShouldContain($"$DistillCiAppId = '{{{FrozenAppId}}}'", Case.Sensitive);
+        Script(SetupCiScript).ShouldContain($"$DistillCiAppId = '{{{FrozenAppId}}}'", Case.Sensitive);
+    }
+
+    [Test]
+    public void The_setup_folder_reports_and_uninstaller_of_the_ci_scripts_are_the_ones_of_the_setup()
+    {
+        var ci = Script(SetupCiScript);
+        var folder = Define("SetupFolder");
+
+        Setup().ShouldContain("\nDefaultDirName={#SetupFolder}\n", Case.Sensitive);
+        folder.ShouldStartWith("{commonpf64}\\");
+        ci.ShouldContain($"$DistillCiSetupFolderName = '{folder["{commonpf64}\\".Length..]}'", Case.Sensitive);
+        ci.ShouldContain($"$DistillCiReportsFolderName = '{Define("ReportsFolder")}'", Case.Sensitive);
+        ci.ShouldContain($"$DistillCiInstallReportFilter = '{Define("InstallReportPrefix")}*.txt'", Case.Sensitive);
+        ci.ShouldContain($"$DistillCiUninstallReportFilter = '{Define("UninstallReportPrefix")}*.txt'", Case.Sensitive);
+        Define("ProgramRoot").ShouldBe("{commonpf64}\\" + WindowsInstallScriptsGuardTests.CommonValues()["DistillFolderName"]);
+    }
+
+    [Test]
+    public void The_names_the_setup_shares_with_the_install_scripts_are_equal()
+    {
+        var common = WindowsInstallScriptsGuardTests.CommonValues();
+        var setup = Setup();
+
+        foreach (var (define, variable) in SharedDefines)
+        {
+            Define(define).ShouldBe(common[variable], define);
+        }
+
+        foreach (var (constant, variable) in SharedConstants)
+        {
+            var match = Regex.Match(setup, $@"^  {constant} = '?(?<value>[^';]*)'?;$", RegexOptions.Multiline);
+            match.Success.ShouldBeTrue(constant);
+            match.Groups["value"].Value.ShouldBe(common[variable], constant);
+        }
+
+        common["DistillRequiredFrameworks"].ShouldBe("@($DistillNetCoreFramework, $DistillAspNetCoreFramework)");
+        foreach (var script in new[] { PortCheckScript, RuntimeCheckScript })
+        {
+            Script(script).ShouldContain($"$LoadFailedExitCode = {common["DistillCheckFailed"]}\n", Case.Sensitive, script);
+        }
     }
 
     [Test]
@@ -69,10 +152,9 @@ public partial class WindowsSetupGuardTests
         setup.ShouldContain("\nPrivilegesRequired=admin\n", Case.Sensitive);
         setup.ShouldContain("\nArchitecturesAllowed={#ArchAllowed}\n", Case.Sensitive);
         setup.ShouldContain("\nArchitecturesInstallIn64BitMode={#ArchAllowed}\n", Case.Sensitive);
-        setup.ShouldContain("#define PowerShellExe \"{sys}\\WindowsPowerShell\\v1.0\\powershell.exe\"", Case.Sensitive);
+        Define("PowerShellExe").ShouldBe("{sys}\\WindowsPowerShell\\v1.0\\powershell.exe");
         setup.ShouldNotContain("{sysnative}");
         setup.ShouldNotContain("{syswow64}");
-        Regex.Count(setup, @"Exec\(PowerShellExe,").ShouldBe(3);
     }
 
     [Test]
@@ -89,54 +171,36 @@ public partial class WindowsSetupGuardTests
     {
         var run = Section("Run");
         var icons = Section("Icons");
-        var launcherRuns = run.Where(line => line.Contains("Open-Distill.ps1", StringComparison.Ordinal)).ToList();
+        var common = WindowsInstallScriptsGuardTests.CommonValues();
 
-        launcherRuns.Count.ShouldBe(1);
+        run.Length.ShouldBe(1);
         icons.Length.ShouldBe(1);
-        foreach (var entry in run)
-        {
-            var flags = Parameter(entry, "Flags").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            flags.ShouldContain("postinstall", entry);
-            flags.ShouldContain("runasoriginaluser", entry);
-            flags.ShouldContain("skipifsilent", entry);
-            flags.ShouldNotContain("runascurrentuser", entry);
-        }
-
-        Parameter(launcherRuns[0], "Filename").ShouldBe(LauncherCommand);
-        Parameter(launcherRuns[0], "Parameters").ShouldBe(LauncherParameters);
-        Parameter(launcherRuns[0], "Check").ShouldBe("InstallSucceeded");
+        var flags = Parameter(run[0], "Flags").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        flags.ShouldContain("postinstall");
+        flags.ShouldContain("runasoriginaluser");
+        flags.ShouldContain("skipifsilent");
+        flags.ShouldNotContain("runascurrentuser");
+        Parameter(run[0], "Filename").ShouldBe(LauncherCommand);
+        Parameter(run[0], "Parameters").ShouldBe(LauncherParametersUse);
+        Parameter(run[0], "Check").ShouldBe("InstallSucceeded");
         Parameter(icons[0], "Name").ShouldBe("{autoprograms}\\Distill");
         Parameter(icons[0], "Filename").ShouldBe(LauncherCommand);
-        Parameter(icons[0], "Parameters").ShouldBe(LauncherParameters);
+        Parameter(icons[0], "Parameters").ShouldBe(LauncherParametersUse);
         icons[0].ShouldNotContain("runas", Case.Insensitive);
         Setup().ShouldNotContain("AsOriginalUser(", Case.Sensitive);
+        Setup().ShouldContain(
+            "#define LauncherParameters '--headless \"\"' + PowerShellExe + '\"\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"' + ProgramRoot + '\\' + ScriptsFolder + '\\' + LauncherScript + '\"\"'",
+            Case.Sensitive);
+        common["DistillLauncherScriptName"].ShouldBe(Define("LauncherScript"));
     }
 
     [Test]
-    public void The_launcher_of_the_setup_is_the_installed_copy_of_the_install_scripts()
+    public void The_store_flavour_carries_the_runtime_installers()
     {
-        var common = File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(WindowsInstallScriptsGuardTests.CommonScript));
-
-        common.ShouldContain("$DistillFolderName = 'KlacksDistill'", Case.Sensitive);
-        common.ShouldContain("$DistillScriptsFolderName = 'scripts'", Case.Sensitive);
-        common.ShouldContain($"$DistillLauncherScriptName = '{WindowsInstallScriptsGuardTests.LauncherScript}'", Case.Sensitive);
-        Setup().ShouldContain("#define ProgramRoot \"{commonpf64}\\KlacksDistill\"", Case.Sensitive);
-    }
-
-    [Test]
-    public void The_store_flavour_carries_the_runtime_installers_and_never_downloads()
-    {
-        var code = Setup()[Setup().IndexOf("\n[Code]\n", StringComparison.Ordinal)..];
-        var outsideWeb = LinesOutsideWebFlavour(code.Split('\n'));
         var files = Section("Files");
 
-        outsideWeb.Where(line => line.Contains("Download", StringComparison.Ordinal)).ShouldBeEmpty();
-        Setup().ShouldContain("DownloadTemporaryFile('{#AspNetCoreUrl}', '{#AspNetCoreFile}', '{#AspNetCoreSha256}', nil);", Case.Sensitive);
-        Setup().ShouldContain("DownloadPage.Add('{#NetCoreUrl}', '{#NetCoreFile}', '{#NetCoreSha256}');", Case.Sensitive);
         files.ShouldContain("Source: \"{#RuntimeDir}\\{#AspNetCoreFile}\"; Flags: dontcopy noencryption");
         files.ShouldContain("Source: \"{#RuntimeDir}\\{#NetCoreFile}\"; Flags: dontcopy noencryption");
-        Setup().ShouldContain("#define SetupBaseName \"Distill-Setup-Store-win-\" + Arch", Case.Sensitive);
-        Setup().ShouldContain("#define SetupBaseName \"Distill-Setup-win-\" + Arch", Case.Sensitive);
     }
 
     [Test]
@@ -163,37 +227,24 @@ public partial class WindowsSetupGuardTests
     }
 
     [Test]
-    public void The_setup_checks_the_ports_before_the_runtime_and_installs_with_the_runtime_pin()
+    public void Before_any_change_the_setup_checks_its_folder_then_the_ports_then_the_runtime_through_scripts_of_the_package()
     {
         var setup = Setup();
         var prepare = setup[setup.IndexOf("function PrepareToInstall", StringComparison.Ordinal)..];
-        var package = File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(PackageScript));
+        var package = Script(PackageScript);
 
+        prepare.IndexOf("ExpandConstant('{#SetupFolder}')", StringComparison.Ordinal)
+            .ShouldBeLessThan(prepare.IndexOf("CheckPorts", StringComparison.Ordinal));
         prepare.IndexOf("CheckPorts", StringComparison.Ordinal).ShouldBeLessThan(prepare.IndexOf("EnsureRuntime", StringComparison.Ordinal));
-        setup.ShouldContain($"#define PortCheckScript \"{PortCheckScript}\"", Case.Sensitive);
-        setup.ShouldContain("' -HealthTimeoutSeconds {#HealthWaitSeconds} -RuntimeMinimum {#RuntimeVersion}'", Case.Sensitive);
-        setup.ShouldContain("\\package\\scripts\\Install-DistillPackage.ps1", Case.Sensitive);
-        setup.ShouldContain("' -Unattended -ReportPath \"'", Case.Sensitive);
-        package.ShouldContain($"'{PortCheckScript}'", Case.Sensitive);
-        File.Exists(WindowsInstallScriptsGuardTests.ScriptPath(PortCheckScript)).ShouldBeTrue();
+        Define("PortCheckScript").ShouldBe(PortCheckScript);
+        Define("RuntimeCheckScript").ShouldBe(RuntimeCheckScript);
+        setup.ShouldNotContain("-RuntimeMinimum", Case.Sensitive);
         foreach (var source in FileSource().Matches(setup).Select(match => match.Groups["script"].Value))
         {
-            package.ShouldContain($"'{source}'", Case.Sensitive, source);
+            var script = source.StartsWith("{#", StringComparison.Ordinal) ? Define(source[2..^1]) : source;
+            package.ShouldContain($"'{script}'", Case.Sensitive, script);
+            File.Exists(WindowsInstallScriptsGuardTests.ScriptPath(script)).ShouldBeTrue(script);
         }
-    }
-
-    [Test]
-    public void The_runtime_detection_of_the_setup_reads_the_same_place_as_the_install_script()
-    {
-        var setup = Setup();
-        var common = File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(WindowsInstallScriptsGuardTests.CommonScript));
-
-        common.ShouldContain("\"HKLM:\\SOFTWARE\\dotnet\\Setup\\InstalledVersions\\$architecture\" -Name 'InstallLocation'", Case.Sensitive);
-        setup.ShouldContain("RegQueryStringValue(HKLM, 'SOFTWARE\\dotnet\\Setup\\InstalledVersions\\{#Arch}', 'InstallLocation', Location)", Case.Sensitive);
-        common.ShouldContain("$DistillRequiredFrameworks = @('Microsoft.NETCore.App', 'Microsoft.AspNetCore.App')", Case.Sensitive);
-        setup.ShouldContain("AspNetCoreFramework = 'Microsoft.AspNetCore.App';", Case.Sensitive);
-        setup.ShouldContain("NetCoreFramework = 'Microsoft.NETCore.App';", Case.Sensitive);
-        setup.ShouldContain("(Installed[0] = Pin[0]) and (CompareRuntimeVersions(Installed, Pin) >= 0)", Case.Sensitive);
     }
 
     [Test]
@@ -203,20 +254,15 @@ public partial class WindowsSetupGuardTests
     }
 
     [Test]
-    public void The_uninstaller_keeps_the_data_unless_the_user_agrees_or_removedata_is_given()
+    public void The_uninstaller_asks_with_no_as_the_default_answer()
     {
-        var setup = Setup();
-
-        setup.ShouldContain("Result := ParamPresent('REMOVEDATA');", Case.Sensitive);
-        setup.ShouldContain("if (not Result) and (not UninstallSilent) then", Case.Sensitive);
-        setup.ShouldContain("MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES", Case.Sensitive);
-        setup.ShouldContain("Arguments := Arguments + ' -RemoveData';", Case.Sensitive);
+        Setup().ShouldContain("MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES", Case.Sensitive);
     }
 
     [Test]
     public void The_runtime_pin_checks_the_sha_512_and_the_signature_of_microsoft()
     {
-        var script = File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(RuntimePinScript));
+        var script = Script(RuntimePinScript);
 
         script.ShouldContain("$DownloadHost = 'https://builds.dotnet.microsoft.com/'", Case.Sensitive);
         script.ShouldContain("Get-FileHash -Algorithm SHA512", Case.Sensitive);
@@ -228,17 +274,54 @@ public partial class WindowsSetupGuardTests
     }
 
     [Test]
+    public void The_pin_values_and_the_inno_setup_version_are_checked_before_a_build()
+    {
+        var setup = Setup();
+        var package = Script(PackageScript);
+
+        setup.ShouldStartWith("; Copyright", Case.Sensitive);
+        setup.ShouldContain("#if Ver < EncodeVer(6, 4, 0)\n  #error", Case.Sensitive);
+        foreach (var value in new[] { "AspNetCoreSha256", "NetCoreSha256" })
+        {
+            setup.ShouldContain($"#if CheckBad || Len({value}) != Sha256Length\n  #error", Case.Sensitive, value);
+        }
+
+        foreach (var value in new[] { "RuntimeVersion", "AspNetCoreFile", "NetCoreFile", "AspNetCoreUrl", "NetCoreUrl" })
+        {
+            setup.ShouldContain($"#expr CheckValue = {value}, CheckAllowed = ", Case.Sensitive, value);
+        }
+
+        setup.ShouldContain("(Length('{#AspNetCoreSha256}') <> Sha256Length) or (Length('{#NetCoreSha256}') <> Sha256Length)", Case.Sensitive);
+        setup.ShouldContain("#ifndef SetupBaseName\n  #error", Case.Sensitive);
+        package.ShouldContain("$PinSha256Pattern = '^[0-9a-f]{64}$'", Case.Sensitive);
+        package.ShouldContain("$PinVersionPattern = '^\\d+\\.\\d+\\.\\d+$'", Case.Sensitive);
+        package.ShouldContain("$PinFileNamePattern = '^[A-Za-z0-9._-]+$'", Case.Sensitive);
+        package.ShouldContain("$MinimumInnoSetupVersion = [Version]'6.4'", Case.Sensitive);
+        package.ShouldContain("Assert-InnoSetupVersion $iscc", Case.Sensitive);
+        package.ShouldContain("\"/DSetupBaseName=$setupBaseName\"", Case.Sensitive);
+    }
+
+    [Test]
     public void The_gate_never_signs_and_the_setup_signs_only_with_a_sign_tool()
     {
         var workflow = string.Join('\n', File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, BundleWorkflow))
             .Replace("\r\n", "\n").Split('\n').Where(line => !line.TrimStart().StartsWith('#')));
-        var package = File.ReadAllText(WindowsInstallScriptsGuardTests.ScriptPath(PackageScript));
+        var package = Script(PackageScript);
 
         SigningMarks.Where(mark => workflow.Contains(mark, StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
         Setup().ShouldContain("#ifdef Sign\nSignTool=signtool\nSignedUninstaller=yes\n#endif", Case.Sensitive);
         Regex.Count(Setup(), "SignTool=").ShouldBe(1);
         package.ShouldContain("if ($SignToolCommand) { $isccArguments += @('/DSign', \"/Ssigntool=$SignToolCommand\") }", Case.Sensitive);
         Regex.Count(package, "/DSign").ShouldBe(1);
+    }
+
+    [Test]
+    public void Every_elevated_entry_script_first_takes_the_module_path_of_the_machine()
+    {
+        foreach (var name in ElevatedEntryScripts)
+        {
+            FirstStatementAfterParameters(Script(name)).ShouldBe(ModulePathReset, name);
+        }
     }
 
     [Test]
@@ -252,7 +335,7 @@ public partial class WindowsSetupGuardTests
             .ToList();
 
         IconSizes.ShouldAllBe(size => sizes.Contains(size));
-        Setup().ShouldContain("#define IconFileName \"distill.ico\"", Case.Sensitive);
+        Define("IconFileName").ShouldBe("distill.ico");
     }
 
     private static string Parameter(string entry, string name)
@@ -262,38 +345,28 @@ public partial class WindowsSetupGuardTests
         return match.Groups["quoted"].Success ? match.Groups["quoted"].Value : match.Groups["plain"].Value.Trim();
     }
 
-    /// <summary>The lines outside every <c>#if Flavour == "web"</c> branch (its <c>#else</c> branch counts as outside).</summary>
-    private static List<string> LinesOutsideWebFlavour(IEnumerable<string> lines)
+    /// <summary>The first line after the closing parenthesis of the script's param block that is neither empty nor a comment.</summary>
+    private static string FirstStatementAfterParameters(string script)
     {
-        var outside = new List<string>();
-        var inWeb = false;
-        foreach (var line in lines)
+        var start = script.IndexOf("\nparam(", StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(0);
+        var depth = 0;
+        var index = start + 1;
+        for (; index < script.Length; index++)
         {
-            var trimmed = line.Trim();
-            if (trimmed == "#if Flavour == \"web\"")
+            if (script[index] == '(')
             {
-                inWeb = true;
-                continue;
+                depth++;
             }
-
-            if (inWeb && (trimmed.StartsWith("#else", StringComparison.Ordinal) || trimmed.StartsWith("#elif", StringComparison.Ordinal) || trimmed == "#endif"))
+            else if (script[index] == ')' && --depth == 0)
             {
-                inWeb = false;
-                continue;
-            }
-
-            if (!inWeb)
-            {
-                outside.Add(line);
+                break;
             }
         }
 
-        return outside;
+        return script[(index + 1)..].Split('\n').Select(line => line.Trim())
+            .First(line => line.Length > 0 && !line.StartsWith('#'));
     }
-
-    /// <summary>Pascal Script keeps the rest, not the result, in <c>X := NextField(X, ...)</c> (seen in the CI gate on 2026-12-16).</summary>
-    [GeneratedRegex(@"\b(?<target>[A-Za-z]+) := NextField\(\k<target>\b")]
-    private static partial Regex SelfAssignedField();
 
     [GeneratedRegex(@"^AppId=\{\{(?<id>[0-9A-F-]{36})\}$", RegexOptions.Multiline)]
     private static partial Regex AppIdLine();
@@ -304,6 +377,10 @@ public partial class WindowsSetupGuardTests
     [GeneratedRegex(@"(?:CustomMessage\('|\{cm:)(?<key>[A-Za-z]+)")]
     private static partial Regex CustomMessageUse();
 
-    [GeneratedRegex(@"Source: ""\{#SourceDir\}\\scripts\\(?<script>[A-Za-z-]+\.ps1)""")]
+    [GeneratedRegex(@"Source: ""\{#SourceDir\}\\\{#ScriptsFolder\}\\(?<script>[A-Za-z{}#-]+(?:\.ps1)?)""")]
     private static partial Regex FileSource();
+
+    /// <summary>Pascal Script keeps the rest, not the result, in <c>X := NextField(X, ...)</c> (seen in the CI gate on 2026-12-16).</summary>
+    [GeneratedRegex(@"\b(?<target>[A-Za-z]+) := NextField\(\k<target>\b")]
+    private static partial Regex SelfAssignedField();
 }

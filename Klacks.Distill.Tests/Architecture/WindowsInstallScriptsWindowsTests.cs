@@ -1,6 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Klacks.Distill.Api.Infrastructure.Security;
 using Shouldly;
@@ -15,7 +18,9 @@ namespace Klacks.Distill.Tests.Architecture;
 /// check of the setup read grant, the grant reaches the code file already there and a code renewed later through a temporary file, and a
 /// re-run finds it again; Windows names the runner's own SID a user and a group of the same domain not; the port check accepts a port only
 /// when every listener is the process of the named service; a 32-bit PowerShell is refused before it acts on the wrong program folder;
-/// the launcher builds the setup link only from a well-formed code and refuses a grant for anything but a user SID. Only functions of DistillInstallCommon.ps1 run, which change nothing on the machine; values go in through
+/// the launcher builds the setup link only from a well-formed code and refuses a grant for anything but a user SID; the port check of
+/// the setup names the program that holds port 5080 and says "in use" in its exit code; the runtime check of the setup measures against
+/// the minimums of RELEASE and lists the missing frameworks. Only functions of DistillInstallCommon.ps1 run, which change nothing on the machine; values go in through
 /// environment variables, never through the command text.
 /// </summary>
 [TestFixture]
@@ -29,6 +34,13 @@ public class WindowsInstallScriptsWindowsTests
     private const string ValueVariable = "DISTILL_TEST_VALUE";
     private const string SecondValueVariable = "DISTILL_TEST_SECOND_VALUE";
     private const int TimeoutMilliseconds = 60_000;
+    private const string SetupPortCheckScript = "Test-DistillSetupPorts.ps1";
+    private const string SetupRuntimeCheckScript = "Test-DistillSetupRuntime.ps1";
+    private const string FutureRuntimeVersion = "99.0.0";
+    private const int DistillHttpPort = 5080;
+    private const int CheckPassed = 0;
+    private const int CheckFound = 1;
+    private const int CheckFailed = 2;
     private const string GrantNeedsUserAccount = "-GrantSetupRead needs the SID of a user account.";
     private const string GrantNeedsAdministrator = "-GrantSetupRead needs administrator rights.";
 
@@ -241,22 +253,70 @@ public class WindowsInstallScriptsWindowsTests
     private static (int ExitCode, string Output, string Error) RunLauncherGrant(string sid)
     {
         var launcher = WindowsInstallScriptsGuardTests.ScriptPath(WindowsInstallScriptsGuardTests.LauncherScript);
-        var start = new ProcessStartInfo(
-            WindowsPowerShell, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{launcher}\" -GrantSetupRead {sid}")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        start.Environment.Remove(InheritedModulePathVariable);
-
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        process.WaitForExit(TimeoutMilliseconds).ShouldBeTrue();
-        Task.WaitAll(output, error);
-        return (process.ExitCode, output.Result, error.Result);
+        return Run(WindowsPowerShell, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{launcher}\" -GrantSetupRead {sid}", []);
     }
+
+    [Test]
+    public void The_port_check_of_the_setup_names_the_program_that_holds_the_api_port_and_says_so_in_its_exit_code()
+    {
+        var resultPath = Path.Combine(_folder, "ports.txt");
+        var listener = new TcpListener(IPAddress.Loopback, DistillHttpPort);
+        try
+        {
+            listener.Start();
+        }
+        catch (SocketException)
+        {
+            Assert.Ignore($"Port {DistillHttpPort} is already in use on this machine.");
+        }
+
+        try
+        {
+            var (exitCode, _, error) = RunSetupCheck(SetupPortCheckScript, $"-ResultPath \"{resultPath}\"");
+
+            exitCode.ShouldBe(CheckFound, error);
+            using var self = Process.GetCurrentProcess();
+            File.ReadAllLines(resultPath).ShouldContain($"in-use|{DistillHttpPort}|{self.Id}|{self.ProcessName}");
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Test]
+    public void The_runtime_check_of_the_setup_measures_against_the_release_minimums_and_lists_what_is_missing()
+    {
+        var present = WriteRelease("present", $"{Environment.Version.Major}.0.0");
+        var future = WriteRelease("future", FutureRuntimeVersion);
+        var presentResult = Path.Combine(_folder, "present.txt");
+        var futureResult = Path.Combine(_folder, "future.txt");
+        var brokenResult = Path.Combine(_folder, "broken.txt");
+
+        var (presentCode, _, presentError) = RunSetupCheck(SetupRuntimeCheckScript, $"-ReleasePath \"{present}\" -ResultPath \"{presentResult}\"");
+        var (futureCode, _, futureError) = RunSetupCheck(SetupRuntimeCheckScript, $"-ReleasePath \"{future}\" -ResultPath \"{futureResult}\"");
+        var (brokenCode, _, _) = RunSetupCheck(SetupRuntimeCheckScript, $"-ReleasePath \"{Path.Combine(_folder, "none")}\" -ResultPath \"{brokenResult}\"");
+
+        presentCode.ShouldBe(CheckPassed, presentError);
+        File.ReadAllLines(presentResult).Length.ShouldBe(1);
+        Directory.Exists(File.ReadAllLines(presentResult)[0]).ShouldBeTrue();
+        futureCode.ShouldBe(CheckFound, futureError);
+        File.ReadAllLines(futureResult).Skip(1).ShouldBe(
+            [$"Microsoft.NETCore.App|{FutureRuntimeVersion}", $"Microsoft.AspNetCore.App|{FutureRuntimeVersion}"]);
+        brokenCode.ShouldBe(CheckFailed);
+        File.ReadAllText(brokenResult).ShouldNotBeEmpty();
+    }
+
+    private string WriteRelease(string name, string runtimeVersion)
+    {
+        var rid = RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "win-arm64" : "win-x64";
+        var path = Path.Combine(_folder, name + "-RELEASE");
+        File.WriteAllText(path, $"version 1.0.0\nrid {rid}\nruntime Microsoft.NETCore.App {runtimeVersion}\nruntime Microsoft.AspNetCore.App {runtimeVersion}\n");
+        return path;
+    }
+
+    private static (int ExitCode, string Output, string Error) RunSetupCheck(string script, string arguments) =>
+        Run(WindowsPowerShell, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{WindowsInstallScriptsGuardTests.ScriptPath(script)}\" {arguments}", []);
 
     [TestCase("10.0.3", "10.0.2", "0")]
     [TestCase("10.0.3", "10.0.3", "0")]
@@ -286,6 +346,14 @@ public class WindowsInstallScriptsWindowsTests
 
     private static string[] RunProcess(string fileName, string arguments, Dictionary<string, string> environment)
     {
+        var (exitCode, output, error) = Run(fileName, arguments, environment);
+        exitCode.ShouldBe(0, error);
+        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    /// <summary>A start of a program with redirected output, without the module path of a PowerShell 7 parent.</summary>
+    private static ProcessStartInfo CreateStartInfo(string fileName, string arguments, Dictionary<string, string> environment)
+    {
         var start = new ProcessStartInfo(fileName, arguments)
         {
             RedirectStandardOutput = true,
@@ -298,7 +366,12 @@ public class WindowsInstallScriptsWindowsTests
             start.Environment[name] = value;
         }
 
-        using var process = Process.Start(start)!;
+        return start;
+    }
+
+    private static (int ExitCode, string Output, string Error) Run(string fileName, string arguments, Dictionary<string, string> environment)
+    {
+        using var process = Process.Start(CreateStartInfo(fileName, arguments, environment))!;
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(TimeoutMilliseconds))
@@ -308,7 +381,6 @@ public class WindowsInstallScriptsWindowsTests
         }
 
         Task.WaitAll(output, error);
-        process.ExitCode.ShouldBe(0, error.Result);
-        return output.Result.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return (process.ExitCode, output.Result, error.Result);
     }
 }

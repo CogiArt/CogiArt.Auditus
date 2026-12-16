@@ -15,7 +15,9 @@
 # The job installer runs each setup silently on a native runner (x64, arm64, and on x64 once per flavour with the .NET runtime
 # hidden, so the setup has to install it) and checks: services, health, the setup code (session state, code file, folder rights, the
 # launcher with -PrintUrlOnly, the Start menu entry), a second run keeps code, port and secrets, a silent uninstall keeps the data, a new
-# install takes it over, /REMOVEDATA removes it; on arm64 the x64 setup must refuse the PC first.
+# install takes it over, /REMOVEDATA removes it; on arm64 the x64 setup must refuse the PC first, and on every leg a setup run while the
+# job holds port 5080 must stop with exit code 7 before any change. The .NET threshold is the minimum of RELEASE: the legs without
+# hidden runtime install none, the hidden ones install the pin.
 name: distill-windows-bundle
 on:
   workflow_dispatch:
@@ -129,16 +131,16 @@ jobs:
         with:
           name: distill-bundle-${{ matrix.rid }}
           path: ${{ runner.temp }}/artifact
-      - name: Inno Setup 6 (the one of the image, as in Klacks)
+      - name: Inno Setup 6.4 or newer (the one of the image, else 6.7.1 from chocolatey)
         shell: powershell
         run: |
           $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
           if (-not (Test-Path -LiteralPath $key)) {
-            choco install innosetup --no-progress -y
+            choco install innosetup --version 6.7.1 --no-progress -y
             if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed with $LASTEXITCODE." }
           }
           $entry = Get-ItemProperty -LiteralPath $key
-          if (-not ($entry.DisplayVersion -like '6.*')) { throw "Inno Setup $($entry.DisplayVersion) is installed, expected 6." }
+          if ([Version]$entry.DisplayVersion -lt [Version]'6.4') { throw "Inno Setup $($entry.DisplayVersion) is installed, Distill needs 6.4 or newer." }
           Write-Host "Inno Setup $($entry.DisplayVersion) in $($entry.InstallLocation)"
       - name: package and setup (Windows PowerShell 5.1, unsigned)
         shell: powershell
@@ -150,7 +152,6 @@ jobs:
           }
           $out = Join-Path $env:RUNNER_TEMP 'out'
           & .\deploy\windows\New-DistillPackage.ps1 -Rid $env:RID -BundleDirectory $bundle -OutputDirectory $out -Flavour $env:FLAVOUR -BuildInstaller
-          if (-not $?) { exit 1 }
           $setupOut = Join-Path $env:RUNNER_TEMP 'setup-out'
           New-Item -ItemType Directory -Force -Path $setupOut | Out-Null
           Copy-Item -Path (Join-Path $out 'Distill-Setup-*.exe') -Destination $setupOut
@@ -216,7 +217,9 @@ jobs:
       - name: locate the setup
         shell: powershell
         run: |
-          New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP 'reports') | Out-Null
+          $reports = Join-Path $env:RUNNER_TEMP 'reports'
+          New-Item -ItemType Directory -Force -Path $reports | Out-Null
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "REPORTS=$reports" -Encoding Ascii
           $setup = (Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'setup') -Filter 'Distill-Setup-*.exe' | Select-Object -First 1).FullName
           if (-not $setup) { throw 'The setup artifact holds no setup.' }
           Add-Content -LiteralPath $env:GITHUB_ENV -Value "DISTILL_SETUP=$setup" -Encoding Ascii
@@ -230,7 +233,11 @@ jobs:
         if: ${{ matrix.rid == 'win-arm64' && matrix.flavour == 'web' }}
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillSetupRefused.ps1 -SetupPath (Join-Path $env:RUNNER_TEMP 'setup-x64\Distill-Setup-win-x64.exe') -LogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-x64-refused.log')
+          & .\deploy\windows\ci\Test-DistillSetupRefused.ps1 -SetupPath (Join-Path $env:RUNNER_TEMP 'setup-x64\Distill-Setup-win-x64.exe') -LogPath (Join-Path $env:REPORTS 'setup-x64-refused.log') -ExpectedExitCode 1
+      - name: the setup refuses while another program holds port 5080
+        shell: powershell
+        run: |
+          & .\deploy\windows\ci\Test-DistillSetupRefused.ps1 -SetupPath $env:DISTILL_SETUP -LogPath (Join-Path $env:REPORTS 'setup-port-refused.log') -ExpectedExitCode 7 -HoldPort 5080
       - name: hide the .NET runtime
         if: ${{ matrix.hide-runtime }}
         shell: powershell
@@ -239,12 +246,12 @@ jobs:
       - name: install silently (setup)
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Invoke-DistillSetup.ps1 -SetupPath $env:DISTILL_SETUP -LogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-1.log') -ReportDirectory (Join-Path $env:RUNNER_TEMP 'reports')
+          & .\deploy\windows\ci\Invoke-DistillSetup.ps1 -SetupPath $env:DISTILL_SETUP -LogPath (Join-Path $env:REPORTS 'setup-1.log') -ReportDirectory $env:REPORTS
       - name: the setup installed the .NET runtime
         if: ${{ matrix.hide-runtime }}
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillRuntimeInstalled.ps1 -PinPath $env:DISTILL_PIN -SetupLogPath (Join-Path $env:RUNNER_TEMP 'reports\setup-1.log')
+          & .\deploy\windows\ci\Test-DistillRuntimeInstalled.ps1 -PinPath $env:DISTILL_PIN -SetupLogPath (Join-Path $env:REPORTS 'setup-1.log')
       - name: check services, accounts, health, rights, setup code and launcher
         shell: powershell
         run: |
@@ -254,26 +261,26 @@ jobs:
       - name: run the setup again (keeps code, port and secrets)
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\setup-2.log')
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -SecondStatePath (Join-Path $env:RUNNER_TEMP 'state-2.json') -LogPath (Join-Path $env:REPORTS 'setup-2.log')
       - name: uninstall silently (keeps the data)
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -LogPath (Join-Path $env:RUNNER_TEMP 'reports\uninstall-1.log')
+          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -LogPath (Join-Path $env:REPORTS 'uninstall-1.log')
       - name: install again (takes the data over)
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\setup-3.log')
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -SetupPath $env:DISTILL_SETUP -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -SecondStatePath (Join-Path $env:RUNNER_TEMP 'state-3.json') -LogPath (Join-Path $env:REPORTS 'setup-3.log')
           & .\deploy\windows\ci\Test-DistillInstallation.ps1
       - name: uninstall silently with /REMOVEDATA
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -RemoveData -LogPath (Join-Path $env:RUNNER_TEMP 'reports\uninstall-2.log')
+          & .\deploy\windows\ci\Test-DistillSetupUninstall.ps1 -RemoveData -LogPath (Join-Path $env:REPORTS 'uninstall-2.log')
       - name: diagnostics after a failure
         if: failure()
         shell: powershell
         run: |
-          & .\deploy\windows\Get-DistillDiagnostics.ps1 -OutputPath (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
-          Get-Content (Join-Path $env:RUNNER_TEMP 'reports\diagnostics.txt')
+          & .\deploy\windows\Get-DistillDiagnostics.ps1 -OutputPath (Join-Path $env:REPORTS 'diagnostics.txt')
+          Get-Content (Join-Path $env:REPORTS 'diagnostics.txt')
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -327,7 +334,7 @@ jobs:
       - name: install again (keeps port, secrets and certificate)
         shell: powershell
         run: |
-          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'package') -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\install-2.txt')
+          & .\deploy\windows\ci\Test-DistillReinstall.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'package') -FirstStatePath (Join-Path $env:RUNNER_TEMP 'state-1.json') -SecondStatePath (Join-Path $env:RUNNER_TEMP 'state-2.json') -ReportPath (Join-Path $env:RUNNER_TEMP 'reports\install-2.txt')
       - name: diagnostics
         if: always()
         shell: powershell

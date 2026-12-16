@@ -126,6 +126,8 @@ public partial class WindowsBundleWorkflowGuardTests
             installer.ShouldContain(script, Case.Sensitive);
         }
 
+        installer.ShouldContain("-ExpectedExitCode 7 -HoldPort 5080", Case.Sensitive);
+        installer.ShouldContain("-ExpectedExitCode 1", Case.Sensitive);
         installer.ShouldContain("Test-DistillSetupUninstall.ps1 -RemoveData", Case.Sensitive);
         installer.ShouldContain("Test-DistillSetupUninstall.ps1 -LogPath", Case.Sensitive);
         var ciFolder = Path.Combine(RepositoryRoot(), "deploy", "windows", "ci");

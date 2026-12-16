@@ -90,7 +90,7 @@ public partial class WindowsInstallScriptsGuardTests
     internal static string ScriptPath(string name) =>
         Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptFolder, name);
 
-    private static Dictionary<string, string> CommonValues() =>
+    internal static Dictionary<string, string> CommonValues() =>
         Assignment().Matches(File.ReadAllText(ScriptPath(CommonScript)))
             .ToDictionary(match => match.Groups["name"].Value, match => match.Groups["value"].Value);
 

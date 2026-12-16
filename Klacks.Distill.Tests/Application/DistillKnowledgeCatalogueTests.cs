@@ -1341,6 +1341,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain($"({OwnerPasswordRules.MinLength} to {OwnerPasswordRules.MaxLength} characters)");
         text.ShouldContain("cannot be replaced by another one yet");
         text.ShouldContain("the setup installs it from Microsoft first");
+        text.ShouldContain("preview build");
+        text.ShouldContain("unknown publisher");
         text.ShouldContain("It asks whether to remove the data too (default: No)");
         text.ShouldContain("\"Open Distill\", ticked");
         text.ShouldContain("a standard user who typed an administrator's password: the administrator account");
