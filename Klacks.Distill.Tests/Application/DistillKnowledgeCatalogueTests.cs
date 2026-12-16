@@ -907,6 +907,7 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("last extension version");
         _knowledge.Read(DistillKnowledgeTopic.ChannelVault).ShouldContain("the package for the browser in use");
         _knowledge.Read(DistillKnowledgeTopic.ChannelVault).ShouldContain("A too old extension fills nothing until downloaded again");
+        text.ShouldContain("Erweiterung ohne Versionsangabe: zu alt");
     }
 
     [Test]
