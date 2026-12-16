@@ -61,8 +61,11 @@ Gut zu wissen für Firefox:
    Benutzername und Passwort eingeben, speichern. Der Browser fragt nach der Erlaubnis für github.com: **Erlauben**.
    - Erwartet: grüne Bestätigung, die Anmeldung steht in der Liste (ohne Passwort).
 7. **Ausfüllen per Klick.** Einen neuen Tab mit `https://github.com/login` öffnen, dann auf das Trichter-Symbol klicken und **Diesen
-   Tab ausfüllen** wählen (oder Alt+Umschalt+L).
+   Tab ausfüllen** wählen (oder Strg+Umschalt+F; auf dem Mac Control+Umschalt+F).
    - Erwartet: Benutzername und Passwort stehen in den Feldern. **Nichts wird abgeschickt**; du klickst «Sign in» selbst (oder nicht).
+   - Das Tastenkürzel lässt sich ändern: Opera/Chrome/Edge auf der Erweiterungsseite unter «Tastenkombinationen», Firefox unter
+     `about:addons`, Zahnrad, «Tastenkombinationen für Erweiterungen verwalten». Eine schon installierte Erweiterung behält ihr altes
+     Kürzel; nach dem Wechsel von Alt+Umschalt+L dort einmal neu setzen oder die Erweiterung entfernen und neu laden.
 8. **Öffnen-Link in Distill.** In Distill eine Notiz von GitHub suchen und auf ihren Link «Öffnen» klicken.
    - Erwartet: Ein neuer Tab öffnet die Seite. Wenn GitHub die Anmeldung verlangt, füllt der Tresor sie einmal aus.
    - Hast du keine GitHub-Notiz, diesen Schritt überspringen und es notieren.

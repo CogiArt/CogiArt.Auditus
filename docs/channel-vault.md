@@ -110,7 +110,7 @@ haben), höchstens **100 Anmeldungen** und **10 gekoppelte Browser**. Benutzerna
   Dienstes («Sicherheitsseite von {Dienst} öffnen»). Daneben steht ein kleines Briefumschlag-Symbol «Mail öffnen», das die Mail öffnet (wie bisher). Eine
   unbestätigte oder als Fälschung erkannte Dienst-Mail öffnet weiter die Mail und benutzt den Tresor nie.
 - **Anderer Weg zum Ausfüllen.** Auf der Login-Seite des Dienstes: Symbol der Erweiterung, «Diesen Tab ausfüllen» (oder
-  Alt+Umschalt+L). Das füllt den offenen Tab einmal, wenn dessen Adresse genau zu einer Anmeldung passt. Das ist auch der Weg, wenn ein
+  Strg+Umschalt+F). Das füllt den offenen Tab einmal, wenn dessen Adresse genau zu einer Anmeldung passt. Das ist auch der Weg, wenn ein
   Dienst seine Anmeldung auf einer anderen Seite zeigt als gespeichert: «Öffnen» füllt dann nicht aus.
 - **Wenn nichts ausgefüllt wird**, sagt das Fenster des Symbols, welcher Fall vorliegt: für diese Seite ist keine Anmeldung
   gespeichert; die Seite liegt nicht auf der Adresse der gespeicherten Anmeldung; kein Anmeldeformular gefunden; das Formular würde an
@@ -194,7 +194,7 @@ Regeln beim Ausfüllen im geöffneten Tab:
 - Zuerst ein Probelauf ohne Geheimnis; erst wenn er ein Login-Formular findet, wird der Eintrag entschlüsselt und einmal eingesetzt.
   Sperre und Frist werden unmittelbar vor dem Einsetzen noch einmal geprüft.
 - Nur der Passwort-Schritt nach einem Benutzernamen-Schritt (zweistufige Anmeldung) darf auf einem anderen Pfad des Login-Ursprungs
-  liegen. "Diesen Tab ausfüllen" (Symbol oder Alt+Umschalt+L) ist an keinen Pfad gebunden: Dort entscheidet die Person selbst.
+  liegen. "Diesen Tab ausfüllen" (Symbol oder Strg+Umschalt+F) ist an keinen Pfad gebunden: Dort entscheidet die Person selbst.
 - Meldet sich ein Dienst auf einem anderen Pfad an als gespeichert, füllt der Öffnen-Knopf nicht aus. Dann hilft "Diesen Tab
   ausfüllen" oder die genaue Login-Adresse im Eintrag.
 - Navigiert das oberste Fenster zu einem Ursprung ausserhalb der Seiten des Eintrags, endet das Ausfüllen still.
@@ -299,7 +299,7 @@ Für die Abnahme (E3) zusätzlich offen:
 - Ob `scripting.executeScript` sofort endet, wenn das Dokument während des Probelaufs wegnavigiert. Sonst wartet das nächste
   Dokument bis zu acht Sekunden auf sein Ausfüllen.
 - Anmeldeformulare, die eine Seite ohne Navigation einblendet (nur Verlaufseintrag), löst kein neues Dokument aus. Dort greift nur
-  "Diesen Tab ausfüllen" (Symbol oder Alt+Umschalt+L).
+  "Diesen Tab ausfüllen" (Symbol oder Strg+Umschalt+F).
 
 ## Geprüfte Fakten (Stand 2026-12-07)
 

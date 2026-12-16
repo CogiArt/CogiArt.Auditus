@@ -76,7 +76,7 @@ describe('manifest', () => {
     expect(manifest['action']).toEqual({ default_popup: 'pages/popup.html', default_title: '__MSG_extName__', default_icon: ICONS });
     expect(manifest['options_page']).toBe('pages/manage.html');
     expect(manifest['commands']).toEqual({
-      'fill-current-tab': { suggested_key: { default: 'Alt+Shift+L' }, description: '__MSG_commandFill__' },
+      'fill-current-tab': { suggested_key: { default: 'Ctrl+Shift+F', mac: 'MacCtrl+Shift+F' }, description: '__MSG_commandFill__' },
     });
   });
 

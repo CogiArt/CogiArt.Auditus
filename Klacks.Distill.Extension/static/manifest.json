@@ -16,7 +16,7 @@
   "permissions": ["storage", "alarms", "idle", "scripting", "webNavigation", "activeTab"],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "commands": {
-    "fill-current-tab": { "suggested_key": { "default": "Alt+Shift+L" }, "description": "__MSG_commandFill__" }
+    "fill-current-tab": { "suggested_key": { "default": "Ctrl+Shift+F", "mac": "MacCtrl+Shift+F" }, "description": "__MSG_commandFill__" }
   },
   "browser_specific_settings": {
     "gecko": {

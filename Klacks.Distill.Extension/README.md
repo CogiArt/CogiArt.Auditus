@@ -89,7 +89,7 @@ CI (`.github/workflows/extension-ci.yml`) runs `npm ci`, `typecheck`, `test`, `b
    `open-entry` with a service key and a link; every other sender is ignored. Only the extension's own pages can read the password
    of one login (`entry-password`, by entry id): the edit form shows it masked, an eye icon reveals it, and changing the login address
    or the sites takes it out of the field again.
-7. **Trigger 1: "Fill this tab".** The toolbar popup or Alt+Shift+L injects once into the top frame of the active tab, only when an
+7. **Trigger 1: "Fill this tab".** The toolbar popup or Ctrl+Shift+F (macOS: Control+Shift+F) injects once into the top frame of the active tab, only when an
    entry has exactly that tab's origin.
 8. **Trigger 2: the Open link in Distill.** `src/content/distill-page.ts` runs only in the paired Distill page, on a trusted primary
    click on a link with `data-distill-vault-service`; it holds the click back and asks the service worker. The worker opens the link
