@@ -99,9 +99,9 @@ foreach ($folder in @($package, $runtime)) {
 Write-DistillStep "Distill $version for $Rid, setup flavour $Flavour"
 Copy-Item -Recurse -LiteralPath $bundle -Destination (Join-Path $package $DistillPackageBundleFolderName)
 & (Join-Path $PSScriptRoot 'Save-DistillPayload.ps1') -Rid $Rid -OutputDirectory $package
-$packageScripts = Join-Path $package $ScriptsFolderName
-New-Item -ItemType Directory -Force -Path $packageScripts | Out-Null
-foreach ($script in $PackageScripts) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $script) -Destination (Join-Path $packageScripts $script) }
+$packageScriptFolder = Join-Path $package $ScriptsFolderName
+New-Item -ItemType Directory -Force -Path $packageScriptFolder | Out-Null
+foreach ($script in $PackageScripts) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $script) -Destination (Join-Path $packageScriptFolder $script) }
 
 & (Join-Path $PSScriptRoot 'Get-DistillRuntimePin.ps1') -Rid $Rid -OutputDirectory $runtime
 Move-Item -LiteralPath (Join-Path $runtime $RuntimePinFileName) -Destination (Join-Path $package $RuntimePinFileName)
