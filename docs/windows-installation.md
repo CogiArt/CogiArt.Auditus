@@ -16,7 +16,7 @@ Normal users install with the setup; the scripts of the next sections stay the e
 | `Distill-Setup-Store-win-x64.exe`, `Distill-Setup-Store-win-arm64.exe` | store flavour: carries the Microsoft runtime installers and never downloads |
 
 Built by `deploy/windows/New-DistillPackage.ps1 -Rid <rid> -BundleDirectory <bundle> -OutputDirectory <dir> -Flavour web|store
--BuildInstaller` (Inno Setup 6.7.3, `deploy/windows/installer/Distill.iss`). The package build pins the runtime with
+-BuildInstaller` (Inno Setup 6, in the gate the one of the runner image, `deploy/windows/installer/Distill.iss`). The package build pins the runtime with
 `Get-DistillRuntimePin.ps1`: latest release of the channel 10.0 from Microsoft's `releases.json`, the installers of the ASP.NET Core
 Runtime and the .NET Runtime downloaded, Microsoft's SHA-512 compared, the Authenticode signature valid with the organisation
 `Microsoft Corporation` (the signer's name is `.NET`), the pin written to `runtime.json`. `-SignToolCommand` is the empty hook for P6;
