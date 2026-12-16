@@ -37,21 +37,30 @@
       "minLength": 1,
       "maxLength": 60,
       "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
-      "description": "Display name, plain text, at most 60 characters."
+      "description": "Display name, plain text, at most 60 characters.",
+      "not": {
+        "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+      }
     },
     "description": {
       "type": "string",
       "minLength": 1,
       "maxLength": 300,
       "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
-      "description": "Short description, plain text, at most 300 characters."
+      "description": "Short description, plain text, at most 300 characters.",
+      "not": {
+        "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+      }
     },
     "author": {
       "type": "string",
       "minLength": 1,
       "maxLength": 80,
       "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
-      "description": "Author or publisher shown in the install preview, at most 80 characters."
+      "description": "Author or publisher shown in the install preview, at most 80 characters.",
+      "not": {
+        "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+      }
     },
     "homepage": {
       "type": "string",
@@ -64,7 +73,10 @@
       "minLength": 1,
       "maxLength": 60,
       "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
-      "description": "Optional licence name, plain text, at most 60 characters."
+      "description": "Optional licence name, plain text, at most 60 characters.",
+      "not": {
+        "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+      }
     },
     "minDistillApi": {
       "type": "integer",
@@ -134,13 +146,19 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$"
+          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+          "not": {
+            "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+          }
         },
         "help": {
           "type": "string",
           "minLength": 1,
           "maxLength": 400,
-          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$"
+          "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
+          "not": {
+            "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+          }
         },
         "required": {
           "type": "boolean"
@@ -234,7 +252,10 @@
           "minLength": 1,
           "maxLength": 300,
           "pattern": "^[^\\s<>\\u0000-\\u001f\\u007f](?:[^<>\\u0000-\\u001f\\u007f]*[^\\s<>\\u0000-\\u001f\\u007f])?$",
-          "description": "POST only, required: why this POST only reads. Shown in the install preview."
+          "description": "POST only, required: why this POST only reads. Shown in the install preview.",
+          "not": {
+            "pattern": "(?![\\u200c\\u200d])\\p{Cf}"
+          }
         }
       },
       "allOf": [
@@ -310,8 +331,8 @@
             },
             "header": {
               "type": "string",
-              "pattern": "^(?!(?:[Hh][Oo][Ss][Tt]$|[Cc][Oo][Oo][Kk][Ii][Ee]$|[Cc][Oo][Oo][Kk][Ii][Ee]2$|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]$|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]$|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]$|[Kk][Ee][Ee][Pp]-[Aa][Ll][Ii][Vv][Ee]$|[Uu][Pp][Gg][Rr][Aa][Dd][Ee]$|[Tt][Ee]$|[Tt][Rr][Aa][Ii][Ll][Ee][Rr]$|[Ee][Xx][Pp][Ee][Cc][Tt]$|[Vv][Ii][Aa]$|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]$|[Uu][Ss][Ee][Rr]-[Aa][Gg][Ee][Nn][Tt]$|[Aa][Cc][Cc][Ee][Pp][Tt]$|[Rr][Aa][Nn][Gg][Ee]$|[Oo][Rr][Ii][Gg][Ii][Nn]$|[Rr][Ee][Ff][Ee][Rr][Ee][Rr]$|[Dd][Aa][Tt][Ee]$|[Mm][Aa][Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ss]$|[Pp][Rr][Aa][Gg][Mm][Aa]$|[Cc][Aa][Cc][Hh][Ee]-[Cc][Oo][Nn][Tt][Rr][Oo][Ll]$|[Xx]-[Hh][Tt][Tt][Pp]-[Mm][Ee][Tt][Hh][Oo][Dd]-[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee]$|[Xx]-[Mm][Ee][Tt][Hh][Oo][Dd]-[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee]$|[Xx]-[Hh][Tt][Tt][Pp]-[Mm][Ee][Tt][Hh][Oo][Dd]$|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-|[Pp][Rr][Oo][Xx][Yy]-|[Ss][Ee][Cc]-|[Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]-|[Aa][Cc][Cc][Ee][Pp][Tt]-|[Ii][Ff]-))[A-Za-z0-9-]{1,64}$",
-              "description": "Header name of 1 to 64 letters, digits and dashes outside the deny list: Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control, X-HTTP-Method-Override, X-Method-Override, X-HTTP-Method and everything starting with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-."
+              "pattern": "^(?!(?:[Hh][Oo][Ss][Tt]$|[Cc][Oo][Oo][Kk][Ii][Ee]$|[Cc][Oo][Oo][Kk][Ii][Ee]2$|[Ss][Ee][Tt]-[Cc][Oo][Oo][Kk][Ii][Ee]$|[Tt][Rr][Aa][Nn][Ss][Ff][Ee][Rr]-[Ee][Nn][Cc][Oo][Dd][Ii][Nn][Gg]$|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]$|[Kk][Ee][Ee][Pp]-[Aa][Ll][Ii][Vv][Ee]$|[Uu][Pp][Gg][Rr][Aa][Dd][Ee]$|[Tt][Ee]$|[Tt][Rr][Aa][Ii][Ll][Ee][Rr]$|[Ee][Xx][Pp][Ee][Cc][Tt]$|[Vv][Ii][Aa]$|[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]$|[Uu][Ss][Ee][Rr]-[Aa][Gg][Ee][Nn][Tt]$|[Aa][Cc][Cc][Ee][Pp][Tt]$|[Rr][Aa][Nn][Gg][Ee]$|[Oo][Rr][Ii][Gg][Ii][Nn]$|[Rr][Ee][Ff][Ee][Rr][Ee][Rr]$|[Dd][Aa][Tt][Ee]$|[Mm][Aa][Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ss]$|[Pp][Rr][Aa][Gg][Mm][Aa]$|[Cc][Aa][Cc][Hh][Ee]-[Cc][Oo][Nn][Tt][Rr][Oo][Ll]$|[Xx]-[Hh][Tt][Tt][Pp]-[Mm][Ee][Tt][Hh][Oo][Dd]-[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee]$|[Xx]-[Mm][Ee][Tt][Hh][Oo][Dd]-[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee]$|[Xx]-[Hh][Tt][Tt][Pp]-[Mm][Ee][Tt][Hh][Oo][Dd]$|[Xx]-[Oo][Rr][Ii][Gg][Ii][Nn][Aa][Ll]-[Uu][Rr][Ll]$|[Xx]-[Rr][Ee][Ww][Rr][Ii][Tt][Ee]-[Uu][Rr][Ll]$|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-|[Pp][Rr][Oo][Xx][Yy]-|[Ss][Ee][Cc]-|[Xx]-[Ff][Oo][Rr][Ww][Aa][Rr][Dd][Ee][Dd]-|[Aa][Cc][Cc][Ee][Pp][Tt]-|[Ii][Ff]-))[A-Za-z0-9-]{1,64}$",
+              "description": "Header name of 1 to 64 letters, digits and dashes outside the deny list: Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control, X-HTTP-Method-Override, X-Method-Override, X-HTTP-Method, X-Original-URL, X-Rewrite-URL and everything starting with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-."
             },
             "prefix": {
               "type": "string",

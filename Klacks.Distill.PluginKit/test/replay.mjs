@@ -8,7 +8,8 @@
  * script time, 2,000 characters of state, the message shape and id characters. Needs `node --experimental-vm-modules`.
  * Its `htmlToText` is a rough copy of the host's (paragraphs, line breaks, a few entities); keep recorded HTML simple so both agree.
  * @param runRecording - Runs one recording against one plugin folder and returns the list of failures (empty = pass)
- * @param lintManifest - Checks the rules of the manifest that a JSON Schema cannot express
+ * @param lintManifest - Checks the rules of the manifest that a JSON Schema cannot express (also: the name of a built-in channel)
+ * @param isBuiltInChannelName - True when a plugin name equals the name of a built-in channel, ignoring case, spaces and punctuation
  * @param lintI18n - Checks the translation files of a plugin folder against its manifest
  */
 import assert from 'node:assert/strict';
@@ -16,6 +17,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { lintScript } from './script-lint.mjs';
 
 const MAX_CALLS = 20;
 const MAX_ANSWER_CHARS = 1024 * 1024;
@@ -34,6 +36,11 @@ const TIMESTAMP_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2
 const KINDS = new Set(['mention', 'reply', 'direct']);
 const LANGUAGES = ['de', 'en', 'fr', 'it'];
 const TEXT_LIMITS = { name: 60, description: 300, label: 80, help: 400 };
+const BUILT_IN_CHANNEL_NAMES = new Set([
+  'DISCORD', 'DISCOURSE', 'FACEBOOK', 'HACKERNEWS', 'IMAP', 'INSTAGRAM', 'LINKEDIN', 'MAIL', 'MASTODON', 'MISSKEY', 'PINTEREST', 'QUORA',
+  'REDDIT', 'SIGNAL', 'SLACK', 'SNAPCHAT', 'TEAMS', 'TELEGRAM', 'TIKTOK', 'TUMBLR', 'WHATSAPP',
+]);
+const FORMAT_CHARACTER = /(?![\u200c\u200d])\p{Cf}/u;
 const MESSAGE_KEYS = ['id', 'conversation', 'kind', 'senderName', 'senderAddress', 'text', 'createdUtc', 'isBot'];
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -88,8 +95,11 @@ const placeholders = (path) => [...path.matchAll(/\{([A-Za-z0-9]+)\}/gu)].map((m
  * Rules of the manifest that need two places at once.
  * @param manifest - The parsed manifest.json
  */
+export const isBuiltInChannelName = (name) => BUILT_IN_CHANNEL_NAMES.has(name.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase());
+
 export const lintManifest = (manifest) => {
   const errors = [];
+  if (typeof manifest.name === 'string' && isBuiltInChannelName(manifest.name)) errors.push(`name ${manifest.name} is the name of a built-in channel`);
   const fields = manifest.fields ?? [];
   const keys = fields.map((field) => field.key);
   if (new Set(keys).size !== keys.length) errors.push('field keys are not unique');
@@ -146,14 +156,15 @@ export const lintI18n = (dir, manifest) => {
       if (!['name', 'description', 'fields'].includes(key)) errors.push(`i18n/${file}: unknown key ${key}`);
     }
     for (const top of ['name', 'description']) {
-      if (texts[top] !== undefined && (typeof texts[top] !== 'string' || texts[top].length > TEXT_LIMITS[top] || /[<>]/u.test(texts[top]))) {
+      if (texts[top] !== undefined && (typeof texts[top] !== 'string' || texts[top].length > TEXT_LIMITS[top] || /[<>]/u.test(texts[top]) || FORMAT_CHARACTER.test(texts[top]))) {
         errors.push(`i18n/${file}: invalid ${top}`);
       }
     }
+    if (typeof texts.name === 'string' && isBuiltInChannelName(texts.name)) errors.push(`i18n/${file}: the name ${texts.name} is the name of a built-in channel`);
     for (const [key, entry] of Object.entries(texts.fields ?? {})) {
       if (!keys.has(key)) errors.push(`i18n/${file}: field ${key} does not exist`);
       for (const [part, text] of Object.entries(entry)) {
-        if (!['label', 'help'].includes(part) || typeof text !== 'string' || text.length > TEXT_LIMITS[part] || /[<>]/u.test(text)) {
+        if (!['label', 'help'].includes(part) || typeof text !== 'string' || text.length > TEXT_LIMITS[part] || /[<>]/u.test(text) || FORMAT_CHARACTER.test(text)) {
           errors.push(`i18n/${file}: invalid fields.${key}.${part}`);
         }
       }
@@ -327,7 +338,7 @@ export const runRecording = async (pluginDir, recording, options = {}) => {
   const manifest = readJson(join(pluginDir, 'manifest.json'));
   const bundle = options.bundle ?? join(pluginDir, 'dist', 'plugin.js');
   if (!existsSync(bundle)) throw new Error(`${bundle} is missing; run "npm run build" in the plugin folder first`);
-  const failures = [];
+  const failures = options.bundle === undefined ? lintScript(readFileSync(bundle, 'utf8')) : [];
   const secretKeys = new Set((manifest.fields ?? []).filter((field) => field.type === 'secret').map((field) => field.key));
   const openFields = (manifest.fields ?? []).filter((field) => field.type !== 'secret');
   for (const key of Object.keys(recording.settings)) {

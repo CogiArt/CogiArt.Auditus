@@ -136,7 +136,7 @@ need two parts of the manifest at once (unique keys, at most one host field, sec
 | `type` | `channel` |
 | `id` | `[a-z][a-z0-9-]{2,39}`. It is the identity of the plugin and cannot change |
 | `version` | `X.Y.Z`, each part a number of at most six digits without leading zeros |
-| `name` (required), `description`, `author` | plain text: no `<`, no `>`, no control characters, no leading or trailing space. Name at most 60 characters, description 300, author 80. Give an author anyway: the install preview shows it. The same rule holds for every field label (80), field help (400), POST `reason` (300) and every text in `i18n/*.json` |
+| `name` (required), `description`, `author` | plain text: no `<`, no `>`, no control characters, no direction or invisible format characters (the host removes them from every other text, so a manifest that holds one is refused; only the zero-width joiner and non-joiner are allowed), no leading or trailing space. Name at most 60 characters, description 300, author 80. The name may not be the name of a built-in channel (Slack, Telegram, Hacker News, Mail, Signal ...): it is compared by letters and digits only and without regard to case, so "Hacker-News" and "hacker news" are refused too; "Hacker News (example)" is not. The same holds for the name in every `i18n/*.json`. Give an author anyway: the install preview shows it. The same rule holds for every field label (80), field help (400), POST `reason` (300) and every text in `i18n/*.json` |
 | `homepage` | optional, `https` only, no user name in the address, at most 300 characters |
 | `licence` | optional, a short licence name, at most 60 characters |
 | `minDistillApi` | the script API the plugin needs. Only `1` exists; a higher number is refused (`apiTooNew`) |
@@ -174,7 +174,7 @@ At most 20. A route is the only way the script reaches the world.
 | `type` | Fields | What the host does |
 |---|---|---|
 | `bearer` | `secret` | sends `Authorization: Bearer <secret>` |
-| `header` | `header`, `prefix`, `secret` | sends `<header>: <prefix><secret>`. The header name is 1 to 64 letters, digits and dashes and may not be Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control, or start with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-. The prefix is at most 40 printable ASCII characters |
+| `header` | `header`, `prefix`, `secret` | sends `<header>: <prefix><secret>`. The header name is 1 to 64 letters, digits and dashes and may not be Host, Cookie, Cookie2, Set-Cookie, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Expect, Via, Forwarded, User-Agent, Accept, Range, Origin, Referer, Date, Max-Forwards, Pragma, Cache-Control, X-HTTP-Method-Override, X-Method-Override, X-HTTP-Method, X-Original-URL, X-Rewrite-URL (headers that change the method or the address on the way), or start with Content-, Proxy-, Sec-, X-Forwarded-, Accept- or If-. The prefix is at most 40 printable ASCII characters |
 | `basic` | `user` (a text field), `secret` | sends HTTP basic authentication |
 | `body` | `key`, `secret` | puts the secret into this key of the JSON body of a POST route |
 
@@ -206,7 +206,15 @@ export function read(ctx: ReadCtx): ReadResult { /* ... */ }
 export function readOne(ctx: ReadCtx, id: string, conversation: string | null): Message | null { /* ... */ }
 ```
 
-Calls are synchronous. Do not use `async`, `await` or promises. There is no `fetch`, `console`, `setTimeout`, `URL`, `process` or
+Calls are synchronous. Do not use `async`, `await` or promises.
+
+**The compiled `plugin.js` must not hold a template literal with an expression** (`` `a ${b}` ``, also a tagged one): the sandbox cannot count the memory
+of a template, so the host refuses the package as `scriptInvalid`. You still write template literals in `plugin.ts`: the kit's build
+(`scripts/build.mjs`, `npm run build`) lowers them to string concatenation with esbuild (`supported: { 'template-literal': false }`), and the
+bundles of the template and both reference plugins contain none. Keep that option if you change the build, and never ship a `plugin.js`
+from another tool. `scriptInvalid` also means that `plugin.js` does not parse as an ES module or is nested too deeply to be read.
+`distill-plugin validate` names the line of the first offending template and says that the kit's build solves it; the kit's tests do
+the same for the bundles of the projects. There is no `fetch`, `console`, `setTimeout`, `URL`, `process` or
 `require`; the template's `tsconfig.json` has no DOM and no Node types, so using them does not compile. The one global object is
 `distill`.
 
@@ -256,7 +264,7 @@ Every other status (2xx, 403, 404, ...) reaches the script. Decide yourself what
 Called when the owner connects an account. Use one or a few calls to find out who the credential belongs to.
 
 - Return `{ userId, userName }` when the account is accepted. `userId` is the stable id at the channel; Distill stores a keyed hash of it.
-- Return `null` when the channel does not accept the account: an unknown user, a refused token, a name that is invalid. The host then ends the run as "sign-in required"; a recording says `"result": null` for this.
+- Return an explicit `null` when the channel does not accept the account (returning nothing, `undefined`, is a failed run, not "not accepted"): an unknown user, a refused token, a name that is invalid. The host then ends the run as "sign-in required"; a recording says `"result": null` for this.
 - `userId` uses the characters `A-Za-z0-9._~:@!$+=-` (1 to 200, not `.` or `..`); `userName` is cleaned and cut to 100 characters, and is the `userId` when it comes out empty.
 - Throw an error when your plugin cannot decide (an unexpected status). The run ends with `pluginFailed`.
 
@@ -270,7 +278,7 @@ return { messages, state, complete };
 
 | Field | Meaning |
 |---|---|
-| `messages` | the new messages for the owner, oldest first, at most `ctx.maxMessages` |
+| `messages` | the new messages for the owner, oldest first, at most `ctx.maxMessages`. Never return more: the surplus is lost, not delivered in the next run |
 | `state` | a string of at most 2,000 characters that your next run receives as `ctx.state`; `null` keeps the stored one. The host stores it only after it stored the messages |
 | `complete` | `true` when the run reached the end of what was available and the next run only looks for newer things; `false` when a limit cut work the run knew about or had begun, so Distill should read again soon. Missing means `true`. Anything but a boolean fails the run |
 
@@ -339,6 +347,9 @@ cleaned like every text and cut at 3,000 characters. What this function returns 
 Distill runs at most **two plugin runs at once** in the whole process; further runs wait for a free place, and the wait counts as neither
 script time nor wall time. A run that is stuck in one native call past its time limit is abandoned and its place is freed; while two
 abandoned runs are still alive, new runs end as `pluginUnavailable` without running.
+
+Strings longer than 256K characters are refused by `match`, `matchAll`, `normalize`, the case conversions (`toLowerCase`, `toUpperCase`, `toLocale...`), `encodeURI`, `encodeURIComponent` and `escape`: the run ends with `pluginFailed`.
+`undefined` returned from `check`, `read` or `readOne` is a failed run too (return `null`, or a value of the documented shape).
 
 There are no typed arrays, `ArrayBuffer`, `Proxy`, `WeakRef` or `Atomics`. A limit that is not a time limit ends the run with `pluginFailed`;
 a script time, regular expression or wall-clock limit ends it with `pluginTimeLimit`.

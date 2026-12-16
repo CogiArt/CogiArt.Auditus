@@ -54,6 +54,22 @@ public class PluginKitCommandTests
         output.ShouldContain("The API reads by POST");
     }
 
+    [TestCase("export function check(ctx) { return ; \n", "does not parse")]
+    [TestCase("export function check(ctx) { return 1; }\nexport function read(ctx) { return `a ${ctx.nowUtc}${1}${2}${3}${4}${5}${6}${7}${8}${9}${10}${11}${12}${13}${14}${15}${16}${17}`; }\n", "line 2")]
+    public async Task A_script_the_server_refuses_is_explained_and_the_kit_build_is_named(string script, string expected)
+    {
+        var zip = Path.Combine(_folder, "script.zip");
+        var entries = PluginZip.ValidEntries();
+        entries["plugin.js"] = System.Text.Encoding.UTF8.GetBytes(script);
+        await File.WriteAllBytesAsync(zip, PluginZip.Build(entries));
+
+        var (code, _, error) = await Run("validate", zip);
+
+        code.ShouldBe(ExitCodes.PackageRefused);
+        error.ShouldContain("scriptInvalid");
+        error.ShouldContain(expected);
+    }
+
     [Test]
     public async Task A_package_the_server_refuses_exits_three_with_the_refusal_word()
     {

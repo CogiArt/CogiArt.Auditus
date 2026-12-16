@@ -4,6 +4,8 @@
  * Bundles src/plugin.ts into dist/plugin.js (one ES2022 module with the exports check, read and readOne) and copies the files
  * of the package next to it: manifest.json, i18n/, the readable source plugin.ts, README.md and LICENSE. Run it through
  * `npm run build`, which type-checks first. The folder dist/ is what `pack` puts into the ZIP.
+ * Template literals are lowered to string concatenation (`supported: { 'template-literal': false }`): the sandbox refuses a plugin.js
+ * with a template literal that holds an expression, because it cannot count its memory. Write them in plugin.ts as you like.
  */
 import { build } from 'esbuild';
 import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -29,6 +31,7 @@ const result = await build({
   bundle: true,
   format: 'esm',
   target: 'es2022',
+  supported: { 'template-literal': false },
   platform: 'neutral',
   charset: 'utf8',
   minify: false,

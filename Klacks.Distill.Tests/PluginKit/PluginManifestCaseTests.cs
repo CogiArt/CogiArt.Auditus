@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Shouldly;
 
@@ -36,6 +37,18 @@ public class PluginManifestCaseTests
         })
         {
             verdicts.ShouldContain(word);
+        }
+    }
+
+    [Test]
+    public void Every_built_in_channel_name_has_a_case_and_is_in_the_kit_lint()
+    {
+        var lint = File.ReadAllText(Path.Combine(PluginManifestCases.Folder, "..", "test", "replay.mjs")).ToUpperInvariant();
+
+        foreach (var name in Enum.GetNames<SourceKind>().Concat(Enum.GetNames<MessagePlatform>()).Distinct(StringComparer.Ordinal))
+        {
+            File.Exists(Path.Combine(PluginManifestCases.Folder, "name-builtin-" + name.ToLowerInvariant() + ".json")).ShouldBeTrue(name);
+            lint.ShouldContain("'" + name.ToUpperInvariant() + "'");
         }
     }
 }
