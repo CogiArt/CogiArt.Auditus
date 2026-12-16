@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Text;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 
@@ -38,15 +39,26 @@ public static class PackageSource
     /// <param name="warnings">The warnings to carry along</param>
     public static LoadedPackage Check(byte[] zip, IReadOnlyList<string> warnings)
     {
-        var result = new PluginPackageReader(PluginSigningKey.Embedded()).Read(zip);
+        var result = new PluginPackageReader(PluginSigningKey.Embedded(), new PluginScriptShape()).Read(zip);
         if (!result.IsOk)
         {
             var refusal = result.Refusal!.Value;
             throw new CliException(
-                ExitCodes.PackageRefused, $"The package is refused: {PluginPackageRefusalWords.Of(refusal)}. {RefusalText.Of(refusal)}");
+                ExitCodes.PackageRefused, $"The package is refused: {PluginPackageRefusalWords.Of(refusal)}. {Explain(refusal, zip)}");
         }
 
         return new LoadedPackage(result.Package, zip, PackageFiles.ReadZip(zip), warnings);
+    }
+
+    private static string Explain(PluginPackageRefusal refusal, byte[] zip)
+    {
+        if (refusal == PluginPackageRefusal.ScriptInvalid
+            && PackageFiles.ReadZip(zip).TryGetValue(PluginPackageReader.ScriptEntry, out var script))
+        {
+            return ScriptDiagnosis.Of(Encoding.UTF8.GetString(script));
+        }
+
+        return RefusalText.Of(refusal);
     }
 
     private static string StaleWarning(string name) =>

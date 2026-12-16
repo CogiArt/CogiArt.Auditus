@@ -13,6 +13,7 @@ import test from 'node:test';
 import { validate } from './mini-schema.mjs';
 import { KIT, PLUGINS, PROJECTS } from './projects.mjs';
 import { lintI18n, lintManifest, runRecording } from './replay.mjs';
+import { lintScript } from './script-lint.mjs';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const manifestSchema = readJson(join(KIT, 'manifest.schema.json'));
@@ -34,6 +35,10 @@ for (const project of PROJECTS) {
   test(`${name}: the manifest follows the schema and the cross rules`, () => {
     assert.deepEqual(validate(manifestSchema, manifest), []);
     assert.deepEqual(lintManifest(manifest), []);
+  });
+
+  test(`${name}: the bundle holds no template literal with an expression`, () => {
+    assert.deepEqual(lintScript(readFileSync(join(project, 'dist', 'plugin.js'), 'utf8')), []);
   });
 
   test(`${name}: translations exist for de, en, fr and it and fit the manifest`, () => {
@@ -176,6 +181,23 @@ test('the manifest schema accepts what the host accepts', () => {
   assert.deepEqual(accepted((m) => { m.routes.push({ name: 'my-route_2', method: 'POST', host: 'a-b.example.org', path: '/x/{id}.json', reason: 'reads' }); }), []);
   assert.deepEqual(accepted((m) => { m.routes.push({ name: 'idn', method: 'GET', host: 'xn--bcher-kva.example', path: '/x' }); }), []);
   assert.deepEqual(accepted((m) => { m.openLink = 'https://example.org/path.local?x={id}&c={conversation}'; }), []);
+});
+
+test('the script lint finds a template literal with an expression and nothing else', () => {
+  const found = (code) => lintScript(code).length > 0;
+  assert.ok(found('const a = `x${y}`;'));
+  assert.ok(found('const a = tag`x${y}`;'));
+  assert.ok(found('const a = tag`plain`;'));
+  assert.ok(found('const a = f(1)`plain`;'));
+  assert.ok(!found('function f() { return `plain`; }'));
+  assert.ok(found('const a = `${`inner ${b}`}`;'));
+  assert.ok(found('const re = /a/g;\nconst a = `x ${y} z`;'));
+  assert.ok(lintScript('const a = 1;\n\nconst b = `x ${y}`;')[0].includes('line 3'));
+  assert.ok(lintScript('const a = `x ${y}`;')[0].includes('npm run build'));
+  assert.ok(!found('const a = `plain text`;'));
+  assert.ok(!found("const a = '${y}' + \"\\`${z}\";"));
+  assert.ok(!found('// `${y}`\n/* `${y}` */ const a = 1 / 2 / 3;'));
+  assert.ok(!found('const re = /`${y}/; const b = a / 2;'));
 });
 
 test('the cross rules refuse what a schema cannot see', () => {

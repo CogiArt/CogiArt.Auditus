@@ -3,6 +3,8 @@
 using System.Globalization;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.Network;
+using Klacks.Distill.Api.Infrastructure.Security;
 using Klacks.Distill.PluginKit.Cli.Packaging;
 using Klacks.Distill.PluginKit.Cli.Replay;
 
@@ -27,12 +29,14 @@ public static class LiveRunner
     public static async Task<int> RunAsync(
         LoadedPackage loaded, LiveOptions options, PluginSecretValues secrets, CliConsole console, CancellationToken cancellationToken)
     {
-        using var clients = new StandalonePluginHttpClientFactory();
+        var counter = new CountingHandler(NetworkHttpClientSetup.CreatePrimaryHandler(new DnsHostAddressResolver()));
+        using var clients = new StandalonePluginHttpClientFactory(counter);
         var log = new RunLog();
         var runner = new ChannelPluginRunner(
             clients, TimeProvider.System, log, ChannelPluginRunOptions.Default with { NoteSink = code => console.Out.WriteLine("note: " + code) });
         var input = new PluginRunInput(loaded.Package, options.Settings, secrets, null);
         var exitCode = await RunModeAsync(runner, input, options, console, cancellationToken);
+        console.Out.WriteLine($"network calls: {counter.Count}");
         if (exitCode != ExitCodes.Ok)
         {
             foreach (var line in log.Lines)
@@ -90,7 +94,7 @@ public static class LiveRunner
             + $"state: {(result.State is null ? "none" : result.State.Length + " characters")}");
         if (result.State is { } state)
         {
-            console.Out.WriteLine("state: " + Cut(state));
+            console.Out.WriteLine("state: " + state);
         }
 
         for (var index = 0; index < result.Messages.Count; index++)

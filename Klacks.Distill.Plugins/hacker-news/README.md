@@ -27,7 +27,7 @@ The host allows 20 calls per run; the built-in reader makes up to 92 requests pe
 therefore spreads the work over several runs and keeps a small state (JSON, at most 2,000 characters, 30 items fit with room to spare):
 
 - every run reads the user record (1 call);
-- it examines new submissions (ids above `hi`) and walks down your history (ids below `lo`) until an item older than 15 days or 30 watched items, at most 6 calls;
+- it examines new submissions (ids above `hi`) and walks down your history (ids below `lo`) until an item older than 15 days or 30 watched items, in rounds of at most 6 calls. After a round it reads the new replies of the items it found; when calls are left and the walk is not finished it does another round (up to 4), so that a first run with many own items and no replies on the newest ones still returns what it found instead of nothing;
 - it refreshes at most 6 watched items, the ones whose replies were last read longest ago, and reads their new replies oldest first, at most 8 reply requests per item;
 - for every watched item the state holds the highest reply id read (`mark`); there is no single global watermark, because a global one would skip the replies of items that were not visited in a run.
 
@@ -56,7 +56,7 @@ State shape: `{"v":1,"n":<run>,"hi":<id>,"lo":<id>,"d":0|1,"o":[[<item id>,<crea
 
 `recordings/` holds replay tests built from the same shapes as the built-in reader's tests: `first-run`, `follow-up-run`,
 `empty-result`, `malformed-items` (no time, bad author name, a story, a moved reply, dead, null, case, a future time),
-`malformed-body` (an answer without a usable id), `not-found` (a 404 fails the run), `item-gone` (a null item and a deleted item), `budget-exhausted` (the 20 calls run out while items are still to refresh; `complete` is false), `busy-thread`, `history-walk`, `rotation-1`
+`malformed-body` (an answer without a usable id), `not-found` (a 404 fails the run), `item-gone` (a null item and a deleted item), `budget-exhausted` (the 20 calls run out while items are still to refresh; `complete` is false), `busy-thread`, `history-walk` (12 own items walked in two rounds, `complete` is true), `history-walk-long` (24 own items, three rounds use the budget, `complete` is false), `rotation-1`
 and `rotation-2` (the rotation trap: low reply ids under an item that was not visited), `full-watch-list` (worst case of the state size),
 `check-*`, `read-one-*`, `rate-limited` and `server-error`.
 

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "description": "First run of an account with 12 own items: the walk down the history takes 6 requests a run and reports complete: false",
+  "description": "First run of an account with 12 own items: the walk down the history goes on in rounds of 6 requests while calls are left, reads all 12 in one run (13 calls) and reports complete: true",
   "entry": "read",
   "settings": {
     "user": "owner"
@@ -142,6 +142,108 @@
           "score": 5
         }
       }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2006
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2006,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208840,
+          "title": "Show HN: item 2006",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2005
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2005,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208900,
+          "title": "Show HN: item 2005",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2004
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2004,
+          "type": "story",
+          "by": "owner",
+          "time": 1796208960,
+          "title": "Show HN: item 2004",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2003
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2003,
+          "type": "story",
+          "by": "owner",
+          "time": 1796209020,
+          "title": "Show HN: item 2003",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2002
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2002,
+          "type": "story",
+          "by": "owner",
+          "time": 1796209080,
+          "title": "Show HN: item 2002",
+          "score": 5
+        }
+      }
+    },
+    {
+      "route": "item",
+      "path": {
+        "id": 2001
+      },
+      "answer": {
+        "status": 200,
+        "json": {
+          "id": 2001,
+          "type": "story",
+          "by": "owner",
+          "time": 1796209140,
+          "title": "Show HN: item 2001",
+          "score": 5
+        }
+      }
     }
   ],
   "expect": {
@@ -151,8 +253,8 @@
         "v": 1,
         "n": 1,
         "hi": 2012,
-        "lo": 2007,
-        "d": 0,
+        "lo": 2001,
+        "d": 1,
         "o": [
           [
             2012,
@@ -189,10 +291,46 @@
             1796208780,
             0,
             1
+          ],
+          [
+            2006,
+            1796208840,
+            0,
+            1
+          ],
+          [
+            2005,
+            1796208900,
+            0,
+            1
+          ],
+          [
+            2004,
+            1796208960,
+            0,
+            1
+          ],
+          [
+            2003,
+            1796209020,
+            0,
+            1
+          ],
+          [
+            2002,
+            1796209080,
+            0,
+            1
+          ],
+          [
+            2001,
+            1796209140,
+            0,
+            1
           ]
         ]
       },
-      "complete": false
+      "complete": true
     }
   }
 }

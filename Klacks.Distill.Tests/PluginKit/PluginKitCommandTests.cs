@@ -2,6 +2,7 @@
 
 using System.Security.Cryptography;
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.PluginKit.Cli;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Klacks.Distill.PluginKit.Cli.Live;
@@ -52,6 +53,24 @@ public class PluginKitCommandTests
         code.ShouldBe(ExitCodes.Ok);
         output.ShouldContain("Distill cannot prove that this only reads");
         output.ShouldContain("The API reads by POST");
+    }
+
+    [TestCase("export function check(ctx) { return ; \n", "does not parse")]
+    [TestCase("export function check(ctx) { return String.raw`plain`; }\n", "line 1")]
+    [TestCase("export function check(ctx) { return `one ${1}`; }\n", "line 1")]
+    [TestCase("export function check(ctx) { return 1; }\nexport function read(ctx) { return `a ${ctx.nowUtc}${1}${2}${3}${4}${5}${6}${7}${8}${9}${10}${11}${12}${13}${14}${15}${16}${17}`; }\n", "line 2")]
+    public async Task A_script_the_server_refuses_is_explained_and_the_kit_build_is_named(string script, string expected)
+    {
+        var zip = Path.Combine(_folder, "script.zip");
+        var entries = PluginZip.ValidEntries();
+        entries["plugin.js"] = System.Text.Encoding.UTF8.GetBytes(script);
+        await File.WriteAllBytesAsync(zip, PluginZip.Build(entries));
+
+        var (code, _, error) = await Run("validate", zip);
+
+        code.ShouldBe(ExitCodes.PackageRefused);
+        error.ShouldContain("scriptInvalid");
+        error.ShouldContain(expected);
     }
 
     [Test]
@@ -117,10 +136,10 @@ public class PluginKitCommandTests
 
         code.ShouldBe(ExitCodes.Ok);
         var signed = await File.ReadAllBytesAsync(zip);
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(signed).Package!.IsSigned.ShouldBeTrue();
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(signed).Package!.IsSigned.ShouldBeTrue();
         var entries = PackageFiles.ReadZip(signed);
         entries["README.md"] = [.. entries["README.md"], (byte)'x'];
-        new PluginPackageReader(key.ExportSubjectPublicKeyInfo()).Read(StoredZipWriter.Build(entries)).Refusal.ShouldBe(PluginPackageRefusal.SignatureInvalid);
+        new PluginPackageReader(key.ExportSubjectPublicKeyInfo(), new PluginScriptShape()).Read(StoredZipWriter.Build(entries)).Refusal.ShouldBe(PluginPackageRefusal.SignatureInvalid);
     }
 
     [Test]

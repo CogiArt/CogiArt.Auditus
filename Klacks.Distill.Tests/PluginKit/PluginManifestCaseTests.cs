@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Domain.ChannelPlugins;
+using Klacks.Distill.Api.Domain.Enums;
+using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Tests.ChannelPlugins;
 using Shouldly;
 
@@ -13,7 +15,7 @@ namespace Klacks.Distill.Tests.PluginKit;
 [TestFixture]
 public class PluginManifestCaseTests
 {
-    private static readonly PluginPackageReader Reader = new(null);
+    private static readonly PluginPackageReader Reader = new(null, new PluginScriptShape());
 
     [TestCaseSource(typeof(PluginManifestCases), nameof(PluginManifestCases.All))]
     public void The_server_gives_the_verdict_of_the_case(string manifest, string verdict)
@@ -36,6 +38,18 @@ public class PluginManifestCaseTests
         })
         {
             verdicts.ShouldContain(word);
+        }
+    }
+
+    [Test]
+    public void Every_built_in_channel_name_has_a_case_and_is_in_the_kit_lint()
+    {
+        var lint = File.ReadAllText(Path.Combine(PluginManifestCases.Folder, "..", "test", "replay.mjs")).ToUpperInvariant();
+
+        foreach (var name in Enum.GetNames<SourceKind>().Concat(Enum.GetNames<MessagePlatform>()).Distinct(StringComparer.Ordinal))
+        {
+            File.Exists(Path.Combine(PluginManifestCases.Folder, "name-builtin-" + name.ToLowerInvariant() + ".json")).ShouldBeTrue(name);
+            lint.ShouldContain("'" + name.ToUpperInvariant() + "'");
         }
     }
 }
