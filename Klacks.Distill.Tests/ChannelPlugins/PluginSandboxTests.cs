@@ -268,7 +268,7 @@ public class PluginSandboxTests
         second.Account!.UserName.ShouldBe("undefined");
     }
 
-    [TestCase("return { userId: typeof System + typeof importNamespace + typeof require + typeof process + typeof ArrayBuffer + typeof Proxy };", "undefinedundefinedundefinedundefinedundefinedundefined")]
+    [TestCase("return { userId: typeof System + typeof importNamespace + typeof require + typeof process + typeof ArrayBuffer + typeof Proxy + typeof ShadowRealm };", "undefinedundefinedundefinedundefinedundefinedundefinedundefined")]
     public async Task No_clr_or_buffer_globals_exist(string body, string expected)
     {
         (await CheckAsync(body)).Account!.UserId.ShouldBe(expected);

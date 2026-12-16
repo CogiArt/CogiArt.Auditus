@@ -10,8 +10,8 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// Recognises an answer that repeats a secret of the run, so the script never receives it: every secret value and the Basic value of
 /// every basic auth rule of the manifest are looked for in the raw answer and in every decoded string value and property name of
 /// the parsed JSON (so JSON escapes such as <c>A</c> or <c>\/</c> do not hide it), each also after up to three rounds of
-/// percent-decoding, without regard to case and with any prefix in front (the search is "contains"); every JSON number is also
-/// looked at as its plain digits, so an all-digit secret written as <c>1.2345678901e10</c> is found. Secrets are at least <see cref="PluginSecretRules.MinSecretChars"/> characters
+/// percent-decoding, without regard to case and with any prefix in front (the search is "contains"); when a secret consists of
+/// digits only, every JSON number is also looked at as its plain digits, so an all-digit secret written as <c>1.2345678901e10</c> is found. Secrets are at least <see cref="PluginSecretRules.MinSecretChars"/> characters
 /// (checked before every run). Limit: a secret repeated in fragments or transformed in any other way (split, reversed, re-encoded,
 /// hashed) cannot be recognised. A class without a string form, so the secrets cannot be printed.
 /// </summary>
@@ -25,8 +25,13 @@ internal sealed class PluginSecretEcho
     private const int MaxExponentZeros = 64;
 
     private readonly string[] _forms;
+    private readonly bool _hasDigitForm;
 
-    private PluginSecretEcho(string[] forms) => _forms = forms;
+    private PluginSecretEcho(string[] forms)
+    {
+        _forms = forms;
+        _hasDigitForm = forms.Any(form => form.All(char.IsAsciiDigit));
+    }
 
     internal static PluginSecretEcho Of(PluginManifest manifest, IReadOnlyDictionary<string, string> settings, PluginSecretValues secrets)
     {
@@ -53,7 +58,7 @@ internal sealed class PluginSecretEcho
             case JsonValueKind.String:
                 return Holds(element.GetString()!);
             case JsonValueKind.Number:
-                return DigitsOf(element.GetRawText()) is { Length: > 0 } digits && Holds(digits);
+                return _hasDigitForm && DigitsOf(element.GetRawText()) is { Length: > 0 } digits && Holds(digits);
             case JsonValueKind.Array:
                 foreach (var item in element.EnumerateArray())
                 {

@@ -27,7 +27,7 @@ internal static class PluginScriptPrelude
         (function () {
           'use strict';
           const g = globalThis;
-          ['ArrayBuffer', 'SharedArrayBuffer', 'DataView', 'Atomics', 'Proxy', 'WeakRef', 'FinalizationRegistry',
+          ['ArrayBuffer', 'SharedArrayBuffer', 'DataView', 'Atomics', 'Proxy', 'ShadowRealm', 'WeakRef', 'FinalizationRegistry',
            'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
            'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array'].forEach(function (name) { delete g[name]; });
           const max = __MAX__;
