@@ -1,7 +1,8 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Shared names and helpers of the Distill install scripts (Install-Distill.ps1, Install-DistillPackage.ps1, Uninstall-Distill.ps1,
-# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1) and of the launcher Open-Distill.ps1. Dot-sourced, never run on its own; it changes
+# Get-DistillDiagnostics.ps1, Reset-DistillOwner.ps1, Save-DistillPayload.ps1, Test-DistillSetupPorts.ps1, New-DistillPackage.ps1,
+# Get-DistillRuntimePin.ps1) and of the launcher Open-Distill.ps1. Dot-sourced, never run on its own; it changes
 # nothing when loaded. The names, folders and ports are the table of spec section 5
 # (docs/superpowers/specs/2026-12-14-klacks-distill-windows-installer-design.md in the super repository), kept apart from Klacks so
 # both products run side by side on one PC. Every variable starts with "Distill" so a dot-sourcing script never collides with it
@@ -480,6 +481,22 @@ function Get-DistillPortOwner([int]$Port) {
     $name = 'unknown'
     if ($process) { $name = $process.ProcessName }
     return [pscustomobject]@{ Id = [int]$connection.OwningProcess; Name = $name; Path = $path }
+}
+
+# Why Distill cannot take a port, as @{ Port; Reserved; Id; Name }: another program listens on it (Reserved false, its process id and
+# name) or Windows refuses to bind it (Reserved true, e.g. a Hyper-V or WSL excluded range). $null when the port is free or held by
+# Distill itself (the process of the named service, or a program below the program folder). Used by Install-Distill.ps1 and, before
+# the setup changes anything, by Test-DistillSetupPorts.ps1.
+function Get-DistillPortProblem([int]$Port, [string]$ServiceName, [string]$ProgramRoot) {
+    $owner = Get-DistillPortOwner $Port
+    if ($owner) {
+        $ownService = $owner.Id -eq (Get-DistillServiceProcessId $ServiceName)
+        $ownPath = $owner.Path -and $owner.Path.StartsWith($ProgramRoot.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
+        if ($ownService -or $ownPath) { return $null }
+        return [pscustomobject]@{ Port = $Port; Reserved = $false; Id = $owner.Id; Name = $owner.Name }
+    }
+    if (Test-DistillPortFree $Port) { return $null }
+    return [pscustomobject]@{ Port = $Port; Reserved = $true; Id = 0; Name = '' }
 }
 
 # Free = nobody listens on it and it can be bound (Hyper-V/WSL excluded port ranges refuse the bind without a listener).

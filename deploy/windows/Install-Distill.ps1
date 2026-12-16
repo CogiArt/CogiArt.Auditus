@@ -67,18 +67,12 @@ $LaterRestartDelayMilliseconds = 300000
 $RestartOnErrorExitFlag = 1
 
 function Assert-DistillPortAvailable([int]$Port, [string]$ServiceName, [string]$ProgramRoot) {
-    $owner = Get-DistillPortOwner $Port
-    if ($owner) {
-        $ownService = $owner.Id -eq (Get-DistillServiceProcessId $ServiceName)
-        $ownPath = $owner.Path -and $owner.Path.StartsWith($ProgramRoot.TrimEnd([char]92) + [char]92, [StringComparison]::OrdinalIgnoreCase)
-        if (-not ($ownService -or $ownPath)) {
-            throw "Port $Port is used by $($owner.Name) (process $($owner.Id)). Distill needs this port; stop or reconfigure that program and run the installation again. Nothing was changed."
-        }
-        return
-    }
-    if (-not (Test-DistillPortFree $Port)) {
+    $problem = Get-DistillPortProblem $Port $ServiceName $ProgramRoot
+    if (-not $problem) { return }
+    if ($problem.Reserved) {
         throw "Port $Port cannot be used on this PC (it may be reserved by Windows, e.g. by Hyper-V or WSL). Nothing was changed."
     }
+    throw "Port $Port is used by $($problem.Name) (process $($problem.Id)). Distill needs this port; stop or reconfigure that program and run the installation again. Nothing was changed."
 }
 
 function Register-DistillService([string]$Name, [string]$Executable, [string]$DisplayName, [string]$Description, [string[]]$DependsOn,

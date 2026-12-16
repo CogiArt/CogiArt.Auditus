@@ -48,7 +48,7 @@ public partial class WindowsInstallScriptsGuardTests
     private const int Sha256HexLength = 64;
 
     /// <summary>The scripts that download on purpose: they run on the build machine (or CI), never on the PC that installs.</summary>
-    private static readonly string[] DownloadingScripts = ["Save-DistillPayload.ps1", "build-windows-bundle.ps1"];
+    private static readonly string[] DownloadingScripts = ["Save-DistillPayload.ps1", "build-windows-bundle.ps1", "Get-DistillRuntimePin.ps1"];
 
     /// <summary>Every PowerShell script below the script folder (with ci/), as a path relative to it with forward slashes.</summary>
     internal static IReadOnlyList<string> InstallScripts()
