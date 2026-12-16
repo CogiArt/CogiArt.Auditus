@@ -330,6 +330,40 @@ describe('AssistantMicrophoneService', () => {
       expect(microphone.messageKey()).toBe('settings.speech.microphone.device.missing');
     });
 
+    it('ends a recording that began by interrupting a reply when the microphone is muted, sends nothing and says both facts', async () => {
+      storeChoice('LH-97D LED');
+      unplugged();
+      preferences.bargeIn.set(true);
+      ready();
+      await startReply();
+      blocks(LOUD, 4);
+      expect(microphone.phase()).toBe('recording');
+
+      capture.muted.set(true);
+      TestBed.tick();
+
+      expect(microphone.phase()).toBe('idle');
+      expect(microphone.messageKey()).toBe('settings.speech.microphone.device.missing-muted');
+      expect(microphone.messageParams()).toEqual({ name: 'LH-97D LED' });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(capture.stop).not.toHaveBeenCalled();
+      expect(api.transcribe).not.toHaveBeenCalled();
+    });
+
+    it('ends a recording that began by interrupting a reply with the muted text when the chosen microphone opened', async () => {
+      preferences.bargeIn.set(true);
+      ready();
+      await startReply();
+      blocks(LOUD, 4);
+
+      capture.muted.set(true);
+      TestBed.tick();
+
+      expect(microphone.phase()).toBe('idle');
+      expect(microphone.messageKey()).toBe('settings.speech.microphone.record.muted');
+      expect(api.transcribe).not.toHaveBeenCalled();
+    });
+
     describe('in the talk mode', () => {
       const holdKey = async (): Promise<void> => {
         preferences.talkMode.set(true);
