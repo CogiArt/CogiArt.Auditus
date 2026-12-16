@@ -6,6 +6,7 @@ import {
   newlyPairedVaultDevice,
   vaultDeviceDisplayName,
   vaultDeviceLabelOf,
+  vaultDeviceLabelRepeatsPlatformLine,
   vaultDevicePlatformLine,
 } from './vault-devices.helper';
 
@@ -34,6 +35,14 @@ describe('vault devices helper', () => {
   it('shows the label when there is one, else the browser line', () => {
     expect(vaultDeviceDisplayName(vaultDeviceOf({ name: 'Edge', label: 'PC 2', os: 'win' }))).toBe('PC 2');
     expect(vaultDeviceDisplayName(vaultDeviceOf({ name: 'Edge', os: 'linux', arch: 'x86-64' }))).toBe('Edge · Linux · x86-64');
+  });
+
+  it('tells a label that only repeats the browser line from a real name', () => {
+    const line = { name: 'Opera', os: 'win', arch: 'arm64' };
+    expect(vaultDeviceLabelRepeatsPlatformLine(vaultDeviceOf({ ...line, label: 'Opera · Windows · arm64' }))).toBe(true);
+    expect(vaultDeviceLabelRepeatsPlatformLine(vaultDeviceOf({ ...line, label: ' Opera · Windows · arm64 ' }))).toBe(true);
+    expect(vaultDeviceLabelRepeatsPlatformLine(vaultDeviceOf({ ...line, label: 'Dev-PC' }))).toBe(false);
+    expect(vaultDeviceLabelRepeatsPlatformLine(vaultDeviceOf({ ...line, label: null }))).toBe(false);
   });
 
   it('trims a typed label and refuses an empty one or one longer than the limit', () => {

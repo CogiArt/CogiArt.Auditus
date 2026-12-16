@@ -245,6 +245,15 @@ describe('VaultSettingsCardComponent', () => {
       expect(row.querySelector('button.revoke')?.getAttribute('aria-label')).toBe('Disconnect the browser «Dev-PC»');
     });
 
+    it('shows a name that only repeats the browser line once', async () => {
+      await create(vaultOverviewOf({ devices: [vaultDeviceOf({ name: 'Opera', label: 'Opera · Windows · arm64', os: 'win', arch: 'arm64' })] }));
+
+      const row = devices()[0];
+      expect(textOf(part(row, 'name'))).toBe('Opera · Windows · arm64');
+      expect(row.querySelector('.platform')).toBeNull();
+      expect(row.querySelector('.unnamed')).toBeNull();
+    });
+
     it('shows the browser line of a browser without a name and asks to name it', async () => {
       await create(vaultOverviewOf({ devices: [ACTIVE_DEVICE] }));
 

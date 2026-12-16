@@ -39,6 +39,7 @@ import {
   newlyPairedVaultDevice,
   vaultDeviceDisplayName,
   vaultDeviceLabelOf,
+  vaultDeviceLabelRepeatsPlatformLine,
   vaultDevicePlatformLine,
 } from '../../../domain/helpers/vault-devices.helper';
 import { VAULT_DEVICE_LABEL_MAX_LENGTH, VAULT_SERVICE_NAME_SEPARATOR } from '../../../domain/constants/vault-device.constants';
@@ -106,6 +107,7 @@ export class VaultSettingsCardComponent implements OnInit {
   protected readonly labelMaxLength = VAULT_DEVICE_LABEL_MAX_LENGTH;
   protected readonly displayName = vaultDeviceDisplayName;
   protected readonly platformLine = vaultDevicePlatformLine;
+  protected readonly labelRepeatsPlatform = vaultDeviceLabelRepeatsPlatformLine;
   protected readonly readyKey = computed(() => {
     const count = this.page.overview()?.entryCount ?? 0;
     return count === 0 ? VAULT_READY_NONE_KEY : pluralKey(VAULT_READY_KEYS, count, this.language());

@@ -50,7 +50,7 @@ afterEach(() => {
 describe('manage page: what it shows', () => {
   it.each([
     ['unpaired', null, { pair: true, paired: false, create: false, unlock: false, change: false, entries: false, lock: false }],
-    ['pairing-invalid', true, { pair: true, paired: true, create: false, unlock: false, change: false, entries: false, lock: false }],
+    ['pairing-invalid', true, { pair: true, paired: false, create: false, unlock: false, change: false, entries: false, lock: false }],
     ['locked', false, { pair: false, paired: true, create: true, unlock: false, change: false, entries: false, lock: false }],
     ['locked', true, { pair: false, paired: true, create: false, unlock: true, change: false, entries: false, lock: false }],
     ['locked', null, { pair: false, paired: true, create: false, unlock: true, change: false, entries: false, lock: false }],
@@ -90,6 +90,14 @@ describe('manage page: what it shows', () => {
     expect(element('paired-address').textContent).toBe(DISTILL);
     expect(element<HTMLInputElement>('device-name').value).toBe('Chromium · Windows · arm64');
     expect(element<HTMLInputElement>('device-name').maxLength).toBe(40);
+  });
+
+  it('does not claim a connection once Distill revoked this browser, but keeps the address in the pairing form', async () => {
+    status = { state: 'pairing-invalid', distillOrigin: DISTILL, initialized: true, backoffMs: 0 };
+    await loadPage('manage');
+    expect(shown('paired')).toBe(false);
+    expect(shown('pair-form')).toBe(true);
+    expect(element<HTMLInputElement>('distill-address').value).toBe(DISTILL);
   });
 
   it('proposes no label in Firefox: the owner names the device', async () => {

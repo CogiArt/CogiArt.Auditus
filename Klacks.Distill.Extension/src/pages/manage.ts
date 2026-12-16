@@ -4,7 +4,7 @@
  * The manage page of the vault extension: a state card at the top (not connected, no vault yet, locked or unlocked, each with its one
  * next step and, while unlocked, the lock icon), then three cards with a collapsed help each: the connection to Distill (pairing form
  * in steps with a label for this browser, proposed as browser, operating system and architecture for the owner to replace with the
- * name of the computer, or the paired address with an unlink icon that asks inside the page first), the vault password (create, unlock, or the
+ * name of the computer, or the paired address with an unlink icon that asks inside the page first; a connection Distill no longer accepts shows no paired address, only the banner and the pairing form with the address already filled in), the vault password (create, unlock, or the
  * change form under its own disclosure) and the logins (list with edit and delete, delete asks inside its row first; the form opens
  * only to add or edit and closes after saving). Errors go to the alert line, confirmations to the status line. It keeps no vault
  * state of its own: every command goes to the service worker and the state is read again afterwards. A host permission is asked for
@@ -252,7 +252,7 @@ function show(status: VaultStatus | undefined): void {
   stateLine.textContent = view === undefined ? EMPTY : text(STATE_TEXT_KEYS[view]);
   nextStepLine.textContent = view === undefined ? EMPTY : text(MANAGE_NEXT_TEXT_KEYS[view]);
   pairedAddress.textContent = status?.distillOrigin ?? EMPTY;
-  pairedLine.hidden = status === undefined || status.distillOrigin === null;
+  pairedLine.hidden = status === undefined || status.distillOrigin === null || view === 'pairing-invalid';
   forgetConfirm.hidden = true;
   pairForm.hidden = view !== 'unpaired' && view !== 'pairing-invalid';
   passwordSection.hidden = view !== 'no-vault' && view !== 'locked' && !unlocked;

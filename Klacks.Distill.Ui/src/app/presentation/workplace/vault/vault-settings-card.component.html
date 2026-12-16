@@ -169,10 +169,10 @@
               } @else {
                 <div class="device-text">
                   <span class="name">{{ displayName(device) }}</span>
-                  @if (device.label !== null) {
-                    <span class="meta platform">{{ platformLine(device) }}</span>
-                  } @else {
+                  @if (device.label === null) {
                     <span class="meta unnamed">{{ 'vault.devices.unnamed' | translate }}</span>
+                  } @else if (!labelRepeatsPlatform(device)) {
+                    <span class="meta platform">{{ platformLine(device) }}</span>
                   }
                   <span class="meta created">{{ 'vault.devices.created' | translate: { time: time(device.createdUtc) } }}</span>
                   <span class="meta last-used">
