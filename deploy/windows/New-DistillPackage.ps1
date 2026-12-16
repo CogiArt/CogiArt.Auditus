@@ -54,6 +54,7 @@ $InstallerScript = Join-Path $PSScriptRoot 'installer\Distill.iss'
 $InnoSetupFolderName = 'Inno Setup 6'
 $IsccFileName = 'ISCC.exe'
 $InnoSetupUninstallKey = 'Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
+$InnoSetupUninstallKeys = @("HKLM:\SOFTWARE\WOW6432Node\$InnoSetupUninstallKey", "HKLM:\SOFTWARE\$InnoSetupUninstallKey", "HKCU:\Software\$InnoSetupUninstallKey")
 $MinimumInnoSetupVersion = [Version]'6.4'
 $PinVersionPattern = '^\d+\.\d+\.\d+$'
 $PinFileNamePattern = '^[A-Za-z0-9._-]+$'
@@ -64,6 +65,12 @@ function Find-Iscc([string]$Explicit) {
     if ($Explicit) {
         if (-not (Test-Path -LiteralPath $Explicit)) { throw "$IsccFileName not found at '$Explicit'." }
         return $Explicit
+    }
+    foreach ($key in $InnoSetupUninstallKeys) {
+        $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+        if (-not $entry -or -not $entry.InstallLocation) { continue }
+        $candidate = Join-Path $entry.InstallLocation $IsccFileName
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
     }
     $command = Get-Command $IsccFileName -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
@@ -82,8 +89,7 @@ function Find-Iscc([string]$Explicit) {
 # installation); throws when it is older than 6.4 or cannot be found (ISCC.exe carries no version resource).
 function Assert-InnoSetupVersion([string]$Iscc) {
     $folder = (Split-Path -Parent ([System.IO.Path]::GetFullPath($Iscc))).TrimEnd([char]92)
-    $keys = @("HKLM:\SOFTWARE\WOW6432Node\$InnoSetupUninstallKey", "HKLM:\SOFTWARE\$InnoSetupUninstallKey", "HKCU:\Software\$InnoSetupUninstallKey")
-    foreach ($key in $keys) {
+    foreach ($key in $InnoSetupUninstallKeys) {
         $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
         if (-not $entry -or -not $entry.InstallLocation) { continue }
         if ($entry.InstallLocation.TrimEnd([char]92) -ne $folder) { continue }
