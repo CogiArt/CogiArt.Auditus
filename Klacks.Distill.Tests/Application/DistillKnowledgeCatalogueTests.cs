@@ -1323,7 +1323,7 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_windows_nugget_names_the_start_menu_the_setup_code_and_its_reason_the_folders_and_the_reset_and_claims_no_updater()
+    public void The_windows_nugget_names_the_setup_the_start_menu_the_setup_code_and_its_reason_the_folders_and_the_reset_and_claims_no_updater()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.WindowsInstallation);
 
@@ -1340,6 +1340,10 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain($"After {SetupCodeRules.MaxFailedAttempts} wrong codes the setup is blocked for {SetupCodeRules.BlockMinutes} minutes");
         text.ShouldContain($"({OwnerPasswordRules.MinLength} to {OwnerPasswordRules.MaxLength} characters)");
         text.ShouldContain("cannot be replaced by another one yet");
+        text.ShouldContain("the setup installs it from Microsoft first");
+        text.ShouldContain("It asks whether to remove the data too (default: No)");
+        text.ShouldContain("\"Open Distill\", ticked");
+        text.ShouldContain("a standard user who typed an administrator's password: the administrator account");
         text.ShouldNotContain("sudo");
         text.ShouldNotContain("Klacksy");
     }
