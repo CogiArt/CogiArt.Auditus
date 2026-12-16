@@ -24,7 +24,10 @@ namespace Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 /// <see cref="ChannelPluginRunOptions.WallTime"/> ends as time limit; a thread stuck in one native call past it and the grace is
 /// abandoned: its slot is freed, its cancellation has fired, its priority drops to lowest, and its engine is disposed when the native
 /// call returns. While <see cref="ChannelPluginLimits.MaxAbandonedRuns"/> abandoned threads are alive, new runs end as unavailable
-/// without running.
+/// without running. The memory bound inside the process is best effort: the limits act between steps, so one native call can still
+/// allocate a multiple of what the script holds before they end the run. The known amplifiers are bounded (the prelude, the template
+/// rule of <see cref="PluginScriptShape"/>, the answer budget); only running plugins in a separate process with its own memory limit
+/// could guarantee the bound.
 /// </summary>
 /// <param name="gateway">Sends the calls</param>
 /// <param name="options">The limits</param>
