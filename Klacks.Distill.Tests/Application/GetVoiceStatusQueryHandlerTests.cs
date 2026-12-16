@@ -95,7 +95,7 @@ public class GetVoiceStatusQueryHandlerTests
     [TestCase(SpeechModelInstallState.FailedWillRetry, SpeechFailureKind.ModelsInstallRetrying)]
     public async Task A_missing_voice_while_the_models_are_installed_says_so(SpeechModelInstallState state, SpeechFailureKind expected)
     {
-        _models.Set(state);
+        _models.NoneYet(state);
         _client.CheckVoiceInstalledAsync(default!, default).ReturnsForAnyArgs(SpeechFailureKind.VoiceNotInstalled);
 
         var status = await _handler.Handle(new GetVoiceStatusQuery(), CancellationToken.None);

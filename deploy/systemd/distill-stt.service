@@ -21,6 +21,8 @@ Environment=AllowedHosts=127.0.0.1;localhost
 Environment=Stt__ModelDirectory=/var/lib/distill-stt/models
 Environment=Stt__NumThreads=4
 Environment=Stt__IdleUnloadSeconds=300
+# Without it glibc keeps the memory of a released model; switching between two recognition models would reach MemoryMax.
+Environment=MALLOC_ARENA_MAX=2
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
 Environment=DOTNET_NOLOGO=1
 Environment=HOME=/var/lib/distill-stt

@@ -40,7 +40,8 @@ public sealed class GetSpeechSettingsQueryHandler(
             settings.AiCorrection,
             settings.Cleanup,
             await CleanupServiceAsync(cancellationToken),
-            slowness.OftenSlow);
+            slowness.OftenSlow,
+            settings.RecognitionModel);
     }
 
     private async Task<SpeechCleanupServiceState> CleanupServiceAsync(CancellationToken cancellationToken)

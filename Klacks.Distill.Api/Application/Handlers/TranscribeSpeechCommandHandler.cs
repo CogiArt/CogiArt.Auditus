@@ -14,7 +14,8 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// <summary>
 /// Turns one recording into text with the local speech service at the configured address (<see cref="LocalSpeechTarget"/>). With
 /// speech switched off the result is <see cref="SpeechFailureKind.NotConfigured"/> and nothing is sent; without a stored row the
-/// local engine applies. The text that comes back is cleaned like an untrusted name (<see cref="TextSanitizer.CleanName"/>: control
+/// local engine applies. The chosen recognition model is used once it is installed, Parakeet until then
+/// (<see cref="SpeechModelInstallStatus.RecognitionModelFor"/>). The text that comes back is cleaned like an untrusted name (<see cref="TextSanitizer.CleanName"/>: control
 /// and bidirectional characters out, one line) and cut to <see cref="SpeechRules.MaxTextLength"/>, then improved by the name list and,
 /// when the caller asks for it (the assistant bar, never the microphone test), by the local cleanup and the AI correction, each only
 /// while the owner's switch of it is on (<see cref="ISpeechTranscriptRefiner"/>); when the cleanup changed the text, the text before
@@ -43,10 +44,11 @@ public sealed class TranscribeSpeechCommandHandler(
             return SpeechTranscriptionResult.Failed(SpeechFailureKind.NotConfigured);
         }
 
-        var result = await client.TranscribeAsync(target.Address, request.Wav, request.Language, cancellationToken);
+        var model = models.RecognitionModelFor(settings.RecognitionModel);
+        var result = await client.TranscribeAsync(target.Address, request.Wav, request.Language, model, cancellationToken);
         if (result.Failure is { } kind)
         {
-            return result with { Failure = models.Explain(kind) };
+            return result with { Failure = models.Explain(kind, model) };
         }
 
         var cleaned = TextSanitizer.CleanName(result.Text, SpeechRules.MaxTextLength);

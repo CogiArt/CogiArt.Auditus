@@ -20,7 +20,7 @@ import { AssistantMicrophoneService } from './assistant-microphone.service';
 import { AssistantSpeechService } from './assistant-speech.service';
 
 const RECORDING: AudioRecording = { samples: new Float32Array(1600).fill(0.1), sampleRate: 16000, quiet: false };
-const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null };
+const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null, chosenModel: 'Ready' };
 const BLOCK_MS = 128;
 const LOUD = 0.05;
 const ECHO = 0.02;
@@ -136,7 +136,7 @@ describe('AssistantMicrophoneService', () => {
     expect(microphone.available()).toBe(false);
 
     microphone.refresh();
-    statusAnswer.next({ engine: 'LocalStt', ready: false, reason: 'Unreachable' });
+    statusAnswer.next({ engine: 'LocalStt', ready: false, reason: 'Unreachable', chosenModel: 'Ready' });
     expect(microphone.available()).toBe(false);
 
     microphone.refresh();

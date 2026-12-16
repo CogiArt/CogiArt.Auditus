@@ -3,6 +3,7 @@
 using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Queries;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using NSubstitute;
@@ -28,7 +29,7 @@ public class GetSpeechStatusQueryHandlerTests
         _repository = new FakeSpeechSettingsRepository();
         _client = Substitute.For<ILocalSttClient>();
         _client.CheckHealthAsync(default!, default).ReturnsForAnyArgs((SpeechFailureKind?)null);
-        _handler = new GetSpeechStatusQueryHandler(_repository, TestSpeechTarget.Create(), _client);
+        _handler = new GetSpeechStatusQueryHandler(_repository, TestSpeechTarget.Create(), _client, ReadyModels.Create());
     }
 
     [Test]
@@ -39,7 +40,19 @@ public class GetSpeechStatusQueryHandlerTests
         status.Engine.ShouldBe(SpeechEngine.LocalStt);
         status.Ready.ShouldBeTrue();
         status.Reason.ShouldBeNull();
+        status.ChosenModel.ShouldBe(SpeechModelInstallState.Ready);
         await _client.Received(1).CheckHealthAsync(TestSpeechTarget.LocalAddress, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task A_chosen_model_that_is_not_there_yet_is_named_as_installing_while_speech_stays_ready()
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+
+        var status = await _handler.Handle(new GetSpeechStatusQuery(), CancellationToken.None);
+
+        status.Ready.ShouldBeTrue();
+        status.ChosenModel.ShouldBe(SpeechModelInstallState.Installing);
     }
 
     [Test]

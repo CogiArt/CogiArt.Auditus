@@ -14,6 +14,7 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <param name="Cleanup">Whether the recognised German text of the assistant bar is cleaned by the local cleanup service; off when nothing is stored</param>
 /// <param name="CleanupService">Whether a local cleanup service is configured and answers its health check</param>
 /// <param name="CleanupOftenSlow">True while at least half of the recent cleanups ran into the time limit (the text then stayed as recognised)</param>
+/// <param name="RecognitionModel">The model that turns speech into text; Parakeet when nothing is stored</param>
 public sealed record SpeechSettingsSummary(
     SpeechEngine Engine,
     bool SpokenReplies,
@@ -21,4 +22,5 @@ public sealed record SpeechSettingsSummary(
     bool AiCorrection,
     bool Cleanup,
     SpeechCleanupServiceState CleanupService,
-    bool CleanupOftenSlow);
+    bool CleanupOftenSlow,
+    string RecognitionModel);

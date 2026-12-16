@@ -4,7 +4,13 @@ import { SpeechStatusKeys } from '../constants/speech-error-keys.constants';
 import { SpeechStatus } from '../models/speech/speech-status.interface';
 import { speechStatusTextKey } from './speech-status-text.helper';
 
-const status = (overrides: Partial<SpeechStatus>): SpeechStatus => ({ engine: 'LocalStt', ready: false, reason: null, ...overrides });
+const status = (overrides: Partial<SpeechStatus>): SpeechStatus => ({
+  engine: 'LocalStt',
+  ready: false,
+  reason: null,
+  chosenModel: 'Ready',
+  ...overrides,
+});
 
 describe('speechStatusTextKey', () => {
   it('is null while the state is not known', () => {

@@ -5,7 +5,8 @@
  * defaults when nothing is stored, and never an address or a key: Distill knows where Klacks.Stt runs) and the state of the service from the status route. Each loads on its own, so one failure does not
  * hide the other; a failure becomes an i18n key, a 401 gives none (the sign-in page takes over). save returns whether it worked, or
  * the i18n key of the refusal (read from the status and the field the API names), or that the session ended (no text then); a
- * save that worked reloads both and tells the voice card (SpeechSettingsRevisionService), a refused one reloads nothing. Provided by the section component, so everything ends with the section.
+ * save that worked reloads both and tells the voice card (SpeechSettingsRevisionService), a refused one reloads nothing. While the chosen
+ * recognition model is not installed yet the state is asked again quietly, so its hint goes away by itself. Provided by the section component, so everything ends with the section.
  * @param settings - The stored settings; null before the first answer
  * @param settingsLoading - True while the settings load
  * @param settingsErrorKey - i18n key of the error text of the last load of the settings; null when it worked
@@ -16,13 +17,16 @@
  */
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, map, Observable, of, repeat, switchMap, tap } from 'rxjs';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
+import { SPEECH_MODEL_POLL_MS, SpeechModelInstallState } from '../../domain/constants/speech.constants';
 import { speechSaveErrorKey } from '../../domain/helpers/speech-save-error-key.helper';
 import { SpeechSettings } from '../../domain/models/speech/speech-settings.interface';
 import { SpeechStatus } from '../../domain/models/speech/speech-status.interface';
 import { UpdateSpeechSettingsRequest } from '../../domain/models/speech/update-speech-settings-request.interface';
 import { DataSpeechService } from '../../infrastructure/api/data-speech.service';
+import { WAIT } from '../polling/wait.token';
 import { statusOf } from '../shared/http-status.helper';
 import { LoadedResource } from '../shared/loaded-resource';
 import { SpeechSettingsRevisionService } from './speech-settings-revision.service';
@@ -32,6 +36,7 @@ import { WriteResult } from '../shared/write-result.interface';
 export class SpeechSettingsPageService {
   private readonly api = inject(DataSpeechService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly wait = inject(WAIT);
   private readonly revision = inject(SpeechSettingsRevisionService);
 
   private readonly settingsResource = new LoadedResource<SpeechSettings | null>(() => this.api.settings(), null, this.destroyRef);
@@ -43,6 +48,15 @@ export class SpeechSettingsPageService {
   readonly status = this.statusResource.value;
   readonly statusLoading = this.statusResource.loading;
   readonly statusErrorKey = this.statusResource.errorKey;
+
+  constructor() {
+    toObservable(this.status)
+      .pipe(
+        switchMap((status) => (this.modelPending(status) ? this.wait(SPEECH_MODEL_POLL_MS).pipe(repeat()) : EMPTY)),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.statusResource.refresh());
+  }
 
   load(): void {
     this.settingsResource.load();
@@ -68,5 +82,9 @@ export class SpeechSettingsPageService {
         });
       }),
     );
+  }
+
+  private modelPending(status: SpeechStatus | null): boolean {
+    return status?.chosenModel === SpeechModelInstallState.INSTALLING || status?.chosenModel === SpeechModelInstallState.FAILED_WILL_RETRY;
   }
 }

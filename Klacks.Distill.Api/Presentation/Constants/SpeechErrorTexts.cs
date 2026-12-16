@@ -13,4 +13,5 @@ public static class SpeechErrorTexts
     public const string TextTooLong = "The field Text is too long once it is prepared for the voice.";
     public const string BodyNotValid = "The body is not a valid synthesis request.";
     public const string ReplyVoiceNotAllowed = "The field ReplyVoice is not an allowed voice.";
+    public const string RecognitionModelNotAllowed = "The field RecognitionModel is not an allowed model.";
 }

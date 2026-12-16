@@ -85,7 +85,7 @@ public class SpeechTranscribeApiTests
     {
         await TestDatabase.ResetAsync();
         _factory.Logs.Clear();
-        _factory.SpeechModels.Set(SpeechModelInstallState.Ready);
+        _factory.SpeechModels.AllReady();
         _service.Clear();
         _answer = _ => Task.FromResult(Json(HttpStatusCode.OK, $"{{\"text\":\"{Heard}\"}}"));
     }
@@ -441,7 +441,7 @@ public class SpeechTranscribeApiTests
     public async Task A_refusal_while_the_models_are_installed_is_409_with_that_kind(SpeechModelInstallState state, string kind)
     {
         await ConfigureAsync();
-        _factory.SpeechModels.Set(state);
+        _factory.SpeechModels.NoneYet(state);
         _answer = _ => Task.FromResult(Json(
             HttpStatusCode.ServiceUnavailable, $"{{\"error\":{{\"code\":\"model_not_installed\",\"message\":\"{EngineWords}\"}}}}"));
 

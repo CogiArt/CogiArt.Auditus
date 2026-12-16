@@ -20,9 +20,10 @@ const LOCAL: SpeechSettings = {
   cleanup: false,
   cleanupService: 'Ready',
   cleanupOftenSlow: false,
+  recognitionModel: 'parakeet-tdt-0.6b-v3-int8',
 };
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
-const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null };
+const READY: SpeechStatus = { engine: 'LocalStt', ready: true, reason: null, chosenModel: 'Ready' };
 
 describe('SpeechSettingsCardComponent', () => {
   let fixture: ComponentFixture<SpeechSettingsCardComponent>;
@@ -114,13 +115,13 @@ describe('SpeechSettingsCardComponent', () => {
 
   describe('the state of Klacks.Stt', () => {
     it.each([
-      [{ engine: 'LocalStt', ready: true, reason: null }, 'Klacks.Stt answers.'],
-      [{ engine: 'None', ready: false, reason: 'NotConfigured' }, 'Speech recognition is switched off.'],
+      [{ engine: 'LocalStt', ready: true, reason: null, chosenModel: 'Ready' }, 'Klacks.Stt answers.'],
+      [{ engine: 'None', ready: false, reason: 'NotConfigured', chosenModel: 'Ready' }, 'Speech recognition is switched off.'],
       [
-        { engine: 'LocalStt', ready: false, reason: 'Unreachable' },
+        { engine: 'LocalStt', ready: false, reason: 'Unreachable', chosenModel: 'Ready' },
         'Speech recognition on this computer is not running. Start Distill with its start script, which starts it too.',
       ],
-      [{ engine: 'LocalStt', ready: false, reason: 'Refused' }, 'Klacks.Stt refused the request.'],
+      [{ engine: 'LocalStt', ready: false, reason: 'Refused', chosenModel: 'Ready' }, 'Klacks.Stt refused the request.'],
     ])('shows an icon and the text for the status %j', async (status, text) => {
       await create(LOCAL, status as SpeechStatus);
 
@@ -129,7 +130,7 @@ describe('SpeechSettingsCardComponent', () => {
     });
 
     it('never shows an address', async () => {
-      await create(LOCAL, { engine: 'LocalStt', ready: false, reason: 'Unreachable' });
+      await create(LOCAL, { engine: 'LocalStt', ready: false, reason: 'Unreachable', chosenModel: 'Ready' });
 
       expect(host.textContent ?? '').not.toMatch(/https?:\/\/|127\.0\.0\.1|localhost/);
     });
@@ -143,7 +144,7 @@ describe('SpeechSettingsCardComponent', () => {
 
       expect(textOf(field('speech-status'))).toBe('Loading …');
       http.expectNone(SETTINGS_URL);
-      http.expectOne(STATUS_URL).flush({ engine: 'LocalStt', ready: false, reason: 'Unreachable' });
+      http.expectOne(STATUS_URL).flush({ engine: 'LocalStt', ready: false, reason: 'Unreachable', chosenModel: 'Ready' });
       await settle(fixture);
       expect(textOf(field('speech-status'))).toContain('is not running');
     });
@@ -190,7 +191,7 @@ describe('SpeechSettingsCardComponent', () => {
 
       await answerSave(request, NO_CONTENT);
       http.expectOne(SETTINGS_URL).flush({ ...LOCAL, engine: 'None' });
-      http.expectOne(STATUS_URL).flush({ engine: 'None', ready: false, reason: 'NotConfigured' });
+      http.expectOne(STATUS_URL).flush({ engine: 'None', ready: false, reason: 'NotConfigured', chosenModel: 'Ready' });
       await settle(fixture);
 
       expect(engine().disabled).toBe(false);
@@ -271,6 +272,74 @@ describe('SpeechSettingsCardComponent', () => {
       await settle(fixture);
 
       expect(errorText()).toBe('');
+    });
+  });
+
+  describe('the choice of the recognition model', () => {
+    const model = (): HTMLSelectElement => field<HTMLSelectElement>('speech-model');
+    const hint = (): string => textOf(field('speech-model-state'));
+    const RIBBON: SpeechSettings = { ...LOCAL, recognitionModel: 'ribbon-1-int8' };
+
+    const chooseModel = async (value: string): Promise<void> => {
+      typeInto(model(), value);
+      await settle(fixture);
+    };
+
+    it('offers both models, named by what they do, and shows the stored one', async () => {
+      await create(RIBBON);
+
+      expect(textOf(host.querySelector('label[for="speech-model"]'))).toBe('Model');
+      expect(Array.from(model().options).map((option) => [option.value, textOf(option)])).toEqual([
+        ['parakeet-tdt-0.6b-v3-int8', 'Parakeet (numbers as digits)'],
+        ['ribbon-1-int8', 'Ribbon 1 (numbers as words)'],
+      ]);
+      expect(model().value).toBe('ribbon-1-int8');
+      expect(textOf(field('speech-model-hint'))).toContain('no recording goes to a cloud service');
+      expect(hint()).toBe('');
+    });
+
+    it('is not there while speech is switched off', async () => {
+      await create({ ...LOCAL, engine: 'None' });
+
+      expect(field('speech-model')).toBeNull();
+    });
+
+    it('saves the model at once with the stored engine and says that Parakeet stands in until it is loaded', async () => {
+      await create();
+
+      await chooseModel('ribbon-1-int8');
+
+      const request = put();
+      expect(request.request.body).toEqual({ engine: 'LocalStt', recognitionModel: 'ribbon-1-int8' });
+      expect(model().disabled).toBe(true);
+
+      await answerSave(request, NO_CONTENT);
+      http.expectOne(SETTINGS_URL).flush(RIBBON);
+      http.expectOne(STATUS_URL).flush({ ...READY, chosenModel: 'Installing' });
+      await settle(fixture);
+
+      expect(model().value).toBe('ribbon-1-int8');
+      expect(hint()).toContain('Until it is there, Distill listens with Parakeet.');
+      expect(TestBed.inject(ToastService).toasts().length).toBe(1);
+    });
+
+    it('sends nothing when the stored model is chosen again', async () => {
+      await create();
+
+      await chooseModel('parakeet-tdt-0.6b-v3-int8');
+
+      http.expectNone((request) => request.method === 'PUT');
+    });
+
+    it('puts the stored model back after a refusal and names it', async () => {
+      await create();
+
+      await chooseModel('ribbon-1-int8');
+      await answerSave(put(), { status: 400, statusText: 'x' }, { errors: { RecognitionModel: ['The input was not valid.'] } });
+
+      expect(model().value).toBe('parakeet-tdt-0.6b-v3-int8');
+      expect(errorText()).toBe('Distill does not accept this model. Choose it again.');
+      http.expectNone(SETTINGS_URL);
     });
   });
 

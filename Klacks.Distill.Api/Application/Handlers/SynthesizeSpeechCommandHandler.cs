@@ -5,6 +5,7 @@ using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
@@ -47,6 +48,6 @@ public sealed class SynthesizeSpeechCommandHandler(
         }
 
         var result = await client.SynthesizeAsync(target.Address, prepared, settings.ReplyVoice, request.Language, cancellationToken);
-        return result.Failure is { } kind ? result with { Failure = models.Explain(kind) } : result;
+        return result.Failure is { } kind ? result with { Failure = models.Explain(kind, SpeechModelIds.Voice) } : result;
     }
 }

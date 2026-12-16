@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Domain.Constants;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -36,7 +37,7 @@ public class LocalSttHttpClientTests
         using var services = new ServiceCollection().AddLocalSttHttpClient().BuildServiceProvider();
         var client = new LocalSttClient(services.GetRequiredService<IHttpClientFactory>(), NullLogger<LocalSttClient>.Instance, TimeProvider.System);
 
-        var result = await client.TranscribeAsync(UrlOf(listener), TestWav.Pcm16Mono(), "de", CancellationToken.None)
+        var result = await client.TranscribeAsync(UrlOf(listener), TestWav.Pcm16Mono(), "de", SpeechModelIds.Recognition, CancellationToken.None)
             .WaitAsync(TestTimeout);
 
         result.Text.ShouldBe("wire");
@@ -62,7 +63,7 @@ public class LocalSttHttpClientTests
         using var services = new ServiceCollection().AddLocalSttHttpClient().BuildServiceProvider();
         var client = new LocalSttClient(services.GetRequiredService<IHttpClientFactory>(), NullLogger<LocalSttClient>.Instance, TimeProvider.System);
 
-        var result = await client.TranscribeAsync(UrlOf(origin), TestWav.Pcm16Mono(), "de", CancellationToken.None)
+        var result = await client.TranscribeAsync(UrlOf(origin), TestWav.Pcm16Mono(), "de", SpeechModelIds.Recognition, CancellationToken.None)
             .WaitAsync(TestTimeout);
 
         result.Failure.ShouldBe(SpeechFailureKind.Refused);

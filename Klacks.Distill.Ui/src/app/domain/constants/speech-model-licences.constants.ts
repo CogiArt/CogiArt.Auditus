@@ -12,6 +12,14 @@ export const SPEECH_MODEL_LICENCES: readonly SpeechModelLicence[] = [
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
   {
+    id: 'ribbon',
+    name: 'Ribbon 1 (int8)',
+    author: 'OpenWhispr',
+    licence: 'AGPL-3.0',
+    modelUrl: 'https://huggingface.co/OpenWhispr/ribbon-1',
+    licenceUrl: 'https://www.gnu.org/licenses/agpl-3.0.html',
+  },
+  {
     id: 'supertonic',
     name: 'Supertonic 3 (int8)',
     author: 'Supertone Inc.',

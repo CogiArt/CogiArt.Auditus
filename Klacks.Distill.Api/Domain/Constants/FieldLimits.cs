@@ -32,6 +32,7 @@ public static class FieldLimits
     public const int ServiceKeyLength = 32;
     public const int ServiceReasonLength = 32;
     public const int ReplyVoiceLength = 16;
+    public const int RecognitionModelLength = 40;
     public const int AssistantActionValueLength = 32;
     public const int NotificationSubjectKeyLength = 64;
     public const int NotificationLanguageLength = 2;

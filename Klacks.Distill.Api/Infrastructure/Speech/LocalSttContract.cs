@@ -16,5 +16,6 @@ internal static class LocalSttContract
     internal const string FileField = "file";
     internal const string FileName = "audio.wav";
     internal const string LanguageField = "language";
+    internal const string ModelField = "model";
     internal const string TextProperty = "text";
 }

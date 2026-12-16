@@ -319,6 +319,9 @@ public class DistillKnowledgeCatalogueTests
 
         _knowledge.NameOf(DistillKnowledgeTopic.SpeechModels).ShouldBe("speech_models");
         text.ShouldContain("Nobody installs them by hand");
+        text.ShouldContain("menu \"Modell\"");
+        text.ShouldContain("Ribbon 1 is by OpenWhispr under AGPL-3.0");
+        text.ShouldContain("there is no cloud model");
         text.ShouldContain("a few minutes");
         text.ShouldContain("Sprachmodelle werden geladen …");
         text.ShouldContain("Without internet");

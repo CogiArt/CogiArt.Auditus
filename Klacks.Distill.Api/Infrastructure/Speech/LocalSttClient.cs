@@ -12,7 +12,7 @@ namespace Klacks.Distill.Api.Infrastructure.Speech;
 
 /// <summary>
 /// Talks to the local speech service (Klacks.Stt) through its named client (no redirects, no log lines of its own). A transcription is
-/// one multipart POST (the audio as <c>file</c>, the <c>language</c>) with the configured key of the service, if any (added by <see cref="LocalSttApiKeyHandler"/>), and
+/// one multipart POST (the audio as <c>file</c>, the <c>language</c>, the <c>model</c>) with the configured key of the service, if any (added by <see cref="LocalSttApiKeyHandler"/>), and
 /// never any browser header (the service refuses a request that carries an <c>Origin</c>), limited to
 /// <see cref="SpeechRules.TranscribeTimeoutSeconds"/> seconds. The answer is read only up to <see cref="SpeechRules.MaxServiceAnswerBytes"/>:
 /// 429 is busy (with its Retry-After in seconds, at most <see cref="SpeechRules.MaxRetryAfterSeconds"/>), any other error status
@@ -32,7 +32,7 @@ public sealed class LocalSttClient(IHttpClientFactory httpClientFactory, ILogger
     private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
 
     public async Task<SpeechTranscriptionResult> TranscribeAsync(
-        string serviceUrl, byte[] wav, string language, CancellationToken cancellationToken)
+        string serviceUrl, byte[] wav, string language, string model, CancellationToken cancellationToken)
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(SpeechRules.TranscribeTimeoutSeconds), time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
@@ -44,6 +44,7 @@ public sealed class LocalSttClient(IHttpClientFactory httpClientFactory, ILogger
             audio.Headers.ContentType = new MediaTypeHeaderValue(AudioMediaType);
             content.Add(audio, LocalSttContract.FileField, LocalSttContract.FileName);
             content.Add(new StringContent(language), LocalSttContract.LanguageField);
+            content.Add(new StringContent(model), LocalSttContract.ModelField);
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(serviceUrl), LocalSttContract.TranscriptionsRoute))
             {
                 Content = content,

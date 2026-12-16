@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Tests.Application;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -56,7 +57,7 @@ public class VoiceStatusApiTests
     {
         await TestDatabase.ResetAsync();
         _service.Clear();
-        _factory.SpeechModels.Set(SpeechModelInstallState.Ready);
+        _factory.SpeechModels.AllReady();
         _answer = _ => Task.FromResult(Json(HttpStatusCode.OK, ModelsWith("supertonic-3-int8")));
     }
 
@@ -131,7 +132,7 @@ public class VoiceStatusApiTests
         SpeechModelInstallState state, string reason, string models)
     {
         await ConfigureAsync(new { engine = "LocalStt" });
-        _factory.SpeechModels.Set(state);
+        _factory.SpeechModels.NoneYet(state);
         _answer = _ => Task.FromResult(Json(HttpStatusCode.OK, ModelsWith("parakeet")));
 
         var status = await GetAsync();

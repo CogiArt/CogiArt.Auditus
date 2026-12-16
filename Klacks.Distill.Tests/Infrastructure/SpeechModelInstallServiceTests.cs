@@ -18,7 +18,7 @@ namespace Klacks.Distill.Tests.Infrastructure;
 
 /// <summary>
 /// The background service that installs the speech models by itself, on a hand-moved clock: it starts a pass at once, tries again after
-/// a failure (the speech service not up yet) with a growing wait and ends once the models are ready; with speech switched off it looks
+/// a failure (the speech service not up yet) with a growing wait and then only waits until another recognition model is chosen; with speech switched off it looks
 /// again later; a pass that throws counts as failed and is logged by exception type only; stopping the application ends it quietly.
 /// </summary>
 [TestFixture]
@@ -33,6 +33,7 @@ public class SpeechModelInstallServiceTests
     private FakeSpeechSettingsRepository _repository = null!;
     private ILocalSpeechModelsClient _client = null!;
     private SpeechModelInstallStatus _status = null!;
+    private SpeechModelInstallTrigger _trigger = null!;
     private LogCapture _logs = null!;
     private ServiceProvider _provider = null!;
     private SpeechModelInstallService _service = null!;
@@ -46,6 +47,7 @@ public class SpeechModelInstallServiceTests
         _client = Substitute.For<ILocalSpeechModelsClient>();
         _client.InstallAsync(default!, default!, default).ReturnsForAnyArgs((SpeechFailureKind?)null);
         _status = new SpeechModelInstallStatus();
+        _trigger = new SpeechModelInstallTrigger();
         _logs = new LogCapture();
         _listCalls = 0;
         var services = new ServiceCollection();
@@ -58,7 +60,7 @@ public class SpeechModelInstallServiceTests
         services.AddScoped<SpeechModelInstaller>();
         _provider = services.BuildServiceProvider();
         _service = new SpeechModelInstallService(
-            _provider.GetRequiredService<IServiceScopeFactory>(), _status, _time, new CapturingLogger<SpeechModelInstallService>(_logs));
+            _provider.GetRequiredService<IServiceScopeFactory>(), _status, _trigger, _time, new CapturingLogger<SpeechModelInstallService>(_logs));
     }
 
     [TearDown]
@@ -66,6 +68,7 @@ public class SpeechModelInstallServiceTests
     {
         await _service.StopAsync(CancellationToken.None);
         _service.Dispose();
+        _trigger.Dispose();
         await _provider.DisposeAsync();
     }
 
@@ -90,7 +93,7 @@ public class SpeechModelInstallServiceTests
         _time.Advance(SpeechModelInstallRules.RetryDelay(2) - TimeSpan.FromSeconds(1));
         _listCalls.ShouldBe(2);
         _time.Advance(TimeSpan.FromSeconds(1));
-        await _service.ExecuteTask!.WaitAsync(WaitLimit);
+        await UntilReadyAsync();
 
         _listCalls.ShouldBe(3);
         _status.Current.ShouldBe(SpeechModelInstallState.Ready);
@@ -99,12 +102,12 @@ public class SpeechModelInstallServiceTests
     }
 
     [Test]
-    public async Task Models_that_are_there_end_the_service_after_one_pass_without_installing()
+    public async Task Models_that_are_there_need_one_pass_and_no_installation()
     {
         ListAnswers(new HashSet<string>(SpeechModelIds.All, StringComparer.Ordinal));
 
         await _service.StartAsync(CancellationToken.None);
-        await _service.ExecuteTask!.WaitAsync(WaitLimit);
+        await UntilReadyAsync();
 
         _status.Current.ShouldBe(SpeechModelInstallState.Ready);
         await _client.DidNotReceiveWithAnyArgs().InstallAsync(default!, default!, default);
@@ -125,7 +128,7 @@ public class SpeechModelInstallServiceTests
 
         _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt };
         _time.Advance(TimeSpan.FromSeconds(SpeechModelInstallRules.RecheckWhileOffSeconds));
-        await _service.ExecuteTask!.WaitAsync(WaitLimit);
+        await UntilReadyAsync();
 
         _status.Current.ShouldBe(SpeechModelInstallState.Ready);
         await _client.Received(SpeechModelIds.All.Count).InstallAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -166,6 +169,63 @@ public class SpeechModelInstallServiceTests
     [TestCase(100, SpeechModelInstallRules.MaxRetrySeconds)]
     public void The_wait_after_failures_grows_up_to_its_limit(int failures, int expectedSeconds) =>
         SpeechModelInstallRules.RetryDelay(failures).ShouldBe(TimeSpan.FromSeconds(expectedSeconds));
+
+    [Test]
+    public async Task Choosing_another_recognition_model_installs_it_at_once()
+    {
+        ListAnswers(new HashSet<string>(SpeechModelIds.All, StringComparer.Ordinal));
+        await _service.StartAsync(CancellationToken.None);
+        await UntilReadyAsync();
+
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+        _trigger.Request();
+        await UntilAsync(() => _status.StateOf(SpeechModelIds.Ribbon) == SpeechModelInstallState.Ready);
+
+        await _client.Received(1).InstallAsync(Arg.Any<string>(), SpeechModelIds.Ribbon, Arg.Any<CancellationToken>());
+        _time.TimersCreated.ShouldBe(0);
+    }
+
+    [Test]
+    public async Task A_request_during_a_running_pass_is_not_lost()
+    {
+        ListAnswers(new HashSet<string>(StringComparer.Ordinal));
+        _client.InstallAsync(Arg.Any<string>(), SpeechModelIds.Recognition, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+            _trigger.Request();
+            return (SpeechFailureKind?)null;
+        });
+
+        await _service.StartAsync(CancellationToken.None);
+        await UntilAsync(() => _status.StateOf(SpeechModelIds.Ribbon) == SpeechModelInstallState.Ready);
+
+        _listCalls.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task A_request_cuts_the_wait_after_a_failure_short()
+    {
+        ListAnswers(null, new HashSet<string>(SpeechModelIds.All, StringComparer.Ordinal));
+        var firstWait = _time.NextTimerCreated();
+        await _service.StartAsync(CancellationToken.None);
+        await firstWait.WaitAsync(WaitLimit);
+
+        _trigger.Request();
+
+        await UntilReadyAsync();
+        _listCalls.ShouldBe(2);
+    }
+
+    private Task UntilReadyAsync() => UntilAsync(() => _status.Current == SpeechModelInstallState.Ready);
+
+    private static async Task UntilAsync(Func<bool> reached)
+    {
+        using var limit = new CancellationTokenSource(WaitLimit);
+        while (!reached())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), limit.Token);
+        }
+    }
 
     private void ListAnswers(params IReadOnlySet<string>?[] answers)
     {

@@ -7,6 +7,13 @@ export const SpeechEngine = {
   LOCAL_STT: 'LocalStt',
 } as const;
 
+export const SPEECH_MODEL_POLL_MS = 10_000;
+
+export const RecognitionModel = {
+  PARAKEET: 'parakeet-tdt-0.6b-v3-int8',
+  RIBBON: 'ribbon-1-int8',
+} as const;
+
 export const SpeechCleanupServiceState = {
   NOT_CONFIGURED: 'NotConfigured',
   UNREACHABLE: 'Unreachable',

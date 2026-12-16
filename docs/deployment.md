@@ -74,11 +74,12 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
    copy only the `.pub` file to the server and write, as root,
    `printf 'restrict,command="/usr/local/sbin/distill-fetch-serve" %s\n' "$(cat fetch.pub)" > /var/lib/distill-fetch/.ssh/authorized_keys`.
 5. Speech models: **nothing to do** (owner decision 2026-12-09). After its start Distill asks Klacks.Stt which models it has and has
-   it download the missing ones (Parakeet first, then Supertonic), with its own key; without internet or while Klacks.Stt is not up
+   it download the missing ones (the chosen recognition model first, Parakeet by default, then Supertonic), with its own key; without internet or while Klacks.Stt is not up
    yet it tries again by itself (30 seconds, doubling up to 6 hours; a restart of `distill-api` tries at once). The first download takes a few minutes; meanwhile the UI
    says "Sprachmodelle werden geladen …". `journalctl -u distill-api` shows "Installing the speech model …" and "… is installed".
-   Running Distill with speech means using the models under their licences: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0) and
-   Supertonic 3 (Supertone, BigScience OpenRAIL-M, with use-based restrictions); the UI lists both on the page of third-party
+   After updating Klacks.Stt by hand restart `distill-api` too (the deploy does it): a new version may need a newer model file.
+   Running Distill with speech means using the models under their licences: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), Ribbon 1 (OpenWhispr, AGPL-3.0; only when chosen) and
+   Supertonic 3 (Supertone, BigScience OpenRAIL-M, with use-based restrictions); the UI lists them on the page of third-party
    licences. Fallback by hand (for example to install before the first start of the API):
    ```
    key=$(sed -n 's/^Stt__ApiKey=//p' /etc/distill/stt.env)

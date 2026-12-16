@@ -429,6 +429,9 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 table.HasCheckConstraint(
                     "ck_speech_setting_reply_voice",
                     $"reply_voice IN ({string.Join(", ", SpeechVoiceIds.All.Select(voice => $"'{voice}'"))})");
+                table.HasCheckConstraint(
+                    "ck_speech_setting_recognition_model",
+                    $"recognition_model IN ({string.Join(", ", SpeechModelIds.RecognitionChoices.Select(model => $"'{model}'"))})");
             });
             entity.Property(setting => setting.Id).ValueGeneratedNever();
         });

@@ -4,6 +4,7 @@ using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Queries;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Infrastructure.Mediator;
 
@@ -35,6 +36,6 @@ public sealed class GetVoiceStatusQueryHandler(
 
         var reason = await client.CheckVoiceInstalledAsync(target.Address, cancellationToken);
         return new VoiceStatus(
-            reason is null, reason is { } kind ? models.Explain(kind) : null, settings.SpokenReplies, settings.ReplyVoice, models.Current);
+            reason is null, reason is { } kind ? models.Explain(kind, SpeechModelIds.Voice) : null, settings.SpokenReplies, settings.ReplyVoice, models.Current);
     }
 }

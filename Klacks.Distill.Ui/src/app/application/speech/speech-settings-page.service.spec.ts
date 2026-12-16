@@ -3,9 +3,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { SpeechSaveErrorKeys } from '../../domain/constants/speech-error-keys.constants';
 import { GENERIC_ERROR_KEY, UNREACHABLE_ERROR_KEY } from '../../domain/helpers/error-key.helper';
+import { WAIT } from '../polling/wait.token';
 import { SpeechSettingsPageService } from './speech-settings-page.service';
 
 const SETTINGS = '/api/speech/settings';
@@ -16,9 +17,13 @@ const NO_CONTENT = { status: 204, statusText: 'No Content' };
 describe('SpeechSettingsPageService', () => {
   let page: SpeechSettingsPageService;
   let http: HttpTestingController;
+  let wait: Subject<void>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), SpeechSettingsPageService] });
+    wait = new Subject<void>();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), SpeechSettingsPageService, { provide: WAIT, useValue: () => wait }],
+    });
     page = TestBed.inject(SpeechSettingsPageService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -61,6 +66,23 @@ describe('SpeechSettingsPageService', () => {
     http.expectOne(STATUS).flush({ engine: 'LocalStt', ready: false, reason: 'Refused' });
     http.expectNone(SETTINGS);
     expect(page.status()?.reason).toBe('Refused');
+  });
+
+  it('asks for the state again quietly until the chosen model is installed', () => {
+    const pending = { engine: 'LocalStt', ready: true, reason: null, chosenModel: 'Installing' };
+    page.loadStatus();
+    http.expectOne(STATUS).flush(pending);
+    TestBed.tick();
+
+    wait.next();
+    expect(page.statusLoading()).toBe(false);
+    http.expectOne(STATUS).error(new ProgressEvent('error'));
+    wait.next();
+    http.expectOne(STATUS).flush({ ...pending, chosenModel: 'Ready' });
+    TestBed.tick();
+
+    expect(page.status()?.chosenModel).toBe('Ready');
+    expect(wait.observed).toBe(false);
   });
 
   it('gives no text for a 401: the session interceptor opens the sign-in page', () => {

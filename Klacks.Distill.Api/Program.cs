@@ -421,6 +421,7 @@ builder.Services.AddSingleton<SpeechCleanupSlownessTally>();
 builder.Services.AddSingleton<ILocalTtsClient, LocalTtsClient>();
 builder.Services.AddSingleton<ILocalSpeechModelsClient, LocalSpeechModelsClient>();
 builder.Services.AddSingleton<SpeechModelInstallStatus>();
+builder.Services.AddSingleton<SpeechModelInstallTrigger>();
 builder.Services.AddScoped<SpeechModelInstaller>();
 builder.Services.AddHostedService<SpeechModelInstallService>();
 builder.Services.AddSingleton<IPipelineStatusStore, InMemoryPipelineStatusStore>();

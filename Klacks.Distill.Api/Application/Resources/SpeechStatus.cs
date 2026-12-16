@@ -10,4 +10,5 @@ namespace Klacks.Distill.Api.Application.Resources;
 /// <param name="Engine">The stored engine</param>
 /// <param name="Ready">True when the engine is set up and its service answered the health check</param>
 /// <param name="Reason">Why it is not ready: <c>NotConfigured</c>, <c>Unreachable</c> or <c>Refused</c>; null when ready</param>
-public sealed record SpeechStatus(SpeechEngine Engine, bool Ready, SpeechFailureKind? Reason);
+/// <param name="ChosenModel">Whether the chosen recognition model is installed; until it is, Parakeet answers when it is there</param>
+public sealed record SpeechStatus(SpeechEngine Engine, bool Ready, SpeechFailureKind? Reason, SpeechModelInstallState ChosenModel);

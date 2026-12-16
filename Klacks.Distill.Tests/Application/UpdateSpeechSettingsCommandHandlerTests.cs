@@ -3,6 +3,7 @@
 using Klacks.Distill.Api.Application.Commands;
 using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
@@ -22,13 +23,43 @@ public class UpdateSpeechSettingsCommandHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
 
     private FakeSpeechSettingsRepository _repository = null!;
+    private SpeechModelInstallTrigger _trigger = null!;
     private UpdateSpeechSettingsCommandHandler _handler = null!;
 
     [SetUp]
     public void SetUp()
     {
         _repository = new FakeSpeechSettingsRepository();
-        _handler = new UpdateSpeechSettingsCommandHandler(_repository, new ManualTimeProvider(Now));
+        _trigger = new SpeechModelInstallTrigger();
+        _handler = new UpdateSpeechSettingsCommandHandler(_repository, _trigger, new ManualTimeProvider(Now));
+    }
+
+    [TearDown]
+    public void TearDown() => _trigger.Dispose();
+
+    [Test]
+    public async Task A_chosen_recognition_model_is_stored_and_wakes_the_installation_once()
+    {
+        await UpdateAsync(new SpeechSettingsInput { Engine = SpeechEngine.LocalStt });
+        _trigger.WaitAsync(new CancellationToken(canceled: true)).IsCanceled.ShouldBeTrue();
+        TestSpeechTarget.Create().Resolve(_repository.Stored).RecognitionModel.ShouldBe(SpeechModelIds.Recognition);
+
+        var result = await UpdateAsync(new SpeechSettingsInput { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon });
+
+        result.ShouldBe(UpdateSpeechSettingsResult.Updated);
+        TestSpeechTarget.Create().Resolve(_repository.Stored).RecognitionModel.ShouldBe(SpeechModelIds.Ribbon);
+        _trigger.WaitAsync(CancellationToken.None).IsCompletedSuccessfully.ShouldBeTrue();
+    }
+
+    [TestCase(SpeechModelIds.Voice)]
+    [TestCase("whisper-1")]
+    [TestCase("")]
+    public async Task A_model_outside_the_list_is_refused_and_nothing_is_stored(string model)
+    {
+        var result = await UpdateAsync(new SpeechSettingsInput { Engine = SpeechEngine.LocalStt, RecognitionModel = model });
+
+        result.ShouldBe(UpdateSpeechSettingsResult.RecognitionModelNotAllowed);
+        _repository.SaveCount.ShouldBe(0);
     }
 
     [Test]

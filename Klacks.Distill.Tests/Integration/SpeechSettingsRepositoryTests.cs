@@ -42,7 +42,7 @@ public class SpeechSettingsRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, null, First, CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -61,7 +61,7 @@ public class SpeechSettingsRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, false, OtherVoice, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, false, OtherVoice, null, null, null, First, CancellationToken.None);
         }
 
         await using (var check = TestDatabase.CreateContext())
@@ -74,7 +74,7 @@ public class SpeechSettingsRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, Second, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, null, Second, CancellationToken.None);
         }
 
         await using var again = TestDatabase.CreateContext();
@@ -96,16 +96,42 @@ public class SpeechSettingsRepositoryTests
     }
 
     [Test]
+    public async Task The_database_refuses_a_recognition_model_outside_the_list()
+    {
+        await using var context = TestDatabase.CreateContext();
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => context.Database.ExecuteSqlAsync(
+            $"INSERT INTO speech_setting (id, engine, updated_utc, recognition_model) VALUES ({SingleRowIds.SpeechSetting}, 0, {First}, 'whisper-1')"));
+
+        exception.SqlState.ShouldBe(CheckViolation);
+        exception.ConstraintName.ShouldBe("ck_speech_setting_recognition_model");
+    }
+
+    [Test]
+    public async Task A_recognition_model_is_stored_and_kept_by_a_save_that_does_not_name_one()
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var repository = new SpeechSettingsRepository(context);
+            await repository.SaveAsync(SpeechEngine.LocalStt, null, null, null, null, SpeechModelIds.Ribbon, First, CancellationToken.None);
+            await repository.SaveAsync(SpeechEngine.LocalStt, null, null, null, null, null, Second, CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        (await new SpeechSettingsRepository(check).FindAsync(CancellationToken.None))!.RecognitionModel.ShouldBe(SpeechModelIds.Ribbon);
+    }
+
+    [Test]
     public async Task A_second_save_replaces_every_value_and_leaves_one_row()
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, null, First, CancellationToken.None);
         }
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, false, OtherVoice, null, null, Second, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, false, OtherVoice, null, null, null, Second, CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -122,7 +148,7 @@ public class SpeechSettingsRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, null, null, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, null, null, null, null, null, First, CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -138,12 +164,12 @@ public class SpeechSettingsRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, false, OtherVoice, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, false, OtherVoice, null, null, null, First, CancellationToken.None);
         }
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, null, null, null, null, Second, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.None, null, null, null, null, null, Second, CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -160,12 +186,12 @@ public class SpeechSettingsRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, null, null, null, null, First, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, null, null, null, null, null, First, CancellationToken.None);
         }
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, null, OtherVoice, null, null, Second, CancellationToken.None);
+            await new SpeechSettingsRepository(context).SaveAsync(SpeechEngine.LocalStt, null, OtherVoice, null, null, null, Second, CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -185,14 +211,14 @@ public class SpeechSettingsRepositoryTests
             await using var secondContext = TestDatabase.CreateContext();
 
             await Task.WhenAll(
-                new SpeechSettingsRepository(firstContext).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, First, CancellationToken.None),
-                new SpeechSettingsRepository(secondContext).SaveAsync(SpeechEngine.None, true, DefaultVoice, null, null, Second, CancellationToken.None));
+                new SpeechSettingsRepository(firstContext).SaveAsync(SpeechEngine.LocalStt, true, DefaultVoice, null, null, SpeechModelIds.Ribbon, First, CancellationToken.None),
+                new SpeechSettingsRepository(secondContext).SaveAsync(SpeechEngine.None, true, DefaultVoice, null, null, SpeechModelIds.Recognition, Second, CancellationToken.None));
 
             await using var check = TestDatabase.CreateContext();
             var rows = await check.SpeechSettings.AsNoTracking().ToListAsync();
             rows.Count.ShouldBe(1);
-            var stored = (rows[0].Engine, rows[0].UpdatedUtc);
-            stored.ShouldBeOneOf((SpeechEngine.LocalStt, First), (SpeechEngine.None, Second));
+            var stored = (rows[0].Engine, rows[0].RecognitionModel, rows[0].UpdatedUtc);
+            stored.ShouldBeOneOf((SpeechEngine.LocalStt, SpeechModelIds.Ribbon, First), (SpeechEngine.None, SpeechModelIds.Recognition, Second));
         }
     }
 

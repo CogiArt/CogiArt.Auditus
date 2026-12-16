@@ -11,6 +11,7 @@ describe('speechSaveErrorKey', () => {
     ['Engine', SpeechSaveErrorKeys.ENGINE],
     ['$.engine', SpeechSaveErrorKeys.ENGINE],
     ['ReplyVoice', SpeechSaveErrorKeys.VOICE],
+    ['RecognitionModel', SpeechSaveErrorKeys.MODEL],
   ])('tells a 400 with the field %s apart', (field, key) => {
     expect(speechSaveErrorKey(400, problem(field))).toBe(key);
   });

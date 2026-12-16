@@ -12,23 +12,26 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// <summary>
 /// Tells whether speech input can be used now. With the local engine (stored, or the default when nothing is stored) the health
 /// route of the configured speech service is asked; with speech switched off the answer is
-/// <see cref="SpeechFailureKind.NotConfigured"/> and nothing is asked. The engine of the answer is the one that applies.
+/// <see cref="SpeechFailureKind.NotConfigured"/> and nothing is asked. The engine of the answer is the one that applies. It also says
+/// whether the chosen recognition model is installed.
 /// </summary>
 /// <param name="repository">Reads the speech settings</param>
 /// <param name="target">Supplies the address and the defaults</param>
 /// <param name="client">Talks to the local speech service</param>
-public sealed class GetSpeechStatusQueryHandler(ISpeechSettingsRepository repository, LocalSpeechTarget target, ILocalSttClient client)
+/// <param name="models">Knows which speech models are installed</param>
+public sealed class GetSpeechStatusQueryHandler(
+    ISpeechSettingsRepository repository, LocalSpeechTarget target, ILocalSttClient client, SpeechModelInstallStatus models)
     : IRequestHandler<GetSpeechStatusQuery, SpeechStatus>
 {
     public async Task<SpeechStatus> Handle(GetSpeechStatusQuery request, CancellationToken cancellationToken)
     {
-        var engine = target.Resolve(await repository.FindAsync(cancellationToken)).Engine;
-        if (engine != SpeechEngine.LocalStt)
+        var settings = target.Resolve(await repository.FindAsync(cancellationToken));
+        if (settings.Engine != SpeechEngine.LocalStt)
         {
-            return new SpeechStatus(engine, false, SpeechFailureKind.NotConfigured);
+            return new SpeechStatus(settings.Engine, false, SpeechFailureKind.NotConfigured, SpeechModelInstallState.NotNeeded);
         }
 
         var reason = await client.CheckHealthAsync(target.Address, cancellationToken);
-        return new SpeechStatus(engine, reason is null, reason);
+        return new SpeechStatus(settings.Engine, reason is null, reason, models.StateOf(settings.RecognitionModel));
     }
 }

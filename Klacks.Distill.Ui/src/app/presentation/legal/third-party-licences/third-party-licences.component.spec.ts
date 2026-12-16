@@ -90,7 +90,7 @@ describe('ThirdPartyLicencesComponent', () => {
     expect(texts[2].querySelector('.licence-text')?.textContent).toBe('<b id="injected">Mozilla</b>');
   });
 
-  it('lists the two speech models with their authors and licences, links to the model and the licence, and the restrictions', async () => {
+  it('lists the speech models with their authors and licences, links to the model and the licence, and the restrictions', async () => {
     await loaded();
 
     const rows = Array.from(host.querySelectorAll('#third-party-speech-models tbody tr')).map((row) =>
@@ -98,6 +98,7 @@ describe('ThirdPartyLicencesComponent', () => {
     );
     expect(rows).toEqual([
       ['Parakeet TDT 0.6B v3 (int8)', 'NVIDIA Corporation', 'CC-BY-4.0'],
+      ['Ribbon 1 (int8)', 'OpenWhispr', 'AGPL-3.0'],
       ['Supertonic 3 (int8)', 'Supertone Inc.', 'BigScience OpenRAIL-M'],
     ]);
     const licenceLink = host.querySelector('#third-party-model-licence-supertonic');

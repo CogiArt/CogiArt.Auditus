@@ -145,7 +145,7 @@ public class SynthesizeSpeechCommandHandlerTests
     public async Task A_missing_voice_while_the_models_are_installed_says_so(SpeechModelInstallState state, SpeechFailureKind expected)
     {
         Store(SpeechEngine.LocalStt);
-        _models.Set(state);
+        _models.NoneYet(state);
         _client.SynthesizeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechSynthesisResult.Failed(SpeechFailureKind.VoiceNotInstalled));
 

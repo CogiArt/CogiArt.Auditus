@@ -2,9 +2,9 @@
 
 /**
  * Card "Spracherkennung" of the section "Sprache" of the settings page: the engine (none, or the local service Klacks.Stt; no
- * cloud engine exists), the slider of the speech pause and the state of the service with an icon command to ask again. There is
+ * cloud engine exists), the recognition model of the local service, the slider of the speech pause and the state of the service with an icon command to ask again. There is
  * no address, no key and no save button: Distill knows where Klacks.Stt runs (the start script hands it the address), and every
- * change is saved at once. The engine is saved as soon as it is chosen, one save at a time (the select is busy and disabled while it
+ * change is saved at once. The engine is saved as soon as it is chosen (the model the same way; until a newly chosen one is loaded a hint says that Parakeet stands in), one save at a time (the select is busy and disabled while it
  * runs); a refusal puts the select back and shows its text, a success shows a toast and reloads the settings and the state. The
  * slider of the speech pause (the silence that ends a recording of the assistant microphone) is a preference of this browser, not
  * of the server: it is stored when the slider is let go, never per step. When Klacks.Stt does not answer, the state says in words
@@ -29,7 +29,8 @@ import { SpeechInputPreferencesService } from '../../../application/speech/speec
 import { SpeechSettingsPageService } from '../../../application/speech/speech-settings-page.service';
 import { SpeechPause } from '../../../domain/constants/assistant-speech.constants';
 import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
-import { SpeechCleanupServiceState, SpeechEngine } from '../../../domain/constants/speech.constants';
+import { RecognitionModel, SpeechCleanupServiceState, SpeechEngine } from '../../../domain/constants/speech.constants';
+import { recognitionModelHintKey } from '../../../domain/helpers/recognition-model-hint.helper';
 import { clampPauseMs } from '../../../domain/helpers/speech-input-preferences.helper';
 import { speechStatusTextKey } from '../../../domain/helpers/speech-status-text.helper';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
@@ -54,6 +55,7 @@ export class SpeechSettingsCardComponent implements OnInit {
 
   protected readonly icons = SPEECH_SETTINGS_ICONS;
   protected readonly engines = SpeechEngine;
+  protected readonly models = RecognitionModel;
   protected readonly pauseLimits = SpeechPause;
   protected readonly cleanupStates = SpeechCleanupServiceState;
 
@@ -64,6 +66,11 @@ export class SpeechSettingsCardComponent implements OnInit {
 
   protected readonly statusTextKey = computed(() => this.page.statusErrorKey() ?? speechStatusTextKey(this.page.status()));
   protected readonly statusReady = computed(() => this.page.statusErrorKey() === null && this.page.status()?.ready === true);
+
+  protected readonly modelHintKey = computed(() => {
+    const stored = this.page.settings();
+    return stored === null ? null : recognitionModelHintKey(stored.recognitionModel, this.page.status()?.chosenModel ?? null);
+  });
 
   ngOnInit(): void {
     this.page.load();
@@ -77,6 +84,16 @@ export class SpeechSettingsCardComponent implements OnInit {
       return;
     }
     this.save({ engine }, () => (select.value = stored.engine));
+  }
+
+  protected onModel(select: HTMLSelectElement): void {
+    const stored = this.page.settings();
+    const recognitionModel = Object.values(RecognitionModel).find((candidate) => candidate === select.value);
+    if (stored === null || recognitionModel === undefined || this.busy() || recognitionModel === stored.recognitionModel) {
+      select.value = stored?.recognitionModel ?? RecognitionModel.PARAKEET;
+      return;
+    }
+    this.save({ engine: stored.engine, recognitionModel }, () => (select.value = stored.recognitionModel));
   }
 
   protected onAiCorrection(input: HTMLInputElement): void {

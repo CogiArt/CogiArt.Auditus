@@ -17,8 +17,9 @@ public interface ILocalSttClient
     /// <param name="serviceUrl">Normalised address of the service, with a trailing slash</param>
     /// <param name="wav">The audio, a checked WAV file</param>
     /// <param name="language">The language of the speech, a two-letter code</param>
+    /// <param name="model">Id of the recognition model; a service that does not know it uses Parakeet</param>
     Task<SpeechTranscriptionResult> TranscribeAsync(
-        string serviceUrl, byte[] wav, string language, CancellationToken cancellationToken);
+        string serviceUrl, byte[] wav, string language, string model, CancellationToken cancellationToken);
 
     /// <summary>
     /// Asks the <c>health</c> route below the service address.

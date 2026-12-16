@@ -23,6 +23,7 @@ const STORED: SpeechSettings = {
   cleanup: false,
   cleanupService: 'NotConfigured',
   cleanupOftenSlow: false,
+  recognitionModel: 'parakeet-tdt-0.6b-v3-int8',
 };
 const READY: VoiceStatus = { ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' };
 const NO_CONTENT = { status: 204, statusText: 'No Content' };

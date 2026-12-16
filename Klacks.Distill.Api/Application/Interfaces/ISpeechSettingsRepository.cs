@@ -21,9 +21,10 @@ public interface ISpeechSettingsRepository
     /// <param name="replyVoice">The voice that reads them, one of <see cref="Domain.Constants.SpeechVoiceIds.All"/>; null leaves it as it is</param>
     /// <param name="aiCorrection">Whether the recognised text of the assistant bar is corrected by the default model; null leaves it as it is</param>
     /// <param name="cleanup">Whether the recognised German text of the assistant bar is cleaned by the local cleanup service; null leaves it as it is</param>
+    /// <param name="recognitionModel">The model that turns speech into text, one of <see cref="Domain.Constants.SpeechModelIds.RecognitionChoices"/>; null leaves it as it is</param>
     /// <param name="updatedUtc">Time of the change</param>
     Task SaveAsync(
-        SpeechEngine engine, bool? spokenReplies, string? replyVoice, bool? aiCorrection, bool? cleanup, DateTime updatedUtc,
+        SpeechEngine engine, bool? spokenReplies, string? replyVoice, bool? aiCorrection, bool? cleanup, string? recognitionModel, DateTime updatedUtc,
         CancellationToken cancellationToken);
 
     /// <summary>

@@ -2132,6 +2132,11 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("engine");
 
+                    b.Property<string>("RecognitionModel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("recognition_model");
+
                     b.Property<string>("ReplyVoice")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -2150,6 +2155,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("speech_setting", null, t =>
                         {
+                            t.HasCheckConstraint("ck_speech_setting_recognition_model", "recognition_model IN ('parakeet-tdt-0.6b-v3-int8', 'ribbon-1-int8')");
+
                             t.HasCheckConstraint("ck_speech_setting_reply_voice", "reply_voice IN ('supertonic:F1', 'supertonic:F2', 'supertonic:F3', 'supertonic:F4', 'supertonic:F5', 'supertonic:M1', 'supertonic:M2', 'supertonic:M3', 'supertonic:M4', 'supertonic:M5')");
 
                             t.HasCheckConstraint("ck_speech_setting_single_row", "id = 1");

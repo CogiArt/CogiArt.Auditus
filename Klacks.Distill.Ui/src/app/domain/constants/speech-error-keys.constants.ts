@@ -25,8 +25,14 @@ export const SpeechModelKeys = {
   RETRYING: 'speech.models.retrying',
 } as const;
 
+export const RecognitionModelKeys = {
+  INSTALLING: 'settings.speech.model-loading',
+  RETRYING: 'settings.speech.model-retrying',
+} as const;
+
 export const SpeechSaveErrorKeys = {
   ENGINE: 'speech.save-error.engine',
+  MODEL: 'speech.save-error.model',
   VOICE: 'speech.save-error.voice',
   INVALID: 'speech.save-error.invalid',
   TOO_LARGE: 'speech.save-error.too-large',

@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Distill.Api.Domain.Constants;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -45,11 +46,11 @@ public class LocalSttClientTests
     }
 
     [Test]
-    public async Task The_audio_goes_as_multipart_to_the_transcriptions_route_below_the_address_with_the_file_and_the_language_only()
+    public async Task The_audio_goes_as_multipart_to_the_transcriptions_route_below_the_address_with_the_file_the_language_and_the_model_only()
     {
         var service = Service(_ => Json(HttpStatusCode.OK, $"{{\"text\":\"{Heard}\"}}"));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Text.ShouldBe(Heard);
         result.Failure.ShouldBeNull();
@@ -57,13 +58,15 @@ public class LocalSttClientTests
         request.Method.ShouldBe(HttpMethod.Post);
         request.Uri.ShouldBe(new Uri("https://stt.example.org:8443/base/v1/audio/transcriptions"));
         request.ContentType.ShouldStartWith("multipart/form-data; boundary=");
-        request.Parts.Select(part => part.Name).ShouldBe(["file", "language"]);
+        request.Parts.Select(part => part.Name).ShouldBe(["file", "language", "model"]);
         var file = request.Parts[0];
         file.FileName.ShouldBe("audio.wav");
         file.ContentType.ShouldBe("audio/wav");
         file.Bytes.ShouldBe(_wav);
         Encoding.UTF8.GetString(request.Parts[1].Bytes).ShouldBe(Language);
         request.Parts[1].FileName.ShouldBeNull();
+        Encoding.UTF8.GetString(request.Parts[2].Bytes).ShouldBe(SpeechModelIds.Recognition);
+        request.Parts[2].FileName.ShouldBeNull();
     }
 
     [Test]
@@ -71,7 +74,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, "{\"text\":\"a\"}"));
 
-        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         service.Requests.Single().Authorization.ShouldBeNull();
         service.Requests.Single().HeaderNames.ShouldNotContain("Authorization", StringComparer.OrdinalIgnoreCase);
@@ -82,7 +85,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, "{\"text\":\"a\"}"));
 
-        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         foreach (var name in BrowserHeaders)
         {
@@ -97,7 +100,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, body));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Text.ShouldBe("a");
     }
@@ -107,7 +110,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, "{\"text\":\"\"}"));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBeNull();
         result.Text.ShouldBe(string.Empty);
@@ -128,7 +131,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, body));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.BadAnswer);
         result.Text.ShouldBeNull();
@@ -140,8 +143,8 @@ public class LocalSttClientTests
         var atCap = Service(_ => Json(HttpStatusCode.OK, PaddedAnswer(SpeechRules.MaxServiceAnswerBytes)));
         var overCap = Service(_ => Json(HttpStatusCode.OK, PaddedAnswer(SpeechRules.MaxServiceAnswerBytes + 1)));
 
-        var accepted = await ClientFor(atCap).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
-        var refused = await ClientFor(overCap).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var accepted = await ClientFor(atCap).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
+        var refused = await ClientFor(overCap).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         accepted.Text.ShouldBe("a");
         refused.Failure.ShouldBe(SpeechFailureKind.BadAnswer);
@@ -153,7 +156,7 @@ public class LocalSttClientTests
         var read = new CountingEndlessStream();
         var service = Service(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(read) });
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.BadAnswer);
         read.BytesRead.ShouldBeLessThan(SpeechRules.MaxServiceAnswerBytes + CountingEndlessStream.ReadAheadAllowanceBytes);
@@ -167,7 +170,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Busy(header));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.Busy);
         result.RetryAfterSeconds.ShouldBe(expected);
@@ -181,7 +184,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Busy(header));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.Busy);
         result.RetryAfterSeconds.ShouldBeNull();
@@ -201,7 +204,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(status, $"{{\"error\":{{\"code\":\"x\",\"message\":\"{EngineWords}\"}}}}"));
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.Refused);
         result.Text.ShouldBeNull();
@@ -216,7 +219,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => throw (Exception)Activator.CreateInstance(exceptionType, EngineWords)!);
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.Unreachable);
     }
@@ -226,7 +229,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BreakingStream()) });
 
-        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var result = await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         result.Failure.ShouldBe(SpeechFailureKind.Unreachable);
     }
@@ -242,7 +245,7 @@ public class LocalSttClientTests
         var client = ClientFor(service);
         var timerCreated = _time.NextTimerCreated();
 
-        var call = client.TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        var call = client.TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
         await timerCreated.WaitAsync(TimeSpan.FromSeconds(10));
         _time.Advance(TimeSpan.FromSeconds(SpeechRules.TranscribeTimeoutSeconds - 1));
         call.IsCompleted.ShouldBeFalse();
@@ -264,7 +267,7 @@ public class LocalSttClientTests
         });
 
         await Should.ThrowAsync<OperationCanceledException>(
-            () => ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, cancel.Token));
+            () => ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, cancel.Token));
     }
 
     [Test]
@@ -272,7 +275,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => throw new HttpRequestException(EngineWords + BaseUrl));
 
-        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         var text = string.Join("\n", _logs.AllText);
         text.ShouldNotBeEmpty();
@@ -287,7 +290,7 @@ public class LocalSttClientTests
     {
         var service = Service(_ => Json(HttpStatusCode.OK, $"{{\"text\":\"{Heard}\"}}"));
 
-        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, CancellationToken.None);
+        await ClientFor(service).TranscribeAsync(BaseUrl, _wav, Language, SpeechModelIds.Recognition, CancellationToken.None);
 
         _logs.Entries.ShouldBeEmpty();
     }

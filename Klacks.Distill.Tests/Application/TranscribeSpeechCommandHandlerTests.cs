@@ -6,6 +6,7 @@ using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Application.Services;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using NSubstitute;
@@ -38,7 +39,7 @@ public class TranscribeSpeechCommandHandlerTests
     {
         _repository = new FakeSpeechSettingsRepository();
         _client = Substitute.For<ILocalSttClient>();
-        _client.TranscribeAsync(default!, default!, default!, default)
+        _client.TranscribeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(Heard));
         _models = ReadyModels.Create();
         _refiner = Substitute.For<ISpeechTranscriptRefiner>();
@@ -55,7 +56,22 @@ public class TranscribeSpeechCommandHandlerTests
 
         result.Text.ShouldBe(Heard);
         result.Failure.ShouldBeNull();
-        await _client.Received(1).TranscribeAsync(Address, _wav, Language, Arg.Any<CancellationToken>());
+        await _client.Received(1).TranscribeAsync(Address, _wav, Language, SpeechModelIds.Recognition, Arg.Any<CancellationToken>());
+    }
+
+    [TestCase(true, SpeechModelIds.Ribbon)]
+    [TestCase(false, SpeechModelIds.Recognition)]
+    public async Task The_chosen_model_is_used_once_it_is_installed_and_parakeet_until_then(bool installed, string expected)
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+        if (installed)
+        {
+            _models.SetInstalled(new HashSet<string>(StringComparer.Ordinal) { SpeechModelIds.Ribbon });
+        }
+
+        (await TranscribeAsync()).Text.ShouldBe(Heard);
+
+        await _client.Received(1).TranscribeAsync(Address, _wav, Language, expected, Arg.Any<CancellationToken>());
     }
 
     [TestCase(false)]
@@ -123,7 +139,7 @@ public class TranscribeSpeechCommandHandlerTests
     [Test]
     public async Task A_failure_of_the_service_never_reaches_the_refiner()
     {
-        _client.TranscribeAsync(default!, default!, default!, default)
+        _client.TranscribeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(SpeechFailureKind.Unreachable));
 
         await TranscribeAsync();
@@ -140,13 +156,13 @@ public class TranscribeSpeechCommandHandlerTests
 
         result.Failure.ShouldBe(SpeechFailureKind.NotConfigured);
         result.Text.ShouldBeNull();
-        await _client.DidNotReceiveWithAnyArgs().TranscribeAsync(default!, default!, default!, default);
+        await _client.DidNotReceiveWithAnyArgs().TranscribeAsync(default!, default!, default!, default!, default);
     }
 
     [Test]
     public async Task The_text_is_cleaned_of_control_and_bidirectional_characters_and_kept_on_one_line()
     {
-        _client.TranscribeAsync(default!, default!, default!, default).ReturnsForAnyArgs(
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(
             SpeechTranscriptionResult.Transcribed("  Guten\u0000 Morgen\r\nzusammen‮ ​gut\u0007  "));
         Store(SpeechEngine.LocalStt);
 
@@ -158,7 +174,7 @@ public class TranscribeSpeechCommandHandlerTests
     [Test]
     public async Task An_empty_text_is_a_success()
     {
-        _client.TranscribeAsync(default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(string.Empty));
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(string.Empty));
         Store(SpeechEngine.LocalStt);
 
         var result = await TranscribeAsync();
@@ -171,7 +187,7 @@ public class TranscribeSpeechCommandHandlerTests
     public async Task A_text_over_the_limit_is_cut_without_splitting_a_surrogate_pair()
     {
         var text = new string('a', SpeechRules.MaxTextLength - 1) + "\U0001F600" + new string('b', SpeechRules.MaxTextLength);
-        _client.TranscribeAsync(default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(text));
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(text));
         Store(SpeechEngine.LocalStt);
 
         var result = await TranscribeAsync();
@@ -184,7 +200,7 @@ public class TranscribeSpeechCommandHandlerTests
     public async Task A_text_of_exactly_the_limit_is_kept_whole()
     {
         var text = new string('x', SpeechRules.MaxTextLength);
-        _client.TranscribeAsync(default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(text));
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Transcribed(text));
         Store(SpeechEngine.LocalStt);
 
         (await TranscribeAsync()).Text.ShouldBe(text);
@@ -195,7 +211,7 @@ public class TranscribeSpeechCommandHandlerTests
     [TestCase(SpeechFailureKind.BadAnswer)]
     public async Task A_failure_of_the_service_passes_through_as_its_kind(SpeechFailureKind kind)
     {
-        _client.TranscribeAsync(default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(kind));
+        _client.TranscribeAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(kind));
         Store(SpeechEngine.LocalStt);
 
         var result = await TranscribeAsync();
@@ -207,7 +223,7 @@ public class TranscribeSpeechCommandHandlerTests
     [Test]
     public async Task A_busy_service_passes_through_with_its_retry_after()
     {
-        _client.TranscribeAsync(default!, default!, default!, default)
+        _client.TranscribeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(SpeechFailureKind.Busy, RetryAfterSeconds));
         Store(SpeechEngine.LocalStt);
 
@@ -221,8 +237,8 @@ public class TranscribeSpeechCommandHandlerTests
     [TestCase(SpeechModelInstallState.FailedWillRetry, SpeechFailureKind.ModelsInstallRetrying)]
     public async Task A_refusal_while_the_models_are_installed_says_so(SpeechModelInstallState state, SpeechFailureKind expected)
     {
-        _models.Set(state);
-        _client.TranscribeAsync(default!, default!, default!, default)
+        _models.NoneYet(state);
+        _client.TranscribeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(SpeechFailureKind.Refused));
         Store(SpeechEngine.LocalStt);
 
@@ -233,7 +249,7 @@ public class TranscribeSpeechCommandHandlerTests
     public async Task No_answer_stays_unreachable_while_the_models_are_installed()
     {
         _models.Set(SpeechModelInstallState.Installing);
-        _client.TranscribeAsync(default!, default!, default!, default)
+        _client.TranscribeAsync(default!, default!, default!, default!, default)
             .ReturnsForAnyArgs(SpeechTranscriptionResult.Failed(SpeechFailureKind.Unreachable));
         Store(SpeechEngine.LocalStt);
 

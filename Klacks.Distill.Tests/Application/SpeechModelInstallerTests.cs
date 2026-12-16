@@ -14,7 +14,8 @@ namespace Klacks.Distill.Tests.Application;
 /// <summary>
 /// One pass of the automatic installation of the speech models: missing models are installed in order (recognition first) at the
 /// configured address; installed ones are left alone; a service that does not list its models or refuses an installation ends the pass
-/// as failed, to be tried again; with speech switched off nothing is asked. The state follows each outcome, and the log names the
+/// as failed, to be tried again (a refused model does not stop the next one, a silent service does); only the chosen recognition model
+/// is installed; with speech switched off nothing is asked. The state follows each outcome, and the log names the
 /// model id but never the address.
 /// </summary>
 [TestFixture]
@@ -98,8 +99,57 @@ public class SpeechModelInstallerTests
         (await _installer.RunOnceAsync(CancellationToken.None)).ShouldBe(SpeechModelInstallState.FailedWillRetry);
 
         _status.Current.ShouldBe(SpeechModelInstallState.FailedWillRetry);
-        await _client.Received(1).InstallAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _client.Received(kind == SpeechFailureKind.Unreachable ? 1 : 2)
+            .InstallAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         _logs.Messages.ShouldContain(message => message.Contains(SpeechModelIds.Recognition) && message.Contains(kind.ToString()));
+    }
+
+    [Test]
+    public async Task A_refused_recognition_model_still_lets_the_voice_be_installed()
+    {
+        Listed();
+        _client.InstallAsync(Arg.Any<string>(), SpeechModelIds.Recognition, Arg.Any<CancellationToken>()).Returns(SpeechFailureKind.Refused);
+
+        (await _installer.RunOnceAsync(CancellationToken.None)).ShouldBe(SpeechModelInstallState.FailedWillRetry);
+
+        await _client.Received(1).InstallAsync(TestSpeechTarget.LocalAddress, SpeechModelIds.Voice, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task When_the_chosen_model_is_refused_parakeet_is_installed_in_its_place_and_only_the_missing_model_is_explained()
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+        Listed();
+        _client.InstallAsync(Arg.Any<string>(), SpeechModelIds.Ribbon, Arg.Any<CancellationToken>()).Returns(SpeechFailureKind.Refused);
+
+        (await _installer.RunOnceAsync(CancellationToken.None)).ShouldBe(SpeechModelInstallState.FailedWillRetry);
+
+        await _client.Received(1).InstallAsync(TestSpeechTarget.LocalAddress, SpeechModelIds.Recognition, Arg.Any<CancellationToken>());
+        _status.RecognitionModelFor(SpeechModelIds.Ribbon).ShouldBe(SpeechModelIds.Recognition);
+        _status.StateOf(SpeechModelIds.Ribbon).ShouldBe(SpeechModelInstallState.FailedWillRetry);
+        _status.Explain(SpeechFailureKind.Refused, SpeechModelIds.Recognition).ShouldBe(SpeechFailureKind.Refused);
+        _status.Explain(SpeechFailureKind.Refused, SpeechModelIds.Voice).ShouldBe(SpeechFailureKind.Refused);
+        _status.Explain(SpeechFailureKind.Refused, SpeechModelIds.Ribbon).ShouldBe(SpeechFailureKind.ModelsInstallRetrying);
+    }
+
+    [Test]
+    public async Task The_chosen_recognition_model_is_installed_and_parakeet_answers_until_it_is_there()
+    {
+        _repository.Stored = new SpeechSetting { Engine = SpeechEngine.LocalStt, RecognitionModel = SpeechModelIds.Ribbon };
+        Listed(SpeechModelIds.Recognition, SpeechModelIds.Voice);
+        var during = new List<(string Model, SpeechModelInstallState State)>();
+        _client.InstallAsync(default!, default!, default).ReturnsForAnyArgs(_ =>
+        {
+            during.Add((_status.RecognitionModelFor(SpeechModelIds.Ribbon), _status.StateOf(SpeechModelIds.Ribbon)));
+            return (SpeechFailureKind?)null;
+        });
+
+        (await _installer.RunOnceAsync(CancellationToken.None)).ShouldBe(SpeechModelInstallState.Ready);
+
+        await _client.Received(1).InstallAsync(TestSpeechTarget.LocalAddress, SpeechModelIds.Ribbon, Arg.Any<CancellationToken>());
+        during.ShouldBe([(SpeechModelIds.Recognition, SpeechModelInstallState.Installing)]);
+        _status.RecognitionModelFor(SpeechModelIds.Ribbon).ShouldBe(SpeechModelIds.Ribbon);
+        _status.StateOf(SpeechModelIds.Ribbon).ShouldBe(SpeechModelInstallState.Ready);
     }
 
     [Test]

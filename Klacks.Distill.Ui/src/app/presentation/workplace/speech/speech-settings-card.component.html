@@ -48,6 +48,40 @@
         <div class="form-text" id="speech-engine-hint">{{ 'settings.speech.engine-hint' | translate }}</div>
       </div>
 
+      @if (stored.engine === engines.LOCAL_STT) {
+        <div class="field">
+          <label class="form-label" for="speech-model">{{ 'settings.speech.model' | translate }}</label>
+          <select
+            class="form-select engine-select"
+            id="speech-model"
+            name="speech-model"
+            #modelSelect
+            aria-describedby="speech-model-hint speech-model-state speech-error"
+            [disabled]="busy()"
+            [attr.aria-busy]="busy()"
+            (change)="onModel(modelSelect)"
+          >
+            <option [value]="models.PARAKEET" [selected]="stored.recognitionModel === models.PARAKEET">
+              {{ 'settings.speech.model-parakeet' | translate }}
+            </option>
+            <option [value]="models.RIBBON" [selected]="stored.recognitionModel === models.RIBBON">
+              {{ 'settings.speech.model-ribbon' | translate }}
+            </option>
+          </select>
+          <app-explanation
+            explanationId="speech-model-hint"
+            [explainTopic]="'speech-models'"
+            [title]="'settings.speech.model-hint-title' | translate"
+            [text]="'settings.speech.model-hint' | translate"
+          />
+          <div class="form-text" id="speech-model-state" role="status" aria-live="polite">
+            @if (modelHintKey(); as key) {
+              {{ key | translate }}
+            }
+          </div>
+        </div>
+      }
+
       <div class="form-check form-switch field">
         <input
           #aiCorrection

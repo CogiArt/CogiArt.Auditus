@@ -18,8 +18,8 @@ namespace Klacks.Distill.Api.Presentation.Controllers;
 
 /// <summary>
 /// Speech input. The settings (engine, spoken replies, voice; the address of the local speech service is configured, never sent): a
-/// settings body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is refused with 413 before it is read, and a voice the handler
-/// refuses is a 400 with the problem-details key of the field. The transcription: the recording is
+/// settings body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is refused with 413 before it is read, and a voice or a
+/// recognition model the handler refuses is a 400 with the problem-details key of the field. The transcription: the recording is
 /// the raw request body (<c>audio/wav</c> only, otherwise 415; a language outside <see cref="SpeechRules.Languages"/> is a 400 before
 /// that), refused with 413 when it is over <see cref="SpeechRules.MaxAudioBytes"/> (before it is read when the length says so, and
 /// the body is never read beyond the limit), 400 unless it passes <see cref="WavHeaderRule"/>; the answer is the text after the name
@@ -51,6 +51,8 @@ public sealed class SpeechController(IMediator mediator) : ControllerBase
         return result switch
         {
             UpdateSpeechSettingsResult.Updated => NoContent(),
+            UpdateSpeechSettingsResult.RecognitionModelNotAllowed =>
+                Refused(nameof(SpeechSettingsInput.RecognitionModel), SpeechErrorTexts.RecognitionModelNotAllowed),
             _ => Refused(nameof(SpeechSettingsInput.ReplyVoice), SpeechErrorTexts.ReplyVoiceNotAllowed),
         };
     }
