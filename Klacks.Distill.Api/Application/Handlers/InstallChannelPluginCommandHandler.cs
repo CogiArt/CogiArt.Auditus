@@ -25,14 +25,12 @@ namespace Klacks.Distill.Api.Application.Handlers;
 /// which alerts the owner (foreign code reads messages). Log lines carry the plugin id and the result only.
 /// </summary>
 /// <param name="plugins">The installed plugins</param>
-/// <param name="accounts">The stored settings of the plugin's accounts</param>
 /// <param name="reader">Reads and checks the package</param>
 /// <param name="events">Writes the sign-in log</param>
 /// <param name="clock">Install time</param>
 /// <param name="logger">Logs the result</param>
 public sealed class InstallChannelPluginCommandHandler(
     IChannelPluginRepository plugins,
-    ISourceAccountRepository accounts,
     PluginPackageReader reader,
     SignInEventRecorder events,
     IDistillClock clock,

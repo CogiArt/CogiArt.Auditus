@@ -31,7 +31,6 @@ using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.HackerNews;
 using Klacks.Distill.Api.Infrastructure.Mastodon;
 using Klacks.Distill.Api.Infrastructure.Mediator;
-using Klacks.Distill.Api.Domain.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.ChannelPlugins;
 using Klacks.Distill.Api.Infrastructure.Misskey;
 using Klacks.Distill.Api.Infrastructure.Network;
