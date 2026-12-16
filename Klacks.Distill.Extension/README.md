@@ -46,8 +46,9 @@ Add-on", pick `dist/manifest.json`; an unsigned add-on lives only until Firefox 
   build and the two commands (`npm ci`, `npm run build:store`) that rebuild the Firefox package.
 
 The manifest transformation lives in `scripts/store-targets.mjs`, the ZIP writer in `scripts/zip-writer.mjs` (no dependency). The
-ZIPs are deterministic: sorted entries, a fixed timestamp, LF line endings for every text file, no source maps; two builds give the
-same bytes on Windows and Linux. `test/guards/store-build.spec.ts` builds twice into temporary folders and checks the background key
+ZIPs are deterministic: sorted entries, a fixed timestamp, LF line endings for every text file, no source maps; two builds from the same
+checkout with the same Node.js give the same bytes (checked on Windows, also for a rebuild from the source ZIP); identical ZIP bytes
+between Windows and Linux are not verified. `test/guards/store-build.spec.ts` builds twice into temporary folders and checks the background key
 per target, identical permissions, hosts, shortcut (Ctrl+Shift+F, macOS MacCtrl+Shift+F) and CSP, the version, the absence of test
 files, `.map`, `.ts`, build files and `node_modules`, the 132-character store description in every language, and the source ZIP.
 The dev build (`npm run build`, `dist/`) keeps the shared manifest; it is what Distill hands out today.

@@ -35,10 +35,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build:store
-      - run: npm ci --prefix signing
+      - run: npm ci --prefix signing --ignore-scripts
       - name: the Firefox package passes the AMO linter
         run: node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox --warnings-as-errors --no-config-discovery
       - name: sign unlisted

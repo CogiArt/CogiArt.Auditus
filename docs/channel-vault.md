@@ -69,7 +69,9 @@ Das schreibt in `Klacks.Distill.Extension/store/` (nicht eingecheckt):
 | `chromium/`, `firefox/` | Dieselben Pakete entpackt, zum Probeladen und für die Signierung. |
 
 Die Version im Dateinamen ist die aus `package.json` (sie muss mit `static/manifest.json` übereinstimmen, sonst bricht der Bau ab).
-Zwei Bauten aus demselben Stand ergeben byte-gleiche ZIP-Dateien, auf Windows wie auf Linux. Rechte, Tastenkürzel (Strg+Umschalt+F,
+Zwei Bauten aus demselben Stand mit derselben Node-Version ergeben byte-gleiche ZIP-Dateien (geprüft auf Windows; auch der Neubau
+aus dem Source-ZIP ergab dieselben Bytes). Zeilenenden und Zeitstempel sind festgelegt, damit die Dateien im Paket auf jedem System
+gleich sind; byte-gleiche ZIPs zwischen Windows und Linux sind nicht geprüft. Rechte, Tastenkürzel (Strg+Umschalt+F,
 Mac Control+Umschalt+F) und Sicherheitsregeln sind in allen Paketen gleich; das prüft `test/guards/store-build.spec.ts`. Vor dem
 Hochladen zu AMO prüfst du das Firefox-Paket ohne Zugangsdaten: `npm ci --prefix signing`, dann
 `node signing/node_modules/web-ext/bin/web-ext.js lint --source-dir store/firefox` (erwartet: 0 Fehler, 0 Warnungen). Beim

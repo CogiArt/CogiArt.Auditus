@@ -4,7 +4,8 @@
  * Builds the store packages of the vault extension (npm run build:store): compiles src/ with tsc into a staging folder, adds static/,
  * and writes per store target an unpacked folder and a deterministic ZIP named with the manifest version, plus the source-code ZIP
  * that addons.mozilla.org asks for because the shipped JavaScript is compiled from TypeScript. Text files are written with LF line
- * endings so a Windows checkout and a Linux one give the same bytes. The dev build in dist/ (one shared manifest) is not touched.
+ * endings so a Windows checkout and a Linux one give the same files. Only tracked files go into the source ZIP. The dev build in
+ * dist/ (one shared manifest) is not touched.
  * Child processes (tsc, git) are started with a fixed argument list and no shell.
  * @param --out - Optional output folder (default: store/ in the extension folder); it is emptied first
  */
@@ -90,7 +91,7 @@ function writeTarget(stagingFolder, targetFolder, manifest, target) {
 function sourceFiles() {
   const listFile = join(PROJECT_ROOT, SOURCE_LIST_FILE);
   if (existsSync(listFile)) return readFileSync(listFile, 'utf8').split('\n').filter((path) => path.length > 0);
-  const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+  const listed = execFileSync('git', ['ls-files', '--cached', '-z'], {
     cwd: PROJECT_ROOT,
     encoding: 'utf8',
   });
@@ -115,7 +116,7 @@ function sourceReadme(version, firefoxZipName) {
     `- Node.js ${process.version}`,
     `- npm ${npmVersion}`,
     `- Operating system of this build: ${process.platform} ${process.arch}. Any operating system works: the build writes LF line`,
-    '  endings and fixed ZIP timestamps, so Windows, macOS and Linux give the same files.',
+    '  endings and sorted entries, so the files in the package are the same on Windows, macOS and Linux.',
     '- The package accepts Node.js `^22.22.3 || ^24.14.0` (`engines` in `package.json`); no other tool is needed.',
     '',
     '## Steps to rebuild the submitted package',
