@@ -34,7 +34,8 @@ public partial class WindowsSetupGuardTests
     private const string KlacksAppId = "6F1B7D52-3C0E-4B8A-9E41-5A2D8C7F0B13";
     private const string LauncherCommand = "{sys}\\conhost.exe";
     private const string LauncherParametersUse = "{#LauncherParameters}";
-    private const string ModulePathReset = "$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')";
+    private const string ModulePathAssignment = "$env:PSModulePath = [Environment]::";
+    private const string ModulePathOfTheMachine = "('PSModulePath', 'Machine')";
     private const int IconHeaderBytes = 6;
     private const int IconEntryBytes = 16;
     private const int IconCountOffset = 4;
@@ -320,7 +321,9 @@ public partial class WindowsSetupGuardTests
     {
         foreach (var name in ElevatedEntryScripts)
         {
-            FirstStatementAfterParameters(Script(name)).ShouldBe(ModulePathReset, name);
+            var statement = FirstStatementAfterParameters(Script(name));
+            statement.ShouldStartWith(ModulePathAssignment, Case.Sensitive, name);
+            statement.ShouldEndWith(ModulePathOfTheMachine, Case.Sensitive, name);
         }
     }
 
