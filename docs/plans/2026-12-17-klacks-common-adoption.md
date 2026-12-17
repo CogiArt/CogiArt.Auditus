@@ -1,0 +1,432 @@
+# Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
+
+Date: 2026-12-17. Written on PC 1. Status: plan only, no code changed.
+
+- **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
+  Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
+  list, AI correction, voice, talk mode, speech pause, mic selection/test, speaker buttons) and the LLM area (providers, models,
+  model per task). Only persona texts (Dodi), assistant skills and knowledge stay in Distill. A third app (a master agent talking to
+  Pennino/Distill over MCP) will use the library soon, so **nothing Distill-specific may go into the library**: every gap is solved
+  by a Distill port implementation or by a generic library request to PC 2 (section 3).
+- **Bases:** Distill `main` = `3e584f76` (= the library's copy base; zero Distill drift in these areas, checked with
+  `git log 3e584f76..origin/main`). Klacks.Common `main` = `7f498fb` (2026-12-17 evening). Pennino pins Klacks.Common `024cf73`
+  (S1 + S2, **before** the LLM area), so Pennino is the reference integration for theme/language and speech only; for the LLM area
+  the library demo (`demo/`, commit `7f498fb`) is the only proof so far.
+- **LLM area is still being finished.** At `7f498fb` the README has no LLM section (status table still says "planned"; the plan's
+  Task 17 "README section 7, Distill integration notes" is open). Items marked **[LLM-final]** depend on the final LLM commit and on
+  that README section and must be re-checked against it before the LLM slice starts.
+- **Live system:** Distill runs natively on a server with real users (`deploy/deploy.ps1` → `distill-install-release`), plus the
+  company-server (Docker, several instances) and the Windows bundle. The super-repo hand-off
+  `docs/superpowers/handoffs/2026-12-17-klacks-common-shared-settings.md` still says "Distill is not live yet"; this plan follows
+  the owner's brief (live) and treats every slice as a production change.
+
+## 1. Facts this plan rests on (checked 2026-12-17)
+
+| Fact | Source |
+|---|---|
+| Table, column, index and constraint names of `owner_preference`, `speech_setting`, `speech_glossary_entry`, `llm_provider_setting`, `llm_model_setting`, `llm_model_sync_log` are Distill's; the only new table is `llm_task_model` | library `*Tables.cs`, LLM plan "Global Constraints", Distill snapshot |
+| `ApplyKlacksCommonConfigurations()` **always** maps preferences **and** speech; LLM only with `KlacksCommonAreas.Llm`. `AddKlacksCommon` **always** registers the speech services (incl. named clients `local-stt`, `local-cleanup`) | `Core/KlacksCommonModelBuilderExtensions.cs`, `Core/KlacksCommonServiceCollectionExtensions.cs` |
+| Library ports are registered with `TryAdd`; an app registration made **after** `AddKlacksCommon` loses silently | same files, `LlmSpeech/LlmSpeechServiceCollectionExtensions.cs` |
+| With `Llm.Enabled` the bridge `LlmTaskSpeechCorrectionModelResolver` becomes the default correction resolver and sends text **unmasked**; since `daf4956` it corrects only with a usable model chosen for task `speech-correction` (no fallback to the default model) | `LlmSpeech/*`, commit `daf4956` |
+| Distill protects all stored secrets (LLM keys, mailbox passwords, tokens; 34 API files) with purpose `Klacks.Distill.Secrets.v1`, application name `Klacks.Distill`, key ring `Security:KeyRingPath` (`/var/lib/distill/keyring`, certificate-protected in internet mode) | `Infrastructure/Security/DataProtectionSecretProtector.cs`, `DataProtectionSetup.cs` |
+| The library has its **own** `ISecretProtector` (`Klacks.Common.Api.Llm.Secrets`), default `DataProtectionSecretProtector` over `KcLlmOptions.SecretPurpose` (no default, start fails when empty); it never calls `AddDataProtection` | library `Llm/Secrets/*`, `KcLlmOptions.cs` |
+| Named HTTP clients with the **same names** in Distill and in the library: `llm`, `llm-sync`, `llm-discovery`, `cloud-stt`, `local-stt` (and `local-cleanup`). `AddHttpClient` with an existing name adds configuration, it does not replace it | Distill `Infrastructure/Llm/*`, `Infrastructure/Speech/*`; library `LlmHttpClientNames.cs`, `LocalSttContract.cs` |
+| Distill's `errorKeyFor`/`statusOf` have a recovery-way branch (`HANDLED_ON_RECOVERY_WAY = -1` → empty key, no second message); the library's do not (`statusOf` returns 0 for a non-HTTP error → `errors.unreachable`) | Distill `domain/helpers/error-key.helper.ts`, `application/shared/http-status.helper.ts`; library `core/error-key.helper.ts`, `core/http-status.helper.ts` |
+| Distill's `ExplanationStateService`, `SpeechInputPreferencesService` and the library's `ExplanationStateService`/speech preference services each **read the browser key once and write the whole value back**. Two owners of one key in one page overwrite each other | both code bases |
+| `deploy/build-release.sh` clones a **git bundle**; a bundle carries no submodule objects. The company-server Dockerfile copies only `Klacks.Distill.Ui/` and `Klacks.Distill.Api/`. `scripts/DistillUi.ps1` decides "rebuild needed" from `Klacks.Distill.Ui` timestamps only | the files named |
+| Migrations run at start (`Program.cs:459` `MigrateAsync`); `distill-install-release` writes an encrypted dump before every install and switches back on a failed health check; a migration is **not** rolled back by `--rollback` | `Program.cs`, `docs/deployment.md` "Deploying a release" |
+| Distill has no release-notes mechanism today | grep over repo |
+| Four Distill readers use the default model directly via `FindDefaultModelAsync`: `StartGreetingFirstStepReader`, `ChannelSetupOverviewReader`, `ClaimChannelSetupAutoOpenCommandHandler`, `ProviderWebSearch` (plus `SyncLlmModelsCommandHandler` ×2 and `LlmProviderFactory.ResolveDefaultAsync`, which move into the library) | API inventory |
+
+## 2. Slice order and size
+
+Each slice is its own Distill commit series and its own release; nothing is deployed before its verification gate is green.
+
+| # | Slice | Ships | Size (PC 1 work) |
+|---|---|---|---|
+| 0 | Build plumbing: submodule, path mapping, three build paths, pin check, guard scaffolding | no user change | M (1–1.5 d) |
+| 1 | Theme + UI language + explanation component (incl. the shared `expandedExplanations` owner) | API + UI | M (1–1.5 d) |
+| 2 | Speech API (S1 recognition, name list, AI correction, cleanup **and** S2 voice API) | API only; UI unchanged (identical JSON + additive `correction`) | L (2–3 d) |
+| 3 | Speech UI (S1 cards + S2 voice card + input bar + speaker buttons + talk mode/barge-in), all at once | UI only | L (2–3 d) |
+| 4 | LLM area (API + UI together), model per task, guarded customizer, secret purpose | API + UI + migration `LlmTaskModel` | XL (4–5 d) **[LLM-final]** |
+| 5 | S3 model install service (library) replaces Distill's installer | API | S–M (1 d), after PC 2 builds S3 |
+
+Why this differs slightly from "theme/language → S1 → S2 → LLM → S3":
+- **S1 and S2 share one entity** (`speech_setting` holds `spoken_replies`, `reply_voice`), and `AddKlacksCommon` registers all speech
+  services at once, so the API side of S1 and S2 cannot be split without two copies of the speech engine in one process (duplicate
+  `local-stt` client configuration). Slice 2 therefore swaps the whole speech API; the order S1 → S2 is kept inside the slice.
+- **The UI side of S1 and S2 cannot be split either:** Distill's bar (`AssistantMicrophoneService`) and voice (`AssistantSpeechService`)
+  would run next to the library's `SpeechInputController`/`SpeechOutputController`. The library's recording calls only *its own*
+  `SpeechOutputController.stop()`, so Distill's voice would be recorded, and the pause/talk-mode/barge-in/device keys would have two
+  in-memory owners (fact table). Slice 3 switches all speech UI in one release.
+- **Slice 1 needs a library change or must absorb slice 2's entity swap**, because `ApplyKlacksCommonConfigurations()` maps the
+  speech tables already. Preferred: PC 2 makes speech an optional area (request R1, section 3). Fallback: merge slices 1 and 2.
+
+## 3. Requests to Klacks.Common (PC 2), generic, before the named slice
+
+None of these names Distill; each is useful for Pennino and the master-agent app too.
+
+| Id | Request | Needed before | Why |
+|---|---|---|---|
+| R1 | `KlacksCommonAreas.Speech` (model) + `o.Speech.Enabled` (registration), default on for backwards compatibility | slice 1 | an app that takes theme/language first (or the master agent, which has no speech) must not get speech tables and clients |
+| R2 | A "handled elsewhere" hook for errors: e.g. `KC_HANDLED_ERROR: (error: unknown) => boolean`; `statusOf` returns a library constant `HANDLED` and `errorKeyFor` returns `''` for it | slice 1 (first library card with a write) | otherwise every library card shows `errors.unreachable` after Distill's recovery-way toast (double message) |
+| R3 | Export `ExplanationStateService` (and the speech preference service of `@klacks/common/speech`) from the entry `index.ts` | slice 1 / 3 | Distill's 45 templates keep `<app-explanation>`; it must use the **same** state service as `kc-explanation`, otherwise the key `distill.expandedExplanations` loses ids |
+| R4 | README section 7 "LLM" incl. the Distill integration notes and the outbound file list (`LlmProviderClient` suffix, `LlmProviderFactory`, `ResponseObservingHandler`) | slice 4 | the LLM slice is planned against the plan file; the README is the contract |
+| R5 | Fix the known gap of 8.4: the duration line says `correction model -` when the correction ran into the deadline | slice 2 (nice to have) | the live latency check reads exactly that line |
+| R6 | S3 install service (install-only, idempotent, keyed by model id) with a port for the extra models (Distill: the voice model) | slice 5 | Distill's installer stays until then |
+| R7 | A port so the app can say whether the resolved correction model masks text **and** which model it is, also in the duration line | optional | lets Distill log "masked" without its own log line |
+
+## 4. Cross-cutting rules for every slice
+
+- **Pin and update:** submodule at `common/Klacks.Common` (same nesting as Pennino, so guard paths match). Each slice pins one reviewed
+  library commit; the pin is part of the slice's commit. Never `npm ci` inside the submodule.
+- **Schema gate:** after each slice, `dotnet ef migrations has-pending-model-changes` against `DistillDbContext` must report **no
+  change** (slice 4: exactly the new table `llm_task_model`, one migration `LlmTaskModel`). Check-constraint SQL text equality
+  (e.g. `ck_speech_setting_recognition_model`, `ck_owner_preference_ui_language`) is verified by this gate, not assumed.
+- **No data move:** all existing tables are kept as they are; rows are read by the library unchanged. Hence "data migration" means:
+  schema identity + key decryption identity + a down-migration for the one new table + the pre-deploy dump.
+- **Fail-closed port guard (new Distill test, real composed host = `WebApplicationFactory<Program>` with production registrations):**
+  resolves each library port and asserts Distill's implementation, not the library default:
+
+  | Port | Must be | Weaker library default |
+  |---|---|---|
+  | `ISpeechCorrectionModelResolver` | Distill's pseudonymising resolver | none (S1/S2) / unmasked bridge (once `Llm.Enabled`) |
+  | `ICloudSpeechProviderSource` | Distill's source over its guarded `cloud-stt` client | none / bridge with library client |
+  | `ISpeechGlossaryNameSource` | Distill's (account names + mail senders) | empty |
+  | `ISpokenTextFilter` | `SpokenTokenFilter` | no filter (pseudonym tokens would be read aloud) |
+  | `ILlmUsageMeter` | `AssistantUsageMeter` | unlimited (budget bypass) |
+  | `ILlmHttpClientCustomizer` (slice 4) | Distill's private-destination customizer | none (LAN/private addresses open in internet mode) |
+  | `ILlmProviderChangeAudit` (slice 4) | adapter over `SignInEventRecorder` | no-op (no security alert) |
+  | `ILlmProviderWebSearch` (slice 4) | adapter over `ProviderWebSearch` | not available |
+  | `ICurrentOwnerId`, `IUiLanguageChangedHook`, `TimeProvider` | Distill's (`SingleRowIds.OwnerAccount`, note-language follow, clock adapter) | constant 1 / no-op / system |
+
+  The correction resolver is guarded **from slice 2 on**, before `Llm.Enabled` exists: a registration order mistake in slice 2 only
+  costs the correction, in slice 4 it would leak names. Plus a **wire test** on the transcribe path (fake model behind the composed
+  host, a known name in the dictation): the bytes sent to a non-local model contain no real name, and a leftover pseudonym makes the
+  outcome `uncorrected-error`.
+- **Outbound HTTP guard:** Distill has no single outbound guard like Pennino's; slice 0 adds one modelled on
+  `Klacks.Pennino.Tests/Architecture/OutboundHttpGuardTests.cs` that scans `common/Klacks.Common/Klacks.Common.Api/` with the exact file
+  list of the library README (speech: `LocalSttClient`, `CloudSttClient`, `LocalCleanupClient`, `LocalTtsClient`,
+  `LocalSttApiKeyHandler` + wiring files; slice 4 adds the suffix `LlmProviderClient` and the files `LlmProviderFactory`,
+  `ResponseObservingHandler` **[LLM-final]**). A new library file that names an HTTP type fails the guard and needs a decision on the
+  next pin.
+- **UI guards** (`src/app/*.guard.spec.ts`) cover only `src/`. Library code is checked by the library's own guards; Distill's
+  guards are re-pointed where they name moved files (table per slice). `i18n-catalogue` must load the merged catalogue (library keys
+  + Distill overrides) so keys used only by library code are not reported missing and the required app keys are checked with
+  `missingRequiredAppKeys` for de/en/fr/it.
+- **Texts:** Distill passes `appName: 'Distill'` (the library texts read "{{appName}}"); Distill's file wins on every shared key, so
+  Distill's wording (Swiss German with "du", French with "vous") stays where Distill overrides. Each slice runs the
+  `i18n-catalogue` guard over the merged result.
+- **Dodi knowledge** (`Klacks.Distill.Api/Application/Assistant/Knowledge/*.md`, embedded; `DistillKnowledgeCatalogueTests`) is updated
+  in the same change as the behaviour (table per slice). Persona texts and the skills `SetReplyVoice`/`SetSpokenReplies` stay.
+- **Review:** each slice gets an independent review (clean-architecture + security for slices 2 and 4) over the staged diff,
+  including the pinned library diff since the previous pin.
+
+## 5. Slices in detail
+
+### Slice 0: build plumbing (no user-visible change)
+
+Work:
+1. `git submodule add https://github.com/HeribertG/Klacks.Common.git common/Klacks.Common`, pin `7f498fb` (or the reviewed commit
+   of the day). Add `deploy/common-commit` only if the gitlink is not enough for the checks below (recommendation: the gitlink is the pin).
+2. **Release build (`deploy/deploy.ps1` + `deploy/build-release.sh`):** `deploy.ps1` makes a second bundle of the submodule at the
+   gitlink commit (`git -C common/Klacks.Common bundle create … <commit>`), sends it next to `distill.bundle`; `build-release.sh`
+   clones it into `$src/common/Klacks.Common`, checks out the gitlink commit (`git -C $src ls-tree HEAD common/Klacks.Common`) and
+   stops when they differ, and writes `common <commit>` into `RELEASE`. The runner never fetches from GitHub for this (same trust
+   model as the Distill bundle).
+3. **Windows bundle** (`deploy/windows/build-windows-bundle.ps1`, workflow `distill-windows-bundle.yml`): `actions/checkout` with
+   `submodules: true` (public repo), local script with `git submodule update --init` + the same gitlink check.
+4. **Company server** (`company-server/docker/Dockerfile`): `COPY common/Klacks.Common/Klacks.Common.Ui/src` and
+   `…/Klacks.Common.Api` into the build stages at the same relative path; the build context must contain the initialised submodule
+   (document in `company-server` README; the image build fails fast when `common/Klacks.Common/README.md` is missing).
+5. `scripts/DistillUi.ps1`: include `common/Klacks.Common/Klacks.Common.Ui/src` in the staleness check; `start-distill.ps1` warns
+   when the submodule is not initialised.
+6. Angular: `tsconfig.json` and `tsconfig.app.json` `paths` exactly as Pennino (`@klacks/common/*` → `../common/Klacks.Common/Klacks.Common.Ui/src/*`
+   plus the ten package mappings), `importHelpers: false`, `angular.json` serve `prebundle: false`. Package versions already match
+   (Angular 22.3.0, ngx-translate 15, rxjs 7.8.2, FontAwesome 5.1/6.7.2, ng-bootstrap 21, popper 2.11.8, `@angular/localize/init`).
+7. .NET: `ProjectReference` to `common/Klacks.Common/Klacks.Common.Api` in Api and Tests; `ConfigureHttpJsonOptions` with
+   `JsonStringEnumConverter` (check Distill's MVC JSON setup stays unchanged).
+8. Guards: outbound guard (section 4), `PinnedCommonGuardTests` (gitlink exists, submodule clean, README "Copy base" or pin noted in
+   `docs/klacks-divergences.md`), UI guard specs unchanged.
+
+Gate: release build on the runner, Windows bundle workflow and the company-server image all build with the submodule; the
+published app is byte-identical in behaviour (smoke run `scripts/smoke-run.ps1`). Deploy optional (no user change); recommended once
+to prove the pipeline on the live server.
+
+### Slice 1: theme, UI language, explanation component
+
+Delete/replace (Distill):
+- API: `Domain/Models/OwnerPreference.cs`, `Infrastructure/Persistence/OwnerPreferenceTables.cs` (+ its `DistillDbContext` mapping),
+  `Domain/Constants/UiThemes.cs`, `UiLanguages.cs`, `PreferencesController`, `OwnerPreferenceErrorTexts`, the three handlers,
+  commands/query, resources, `IOwnerPreferenceRepository` + repository → `ApplyKlacksCommonConfigurations()` (with R1: without the
+  speech flag) + `AddKlacksCommon<DistillDbContext>(o => o.SupportedUiLanguages = ["de","en","fr","it"])` +
+  `MapKlacksCommonPreferences` with the kind mapping (Read: session; Write: session + guard header, as today).
+  Distill keeps the FK `owner_preference.owner_id → owner_account` in `OnModelCreating`.
+- Ports: `ICurrentOwnerId` → `SingleRowIds.OwnerAccount`; `IUiLanguageChangedHook` → `IDistillSettingsRepository.FollowUiLanguageAsync`
+  (today in `UpdateOwnerUiLanguageCommandHandler`); `TimeProvider` adapter over `IDistillClock` (tests keep their clock fakes).
+- UI: `ThemeService`, `LanguageService`, `PreferenceSyncService` + write queue, `DataPreferencesService`, theme/language constants
+  and types, `profile-custom-setting/*` → `<kc-appearance-card>` on the profile page; `provideKlacksCommon({ storagePrefix:
+  'distill.', appName: 'Distill', supportedLanguages: CORE_LANGUAGES, fallbackLanguage: 'en', notifier: ToastService-adapter,
+  languageHooks: { changed: OwnerNotificationLanguageSyncService.follow }, explanationExtras: <Distill read-aloud + explain buttons> })`;
+  `kcTranslateLoader(new DistillTranslateLoader(...))`. Remove the subscription of `PreferenceSyncService.failures` to the toast
+  (the library notifies itself).
+- Styles: `angular.json` `styles` gets `kc-global.scss` before `src/styles.scss`; `includePaths` adds the library
+  `standard-styles`. Decide per partial whether Distill keeps its copy or uses the library's (recommendation: Distill keeps
+  `src/assets/standard-styles` as the only token source **until** a diff shows them identical; then delete Distill's copy and
+  re-point `style-tokens-only`, `color-themes-global-only`, `icon-command-global-only`, `dialog-buttons-grow`, `shell-padding-shared`).
+  `guide-highlight.scss` stays.
+- Explanation: `<app-explanation>` (45 templates) keeps its markup but uses the library `ExplanationStateService` (R3); Distill's
+  `ExplanationStateService` and `expanded-explanations.helper` are deleted. Same release as the first `kc-` card.
+
+Behaviour users notice: none intended. One-time: none in this slice (the `kc-` prefix affects only speech explanation ids, slice 3).
+
+Guard rewrites: `PreferenceUiMirrorTests` (compare library `UiThemes`/`UiLanguages` with the UI types), `cookie-only-session.guard`
+(storage key list: same keys, now written by the library), `layer-dependencies` (imports from `@klacks/common/*` allowed only in
+`application`/`presentation`), `PreferencesApiTests`, `NoteLanguageFollowApiTests` re-run unchanged against the library routes.
+
+Dodi: no dedicated file; check `NoteLanguage.md` (language follow still true).
+
+Verification: `has-pending-model-changes` none; API tests for the three routes with identical JSON; UI spec: stored `distill.theme`/
+`distill.language` are read; the recovery-way case shows one toast (R2). Live test by owner: change theme and language on two
+browsers, reload, sign out/in; note language follows.
+
+### Slice 2: speech API (S1 + S2 API)
+
+Delete/replace (Distill API): `SpeechController`, `SpeechGlossaryController`, their error texts, the speech
+commands/queries/handlers, `SpeechSettingsReader`, `SpeechSettingsRepository`, `SpeechGlossaryRepository`, the speech resources and
+enums, `LocalSttClient`, `LocalSttContract`, `LocalSttHttpClientSetup`, `LocalSttApiKeyHandler`, `LocalSpeechModelsClient`,
+`SpeechAnswerReader`, `CloudSttClient`, `LocalTtsClient`, `SpokenTextPreparer`, `TtsTextSanitizer`, `SpeechTranscriptRefiner`,
+`SpeechCleaner`, cleanup guard/limits, glossary applier/limits/input rule, `SpeechCorrectionGuard`, `SpeechCorrectionLimits`, the
+speech DB mappings → `AddKlacksCommon` speech + `MapKlacksCommonSpeech` (kinds: Read = session; Write = session + guard header;
+Destructive (glossary PUT/DELETE) = `DistillUnrestrictedSession` as today).
+
+Stays in Distill and becomes a port implementation (registered **before** `AddKlacksCommon`):
+- `ISpeechCorrectionModelResolver` → Distill resolver over `IAssistantLlmResolver` (pseudonymisation session as mask,
+  `HasLeftover` = pseudonym-token regex, thinking off, temperature 0, no streaming); `SpeechAiCorrector`'s prompt logic moves into
+  the model adapter only as far as the library does not already do it (diff the prompts; Distill's `SpeechCorrectionPrompt` wins if
+  they differ, recorded in `docs/klacks-divergences.md`).
+- `ICloudSpeechProviderSource` → Distill's `CloudSpeechProviders` + its guarded `cloud-stt` client (still Distill's LLM code here).
+- `ISpeechGlossaryNameSource` → `SpeechGlossaryNameSource`; `ILlmUsageMeter` → `AssistantUsageMeter`; `ISpokenTextFilter` →
+  `SpokenTokenFilter`; `o.Speech.BuiltInGlossary = SpeechGlossaryBuiltIns.All`.
+- Options: bind `Distill:Speech` **after** Distill's two address checks (README section 6): "no key over plain http" via
+  `ProviderBaseUrlRule` + `NormalizedLocalSttUrl` (start fails as today), "cleanup only local" via `LocalModelEndpoint.IsLocal`
+  (otherwise bind no `CleanupUrl`). `ProviderBaseUrlRule` stays in Distill (LLM, web search, CLI use it until slice 4).
+- Installer: `SpeechModelInstaller`/`SpeechModelInstallService` stay until slice 5 but must write the **library's**
+  `SpeechModelInstallStatus` singleton (Distill's own status class is deleted), so `ModelsInstalling`/`ModelsInstallRetrying` keep
+  appearing in status, transcription and voice.
+- Skills `SetReplyVoice`/`SetSpokenReplies` call `SpeechVoiceSettingsService`.
+
+DB: none (tables identical). Gate `has-pending-model-changes` = none.
+
+Behaviour users notice:
+- **One shared 3 s post-processing budget** instead of 3 s cleanup + 3 s correction: worst case drops from about 6 s to 3 s; when a
+  cleanup fails slowly, the correction may no longer start (`uncorrected-timeout`). In slice 2 the UI does not show the mark yet.
+- The transcription answer gains `correction` (ignored by the current UI) and the log gains the duration line (numbers and ids only).
+- Synthesis sends only `input`, `voice`, `language` per sentence (no model, no speed) — check with the owner that the voice sounds
+  the same (live test).
+- Unchanged: routes, JSON, status reasons, 409/429/502 kinds, name list limits (100 entries), audio limit 10 MiB.
+
+Guard rewrites: `SpeechSynthesisCodeShapeGuardTests` + `SpeechSynthesisCodeFiles` (files moved into the library: re-point to the
+library paths or drop with a note that the library's own guard covers them), `SpeechLogLeakTests`, `SpeechWireTests`,
+`SpeechServiceConfigurationTests` (now: Distill's address checks before binding), `UnrestrictedRouteGuardTests` (allow-list entries for
+transcribe, synthesize, glossary POST, `PUT api/speech/settings` now come from the library endpoint table via `KcEndpointKind`, see
+slice 4), new fail-closed port guard (section 4) incl. the wire test. Port the 48–56 speech test files: delete those that test moved
+code (the library has its own: 537 .NET tests at S1), keep and re-point those that test Distill's ports, pseudonymisation and options.
+
+Dodi: `SpeechNameListAndCorrection.md`, `SpeechCleanup.md` (shared 3 s budget, outcome `correction`), `SpeechModels.md` (unchanged
+unless the install text changes), `MicrophoneInput.md` (unchanged in this slice). `docs/api.md` speech section: `correction` field,
+budget.
+
+Verification: full Distill test suite; composed-host wire test; on staging/locally with the real Klacks.Stt: dictation de/en/fr/it,
+cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live test by owner (section 7).
+
+### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
+
+Delete/replace (Distill UI): `presentation/workplace/speech/*` cards (settings, glossary, voice, mic test) →
+`<kc-speech-settings-card>`, `<kc-speech-glossary-card>`, `<kc-speech-voice-card>`, `<kc-speech-microphone-test-card>` in the
+settings section "Sprache"; `application/speech/*` page services, `speech-settings-revision`, `speech-input-preferences`,
+`microphone-test`; `infrastructure/media/*`; `data-speech*.service.ts`; `domain/models/speech/*` and speech constants/helpers not used
+elsewhere; `AssistantMicrophoneService`, `AssistantSpeechService`, `SpeechPlaybackQueueService`, `hold-to-talk.directive.ts`.
+The bar (`assistant-bar.component`) keeps its markup and uses `SpeechInputController` (`press`, `toggle`, `[kcHoldToTalk]`,
+`transcripts`, `uncorrected()`, `resetCorrection()` after send, `listening()` mark); `AssistantTurnService.answerEvents` is forwarded
+to `SpeechOutputController.prepare()/answer()`; greeting/message/explanation speakers call `read`/`readAutomatically`/`toggleRead`
+(README table); `briefing-panel`, `alerts-missing-banner`, `start-greeting.service` move to `SpeechOutputController`. Config:
+`spokenTokenPrefixes: ['NAME','MAIL','TEL','URL','IBAN','AHV','REF']`, `speechInputHooks` only if Distill needs extras, no
+`micPermissionReset` (browser app). Required app keys: the ten `SPEECH_REQUIRED_APP_KEYS` with Distill's wording.
+
+Behaviour users notice:
+- **Uncorrected mark** in the bar with the hint `speech.correction.uncorrected-timeout|uncorrected-error` (new).
+- **Barge-in** (switch in the voice card, default off, stored `distill.barge-in` kept): the library listens only while an *answer* is
+  read (never a sample or a read-aloud), needs 400 ms of speech above a raised threshold, keeps the start of the sentence in the
+  recording, never asks for the microphone permission during a reply, and the bar shows a listening mark. Distill's current
+  `bargeInDenied` state becomes the library's behaviour (verify equivalence in the live test).
+- Recording always stops the voice first (library rule).
+- **One-time:** the opened state of the six speech explanations is lost once (ids got the `kc-` prefix: `speech-privacy`,
+  `glossary-intro`, `speech-model-hint`, `speech-ai-correction-hint`, `speech-cleanup-hint`, `speech-pause-hint`; also the voice
+  explanation ids if the library prefixes them — check at pin time). Recommendation: accept; optional one-line migration in
+  Distill's start code that renames the six ids inside `distill.expandedExplanations` once (open decision D5).
+- Unchanged: storage keys `distill.speech-pause-ms`, `talk-mode`, `audio-input-device`, `audio-input-label`, `barge-in`.
+
+Guard rewrites: `speech-cards-no-address.guard.spec.ts` (cards moved: delete it and rely on the library's no-address checks, or
+re-point it to `../common/.../speech/**/*.html`; recommendation: re-point, it is a privacy guard), `cookie-only-session.guard`
+(key list unchanged), `layer-dependencies`, `toast-translated-text`, `write-retry` (library data services are out of scope: note it),
+`source-file-size` (Distill's bar shrinks). Specs of deleted services go; bar/speaker specs are rewritten against the controllers.
+
+Dodi: `MicrophoneInput.md` (talk mode, mark for uncorrected text, barge-in rules), `SpokenReplies.md` (what is read, mute = switch,
+barge-in), `ExplainButton.md` if the read-aloud button changes.
+
+Verification: UI specs; a headless browser check with a fake microphone (as the library demo did) on a local Distill; then the
+owner's live test.
+
+### Slice 4: LLM area (API + UI together) **[LLM-final]**
+
+Delete/replace (Distill API): entities `LlmProviderSetting`, `LlmModelSetting`, `LlmModelSyncLog`, `ConfiguredLlm` and their mapping
+(`DistillDbContext` ~216–245; `llm_usage_day` stays), `LlmSettingsController`, `LlmSettingsErrorTexts`, `ProviderSettingsLockAttribute`/
+`Filter`, the LLM handlers, `LlmProviderEndpointRule`, `LlmProviderReadiness`, `ProviderSyncChanges`, catalogue/preset/limit constants,
+`LlmSettingsRepository`, `LlmModelSyncLogRepository`, `LlmModelSyncGate`, `LlmProviderFactory`, `LlmModelEndpointClient`,
+`ProviderConnectivityProbe`, `ResponseObservingHandler`, `Infrastructure/Services/Assistant/Providers/**`, the provider domain
+contracts, `LlmProviderPresetSeeder` → `o.Llm.Enabled = true` in the `AddKlacksCommon` callback, `ApplyKlacksCommonConfigurations(KlacksCommonAreas.Llm)`,
+`MapKlacksCommonLlm` (SecretWrite → `DistillUnrestrictedFreshSignIn`, Destructive → `DistillUnrestrictedSession`, Write/Read as
+today), library seeder at start.
+
+Options and ports (Distill):
+- `o.Llm.SecretPurpose = DataProtectionSecretProtector.Purpose` (make Distill's constant public; never a second literal),
+  `ProviderSettingsLocked` ← `Distill:Administration:ProviderSettingsLocked`, `DeepSeekDisableThinking` ← `LLM:DeepSeek:DisableThinking`,
+  `AllowKeyOverPlainHttp = false` (Distill's rule).
+- Tasks: declare **only `speech-correction`** at first (recommendation D2). Distill's speech-correction resolver calls
+  `ResolveForTaskAsync("speech-correction")` and wraps the result in the pseudonymisation exactly as `AssistantLlmResolver` does
+  (masking decided by the **resolved** model's `LocalCandidateBaseUrl`, never by the default's).
+- `ILlmHttpClientCustomizer`: Distill's `StoredEndpointHandler` logic (private method in `LlmHttpClientSetup`),
+  `PrivateNetworkBlockingConnectCallback`, approvals (`ApprovedPrivateDestinations`), operator proxy, and "discovery always blocks
+  private addresses" per client name; `IsRefusedDestination` maps Distill's refusal exception. Distill's own registrations of `llm`,
+  `llm-sync`, `llm-discovery`, `cloud-stt` are deleted in the same commit; `llm-web-search` stays Distill's.
+- `ILlmProviderChangeAudit` → `SignInEventRecorder` (`LlmProviderEndpointChanged`); `ILlmProviderWebSearch` → `ProviderWebSearch` +
+  `WebCandidateFilter`; UI `llmWebSearch: ['DeepSeek','Anthropic']` (Distill's two).
+- `ILlmUsageMeter` → `AssistantUsageMeter`. Sync budget semantics differ at the edge (library asks "does the next call fit"; Distill
+  "is it used up"): accept (recommendation of the library plan).
+- The four default-model readers (`StartGreetingFirstStepReader`, `ChannelSetupOverviewReader`,
+  `ClaimChannelSetupAutoOpenCommandHandler`, `ProviderWebSearch`) and `DistillPipeline`/`AssistantTurnService`/`StartGreetingService`
+  move to the library's `ILlmSettingsRepository.FindDefaultModelAsync`/`ILlmProviderFactory.ResolveDefaultAsync`; behaviour unchanged.
+- `ISecretProtector`: Distill keeps its interface and registration for all other secrets (34 files); the library resolves its own
+  interface with the same purpose over the same `IDataProtectionProvider`. `AiKeyCommandLine` (`--set-ai-key`) calls
+  `LlmProviderService.UpdateAsync`. Cloud speech keeps Distill's own `ICloudSpeechProviderSource`, now built on the library factory.
+
+UI: `presentation/workplace/ai-settings/{providers-card,models-card,sync-log-card}` + dialogs, `application/ai-settings/ai-settings-page.service`,
+error keys, outcome types, `data-llm-settings.service.ts`, `domain/models/llm/*`, the LLM helpers, `icon-star` →
+`<kc-llm-settings-section>` with Distill's general/polling/briefing cards projected (`<ng-content>`), `llmHooks: { afterAiStep:
+ChannelSetupGuideService.offerAfterAiStep }`. Shared pieces stay because other features use them: `confirm-dialog`,
+`open-guarded-dialog.helper` (wire `KC_DIALOG_OPENER` to it), `password-input`, `TimestampPipe`, `ExplainButtonComponent`;
+`provider-address` and `provider-lock-error-key` stay or are imported from the library (they have users outside ai-settings);
+`default-model-readiness` + the data service are still used by `note-writing-readiness` → that service reads the library
+`LlmSettingsPageService`/data service. Required app keys `LLM_REQUIRED_APP_KEYS` (13) keep Distill's mail wording.
+
+DB migration `LlmTaskModel`:
+- Up: create `llm_task_model` (`task_key text` PK, `model_setting_id uuid` FK → `llm_model_setting.id` ON DELETE CASCADE, index,
+  `updated_utc timestamptz`). Nothing else may appear in the migration; any other diff stops the slice.
+- Down: drop the table. Rollback with the previous release: the old code ignores the table; test that the previous release starts
+  on the migrated schema (prod-dump copy) so `--rollback` works without a restore.
+- Data: none. No row is pre-filled (see D3).
+
+Keys decrypt as-is (same purpose, same application name, same key ring). Tests:
+- **Cross-decrypt test** (both directions) on a test host configured by `AddDistillDataProtection` (ephemeral key ring folder):
+  Distill `ISecretProtector.Protect` → library `ISecretProtector.Unprotect` and back; plus a test that fails when
+  `o.Llm.SecretPurpose` differs from Distill's constant.
+- **Silent-failure warning:** a wrong purpose does not fail the start; resolve returns null, `hasApiKey` stays true, health stays
+  green. Post-deploy verification therefore is a real per-provider model test/sync of each stored provider (not a health check).
+
+Behaviour users notice:
+- **New card "Modell pro Aufgabe"** with one row for the dictation correction (label key and wording chosen by Distill).
+- **AI correction of dictation runs only with a model chosen for it** (library `daf4956`): unset, disabled, provider off, key
+  missing or undecryptable → no correction (`skipped`); the card offers "Keine Korrektur" and says "Ohne Modell keine Korrektur".
+  Until the owner chooses, dictation is not corrected (today: corrected by the default model).
+- **Slow-model hint** "langsam (Denkmodell)" on o-series/`*-reasoner`/`*thinking*` models; "schnelles Modell empfohlen" on the
+  correction row.
+- **Provider error texts are no longer shown raw**: test/sync failures show mapped texts (brief; the library's log rules forbid
+  provider text in logs — the UI part is **unverified at `7f498fb`**, re-check at the final LLM commit).
+- `docs/api.md:986` ("exactly one model, the default, no fallback") becomes wrong: rewrite (tasks exist; correction never falls back).
+
+Guard rewrites: `ProviderSettingsLockGuardTests` (now: the library endpoint table marks exactly four locked provider routes, plus
+Distill's private-destination writes still carry Distill's lock attribute), `UnrestrictedRouteGuardTests` (read kinds from endpoint
+metadata `KcEndpointKind` of the composed host and assert the policy mapping; allow-list shrinks to Distill routes), 
+`AssistantProviderAccessGuardTests` and `McpMaskingGuardTests` (new type names from the rename table: only Distill's resolver names
+`ILlmProviderFactory`/`*LlmProviderClient`), `LlmStoredEndpointGuardTests` (re-run against the composed host: the four clients
+`llm`, `llm-sync`, `llm-discovery`, `cloud-stt` refuse private/loopback/reserved addresses in internet mode unless approved and
+respect the proxy), `ProviderLogLeakTests` (keep Distill's cases against the library clients), `LlmProviderLockApiTests`,
+`GuardHandlerSendOverrideGuardTests`, the outbound guard (new suffix + two files). Fakes `FakeLlmProviderFactory`,
+`FakeAssistantLlmResolver` follow the new interfaces. The 62–116 LLM test files: those that test moved code are deleted (the library
+ports them), those that test Distill's resolver, pseudonymisation, budget, web search and guard stay.
+
+Dodi: `AiProvidersAndModels.md` (task card, correction only with its own model, slow hint), `SpeechNameListAndCorrection.md`
+(correction needs a chosen model), `WhatGoesToTheModel.md` and `Pseudonymisation.md` (correction model is masked when not local, same
+rule as before), `ProviderDiscovery.md`, `TokenBudget.md` (sync budget edge), `ApprovedPrivateDestinations.md` (unchanged rule, new place).
+
+### Slice 5: S3 model install service
+
+After PC 2 delivers S3 (R6): delete `SpeechModelInstaller`, `SpeechModelInstallTrigger`, `SpeechModelInstallService`,
+`SpeechModelInstallRules`; register the library service with Distill's extra model (voice `supertonic-3-int8`). Klacks.Stt is shared
+per server in the company-server: the library installs only, never uninstalls or changes a default (owner decision 8.1).
+Behaviour: none intended. Dodi: `SpeechModels.md` if the install texts change. Verification: fresh install on a clean VM + update of
+a server that already has the models (idempotent, no download).
+
+## 6. Rollout, deploy and rollback (every slice)
+
+1. **Before:** pinned library commit reviewed; Distill tests green (`dotnet test`, `ng test`, lint, build); `has-pending-model-changes`
+   gate; restore the latest **production backup** (fetched by `deploy/fetch-backup.ps1`) into a local scratch database and let the new
+   build migrate it, to prove the schema step on real data. Stored keys cannot be opened there (the key ring certificate stays on the
+   server), so decryption is proven by the cross-decrypt test and, after the deploy, by the per-provider model test.
+2. **Rollback proof (slices 1, 2, 4):** start the previous release against the migrated scratch database; it must start and serve
+   (old code + unchanged tables + extra `llm_task_model`).
+3. **Deploy:** `pwsh deploy/deploy.ps1 -Ref origin/main -HideSetupLink` only after the owner says so (no deploy without
+   verification). `distill-install-release` writes the encrypted pre-deploy dump, switches, health-checks, switches back on failure.
+4. **After (on the server, as the owner or with him):** version line in the log; `GET /api/speech/status`, `GET /api/speech/voice`;
+   slice 4: per-provider model test of every stored provider (keys decrypt) and `GET api/llm/tasks`; check the log has the duration
+   lines and no provider text.
+5. **Rollback:** `distill-install-release --rollback`. Slices 1–3 and 5 need no database step. Slice 4: the old release runs with the
+   extra table (proved in step 2); only if that fails, restore the pre-deploy dump (`docs/deployment.md` "Restore", loses data written
+   since the deploy) — owner decision at that moment.
+6. **Company server:** `distill-update <version>` per instance after the native server ran one day without findings.
+7. **Windows bundle:** next bundle build after slice 0 proves the submodule path; no separate rollout.
+8. **Release notes:** a short note per slice (German for the owner, plus what Dodi now says) — see D6 for where.
+
+## 7. What the owner must test live (cannot be proven by tests)
+
+| Slice | Test |
+|---|---|
+| 0 | One deploy of an unchanged build through the new pipeline; app starts, nothing differs |
+| 1 | Theme and language on two browsers/devices, reload, sign-out/in; note language follows the UI language |
+| 2 | Real dictation de/en/fr/it with the local model and one cloud model; a name from the name list; cleanup on/off; voice sample of 2 voices; time a slow correction (log line) |
+| 3 | Talk mode (space bar), mic choice and mic test, speech pause, barge-in during an answer (and that a sample is not interrupted), speaker buttons on greeting/message/explanation, uncorrected mark, mute |
+| 4 | Each stored provider: model test + sync (keys still decrypt), set default, choose a correction model and dictate (text masked for a cloud model: check the pseudonym log/preview), provider lock on the company server, discovery incl. web search, a refused private address in internet mode |
+| 5 | Fresh install and update with the shared Klacks.Stt |
+
+## 8. Top risks
+
+1. **Unmasked dictation to a cloud model** if Distill's correction resolver is registered after `AddKlacksCommon` or the resolved
+   task model bypasses the pseudonymisation. Mitigation: registration before the call, fail-closed port guard on the composed host,
+   wire test, review focus (slices 2 and 4).
+2. **Keys silently undecryptable** (wrong purpose, second protector, other key ring) — no start failure, health green, all models
+   unusable. Mitigation: purpose from Distill's constant, cross-decrypt test both ways, post-deploy per-provider model test.
+3. **Private-destination guard lost** in internet mode because Distill's and the library's same-named HTTP clients mix or the
+   customizer misses a client name. Mitigation: delete Distill's registrations in the same commit, `LlmStoredEndpointGuardTests`
+   against the composed host for all four names, port guard on `ILlmHttpClientCustomizer`.
+4. **Release pipeline builds without the library** (bundle without submodule, Dockerfile COPY, stale UI build) or with an unreviewed
+   library commit. Mitigation: slice 0 first, gitlink check in `build-release.sh`, `RELEASE` names the common commit.
+5. **Silent behaviour loss for live users:** AI correction stops until a model is chosen; shared 3 s budget cuts corrections; two
+   in-memory owners of one browser key lose settings; recovery-way double messages. Mitigation: slice 3 switches all speech UI at
+   once, R2/R3 before slice 1, Dodi + release note, D3 decided before slice 4.
+
+## 9. Open decisions (each with a recommendation)
+
+| Id | Decision | Recommendation |
+|---|---|---|
+| D1 | Slice 1 needs R1 (optional speech area in the library), else slices 1 and 2 merge | Ask PC 2 for R1; it also serves the master-agent app. Merge only if R1 is refused |
+| D2 | Which LLM tasks Distill declares | Only `speech-correction` now; `writing`-like tasks (notes, briefing, assistant) later, each with its own masking review |
+| D3 | Pre-fill `speech-correction` with today's default model for owners who have AI correction on? | No (the library rule is "only a model the owner picked"); tell users via Dodi, release note and the card text. Alternative if the owner wants no visible loss: a one-time data step, documented as a deviation |
+| D4 | Keep Distill's own `ICloudSpeechProviderSource` after slice 4, or use the library bridge with Distill's customizer on `cloud-stt` | Keep Distill's own (explicit, already guarded); revisit after a month |
+| D5 | Rename the six speech explanation ids once inside `distill.expandedExplanations` | Accept the one-time loss (cosmetic); no migration code |
+| D6 | Where release notes live (no mechanism today) | `docs/release-notes.md` in Distill (one dated section per deploy, German owner summary) plus a Dodi knowledge topic "Was ist neu" for user-visible changes |
+| D7 | Token/theme partials: Distill copy or library copy | Keep Distill's until a diff shows them identical, then switch and re-point the five style guards in one commit |
+| D8 | `speech-cards-no-address` guard after the cards move | Re-point it to the library card templates (privacy guard stays in Distill) |
+| D9 | Submodule pin: gitlink only or additional `deploy/common-commit` like `stt-commit` | Gitlink only, checked by `build-release.sh` and written into `RELEASE` |
+| D10 | Rollout order across installations | Native server first, company-server instances after one clean day, Windows bundle with the next bundle build |
+| D11 | Hand-off says "Distill is not live"; brief says live | Treat as live (this plan); correct the hand-off text on PC 1 |
