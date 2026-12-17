@@ -155,8 +155,9 @@ to prove the pipeline on the live server.
 
 #### Slice 0: status (done 2026-12-17)
 
-- Submodule `common/Klacks.Common`, https URL as in Pennino, pinned to **`024cf73`** (the commit Pennino pins: S1 + S2, before the
-  LLM area) instead of `7f498fb`, by the owner's brief. The gitlink is the pin (D9), recorded in `docs/klacks-divergences.md`.
+- Submodule `common/Klacks.Common`, https URL as in Pennino, pinned to **`024cf73`** (the commit Pennino pinned on 2026-12-17: S1 + S2,
+  before the LLM area) instead of `7f498fb`, by the owner's brief. Pennino has since moved to `4100ea4`; `024cf73` stays (it is on
+  the library's `main`, checked 2026-12-18), because a newer pin brings LLM-area files the outbound guard does not list yet. The gitlink is the pin (D9), recorded in `docs/klacks-divergences.md`.
 - Release build: `deploy.ps1` sends `klacks-common.bundle` of the gitlink commit when the built commit has the gitlink;
   `build-release.sh` (optional 6th argument) clones it, checks out the gitlink commit, stops without bundle or commit, checks
   `Klacks.Common.Api.dll` in the publish and writes `common <commit>` into `RELEASE`; `deploy.ps1` compares that line with the gitlink.
@@ -178,6 +179,34 @@ to prove the pipeline on the live server.
 - Guards: `CommonOutboundHttpGuardTests` (library folder only, README file list at the pin), `PinnedCommonGuardTests`.
 - Open from the gate: runner build, company-server image and Windows workflow were not run (no server/runner contact in this slice);
   proven locally instead (results below). The owner's live test (section 7, one deploy of an unchanged build) is open.
+- Verification 2026-12-18 (commit `28eee5c1`, independent re-check, no server or runner contact):
+  - Library repository public (`gh repo view`), anonymous `ls-remote` works, `024cf73` is an ancestor of the library's `main`.
+  - Fresh clone with `--recurse-submodules` (submodule from GitHub at `024cf73`): `dotnet build Klacks.Distill.slnx` 0 errors, the
+    tree stays clean after the build (`git status --porcelain` empty, also inside the submodule).
+  - `dotnet test Klacks.Distill.Tests` in that clone: console 15318 tests, 15313 passed, 4 skipped, 1 failed (the TRX counts 15333
+    with 19 not executed: the 4 skipped plus fixtures whose `OneTimeSetUp` needs the local cleanup service or Linux). The failure:
+    `LinkedDeviceAccountSessionTests.The_unlink_wait_is_bounded_by_its_fake_time` (elapsed 11 s instead of 10 s). The fixture alone
+    at `28eee5c1`: 1 of 3 runs red; at `d2dc3b69` (before the submodule): 1 of 5 runs red. A timing flake that predates slice 0. The four affected guard fixtures all green
+    (`CommonOutboundHttpGuardTests` 6, `PinnedCommonGuardTests` 3, `CompanyServerImageGuardTests` 12, `WindowsBundleWorkflowGuardTests` 7).
+  - UI in that clone: `ng lint` clean, `ng test` 452 files / 7738 tests green; production build of `d2dc3b69` (before) and
+    `28eee5c1` byte-identical (142 files, MD5 per file).
+  - API publish (linux-x64) of `d2dc3b69` and `28eee5c1`: the only new files are `Klacks.Common.Api.dll`/`.pdb`, every other DLL is
+    byte-identical, `deps.json` gains only `Klacks.Common.Api/1.0.0` (no EF Core/Npgsql version change, no new NuGet package for the
+    runner). MVC registers the library as an application part; it has no controllers, so no route is added.
+  - Release dry run: both bundles made as `deploy.ps1` makes them (its Klacks.Common block run verbatim: gitlink parsed, temporary
+    branch removed, 6th argument and `klacks-common.bundle` added), then lines 26-67 of `build-release.sh` run verbatim: the source
+    tree holds `common/Klacks.Common` at `024cf73` with README, Api project and Ui sources; without the library bundle the script
+    stops; a commit from before the submodule (`d2dc3b69`) builds without it. `dotnet publish` of that tree carries
+    `Klacks.Common.Api.dll` and the script's DLL check passes. `RELEASE` readers (`install-release.sh` reads only its own keys with
+    `awk`, `Read-DistillRelease` ignores unknown lines) accept the new `common` line.
+  - Plain clone (no `--recurse-submodules`): the Api build stops with the `RequireKlacksCommon` message; the Klacks.Common block of
+    `build-windows-bundle.ps1` (run verbatim with its helpers under Windows PowerShell 5.1) initialises the submodule
+    (`git submodule update --init`), finds `024cf73` = gitlink and leaves the tree clean.
+  - `CommonOutboundHttpGuardTests` allows 12 files; the library README lists 14. The two extra README entries
+    (`Core/Http/CappedContentReader.cs`, `Speech/Stt/SpeechAnswerReader.cs`) only read `HttpContent`/`HttpResponseMessage`, which the
+    guard's token list does not match; the guard's tokens are narrower than the README's grep. Re-check both lists at the next pin.
+  - Not verified: the rest of `build-release.sh` on the runner (Stt, Go helper, UI build there), the company-server image build
+    (`docker buildx`; no Docker engine on PC 1), the GitHub workflows `distill-windows-bundle` and `plugin-sign` with `submodules: true`, and a live deploy.
 
 ### Slice 1: theme, UI language, explanation component
 

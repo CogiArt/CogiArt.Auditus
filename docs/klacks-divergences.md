@@ -229,7 +229,7 @@ The shared settings library of Pennino and Distill is a git submodule, not a cop
 `docs/plans/2026-12-17-klacks-common-adoption.md`, decision D9); every pin change is reviewed and recorded here, and
 `PinnedCommonGuardTests` fails when this section does not name the commit of the gitlink.
 
-- Pinned commit: `024cf73af1dbbdc07cb6013b295da72e754b779a` (2026-12-17, speech S1 + S2, the commit Pennino pins; before the LLM
+- Pinned commit: `024cf73af1dbbdc07cb6013b295da72e754b779a` (2026-12-17, speech S1 + S2, the commit Pennino pinned that day; before the LLM
   area). Slice 0 only: every build carries the library, nothing in Distill calls it yet (no `AddKlacksCommon`, no
   `provideKlacksCommon`), so there is no divergence in behaviour.
 - Outbound HTTP of the library at this pin: the files of its README section "Outbound HTTP", guarded by
