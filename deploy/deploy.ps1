@@ -5,7 +5,9 @@
 # Steps: a git bundle of -Ref (works for local branches that are never pushed) goes to the runner; build-release.sh builds UI, API,
 # WhatsApp helper and Klacks.Stt there under the runner's heavy lock (the Signal helper distill-sm is not built: this script downloads
 # the linux-amd64 binary and its notices from the sm-build release in deploy/distill-sm.pin with the owner's gh, a draft is enough,
-# checks both against the pinned SHA-256 and sends them along); the archive comes back to THIS computer and goes on to the
+# checks both against the pinned SHA-256 and sends them along; when the commit pins the Klacks.Common library as the submodule
+# common/Klacks.Common, a second git bundle of the library at exactly the gitlink commit goes along, made from the local submodule, which
+# must be initialised and hold that commit: `git submodule update --init`); the archive comes back to THIS computer and goes on to the
 # server (the server's key never leaves this computer, the runner never talks to the server); install-release.sh on the server
 # writes an encrypted dump first, unpacks, switches /opt/distill/current, restarts the services, checks them and switches back on a
 # failed check. While the first setup is open, the end of the install shows the setup link (it holds the one-time setup code); with
@@ -65,7 +67,9 @@ $buildScript = Join-Path $LocalReleases 'build-release.sh'
 $smFolder = Join-Path $LocalReleases 'distill-sm'
 $smBinary = Join-Path $LocalReleases 'distill-sm-bin'
 $smNotices = Join-Path $LocalReleases 'distill-sm-notices.txt'
-$transient = @($bundle, $buildScript, $smBinary, $smNotices, $smFolder)
+$commonBundle = Join-Path $LocalReleases 'klacks-common.bundle'
+$commonPath = 'common/Klacks.Common'
+$transient = @($bundle, $buildScript, $smBinary, $smNotices, $smFolder, $commonBundle)
 
 Push-Location $LocalReleases
 try {
@@ -113,6 +117,38 @@ try {
         $buildArguments += " $RunnerWork/in/distill-sm-bin $RunnerWork/in/distill-sm-notices.txt"
     }
 
+    # The Klacks.Common library: the gitlink of the built commit is the pin. A commit from before the submodule builds as before.
+    $commonCommit = ''
+    $commonEntry = & git -C $RepositoryPath ls-tree $commit $commonPath
+    if ($commonEntry) {
+        $commonFields = "$commonEntry".Trim() -split '\s+'
+        if ($commonFields.Count -ne 4 -or $commonFields[0] -cne '160000' -or $commonFields[1] -cne 'commit' -or $commonFields[2] -cnotmatch '^[0-9a-f]{40}$') {
+            throw "$commonPath in $commit is no submodule gitlink."
+        }
+        if ($buildArguments -notmatch 'distill-sm-bin') { throw "$commit pins $commonPath but has no deploy/distill-sm.pin." }
+        $commonCommit = $commonFields[2]
+        $commonRepository = Join-Path $RepositoryPath $commonPath
+        if (-not (Test-Path -LiteralPath (Join-Path $commonRepository '.git'))) {
+            throw "$commonPath is not initialised. Run: git -C $RepositoryPath submodule update --init"
+        }
+        $commonHasCommit = $true
+        try { & git -C $commonRepository cat-file -e "$commonCommit^{commit}" 2>$null } catch { $commonHasCommit = $false }
+        if (-not $commonHasCommit) {
+            throw "$commonPath does not hold the pinned commit $commonCommit. Run: git -C $RepositoryPath submodule update --init"
+        }
+        $commonBranch = "release-common-$($commonCommit.Substring(0, 10))"
+        & git -C $commonRepository branch -f $commonBranch $commonCommit | Out-Null
+        try {
+            & git -C $commonRepository bundle create $commonBundle $commonBranch 2>$null | Out-Null
+        }
+        finally {
+            & git -C $commonRepository branch -D $commonBranch | Out-Null
+        }
+        $sendFiles += 'klacks-common.bundle'
+        $buildArguments += " $RunnerWork/in/klacks-common.bundle"
+        Write-Host "Klacks.Common $commonCommit"
+    }
+
     Invoke-Remote $RunnerHost $RunnerKey "mkdir -p $RunnerWork/in"
     Copy-ToRemote $RunnerHost $RunnerKey $sendFiles "$RunnerWork/in"
     $buildOutput = Invoke-Remote $RunnerHost $RunnerKey "flock -o $RunnerLock bash $RunnerWork/in/build-release.sh $buildArguments"
@@ -135,6 +171,8 @@ try {
     $releaseFacts = & (Join-Path $env:SystemRoot 'System32\tar.exe') -xOzf $archiveName "$($archiveName -replace '\.tar\.gz$', '')/RELEASE"
     $builtCommit = ($releaseFacts | Where-Object { $_ -match '^commit ' } | Select-Object -First 1) -replace '^commit ', ''
     if ($builtCommit -cne $commit) { throw 'RELEASE in the archive names another commit than the one that was sent to the runner.' }
+    $builtCommon = ($releaseFacts | Where-Object { $_ -match '^common ' } | Select-Object -First 1) -replace '^common ', ''
+    if ("$builtCommon" -cne $commonCommit) { throw 'RELEASE in the archive names another Klacks.Common commit than the gitlink of the built commit.' }
     Write-Host "Release archive: $localArchive"
 
     if (-not $SkipInstall) {

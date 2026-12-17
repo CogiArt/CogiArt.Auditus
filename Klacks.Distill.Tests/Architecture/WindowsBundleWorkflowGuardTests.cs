@@ -165,6 +165,32 @@ public partial class WindowsBundleWorkflowGuardTests
     };
 
     [Test]
+    public void Every_job_that_compiles_the_api_checks_out_the_klacks_common_submodule()
+    {
+        var compiling = new List<string>();
+        foreach (var file in WorkflowPatterns.SelectMany(pattern => Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), WorkflowFolder), pattern)))
+        {
+            var workflow = WithoutCommentLines(File.ReadAllText(file));
+            var jobs = workflow[workflow.IndexOf("\njobs:\n", StringComparison.Ordinal)..];
+            foreach (Match match in NextJob().Matches(jobs))
+            {
+                var name = match.Value.Trim().TrimEnd(':');
+                var job = Job(jobs, name);
+                if (ApiBuildMarks.Any(mark => job.Contains(mark, StringComparison.Ordinal)))
+                {
+                    compiling.Add($"{Path.GetFileName(file)}:{name}");
+                    job.ShouldContain("          submodules: true\n", Case.Sensitive, $"{Path.GetFileName(file)}:{name}");
+                }
+            }
+        }
+
+        compiling.ShouldBe(["distill-windows-bundle.yml:build", "distill-windows-bundle.yml:test", "plugin-sign.yml:sign"], ignoreOrder: true);
+    }
+
+    private static readonly string[] ApiBuildMarks =
+        ["build-windows-bundle.ps1", "dotnet test Klacks.Distill.Tests", "Klacks.Distill.PluginKit.Cli.csproj", "Klacks.Distill.Api.csproj"];
+
+    [Test]
     public void The_bundle_script_builds_no_helper_program()
     {
         var script = WithoutCommentLines(File.ReadAllText(Path.Combine(RepositoryRoot(), BundleScript)));

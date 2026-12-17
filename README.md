@@ -30,6 +30,7 @@ Mit der Weboberfläche machst du im Browser alles, was die Skripte `smoke-setup.
 **Was du dafür brauchst**
 
 - **Node.js** (ein kostenloses Programm) in Version 22 (ab 22.22.3), 24 (ab 24.15.0) oder 26 und neuer. Lade es von https://nodejs.org (Schaltfläche «LTS») und installiere es mit den vorgeschlagenen Einstellungen; öffne danach ein neues PowerShell-Fenster. Getestet ist die Oberfläche mit Version 24; mit 22 und 26 ist sie nicht ausprobiert. Das Skript prüft die Version und sagt dir, wenn sie nicht passt.
+- **Den Baustein Klacks.Common.** Distill holt ihn beim Herunterladen mit `git clone --recurse-submodules` mit (Ordner `common\Klacks.Common`). Fehlt er, sagt `start-distill.ps1` das und nennt den Befehl, der ihn nachholt (`git submodule update --init`).
 - **Internet beim ersten Bauen.** Beim ersten Mal lädt das Skript die Bausteine der Oberfläche herunter (etwa 300 MB auf der Platte, ein paar Minuten). Danach geht es ohne Download, solange sich `package-lock.json` nicht ändert; ein späteres Neubauen dauert etwa eine Minute.
 
 **Der erste Start, Schritt für Schritt**

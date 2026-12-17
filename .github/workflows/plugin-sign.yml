@@ -2,7 +2,8 @@
 # Signs the channel plugin packages in Klacks.Distill.Plugins/packages of the commit on main with the publisher key (secret
 # DISTILL_PLUGIN_SIGNING_KEY, checked against deploy/distill-plugin-signing.pub) and hands them over as an artifact together with the
 # updated index.json. It commits nothing: the signed files are reviewed and committed by hand. Manual only; a run waits in the
-# environment distill-plugin-signing for the owner's approval (only runs of main). The tool is built before the key is in reach.
+# environment distill-plugin-signing for the owner's approval (only runs of main). The tool is built before the key is in reach; it
+# references the API, so the checkout brings the Klacks.Common submodule (common/Klacks.Common).
 name: plugin-sign
 on:
   workflow_dispatch:
@@ -23,6 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}

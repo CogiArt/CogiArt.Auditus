@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: plan only, no code changed.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); slices 1-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -152,6 +152,32 @@ Work:
 Gate: release build on the runner, Windows bundle workflow and the company-server image all build with the submodule; the
 published app is byte-identical in behaviour (smoke run `scripts/smoke-run.ps1`). Deploy optional (no user change); recommended once
 to prove the pipeline on the live server.
+
+#### Slice 0: status (done 2026-12-17)
+
+- Submodule `common/Klacks.Common`, https URL as in Pennino, pinned to **`024cf73`** (the commit Pennino pins: S1 + S2, before the
+  LLM area) instead of `7f498fb`, by the owner's brief. The gitlink is the pin (D9), recorded in `docs/klacks-divergences.md`.
+- Release build: `deploy.ps1` sends `klacks-common.bundle` of the gitlink commit when the built commit has the gitlink;
+  `build-release.sh` (optional 6th argument) clones it, checks out the gitlink commit, stops without bundle or commit, checks
+  `Klacks.Common.Api.dll` in the publish and writes `common <commit>` into `RELEASE`; `deploy.ps1` compares that line with the gitlink.
+- Windows bundle: `build-windows-bundle.ps1` initialises the submodule when needed, compares HEAD of the library with the gitlink,
+  checks the DLL, writes `common <commit>`; workflow jobs `build` and `test` of `distill-windows-bundle.yml` and `sign` of
+  `plugin-sign.yml` (the plugin CLI references the API) check out with `submodules: true` (guard in `WindowsBundleWorkflowGuardTests`).
+- Company server: `Dockerfile` copies `README.md` (fail-fast), `Klacks.Common.Ui/src` (ui stage) and `Klacks.Common.Api` (api stage),
+  checks the DLL (guard in `CompanyServerImageGuardTests`); documented in the Dockerfile header and `docs/deployment.md` (there is no
+  company-server README).
+- Dev scripts: `DistillUi.ps1` counts the library UI sources for "rebuild needed"; `start-distill.ps1` **stops** (instead of warning)
+  with the fetch command when the submodule is missing, because the API build stops anyway (`RequireKlacksCommon` target in the Api
+  csproj: without it a missing submodule would build green, since nothing uses the library yet).
+- Angular: `paths` as Pennino (the **eight** packages the library imports at `024cf73`, not ten) and `importHelpers: false`; the
+  production build output is byte-identical to before (142 files). `prebundle: false` not set: Pennino does not set it either and it
+  only affects `ng serve`; revisit in slice 1 if the dev server needs it.
+- .NET: `ProjectReference` in the Api only (Tests get it transitively, as in Pennino). `ConfigureHttpJsonOptions` with
+  `JsonStringEnumConverter` **deferred to slice 1**: it changes minimal-API JSON, which slice 0 must not do. The library has no
+  controllers, hosting startup or module initializer, so the reference is inert until `AddKlacksCommon` is called.
+- Guards: `CommonOutboundHttpGuardTests` (library folder only, README file list at the pin), `PinnedCommonGuardTests`.
+- Open from the gate: runner build, company-server image and Windows workflow were not run (no server/runner contact in this slice);
+  proven locally instead (results below). The owner's live test (section 7, one deploy of an unchanged build) is open.
 
 ### Slice 1: theme, UI language, explanation component
 

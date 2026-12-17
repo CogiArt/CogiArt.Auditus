@@ -6,25 +6,33 @@
 # runtime from Microsoft's aspnet image). Runs as "app" (uid 1654); data in /var/lib/distill; no secret is part of the image (they come
 # as files at run time, DISTILL_SECRETS_DIRECTORY). Build context: the repository root. The API embeds deploy/distill-sm.pin and
 # deploy/distill-sm-signing.pub, so these two files are the only part of deploy/ in the build context.
+# The Klacks.Common library (git submodule common/Klacks.Common, pinned by the gitlink) is compiled into UI and API from its sources, so
+# the build context must hold the initialised submodule at the pinned commit (clone with --recurse-submodules, or run
+# git submodule update --init before the build). Its README.md is copied first: a missing submodule stops the build at that line.
 #
 # Build: docker buildx build -f company-server/docker/Dockerfile --build-context sm=<folder with distill-sm-linux-amd64 and
 #        THIRD-PARTY-NOTICES.txt> --build-arg DISTILL_SM_SHA256=<pin> --build-arg DISTILL_COMMIT=<sha> --build-arg STT_VERSION=<pin> .
 
 FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS ui
 WORKDIR /src
+COPY common/Klacks.Common/README.md common/Klacks.Common/README.md
 COPY Klacks.Distill.Ui/package.json Klacks.Distill.Ui/package-lock.json Klacks.Distill.Ui/
 RUN cd Klacks.Distill.Ui && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
+COPY common/Klacks.Common/Klacks.Common.Ui/src/ common/Klacks.Common/Klacks.Common.Ui/src/
 COPY Klacks.Distill.Ui/ Klacks.Distill.Ui/
 RUN mkdir -p Klacks.Distill.Api/wwwroot && cd Klacks.Distill.Ui && NG_CLI_ANALYTICS=false npm run build --silent \
  && test -s /src/Klacks.Distill.Api/wwwroot/index.html
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS api
 WORKDIR /src
+COPY common/Klacks.Common/README.md common/Klacks.Common/README.md
+COPY common/Klacks.Common/Klacks.Common.Api/ common/Klacks.Common/Klacks.Common.Api/
 COPY Klacks.Distill.Api/ Klacks.Distill.Api/
 COPY deploy/distill-sm.pin deploy/distill-sm-signing.pub deploy/
 COPY --from=ui /src/Klacks.Distill.Api/wwwroot/ Klacks.Distill.Api/wwwroot/
 RUN DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish Klacks.Distill.Api/Klacks.Distill.Api.csproj -c Release -r linux-x64 \
       --self-contained false -p:UseAppHost=false -o /out -v quiet -nologo \
+ && test -s /out/Klacks.Common.Api.dll \
  && rm -f /out/appsettings.Development.json
 
 FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS wa

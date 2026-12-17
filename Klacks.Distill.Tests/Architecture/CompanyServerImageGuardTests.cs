@@ -61,6 +61,24 @@ public partial class CompanyServerImageGuardTests
         Dockerfile().ShouldContain($"FROM golang:{toolchain}-");
     }
 
+    [Test]
+    public void The_ui_and_api_stages_copy_the_klacks_common_submodule_and_the_api_publish_carries_it()
+    {
+        var text = Dockerfile();
+        var stages = text.Split("\nFROM ");
+        var ui = stages.Single(stage => stage.Contains(" AS ui\n", StringComparison.Ordinal));
+        var api = stages.Single(stage => stage.Contains(" AS api\n", StringComparison.Ordinal));
+
+        foreach (var stage in new[] { ui, api })
+        {
+            stage.ShouldContain("\nCOPY common/Klacks.Common/README.md common/Klacks.Common/README.md\n");
+        }
+
+        ui.ShouldContain("\nCOPY common/Klacks.Common/Klacks.Common.Ui/src/ common/Klacks.Common/Klacks.Common.Ui/src/\n");
+        api.ShouldContain("\nCOPY common/Klacks.Common/Klacks.Common.Api/ common/Klacks.Common/Klacks.Common.Api/\n");
+        api.ShouldContain("test -s /out/Klacks.Common.Api.dll");
+    }
+
     [TestCase("**/appsettings.Development.json")]
     [TestCase("**/*.pfx")]
     [TestCase("**/*.env")]

@@ -9,12 +9,17 @@
 # staging folder (Klacks.Distill.Ui\dist\staging, configuration "staging") and replaces wwwroot only after the build and the check of
 # index.html succeeded; a failed build leaves an existing wwwroot untouched. The swap uses Directory.Move (one rename: a locked file makes it fail as a whole, while Move-Item would move a folder file by file and leave a half-moved wwwroot behind).
 #
+# The UI compiles the sources of the Klacks.Common library (git submodule common/Klacks.Common, tsconfig paths "@klacks/common/*"),
+# so their timestamps count for "rebuild needed" too; Test-DistillCommonInitialised says whether the submodule is there.
+#
 # The browser is always opened at $script:DistillBaseUrl (127.0.0.1, never localhost): the session cookie belongs to the host name the
 # browser used, so one fixed name keeps the sign-in.
 
 $script:DistillUiRepositoryRoot = Split-Path $PSScriptRoot -Parent
 $script:DistillUiPath = Join-Path $script:DistillUiRepositoryRoot 'Klacks.Distill.Ui'
 $script:DistillUiWwwrootPath = Join-Path $script:DistillUiRepositoryRoot 'Klacks.Distill.Api\wwwroot'
+$script:DistillCommonPath = Join-Path $script:DistillUiRepositoryRoot 'common\Klacks.Common'
+$script:DistillCommonUiSourcePath = Join-Path $script:DistillCommonPath 'Klacks.Common.Ui\src'
 $script:DistillUiStagingFolder = 'dist\staging'
 $script:DistillUiPreviousFolder = 'dist\previous'
 $script:DistillUiBuildScript = 'build:staging'
@@ -49,15 +54,23 @@ function Get-DistillNpmCommand {
     return $found | Select-Object -First 1
 }
 
+function Test-DistillCommonInitialised {
+    param([string]$CommonPath = $script:DistillCommonPath)
+    return (Test-Path -LiteralPath (Join-Path $CommonPath 'README.md')) -and
+        (Test-Path -LiteralPath (Join-Path $CommonPath 'Klacks.Common.Api\Klacks.Common.Api.csproj'))
+}
+
 function Test-DistillUiBuildNeeded {
     param(
         [string]$UiPath = $script:DistillUiPath,
-        [string]$WwwrootPath = $script:DistillUiWwwrootPath
+        [string]$WwwrootPath = $script:DistillUiWwwrootPath,
+        [string]$CommonUiSourcePath = $script:DistillCommonUiSourcePath
     )
     $indexPath = Join-Path $WwwrootPath $script:DistillUiIndexFile
     if (-not (Test-Path -LiteralPath $indexPath)) { return $true }
     $builtAt = (Get-Item -LiteralPath $indexPath).LastWriteTimeUtc
     $sources = @(Get-ChildItem -LiteralPath (Join-Path $UiPath 'src') -Recurse -File -ErrorAction SilentlyContinue)
+    $sources += @(Get-ChildItem -LiteralPath $CommonUiSourcePath -Recurse -File -ErrorAction SilentlyContinue)
     foreach ($name in 'package.json', 'package-lock.json', 'angular.json', 'tsconfig*.json') {
         $sources += @(Get-ChildItem -Path (Join-Path $UiPath $name) -File -ErrorAction SilentlyContinue)
     }

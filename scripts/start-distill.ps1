@@ -23,6 +23,8 @@
 # The API gets that same address in the environment variable Distill__Speech__LocalSttUrl, so it always talks to the Klacks.Stt this
 # script starts and the owner never enters an address.
 # -SttOrdner: another folder that holds app\ and models\ of Klacks.Stt.
+# The API and the UI compile the Klacks.Common library (git submodule common/Klacks.Common); when it is missing (a clone without
+# --recurse-submodules), the script names the command that fetches it and stops before the build.
 
 param([switch]$MicrosoftEinrichten, [switch]$OhneBrowser, [switch]$NeuBauen, [string]$SttOrdner)
 
@@ -49,6 +51,9 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 }
 if (-not (Test-Path (Join-Path $projectPath 'Klacks.Distill.Api.csproj'))) {
     Stop-DistillScript "Das Api-Projekt wurde nicht gefunden: $projectPath"
+}
+if (-not (Test-DistillCommonInitialised)) {
+    Stop-DistillScript "Der Baustein Klacks.Common fehlt ($($script:DistillCommonPath)). Er wird beim Herunterladen mit git clone --recurse-submodules mitgeladen. Hole ihn nach mit: git -C `"$(Split-Path $PSScriptRoot -Parent)`" submodule update --init"
 }
 
 $probe = Invoke-DistillApi -Method GET -Path $script:DistillSessionPath -TimeoutSeconds 3

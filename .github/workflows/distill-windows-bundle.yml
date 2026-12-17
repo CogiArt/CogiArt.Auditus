@@ -1,5 +1,6 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# Windows bundle of Distill (installer package P2) and Distill's first .NET CI. Manual only for now. The job build runs
+# Windows bundle of Distill (installer package P2) and Distill's first .NET CI. Manual only for now. The jobs build and test check
+# out the Klacks.Common library with the repository (submodule common/Klacks.Common, public, pinned by the gitlink). The job build runs
 # deploy\windows\build-windows-bundle.ps1 under Windows PowerShell 5.1 on a native runner per runtime identifier (win-x64 on
 # windows-latest, win-arm64 on windows-11-arm) and uploads the unsigned bundle folder as an artifact; nothing is signed or published
 # (signing is package P6). The job test runs the whole Klacks.Distill.Tests suite on windows-latest against the PostgreSQL of the
@@ -54,6 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
@@ -86,6 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}

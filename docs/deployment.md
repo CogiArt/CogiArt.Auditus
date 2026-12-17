@@ -142,6 +142,16 @@ the pre-deploy dump for that (see "Restore").
 ## Supply chain of a release
 
 - Klacks.Stt: the tag `v<deploy/stt-version>` must be exactly the commit in `deploy/stt-commit`; a moved tag stops the build.
+- Klacks.Common (the shared settings library of Pennino and Distill, git submodule `common/Klacks.Common`, compiled into UI and API
+  from its sources): the gitlink of the built commit is the pin (no pin file). A git bundle carries no submodule, so `deploy.ps1`
+  makes a second bundle `klacks-common.bundle` of the gitlink commit from the local submodule (it stops when the submodule is not
+  initialised or lacks that commit: `git submodule update --init`) and sends it along; `build-release.sh` clones it into the source
+  tree, checks out exactly the gitlink commit (no bundle or another commit stops the build; the runner never fetches the library),
+  checks that the API publish carries `Klacks.Common.Api.dll` and writes `common <commit>` into `RELEASE`; `deploy.ps1` checks that
+  line against the gitlink. A commit from before the submodule (2026-12-17) builds without it. Every Distill clone and worktree needs
+  the submodule (`git clone --recurse-submodules`, or `git submodule update --init` after a pull that adds or moves the pin); without
+  it the API build stops with a message. The pin and the library's outbound HTTP are recorded in
+  [`klacks-divergences.md`](klacks-divergences.md) and guarded by `PinnedCommonGuardTests` and `CommonOutboundHttpGuardTests`.
 - UI: `npm ci --ignore-scripts` from the lock file (no install script of a dependency runs on the runner).
 - Vault extension: the same, `npm ci --ignore-scripts` in `Klacks.Distill.Extension`, then `npm run build:store` into the work folder
   (only files git tracks; deterministic ZIPs); its Chromium and Firefox packages are copied next to the API, outside `wwwroot`, under
@@ -329,9 +339,11 @@ answer `0.0.0-dev` there until the server gets a product version scheme.
 `deploy/windows/build-windows-bundle.ps1` (Windows PowerShell 5.1 or PowerShell 7, from a clean checkout) builds the unsigned bundle
 folder `distill-<version>-<rid>` for `win-x64` or `win-arm64`: `app\` (the API, framework-dependent, stamped with `-p:Version`, with the
 UI in `wwwroot\` and the vault extension's Chromium and Firefox zips from its store build in `vault-extension\`), `stt\` (Klacks.Stt at `v<deploy/stt-version>`, which must be the commit of
-`deploy/stt-commit`) and `RELEASE`. No WhatsApp helper, no `distill-sm`, no updater yet (package P7). `deploy/windows/Assert-PeMachine.ps1`
+`deploy/stt-commit`) and `RELEASE` (with `common <commit>`, the pinned Klacks.Common; the script initialises the submodule when
+needed and stops when the checked-out library is not the gitlink commit). No WhatsApp helper, no `distill-sm`, no updater yet (package P7). `deploy/windows/Assert-PeMachine.ps1`
 (a copy of the Klacks gate) stops the build when a PE file does not match the runtime identifier. The workflow
-`.github/workflows/distill-windows-bundle.yml` (manual only, no secrets) builds both on native runners and runs the .NET tests.
+`.github/workflows/distill-windows-bundle.yml` (manual only, no secrets) builds both on native runners and runs the .NET tests;
+its build and test jobs check out the submodule (`submodules: true`, public repository).
 The ZIP, its hash and the signing follow in package P6. Example:
 `powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-windows-bundle.ps1 -Rid win-arm64 -Version 1.0.0 -OutputDirectory C:\build\distill`.
 The install scripts for such a bundle (package P3) and what they set up: [`windows-installation.md`](windows-installation.md).

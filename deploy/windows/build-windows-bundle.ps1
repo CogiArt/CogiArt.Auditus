@@ -15,7 +15,10 @@
 #   - app\ and stt\ keep only appsettings.json: every other appsettings*.json (appsettings.Development.json, and any local file
 #           that git ignores but the publish would copy) is removed, so a local setting never ships;
 #   - RELEASE  version, commit, whether the source tree had changes, rid, Stt tag and commit, the minimum runtime versions (from
-#           the runtimeconfig files), SHA-256 of both extension zips.
+#           the runtimeconfig files), SHA-256 of both extension zips, and "common <commit>" when the commit pins Klacks.Common.
+# The Klacks.Common library (git submodule common/Klacks.Common, compiled into UI and API from its sources): when HEAD pins it, an
+# uninitialised submodule is initialised (git submodule update --init), the checked-out library must be exactly the gitlink commit of
+# HEAD, and the published API must carry Klacks.Common.Api.dll.
 # Not in the bundle: the WhatsApp helper and distill-sm (no WhatsApp on the PC; the Signal helper keeps its own download button),
 # INSTALL-WITH-AI.md (a guide for the Linux server), and updater\ (Klacks.Distill.Updater comes with package P7).
 # Before RELEASE is written, Assert-PeMachine.ps1 checks that every PE file matches -Rid or is pure IL. The result is a folder,
@@ -43,6 +46,8 @@ Set-StrictMode -Version Latest
 $SttRepository = 'https://github.com/HeribertG/Klacks.Stt.git'
 $SttVersionPattern = '^\d+\.\d+\.\d+\z'
 $CommitPattern = '^[0-9a-f]{40}\z'
+$CommonPath = 'common/Klacks.Common'
+$GitlinkMode = '160000'
 $ShippedSettingsFile = 'appsettings.json'
 $BuildMetadataSeparator = '+'
 $ExtensionFamilies = @('chromium', 'firefox')
@@ -150,6 +155,24 @@ if ($changes -and -not $AllowModifiedTree) {
     throw "The source tree has uncommitted changes; RELEASE would name a commit that is not what was built. Commit them or pass -AllowModifiedTree.`n$changes"
 }
 
+$commonCommit = ''
+$commonEntry = Read-NativeLine 'git ls-tree of the Klacks.Common gitlink' { git -C $repoRoot ls-tree HEAD $CommonPath }
+if ($commonEntry) {
+    $commonFields = $commonEntry -split '\s+'
+    if ($commonFields.Count -ne 4 -or $commonFields[0] -ne $GitlinkMode -or $commonFields[2] -notmatch $CommitPattern) {
+        throw "$CommonPath is no submodule gitlink ('$commonEntry')."
+    }
+    $commonCommit = $commonFields[2]
+    $commonFolder = Join-Path $repoRoot $CommonPath
+    if (-not (Test-Path -LiteralPath (Join-Path $commonFolder '.git'))) {
+        Write-Host "== Klacks.Common: initialising the submodule $CommonPath"
+        Invoke-Native 'git submodule update --init' { git -C $repoRoot submodule update --init -- $CommonPath }
+    }
+    $commonHead = Read-NativeLine 'git rev-parse of Klacks.Common' { git -C $commonFolder rev-parse HEAD }
+    if ($commonHead -ne $commonCommit) { throw "$CommonPath is $commonHead, not the pinned commit $commonCommit of the gitlink." }
+    Write-Host "== Klacks.Common $commonCommit"
+}
+
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $output = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $stage = Join-Path $output "distill-$Version-$Rid"
@@ -172,6 +195,7 @@ try {
     Remove-LocalSettings $app
     Assert-File (Join-Path $app 'Klacks.Distill.Api.exe') 'The API publish has no Klacks.Distill.Api.exe (the Windows service needs the apphost).'
     Assert-File (Join-Path $app 'wwwroot\index.html') 'The API publish carries no wwwroot\index.html.'
+    if ($commonCommit) { Assert-File (Join-Path $app 'Klacks.Common.Api.dll') 'The API publish carries no Klacks.Common.Api.dll.' }
     $published = (Get-Item -LiteralPath (Join-Path $app 'Klacks.Distill.Api.dll')).VersionInfo.ProductVersion
     $publishedVersion = $published.Split($BuildMetadataSeparator)[0]
     if ($publishedVersion -ne $Version) { throw "The published API reports version '$published', expected '$Version'." }
@@ -221,6 +245,7 @@ try {
     )
     foreach ($name in ($minimums.Keys | Sort-Object)) { $lines += "runtime $name $($minimums[$name])" }
     foreach ($family in $ExtensionFamilies) { $lines += "vault-extension-$family-sha256 $($extensionSha[$family])" }
+    if ($commonCommit) { $lines += "common $commonCommit" }
     [IO.File]::WriteAllText((Join-Path $stage 'RELEASE'), (($lines -join "`n") + "`n"), $Utf8WithoutBom)
 }
 finally {

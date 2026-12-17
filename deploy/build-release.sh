@@ -16,8 +16,12 @@
 # lists (trust in go.dev, not a pinned hash). Called by deploy/deploy.ps1 under the runner's heavy lock; the source comes from a git bundle (the branch is never pushed).
 # The Signal helper distill-sm is not built here: deploy.ps1 brings the linux-amd64 binary and its notices from the sm-build
 # release named in deploy/distill-sm.pin; both must match the SHA-256 values pinned there for the bundled commit.
+# The Klacks.Common library (git submodule common/Klacks.Common) is not part of the Distill bundle: when the commit pins it (a gitlink),
+# deploy.ps1 sends a second git bundle of the library; this script clones it into the source tree, checks out exactly the gitlink commit
+# (a missing bundle or a bundle without that commit stops the build; the runner never fetches the library from GitHub), checks that the
+# published API carries Klacks.Common.Api.dll and names the commit as "common" in RELEASE.
 #
-# Usage: build-release.sh <work-folder> <bundle-file> <commit> <distill-sm-binary> <distill-sm-notices>
+# Usage: build-release.sh <work-folder> <bundle-file> <commit> <distill-sm-binary> <distill-sm-notices> [<klacks-common-bundle>]
 
 set -euo pipefail
 umask 022
@@ -27,6 +31,8 @@ readonly bundle="${2:?git bundle}"
 readonly commit="${3:?commit}"
 readonly sm_binary="${4:?distill-sm binary}"
 readonly sm_notices="${5:?distill-sm notices}"
+readonly common_bundle="${6:-}"
+readonly common_path="common/Klacks.Common"
 readonly stt_repository="https://github.com/HeribertG/Klacks.Stt.git"
 readonly go_downloads="https://go.dev/dl"
 
@@ -38,6 +44,27 @@ rm -rf "$src" "$out" "$work/stt-src"
 mkdir -p "$out"
 git clone --quiet "$bundle" "$src"
 git -C "$src" -c advice.detachedHead=false checkout --quiet "$commit"
+
+common_commit=""
+common_entry="$(git -C "$src" ls-tree "$commit" "$common_path")"
+if [[ -n "$common_entry" ]]; then
+  echo "== Klacks.Common"
+  read -r common_mode common_type common_commit _ <<< "$common_entry"
+  [[ "$common_mode" == "160000" && "$common_type" == "commit" && "$common_commit" =~ ^[0-9a-f]{40}$ ]] \
+    || { echo "$common_path is no submodule gitlink." >&2; exit 1; }
+  [[ -n "$common_bundle" && -s "$common_bundle" ]] \
+    || { echo "$common_path is pinned to $common_commit, but no Klacks.Common bundle was given." >&2; exit 1; }
+  common_src="$src/$common_path"
+  rm -rf "$common_src"
+  git clone --quiet --no-checkout "$common_bundle" "$common_src"
+  git -C "$common_src" cat-file -e "$common_commit^{commit}" 2>/dev/null \
+    || { echo "The Klacks.Common bundle does not hold the pinned commit $common_commit." >&2; exit 1; }
+  git -C "$common_src" -c advice.detachedHead=false checkout --quiet "$common_commit"
+  [[ "$(git -C "$common_src" rev-parse HEAD)" == "$common_commit" ]] \
+    || { echo "$common_path is not the pinned commit $common_commit." >&2; exit 1; }
+  [[ -f "$common_src/README.md" && -f "$common_src/Klacks.Common.Api/Klacks.Common.Api.csproj" && -d "$common_src/Klacks.Common.Ui/src" ]] \
+    || { echo "The Klacks.Common checkout lacks README.md, Klacks.Common.Api or Klacks.Common.Ui/src." >&2; exit 1; }
+fi
 
 stt_version="$(tr -d '[:space:]' < "$src/deploy/stt-version")"
 [[ "$stt_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "deploy/stt-version is not X.Y.Z." >&2; exit 1; }
@@ -71,6 +98,9 @@ echo "== API"
 dotnet publish "$src/Klacks.Distill.Api/Klacks.Distill.Api.csproj" -c Release -r linux-x64 --self-contained false \
   -p:UseAppHost=false -o "$stage/api" -v quiet -nologo
 rm -f "$stage/api/appsettings.Development.json"
+if [[ -n "$common_commit" ]]; then
+  [[ -s "$stage/api/Klacks.Common.Api.dll" ]] || { echo "The API publish carries no Klacks.Common.Api.dll." >&2; exit 1; }
+fi
 
 echo "== Vault extension"
 extension_folder="$stage/api/vault-extension"
@@ -130,6 +160,9 @@ distill-sm-sha256 $sm_sha
 vault-extension-chromium-sha256 $extension_chromium_sha
 vault-extension-firefox-sha256 $extension_firefox_sha
 EOF
+if [[ -n "$common_commit" ]]; then
+  echo "common $common_commit" >> "$stage/RELEASE"
+fi
 
 tar -C "$out" -czf "$out/distill-$version.tar.gz" "distill-$version"
 ( cd "$out" && sha256sum "distill-$version.tar.gz" > "distill-$version.tar.gz.sha256" )
