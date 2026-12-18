@@ -5,6 +5,20 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-18: outbound HTTP clients keep no cookies
+
+- Für dich: Distill schickt einem Dienst (KI-Anbieter, Microsoft, Slack, Sprachdienst) kein Cookie mehr zurück, das dieser bei einer
+  früheren Antwort gesetzt hat. So kann ein Anbieter Distills Anfragen nicht über ein Cookie verknüpfen oder einen Zustand
+  unterschieben. Bedienung und Einstellungen bleiben gleich.
+- Live prüfen: Eine Frage an Dodi, ein Modell-Update beim KI-Anbieter, eine Spracheingabe; falls eingerichtet ein Abruf von Slack
+  oder Microsoft 365.
+- Dodi: nicht nötig (keine sichtbare Änderung).
+- Technical: `UseCookies = false` on the primary handlers of the Graph, Microsoft sign-in, Slack and all LLM clients (stored
+  endpoint and discovery); the library's `local-stt` and `local-cleanup` clients get it through `CommonSpeechHttpClients` after
+  `AddKlacksCommon` (Klacks.Common itself still registers them with cookies; fix belongs in the library). Guard
+  `OutboundHttpClientCookieGuardTests` resolves the handler of every named client of the running application in the local and the
+  internet mode.
+
 ### 2026-12-18: Qwen Cloud preset on the Token Plan address
 
 - Für dich: Qwen Cloud ist jetzt mit der Token-Plan-Adresse voreingestellt. Hatte deine Installation bei Qwen Cloud noch die frühere

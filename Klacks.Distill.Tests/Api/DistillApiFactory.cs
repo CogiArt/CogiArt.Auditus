@@ -59,6 +59,8 @@ namespace Klacks.Distill.Tests.Api;
 /// <param name="realSpeechClient">Keeps the library's own client of the local speech service (its key handler and its handler that
 /// follows no redirect) instead of the throwing stand-in; the test must then point <paramref name="speechServiceUrl"/> at a fake
 /// service of its own</param>
+/// <param name="realHttpClients">Keeps the application's own primary handler of every outbound HTTP client (no throwing stand-in at
+/// all), so a test can inspect the handlers; such a test must never send a request</param>
 internal sealed class DistillApiFactory(
     Action<IServiceCollection>? overrides = null,
     string? keyRingPath = null,
@@ -67,7 +69,8 @@ internal sealed class DistillApiFactory(
     bool realWebSearchClient = false,
     string speechServiceUrl = DistillApiFactory.TestSpeechServiceUrl,
     IReadOnlyDictionary<string, string?>? settings = null,
-    bool realSpeechClient = false)
+    bool realSpeechClient = false,
+    bool realHttpClients = false)
     : WebApplicationFactory<Program>
 {
     internal const string TestOwnerPassword = "integration-owner-password-7e3d";
@@ -256,42 +259,11 @@ internal sealed class DistillApiFactory(
             services.RemoveAll<IDbContextOptionsConfiguration<DistillDbContext>>();
             services.AddDbContext<DistillDbContext>(options => TestDatabase.Configure(options));
 
-            services.AddHttpClient(SlackApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SlackUnreachableInTests)));
-            services.AddHttpClient(MastodonApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MastodonUnreachableInTests)));
-            services.AddHttpClient(HackerNewsApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(HackerNewsUnreachableInTests)));
-            services.AddHttpClient(DiscourseApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(DiscourseUnreachableInTests)));
-            services.AddHttpClient(DiscourseAuthorisationConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(DiscourseUnreachableInTests)));
-            services.AddHttpClient(MisskeyApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MisskeyUnreachableInTests)));
-            services.AddHttpClient(GraphApiConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(GraphUnreachableInTests)));
-            services.AddHttpClient(MicrosoftIdentityConstants.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MicrosoftUnreachableInTests)));
-            services.AddHttpClient(SignalHelperInstallDefaults.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SignalHelperUnreachableInTests)));
-            services.AddHttpClient(LlmModelEndpointClient.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
-            if (!realWebSearchClient)
+            if (!realHttpClients)
             {
-                services.AddHttpClient(ProviderWebSearchClient.HttpClientName)
-                    .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
+                ReplaceOutboundHandlers(services);
             }
 
-            services.AddHttpClient(ProviderConnectivityProbe.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
-            if (!realSpeechClient)
-            {
-                services.AddHttpClient(SpeechClientNames.LocalStt)
-                    .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
-            }
-
-            services.AddHttpClient(TelegramBotApiContract.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(BotUnreachableInTests)));
             services.RemoveAll<ITelegramConnectionFactory>();
             services.AddSingleton<ITelegramConnectionFactory, UnreachableTelegramConnectionFactory>();
             services.RemoveAll<IHelperProcessLauncher>();
@@ -302,6 +274,46 @@ internal sealed class DistillApiFactory(
             services.AddSingleton<IMailExchangerLookup>(MailExchangers);
             overrides?.Invoke(services);
         });
+    }
+
+    private void ReplaceOutboundHandlers(IServiceCollection services)
+    {
+        services.AddHttpClient(SlackApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SlackUnreachableInTests)));
+        services.AddHttpClient(MastodonApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MastodonUnreachableInTests)));
+        services.AddHttpClient(HackerNewsApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(HackerNewsUnreachableInTests)));
+        services.AddHttpClient(DiscourseApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(DiscourseUnreachableInTests)));
+        services.AddHttpClient(DiscourseAuthorisationConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(DiscourseUnreachableInTests)));
+        services.AddHttpClient(MisskeyApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MisskeyUnreachableInTests)));
+        services.AddHttpClient(GraphApiConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(GraphUnreachableInTests)));
+        services.AddHttpClient(MicrosoftIdentityConstants.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(MicrosoftUnreachableInTests)));
+        services.AddHttpClient(SignalHelperInstallDefaults.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SignalHelperUnreachableInTests)));
+        services.AddHttpClient(LlmModelEndpointClient.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
+        if (!realWebSearchClient)
+        {
+            services.AddHttpClient(ProviderWebSearchClient.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
+        }
+
+        services.AddHttpClient(ProviderConnectivityProbe.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
+        if (!realSpeechClient)
+        {
+            services.AddHttpClient(SpeechClientNames.LocalStt)
+                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
+        }
+
+        services.AddHttpClient(TelegramBotApiContract.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(BotUnreachableInTests)));
     }
 
     protected override void Dispose(bool disposing)

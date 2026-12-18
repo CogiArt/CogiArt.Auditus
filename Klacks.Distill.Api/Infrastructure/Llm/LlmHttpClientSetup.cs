@@ -12,7 +12,8 @@ namespace Klacks.Distill.Api.Infrastructure.Llm;
 
 /// <summary>
 /// Registers the named HTTP clients the LLM providers talk through. Redirects are never followed: a redirect could carry the
-/// provider key header and the mail text to another host. In the internet mode the four clients that call the endpoint the owner
+/// provider key header and the mail text to another host. No client keeps a cookie jar: a cookie set by a provider's answer is never
+/// sent back on a later request. In the internet mode the four clients that call the endpoint the owner
 /// stored (model calls, model update, provider web search, cloud speech recognition) refuse a connection to a private, loopback, link-local or reserved
 /// address at connect time (<see cref="PrivateNetworkBlockingConnectCallback"/>, so a stored address cannot be used to reach the
 /// server's own network), unless the owner approved that address (<see cref="IPrivateDestinationApprovals"/>). They follow the
@@ -119,6 +120,7 @@ public static class LlmHttpClientSetup
                 return new SocketsHttpHandler
                 {
                     AllowAutoRedirect = false,
+                    UseCookies = false,
                     UseProxy = proxy is not null,
                     Proxy = proxy,
                     ConnectCallback = DiscoveryGuard(provider).ConnectAsync,
@@ -149,7 +151,7 @@ public static class LlmHttpClientSetup
 
     private static SocketsHttpHandler StoredEndpointHandler(IServiceProvider provider)
     {
-        var handler = new SocketsHttpHandler { AllowAutoRedirect = false };
+        var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };
         if (IsInternet(provider))
         {
             var proxy = provider.GetRequiredService<IOutboundProxySource>().Proxy;
