@@ -14,7 +14,9 @@ namespace Klacks.Distill.Tests.Architecture;
 /// Distill's guarded <c>cloud-stt</c> client handed in through its cloud provider source); the LLM area stays off, so its files are
 /// compiled in but not registered, and the list holds for both. Distill's own outbound code is covered by its own guards; this
 /// one scans only the library. A new library file that names an HTTP type, or a call outside the senders, fails here and needs a
-/// decision before the next pin.
+/// decision before the next pin. Distill's token list is wider than the README's pattern (it also stops <c>System.Net.Sockets</c>);
+/// the files in <see cref="AddressFamilyOnly"/> import that namespace only to compare the address family of an IP address (the hosting
+/// area's proxy-network rule, the MCP area's client address key) and may use no socket type of it (<see cref="SocketTypeTokens"/>).
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
@@ -26,6 +28,20 @@ public class CommonOutboundHttpGuardTests
     ];
 
     private static readonly string[] CallTokens = ["SendAsync(", "CreateClient("];
+
+    private const string SocketsNamespace = "System.Net.Sockets";
+
+    private static readonly string[] SocketTypeTokens =
+    [
+        "new Socket(", "Socket socket", "SocketType", "ProtocolType", "UnixDomainSocketEndPoint", "NetworkStream", "TcpListener",
+        "TcpClient", "UdpClient", "ConnectAsync(", "SendAsync(", "CreateClient(",
+    ];
+
+    private static readonly string[] AddressFamilyOnly =
+    [
+        "Hosting/KcHostingConfigurationCheck.cs",
+        "Mcp/Auth/McpClientAddress.cs",
+    ];
 
     private static readonly string[] Senders =
     [
@@ -73,7 +89,19 @@ public class CommonOutboundHttpGuardTests
     [Test]
     public void Only_the_listed_library_files_name_an_http_type_or_a_socket()
     {
-        Scan(ForbiddenTokens, [.. Senders, .. TypeOnly]).ShouldBeEmpty();
+        Scan(ForbiddenTokens.Where(token => token != SocketsNamespace).ToArray(), [.. Senders, .. TypeOnly]).ShouldBeEmpty();
+        Scan([SocketsNamespace], [.. Senders, .. TypeOnly, .. AddressFamilyOnly]).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void The_files_that_compare_an_address_family_use_no_socket_type()
+    {
+        foreach (var file in AddressFamilyOnly)
+        {
+            var source = File.ReadAllText(Path.Combine(RepositoryPaths.CommonApiRoot(), file));
+            source.ShouldContain(nameof(System.Net.Sockets.AddressFamily), customMessage: file);
+            SocketTypeTokens.Where(token => source.Contains(token, StringComparison.Ordinal)).ShouldBeEmpty(file);
+        }
     }
 
     [Test]
@@ -86,7 +114,7 @@ public class CommonOutboundHttpGuardTests
     public void The_library_is_present_and_the_listed_files_exist()
     {
         RepositoryPaths.CommonApiSourceFiles().ShouldNotBeEmpty("common/Klacks.Common is not initialised (git submodule update --init)");
-        foreach (var file in Senders.Concat(TypeOnly))
+        foreach (var file in Senders.Concat(TypeOnly).Concat(AddressFamilyOnly))
         {
             File.Exists(Path.Combine(RepositoryPaths.CommonApiRoot(), file)).ShouldBeTrue(file);
         }

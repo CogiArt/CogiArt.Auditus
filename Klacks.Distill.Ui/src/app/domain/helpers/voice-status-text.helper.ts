@@ -2,7 +2,7 @@
 
 /**
  * The i18n key of the one-line text for the state of the voice: ready, or the reason it is not (not set up, the voice model is
- * not installed, the speech models are still being installed or will be tried again, the service does not answer, the service refused or answered unreadably). The text for "not known" is for a
+ * not installed, the speech models are still being installed, will be tried again, need the service's admin key or were refused, the service does not answer, the service refused or answered unreadably). The text for "not known" is for a
  * state that could not be read.
  * @param status - The answer of the voice route; null when it is not known
  */
@@ -15,6 +15,8 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   [SynthesisFailure.VOICE_NOT_INSTALLED]: SpeechVoiceErrorKeys.VOICE_NOT_INSTALLED,
   [SpeechFailureKind.MODELS_INSTALLING]: SpeechModelKeys.INSTALLING,
   [SpeechFailureKind.MODELS_INSTALL_RETRYING]: SpeechModelKeys.RETRYING,
+  [SpeechFailureKind.MODELS_INSTALL_NEEDS_ADMIN_KEY]: SpeechModelKeys.NEEDS_ADMIN_KEY,
+  [SpeechFailureKind.MODELS_INSTALL_REFUSED]: SpeechModelKeys.REFUSED,
   [SpeechFailureKind.UNREACHABLE]: VoiceStatusKeys.UNREACHABLE,
   [SpeechFailureKind.REFUSED]: VoiceStatusKeys.REFUSED,
   [SpeechFailureKind.BAD_ANSWER]: VoiceStatusKeys.REFUSED,

@@ -5,6 +5,19 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-18: Klacks.Common, new pin `2384c72` (hosting, MCP, installation key, D1, D2)
+
+- Für dich: In einer funktionierenden Installation ändert sich nichts (Server, Firmenserver, Büro-PC, lokales Netz und die
+  Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Distill bewusst aus, Distills
+  eigene gelten weiter). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Distill, dass nur
+  der Admin-Schlüssel des Sprachdienstes es installieren kann, statt endlos neu zu versuchen.
+- Live prüfen: Anmelden und eine Änderung über `https://<öffentlicher Name>`, ein Eintrag aus der Browser-Erweiterung, eine
+  Spracheingabe, ein Wechsel auf Ribbon 1 auf dem nativen Server (das Modell muss sich von selbst installieren).
+- Dodi: weiss es (Wissen `SpeechModels.md`: Admin-Schlüssel auf dem Firmenserver).
+- Technical: pin `d158698` -> `2384c72`; hosting area local with host filter, Origin rule and LAN refusal switched off; MCP and LLM
+  areas off; the speech key is also the installation key (as before); `errorHandledByApp` marks `RecoveryWayHandledError`; initial
+  bundle 1.00 MB (1,003.51 kB, budget warning by 3.51 kB). Details in `docs/klacks-divergences.md`, "Pin 2384c72".
+
 ### 2026-12-18: Klacks.Common, slice 2 (speech API)
 
 - Für dich: Spracherkennung, Namensliste, KI-Korrektur, Glätten, Stimme und das automatische Laden der Sprachmodelle laufen auf

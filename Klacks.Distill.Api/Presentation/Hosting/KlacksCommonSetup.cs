@@ -3,6 +3,7 @@
 using System.Text.Json.Serialization;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Core.Usage;
+using Klacks.Common.Api.Hosting;
 using Klacks.Common.Api.Preferences;
 using Klacks.Common.Api.Speech;
 using Klacks.Common.Api.Speech.Cloud;
@@ -38,7 +39,12 @@ namespace Klacks.Distill.Api.Presentation.Hosting;
 /// <c>RequireAppCloudSpeechProviderSource</c>), because those send the text unmasked or use the library's keys. The speech addresses
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Distill:Speech</c>) after Distill's own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
-/// local host (otherwise there is none). The LLM area stays switched off (Distill's own LLM code serves it until slice 4). The routes get
+/// local host (otherwise there is none). The LLM and the MCP area stay switched off (Distill's own LLM code serves the first until
+/// slice 4, its own MCP route the second). The library's hosting area stays in its local mode with all three of its local steps
+/// switched off (host filter, Origin rule, refusal of a binding beyond this computer): Distill's own deployment code keeps every rule
+/// for the owner's computer, the Windows installation, a local network and the internet mode behind its reverse proxy
+/// (<see cref="DeploymentSetup"/>, the request guard, the security headers), and the library's server mode is a later, separately
+/// reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
 /// Distill's session rules by their kind (<see cref="KcEndpointKindPolicies"/>); their JSON writes enums as strings, as
 /// Distill's controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Distill).
 /// </summary>
@@ -67,6 +73,11 @@ public static class KlacksCommonSetup
             options.Speech.RequireAppCloudSpeechProviderSource = true;
             options.Speech.BuiltInGlossary = SpeechGlossaryBuiltIns.All;
             options.Llm.Enabled = false;
+            options.Mcp.Enabled = false;
+            options.Hosting.Mode = KcHostingMode.Local;
+            options.Hosting.LocalHostFilteringEnabled = false;
+            options.Hosting.LocalOriginRuleEnabled = false;
+            options.Hosting.AllowLanAccess = true;
         });
         services.AddOptions<KlacksCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
             (options, speech) => DistillSpeechAddresses.Apply(speech.Value, options.Speech));

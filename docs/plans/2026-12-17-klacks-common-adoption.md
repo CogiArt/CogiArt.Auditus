@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); slices 3-5 open.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); **pin raised to `2384c72`** (2026-12-18, see "Pin 2384c72: status"); slices 3-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -378,6 +378,24 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
   like `cloud-stt` (`LlmHttpClientSetup`). No finding in the library. Full suite afterwards 14 921 (14 917 passed, 4 skipped, 0 failed).
 - Owner checks live: dictation de/en/fr/it with AI correction (default model local and cloud), a name-list entry, cleanup on and off
   (shared 3 s), a voice sample (does it sound the same?), the automatic model installation on a fresh machine.
+
+### Pin 2384c72: status (2026-12-18, not deployed)
+
+- Pin `d158698` -> `2384c72` (library main; 61 commits: MCP area, hosting area H1-H11, I1, O1, D1, D2). No migration
+  (`KlacksCommonAdoptionTests`: no pending model change). Details and the reasons in `docs/klacks-divergences.md`, "Pin 2384c72".
+- Hosting: the library's local mode with host filter, Origin rule and LAN refusal switched off (constants in `KlacksCommonSetup`), so
+  the native server, the company server, the Windows installation, a local network and the browser extension keep Distill's own
+  rules. `KlacksCommonHostingAdoptionTests` starts each setup on the composed host, sends a request (public host over the socket,
+  extension write, LAN name) and proves with control cases that each opt-out is needed. The library's server mode is **not** used; the
+  step list for that later, owner-reviewed slice is in the divergences document.
+- Speech: `InstallKey` = the speech key when one is set (the requests are the same as before; I1 would otherwise stop the installation
+  on the native server, whose Klacks.Stt refuses a keyless installation); the two new states `NeedsAdminKey`/`Refused` have texts in
+  Distill's speech UI and in Dodi's `SpeechModels.md`. `AllowKeyOverPlainHttp` stays off (the library's rule equals Distill's).
+- MCP and LLM areas off; the only new package of the library is `ModelContextProtocol.AspNetCore` 2.4.0 (Distill's version).
+- UI: R2 done (D2: `errorHandledByApp` marks `RecoveryWayHandledError`; open finding (a) of slice 1 closed). D1 needs no import
+  change in Distill. Initial bundle 1.04 MB -> 1.00 MB (1,003.51 kB raw, 3.51 kB over the 1 MB budget warning): open finding (b) of
+  slice 1 is smaller but not closed; the rest comes from the `appearance` and `core` barrels (library request, see the divergences
+  document).
 
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 

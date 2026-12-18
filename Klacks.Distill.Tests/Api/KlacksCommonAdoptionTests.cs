@@ -4,7 +4,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Hosting;
 using Klacks.Common.Api.Llm;
+using Klacks.Common.Api.Mcp;
 using Klacks.Common.Api.Speech;
 using Klacks.Common.Api.Speech.Install;
 using Klacks.Distill.Api.Application.Preferences;
@@ -29,7 +31,8 @@ namespace Klacks.Distill.Tests.Api;
 /// way the previous release wrote it is read by the library unchanged, on a host whose start ran the library's model check (speech tables
 /// on, LLM tables off). The composed host uses Distill's owner and its note-language hook; the library registers no LLM service, and of
 /// the speech area only the two named clients for the own speech service and its hosted model installer besides its model check (the
-/// test host takes the installer out, so no test reaches a speech service).
+/// test host takes the installer out, so no test reaches a speech service); no service of the MCP area; the hosting area only its start
+/// check, which in Distill's local mode with every local step switched off refuses nothing (<c>KlacksCommonHostingAdoptionTests</c>).
 /// </summary>
 [TestFixture]
 public class KlacksCommonAdoptionTests
@@ -106,12 +109,12 @@ public class KlacksCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_service_of_the_library_is_its_model_check()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_and_its_hosting_start_check()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(KlacksCommonOptions).Assembly)
             .Select(service => service.GetType())
-            .ShouldBe([typeof(KlacksCommonModelCheckService<DistillDbContext>)]);
+            .ShouldBe([typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(KcHostingStartCheckService)], ignoreOrder: true);
     }
 
     [Test]
@@ -119,6 +122,7 @@ public class KlacksCommonAdoptionTests
     {
         var services = new ServiceCollection().AddDistillKlacksCommon(new ConfigurationBuilder().Build());
         var llmArea = typeof(KcLlmOptions).Namespace!;
+        var mcpArea = typeof(KcMcpOptions).Namespace!;
 
         services.Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<HttpClientFactoryOptions>))
             .Select(descriptor => descriptor.ImplementationInstance)
@@ -129,10 +133,12 @@ public class KlacksCommonAdoptionTests
             .ShouldBe([SpeechClientNames.LocalCleanup, SpeechClientNames.LocalStt]);
         services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService))
             .Select(descriptor => descriptor.ImplementationType)
-            .ShouldBe([typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(SpeechModelInstallService)], ignoreOrder: true);
+            .ShouldBe(
+                [typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(SpeechModelInstallService), typeof(KcHostingStartCheckService)],
+                ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))
-            .Where(name => name.StartsWith(llmArea, StringComparison.Ordinal))
+            .Where(name => name.StartsWith(llmArea, StringComparison.Ordinal) || name.StartsWith(mcpArea, StringComparison.Ordinal))
             .ShouldBeEmpty();
     }
 }

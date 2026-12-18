@@ -1,0 +1,66 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { PreferenceSyncService } from '@klacks/common/appearance';
+import { KC_ERROR_HANDLED_BY_APP } from '@klacks/common/core';
+import { RECOVERY_RESTRICTED_HEADER, RECOVERY_RESTRICTED_VALUE } from './domain/constants/recovery-restriction.constants';
+import { RecoveryWayHandledError } from './domain/errors/recovery-way-handled.error';
+import { DISTILL_KLACKS_COMMON_CONFIG } from './klacks-common.config';
+import { recoveryWayInterceptor } from './presentation/shared/recovery-way/recovery-way.interceptor';
+import { ToastService } from './presentation/toast/toast.service';
+import { englishTranslation, useEnglish } from './testing/translation.testing';
+
+const THEME_URL = '/api/preferences/theme';
+const DIMMED = 'dimmed';
+
+describe('DISTILL_KLACKS_COMMON_CONFIG', () => {
+  let http: HttpTestingController;
+  let showError: ReturnType<typeof vi.spyOn>;
+
+  const setUp = (extra: Provider[] = []): void => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([recoveryWayInterceptor])), provideHttpClientTesting(), englishTranslation(), ...extra],
+    });
+    useEnglish();
+    http = TestBed.inject(HttpTestingController);
+    showError = vi.spyOn(TestBed.inject(ToastService), 'showError');
+  };
+
+  const refuseThemeWriteOnTheRecoveryWay = (): void => {
+    TestBed.inject(PreferenceSyncService).changeTheme(DIMMED);
+    http
+      .expectOne(THEME_URL)
+      .flush(null, { status: 403, statusText: 'Forbidden', headers: { [RECOVERY_RESTRICTED_HEADER]: RECOVERY_RESTRICTED_VALUE } });
+  };
+
+  afterEach(() => http.verify());
+
+  it('counts the error of the recovery way as handled by Distill and nothing else', () => {
+    setUp();
+    const handled = DISTILL_KLACKS_COMMON_CONFIG.errorHandledByApp;
+
+    expect(handled?.(new RecoveryWayHandledError())).toBe(true);
+    expect(handled?.(new Error('other'))).toBe(false);
+    expect(handled?.(null)).toBe(false);
+  });
+
+  it('shows only the toast of the recovery way when a library write meets it', () => {
+    setUp();
+
+    refuseThemeWriteOnTheRecoveryWay();
+
+    expect(showError).toHaveBeenCalledTimes(1);
+    expect(String(showError.mock.calls[0][0])).toContain('recovery code');
+  });
+
+  it('control: without the predicate the library adds a second toast', () => {
+    setUp([{ provide: KC_ERROR_HANDLED_BY_APP, useValue: () => false }]);
+
+    refuseThemeWriteOnTheRecoveryWay();
+
+    expect(showError).toHaveBeenCalledTimes(2);
+  });
+});

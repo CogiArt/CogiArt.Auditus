@@ -232,13 +232,12 @@ The shared settings library of Pennino and Distill is a git submodule, not a cop
 `docs/plans/2026-12-17-klacks-common-adoption.md`, decision D9); every pin change is reviewed and recorded here, and
 `PinnedCommonGuardTests` fails when this section does not name the commit of the gitlink.
 
-- Pinned commit: `d158698bc2a9a9c8c9277cbe14c2a16abb1757df` (2026-12-18, the library's main after the LLM area and its README
-  section 7; a fresh clone at this commit is green: 1476 .NET tests, the demo's build, 33 UI tests and lint). Slice 1 calls the
-  library for the colour theme, the UI language and the open explanations (`AddKlacksCommon` with the speech and the LLM area
-  switched off, `ApplyKlacksCommonConfigurations(KlacksCommonAreas.WithoutSpeech)`, `MapKlacksCommonPreferences`,
-  `provideKlacksCommon`). Same table `owner_preference`, same routes `api/preferences`, same browser keys `distill.theme`,
-  `distill.language` and `distill.expandedExplanations`; no migration. The library's speech and LLM code is compiled in but neither
-  registered nor mapped.
+- Pinned commit: `2384c7212b6e56cce8f75fd352710a53d200186e` (2026-12-18, the library's main with the MCP area, the hosting area and
+  the fixes D1, D2, I1, O1; the pin of slices 1 and 2 was `d158698bc2a9a9c8c9277cbe14c2a16abb1757df`, see "Pin 2384c72" below). Slice 1
+  calls the library for the colour theme, the UI language and the open explanations (`AddKlacksCommon`, `MapKlacksCommonPreferences`,
+  `provideKlacksCommon`), slice 2 for the speech area. Same table `owner_preference`, same routes `api/preferences`, same browser keys
+  `distill.theme`, `distill.language` and `distill.expandedExplanations`; no migration. The library's LLM and MCP code is compiled in
+  but neither registered nor mapped.
 - The library's preference writes are open to a session signed in with a recovery code, as Distill's own were (they are display
   preferences on the allow-list of `UnrestrictedRouteGuardTests`); its secret writes would need a fresh sign-in and its deletions an
   unrestricted session (`KcEndpointKindPolicies`), though slice 1 maps none.
@@ -275,3 +274,75 @@ library leaves to the app. Differences a reader of the code or the owner can not
   4. `LlmStoredEndpointGuardTests` builds these clients together with the library and passes.
 - **Guards over library code.** `SpeechSynthesisCodeFiles` now lists the moved files in the submodule, so Distill's log and shape rules
   keep running over the code Distill ships; a log template held in a constant of the same file is checked as the literal it holds.
+
+### Pin 2384c72: hosting, MCP, InstallKey, D1, D2 (2026-12-18)
+
+The pin moved from `d158698` to `2384c72` (library main of 2026-12-18; 61 commits: the MCP area, the hosting area with its security
+review H1-H11, the keyless installation I1, the extension origins O1, the leaner core entry D1, the raw error for `errorHandledByApp` D2).
+No change a user notices in a working setup; the rest is listed here.
+
+- **Hosting area: local mode with all three local steps off.** From this pin `AddKlacksCommon` always registers the hosting area. Its
+  local mode (the default) would put a host filter that accepts only `localhost`, `127.0.0.1` and `[::1]` and an Origin rule for writes
+  in front of Distill's pipeline, and would refuse to start on any listener beyond this computer. That would break every Distill
+  installation except the owner's own computer: the native server behind Caddy gets requests for its public host with the public
+  `https://` Origin (400 and 403), the company server listens on its container address (start refused), a local network setup listens
+  on every interface (start refused), and the browser extension writes with its `chrome-extension://` Origin (403). Distill therefore
+  sets `Hosting.Mode = Local`, `LocalHostFilteringEnabled = false`, `LocalOriginRuleEnabled = false` and `AllowLanAccess = true` in
+  `KlacksCommonSetup` (constants, not configuration): Distill's own rules stay in charge exactly as before (`DeploymentSetup`,
+  `InternetModeStartupCheck`, `DeploymentWarnings`, `RequestGuardMiddleware`, `SecurityHeadersMiddleware`, `CanonicalLocalHostMiddleware`).
+  What remains of the library is its start check, which refuses nothing with these values, and one log warning when `AllowedHosts`
+  holds `*` (the same text Distill's own warning already writes, so such an installation logs it twice). Proven on the composed host
+  by `KlacksCommonHostingAdoptionTests`: the native server on the unix socket (public host, HSTS, a write with the public Origin), the
+  company server (proxy network, container listener, internal speech host with a key), the Windows installation (127.0.0.1, setup
+  code, Klacks.Stt without a key, the extension's write) and a local network (listener on `0.0.0.0`, the LAN name, a cleanup service on a
+  private address, the extension's write); each control case switches one library step back on and the setup fails as described.
+- **Plan for the library's server mode (not done; a later slice the owner reviews).** It is not a no-op: it checks the key ring's
+  protection and reads it back, needs the socket folder closed to others and its group without write access, sends its own CSP and
+  Permissions-Policy (microphone off unless `PermissionsPolicyWithMicrophone`), refuses a write from an extension that carries a cookie and
+  an app-cookie write without Origin, and refuses `Development`. Steps, against Distill at this commit (line numbers next to the method names, to be checked again before the work): map `Distill:Deployment` Internet
+  to `Mode = Server` inside the `AddKlacksCommon` callback with `PublicOrigin`, `UnixSocketPath` or `TrustedProxyNetwork`, `KeyRingPath`
+  = `Security:KeyRingPath` (Linux needs `ProtectKeysWithCertificate`, which the internet mode already uses), the helpers' data folder in
+  `DataPaths`, `PermissionsPolicy = PermissionsPolicyWithMicrophone`, Distill's CSP in `ContentSecurityPolicy`,
+  `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]`, `OriginRuleCookieNames = ["distill_session",
+  "__Host-distill_webauthn"]`, `OriginRuleExemptPaths = ["/mcp"]` (Distill's own MCP route has its own origin rule); then remove what the
+  library does: `Program.cs:444` `UseDistillForwardedHeaders` with `DeploymentSetup.cs:63-73` (the cleared lists behind the socket are
+  refused as trust-all) and `:129-146`, `Program.cs:445` `UseDistillHsts` with `DeploymentSetup.cs:83-88` and `:186-194`, the headers of
+  `SecurityHeadersMiddleware` (`Program.cs:446`) except the `/api` `Cache-Control: no-store`, `DeploymentSetup.cs:58-62` (host filter),
+  the cross-site and foreign-Origin rules of `RequestGuardMiddleware.cs:46-54` (the header rule and the device-route header rule stay),
+  `Program.cs:426` `UseDistillUnixSocketFileMode` with `DeploymentSetup.cs:153-182`, the listener and proxy parts of
+  `InternetModeStartupCheck`, and the cookie switch `DeploymentSetup.cs:74-82` with `KcHostingCookies.Apply(cookie, "distill_session",
+  mode)`. The systemd unit needs `UMask=0077`, `RuntimeDirectoryMode=0750` and a group shared only with Caddy (check `deploy/systemd/distill-api.service`).
+  Test on a copy of the live server before the
+  switch; the local mode (owner's computer, Windows installation, local network) stays local.
+- **InstallKey = the speech key.** From this pin the library sends a model installation only with `Speech.InstallKey`, without one it
+  sends none (I1), never the api key. The native server's Klacks.Stt has one key (`Stt__ApiKey` = `Distill__Speech__ApiKey`) and
+  refuses a keyless installation (Klacks.Stt `RequestGuardMiddleware`), so `DistillSpeechAddresses` hands the speech key over as
+  `InstallKey` when one is set and none otherwise. The requests are the same as before: the native server installs with its key, the
+  owner's computer and the Windows installation without a key (`SpeechKeyDestinationTests`: the installation request carries exactly
+  the speech key, or no `Authorization` at all, and goes only to the speech service). A separate installation key (least privilege) is
+  possible later as its own configuration value; Distill has none today.
+- **Two new installation states.** A 401/403 to an installation now ends in `NeedsAdminKey` and a 4xx refusal for good in `Refused`;
+  both stop retrying until the speech settings change (before: `FailedWillRetry` with a growing wait for ever). Klacks.Stt's
+  installation route answers only 200, 201, 404 and 502 (plus 401/403 from its guard), so a 404 (an id the service does not know, for
+  example Ribbon 1 on an older Klacks.Stt) is the only new `Refused` it can cause; a 408 or 429 from something between Distill and
+  Klacks.Stt would also end in `Refused` instead of a retry (library request: treat 408 and 429 like 5xx). Only the company server
+  meets the first (its instances hold a client key, which Klacks.Stt never lets install; the server's installer installs the models
+  with the admin key). Distill's own speech UI (still Distill's until slice 3) knows both, with texts in de/en/fr/it that send the owner
+  to the person who runs the server (Distill has no installation key setting, unlike the library text); Dodi's `SpeechModels.md` says so.
+- **Speech key over plain http.** The library now refuses a speech key over plain http to another machine unless
+  `Speech.AllowKeyOverPlainHttp`; its rule equals Distill's own (loopback or `localhost`, or the internal service host with a key), so
+  Distill leaves the switch off and nothing changes.
+- **MCP area off.** `Mcp.Enabled = false` (the default, set explicitly); Distill keeps its own MCP route. The library's only new
+  package is `ModelContextProtocol.AspNetCore` 2.4.0, the version Distill already references; no other package or version changes.
+- **D1/D2 (UI).** Distill imports nothing that moved to `@klacks/common/core/forms` or `/core/dialog`. `errorHandledByApp` counts
+  `RecoveryWayHandledError` (the recovery-way interceptor's own toast) as handled, so a library write refused on the recovery way shows
+  one toast, not two (`klacks-common.config.spec.ts`). The initial bundle went from 1.04 MB to 1.00 MB (1,003.51 kB raw, 3.51 kB above the
+  1 MB budget warning): the remaining library share of `main` is the barrels the eager code imports, because the library is compiled from
+  source and its components' static initialisers keep every module an entry re-exports (`@klacks/common/appearance` brings the
+  appearance card, about 4 kB, with `kc-explanation` and the icons of `@klacks/common/core`, about 5 kB, although the card is only used by
+  the lazy profile page).
+- **Guards.** `CommonOutboundHttpGuardTests` keeps the README section 7 lists unchanged (identical at both pins); Distill's own token
+  `System.Net.Sockets` (wider than the README pattern) meets two new library files that use only `AddressFamily` to compare IP addresses
+  (`Hosting/KcHostingConfigurationCheck.cs`, `Mcp/Auth/McpClientAddress.cs`), listed separately and checked for socket types.
+  `cookie-only-session.guard.spec.ts` leaves out the library's `mcp` entry, which Distill does not import (its connection example shows the
+  text "Authorization: Bearer <TOKEN>"), and fails if a Distill source imports it.

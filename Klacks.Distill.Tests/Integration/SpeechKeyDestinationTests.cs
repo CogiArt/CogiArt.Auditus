@@ -5,7 +5,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Install;
 using Klacks.Common.Api.Speech.Settings;
+using Klacks.Common.Api.Speech.Status;
 using Klacks.Common.Api.Speech.Stt;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Domain.Models;
@@ -28,6 +30,8 @@ namespace Klacks.Distill.Tests.Integration;
 /// provider, and the cleanup service gets no key at all (it has none of its own, and never another one). A 301, 302, 303, 307 or 308
 /// answer of any of them is not followed: the host it points to receives nothing. No key goes over plain http to a host that is not
 /// this machine: such a stored provider is not used, such a speech address stops the start, such a cleanup address is never called.
+/// The installation of a missing speech model carries the same key of the speech service and goes only there (the native server's
+/// Klacks.Stt accepts nothing else); without a key (the owner's computer, the Windows installation) it is sent without any.
 /// A recorder in front of every named client of the host answers every request to a host other than this machine itself.
 /// </summary>
 [TestFixture]
@@ -230,6 +234,39 @@ public class SpeechKeyDestinationTests
     }
 
     [Test]
+    public async Task The_installation_of_a_missing_model_carries_the_speech_key_and_goes_only_to_the_speech_service()
+    {
+        await SwitchAsync(SpeechModelIds.Recognition, correction: false, cleanup: false);
+        _speech.Answer = NoModelInstalledYet;
+
+        var state = await InstallOnceAsync(_factory);
+
+        state.ShouldBe(SpeechModelInstallState.Ready);
+        var installs = _speech.Received.Where(request => request.Method == HttpMethods.Post).ToList();
+        installs.ShouldNotBeEmpty();
+        installs.ShouldAllBe(request => request.Authorization == Bearer + LocalSttKey);
+        AssertEveryKeyStaysWithItsOwner();
+    }
+
+    [Test]
+    public async Task Without_a_speech_key_a_missing_model_is_installed_without_any_key()
+    {
+        using var factory = CreateFactory(_speech.Address, new Dictionary<string, string?>());
+        using var client = await factory.CreateSignedInClientAsync();
+        await SwitchAsync(client, SpeechModelIds.Recognition, correction: false, cleanup: false);
+        _speech.Answer = NoModelInstalledYet;
+        _speech.Clear();
+
+        var state = await InstallOnceAsync(factory);
+
+        state.ShouldBe(SpeechModelInstallState.Ready);
+        var installs = _speech.Received.Where(request => request.Method == HttpMethods.Post).ToList();
+        installs.ShouldNotBeEmpty();
+        _speech.Received.ShouldAllBe(request => request.Authorization.Length == 0);
+        _outbound.Select(request => request.Uri.Host).ShouldAllBe(host => host == IPAddress.Loopback.ToString());
+    }
+
+    [Test]
     public async Task A_cleanup_address_on_another_host_is_never_called()
     {
         using var factory = CreateFactory(_speech.Address, new Dictionary<string, string?>
@@ -334,6 +371,15 @@ public class SpeechKeyDestinationTests
         content.Headers.ContentType = new MediaTypeHeaderValue(SpeechRules.WavMediaType);
         return client.PostAsync(TranscribePath, content);
     }
+
+    private static async Task<SpeechModelInstallState> InstallOnceAsync(DistillApiFactory factory)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<SpeechModelInstaller>().RunOnceAsync(CancellationToken.None);
+    }
+
+    private static Task NoModelInstalledYet(RecordedHttpRequest request, HttpResponse response) =>
+        request.Method == HttpMethods.Get ? response.WriteAsJsonAsync(new { data = Array.Empty<object>() }) : Task.CompletedTask;
 
     private static Task Transcription(RecordedHttpRequest request, HttpResponse response) =>
         response.WriteAsJsonAsync(new { text = Heard });
