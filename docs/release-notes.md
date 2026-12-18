@@ -5,16 +5,6 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
-### 2026-12-18: Qwen Cloud preset on the Token Plan address
-
-- Für dich: Qwen Cloud ist jetzt mit der Token-Plan-Adresse voreingestellt. Hatte deine Installation bei Qwen Cloud noch die frühere
-  Voreinstellung (Pay-as-you-go), bekommt sie mit dem Update die Token-Plan-Adresse; eine selbst eingetragene Adresse bleibt. Wer einen
-  Pay-as-you-go-Schlüssel nutzt, trägt die Pay-as-you-go-Adresse mit dem Stift beim Anbieter ein.
-- Live prüfen: Einstellungen, KI-Anbieter, Qwen Cloud zeigt `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/`.
-- Dodi: weiss es (Wissen `AiProvidersAndModels.md`).
-- Technical: `KnownLlmProviderCatalog.QwenCloudEndpoint` is the Token Plan endpoint; migration `QwenTokenPlanPreset` updates
-  `llm_provider_setting.base_url` of `qwen` only where it equals the former pay-as-you-go preset address (Down is a no-op).
-
 ### 2026-12-18: Klacks.Common, hosting guards on per setup
 
 - Für dich: Auf dem Büro-PC, im lokalen Netz und auf dem Firmenserver prüft jetzt zusätzlich die gemeinsame Bibliothek jede Anfrage:
