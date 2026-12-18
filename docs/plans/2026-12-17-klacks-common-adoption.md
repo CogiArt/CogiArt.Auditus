@@ -355,9 +355,10 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
   moved files in the submodule (Distill's log rules run over them; a const template is checked as its literal);
   `GuardHandlerSendOverrideGuardTests` without the moved `LocalSttApiKeyHandler`; open point (c) of slice 1 done: every
   `KcStorageKey` has exactly one owner under `distill.` (`cookie-only-session.guard.spec.ts`).
-- Tests: full Distill suite 14 866 (14 861 passed, 4 skipped, 1 failed: the known flake
-  `LinkedDeviceAccountSessionTests.The_unlink_wait_is_bounded_by_its_fake_time`, green when run alone); after the review fixes the
-  1 556 affected tests (speech, voice, architecture, adoption, endpoint guard, knowledge) green again. UI (one guard spec touched):
+- Tests: full Distill suite on the final tree 14 872 (14 868 passed, 4 skipped, 0 failed). An earlier run before the review fixes
+  had the known flake `LinkedDeviceAccountSessionTests.The_unlink_wait_is_bounded_by_its_fake_time` red once (green alone). New
+  since the review: a host with the company-server shape (internal speech host with a key, cleanup on a single-label host or a
+  private address) starts and hands the library its addresses; the cloud client test covers all three cloud providers. UI (one guard spec touched):
   lint clean, 445 files / 7 680 tests. Release publish of the API green.
 - Reviews: clean-architecture 0 red (fixed: two orphaned enums, stale doc names; disposal of the cloud client on an exception),
   security 0 red (fixed: the code-shape guard now also covers the library's recognition clients, cleaner, corrector, refiner and

@@ -75,10 +75,10 @@ public class DistillCloudSpeechProviderSourceTests
         (await With(provider).ListUsableProviderIdsAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
-    [Test]
-    public async Task The_client_is_the_guarded_cloud_stt_client_set_to_the_stored_address_and_key()
+    [TestCaseSource(nameof(CloudProviderIds))]
+    public async Task The_client_is_the_guarded_cloud_stt_client_set_to_the_stored_address_and_key(string providerId)
     {
-        using var client = await With(Provider("groq")).CreateClientAsync("groq", CancellationToken.None);
+        using var client = await With(Provider(providerId)).CreateClientAsync(providerId, CancellationToken.None);
 
         _clients.Received(1).CreateClient(LlmHttpClientNames.CloudStt);
         client!.BaseAddress.ShouldBe(new Uri(BaseUrl));
@@ -102,6 +102,8 @@ public class DistillCloudSpeechProviderSourceTests
         SpeechModelIds.IsCloud(SpeechModelIds.Ribbon).ShouldBeFalse();
         CloudSpeechModels.All.Select(model => model.ProviderId).ShouldBeSubsetOf(KnownLlmProviderCatalog.Entries.Select(entry => entry.ProviderId));
     }
+
+    private static IEnumerable<string> CloudProviderIds() => CloudSpeechModels.All.Select(model => model.ProviderId).Distinct();
 
     private DistillCloudSpeechProviderSource With(params LlmProviderSetting[] stored)
     {

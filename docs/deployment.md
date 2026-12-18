@@ -76,7 +76,9 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
 5. Speech models: **nothing to do** (owner decision 2026-12-09). After its start Distill asks Klacks.Stt which models it has and has
    it download the missing ones (the chosen recognition model first, Parakeet by default, then Supertonic), with its own key; without internet or while Klacks.Stt is not up
    yet it tries again by itself (30 seconds, doubling up to 6 hours; a restart of `distill-api` tries at once). The first download takes a few minutes; meanwhile the UI
-   says "Sprachmodelle werden geladen …". `journalctl -u distill-api` shows "Installing the speech model …" and "… is installed".
+   says "Sprachmodelle werden geladen …". `journalctl -u distill-api` shows one line per installation call, "Speech model install: <model> <ms> ms, outcome Installed" (since
+   slice 2 of the Klacks.Common adoption the installer is the library's; `outcome NotAllowed` means Klacks.Stt refused the key,
+   `Unreachable` that it was not reachable).
    After updating Klacks.Stt by hand restart `distill-api` too (the deploy does it): a new version may need a newer model file.
    Running Distill with speech means using the models under their licences: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), Ribbon 1 (OpenWhispr, AGPL-3.0; only when chosen) and
    Supertonic 3 (Supertone, BigScience OpenRAIL-M, with use-based restrictions); the UI lists them on the page of third-party

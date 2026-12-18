@@ -35,7 +35,9 @@ namespace Klacks.Distill.Tests.Api;
 /// the library leaves to the application resolves on the composed host to Distill's implementation, once: above all the correction
 /// model, which pseudonymises the text before it leaves for a cloud model, and the cloud providers, which go through Distill's guarded
 /// client. The library receives the speech addresses only after Distill's own rules: no remote cleanup, no speech service the endpoint
-/// rule refuses (Distill's start check stops the start before anything is sent).
+/// rule refuses (Distill's start check stops the start before anything is sent). A host configured like an instance of the company
+/// server (the speech service on the internal container host with a key, the cleanup on a single-label host or a private address)
+/// starts, and the library gets these addresses unchanged.
 /// </summary>
 [TestFixture]
 public class KlacksCommonSpeechAdoptionTests
@@ -50,6 +52,9 @@ public class KlacksCommonSpeechAdoptionTests
     private const string RemoteAddress = "https://speech.example.org/";
     private const string PlainRemoteAddress = "http://speech.example.org/";
     private const string LocalCleanupAddress = "http://127.0.0.1:8090/";
+    private const string InternalHost = "distill-stt";
+    private const string InternalAddress = "http://distill-stt:8000/";
+    private const string ServerKey = "server-speech-key";
 
     private DistillApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -149,6 +154,27 @@ public class KlacksCommonSpeechAdoptionTests
             Handed(new() { [nameof(SpeechServiceOptions.LocalSttUrl)] = PlainRemoteAddress, [nameof(SpeechServiceOptions.ApiKey)] = "k" }));
         Handed(new() { [nameof(SpeechServiceOptions.LocalSttUrl)] = RemoteAddress, [nameof(SpeechServiceOptions.ApiKey)] = "k" })
             .LocalSttUrl.ShouldBe(RemoteAddress);
+    }
+
+    [TestCase("http://distill-cleanup:8090/")]
+    [TestCase("http://192.168.1.30:8090/")]
+    public void A_host_with_the_company_server_shape_starts_and_hands_the_library_its_addresses(string cleanupAddress)
+    {
+        using var factory = new DistillApiFactory(
+            speechServiceUrl: InternalAddress,
+            settings: new Dictionary<string, string?>
+            {
+                [$"{SpeechServiceOptions.SectionName}:{nameof(SpeechServiceOptions.InternalServiceHost)}"] = InternalHost,
+                [$"{SpeechServiceOptions.SectionName}:{nameof(SpeechServiceOptions.ApiKey)}"] = ServerKey,
+                [$"{SpeechServiceOptions.SectionName}:{nameof(SpeechServiceOptions.CleanupUrl)}"] = cleanupAddress,
+            });
+
+        var speech = factory.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Speech;
+
+        speech.LocalSttUrl.ShouldBe(InternalAddress);
+        speech.InternalServiceHost.ShouldBe(InternalHost);
+        speech.HasApiKey.ShouldBeTrue();
+        speech.CleanupUrl.ShouldBe(cleanupAddress);
     }
 
     private static void ShouldBeDistills<TPort, TDistill>(IServiceProvider services)
