@@ -5,6 +5,20 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-18: Klacks.Common, hosting guards on per setup
+
+- Für dich: Auf dem Büro-PC, im lokalen Netz und auf dem Firmenserver prüft jetzt zusätzlich die gemeinsame Bibliothek jede Anfrage:
+  Nur die eigenen Adressnamen werden angenommen, und Änderungen mit deiner Anmeldung kommen nur noch von Distills eigener Seite.
+  Bedienung, Browser-Erweiterung und Einstellungen bleiben gleich. Neu: Wer Distill im lokalen Netz betreibt, muss in `AllowedHosts`
+  jeden Namen und jede Adresse einzeln eintragen (ohne `*`, ohne Port), sonst startet Distill nicht und sagt, welche Einstellung fehlt.
+  Der Server im Internet bleibt genau wie bisher.
+- Live prüfen: Büro-PC: anmelden, eine Änderung speichern, ein Eintrag aus der Browser-Erweiterung, Aufruf über `localhost`. Firmenserver
+  (falls vorhanden): anmelden und speichern über `https://<öffentlicher Name>`, ein Eintrag aus der Erweiterung.
+- Dodi: nicht nötig (für Anwender ändert sich nur der Fehlerfall einer falschen Netz-Einstellung, und der steht in der Startmeldung).
+- Technical: `DistillHostingProfile` derives the library's local-mode options per setup (owner's computer, local network, company
+  server; native server unchanged); extension origins without cookie, session and passkey cookies declared, `/mcp` exempt, the UI's
+  development server only in Development. Details in `docs/klacks-divergences.md`, "Hosting guards on per setup".
+
 ### 2026-12-18: Klacks.Common, new pin `2384c72` (hosting, MCP, installation key, D1, D2)
 
 - Für dich: In einer funktionierenden Installation ändert sich nichts (Server, Firmenserver, Büro-PC, lokales Netz und die

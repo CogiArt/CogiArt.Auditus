@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Hosting;
 using Klacks.Common.Api.Speech.Install;
 using Klacks.Common.Api.Speech.Status;
 using Klacks.Distill.Api.Application.Constants;
@@ -200,6 +201,18 @@ internal sealed class DistillApiFactory(
             throw new InvalidOperationException(
                 $"Test sign-in answered {(int)response.StatusCode}. A test left an owner with another password; it must call TestDatabase.RemoveOwnerAsync in its TearDown.");
         }
+    }
+
+    /// <summary>
+    /// Every client of this factory marks its requests <c>Sec-Fetch-Site: same-origin</c>, as a browser does for the UI's own fetches: the
+    /// library's Origin rule refuses a write that carries the session cookie without <c>Origin</c> otherwise. A test that sends its own
+    /// <c>Sec-Fetch-Site</c> on a request replaces this default.
+    /// </summary>
+    /// <param name="client">The client being created</param>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add(RequestGuardHeaders.FetchSiteHeaderName, KcOriginRuleMiddleware.SameOriginValue);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

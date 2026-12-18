@@ -84,8 +84,19 @@ public class VaultPairingApiTests
         string.Join('\n', _factory.Logs.AllText).ShouldNotContain(plainKey);
     }
 
+    [Test]
+    public async Task Pairing_from_a_web_page_origin_is_refused_by_the_library_origin_rule_and_keeps_the_code()
+    {
+        await VaultApiTestSupport.SeedPairingCodeAsync();
+
+        var refused = await VaultApiTestSupport.SendPairAsync(_client, origin: VaultApiTestSupport.WebOrigin);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await refused.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        (await VaultApiTestSupport.SendPairAsync(_client)).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
     [TestCase(null)]
-    [TestCase(VaultApiTestSupport.WebOrigin)]
     [TestCase("chrome-extension://abcdefghijklmnopabcdefghijklmnopq")]
     [TestCase("moz-extension://3F2A1B4C-5D6E-4F70-8A9B-0C1D2E3F4A5B")]
     [TestCase("moz-extension://3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b/")]

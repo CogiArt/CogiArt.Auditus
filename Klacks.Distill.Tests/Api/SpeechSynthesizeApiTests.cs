@@ -146,6 +146,7 @@ public class SpeechSynthesizeApiTests
     {
         await ConfigureAsync();
         using var request = new HttpRequestMessage(HttpMethod.Post, SynthesizePath) { Content = JsonBody("**Hallo** NAME-0003.", language) };
+        request.Headers.Host = "127.0.0.1:5080";
         request.Headers.Add("Origin", "http://127.0.0.1:5080");
         request.Headers.Add("Referer", "http://127.0.0.1:5080/notes");
 

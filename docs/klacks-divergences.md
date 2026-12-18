@@ -296,6 +296,57 @@ No change a user notices in a working setup; the rest is listed here.
   company server (proxy network, container listener, internal speech host with a key), the Windows installation (127.0.0.1, setup
   code, Klacks.Stt without a key, the extension's write) and a local network (listener on `0.0.0.0`, the LAN name, a cleanup service on a
   private address, the extension's write); each control case switches one library step back on and the setup fails as described.
+  **Superseded the same day** for every setup but the native server, see "Hosting guards on per setup" below.
+
+### Hosting guards on per setup (2026-12-18)
+
+The library's host filter and Origin rule (its local mode; the server mode is still the later slice above) now run in front of
+Distill's own rules, configured per setup by `DistillHostingProfile` from what the installation already configures. No new setting.
+
+| Setup | How Distill recognises it | Library hosting options |
+|---|---|---|
+| Owner's computer, Windows installation | local mode, only loopback listeners, only loopback names in `AllowedHosts` | defaults: host filter `localhost`, `127.0.0.1`, `[::1]`; Origin rule on; no LAN access |
+| Local network | local mode, a listener beyond this computer (`Urls`, `Kestrel:Endpoints`, `http_ports`/`https_ports`) or a non-loopback name in `AllowedHosts` | `AllowLanAccess`, `LanHosts` = the non-loopback names of `AllowedHosts`; host filter and Origin rule on |
+| Company server | internet mode, TCP listener, `TrustedProxyNetwork` | `AllowLanAccess`, `LanHosts` = the public host, `AllowedCookieOrigins` = the public origin; host filter and Origin rule on; afterwards Distill narrows `HostFilteringOptions` back to exactly the public host |
+| Native server (live, Hetzner) | internet mode, every listener a unix socket, no proxy network | unchanged: host filter and Origin rule off, `AllowLanAccess` on, no extra origins |
+
+Common to the first three: `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]` (the extension writes with its device
+token and `credentials: 'omit'`), `OriginRuleCookieNames = ["distill_session", "__Host-distill_webauthn"]` (the base name also matches
+`__Host-distill_session`), `OriginRuleExemptPaths = ["/mcp"]` (Distill's MCP route has its own origin rule), `AllowTauriOrigins` off; in
+the Development environment `AllowedCookieOrigins` also holds the UI's development server `http://localhost:4200` (its proxy sends the
+target's host, `changeOrigin: true`, so its writes arrive with that origin; `DistillHostingProfileTests` compares it with `angular.json`).
+
+What changes for a user (everything else as before; `KlacksCommonHostingAdoptionTests` proves each refusal that only the library
+makes with a control case with that step off):
+
+- A browser extension request that carries Distill's session or passkey cookie is 403, also on the device routes (before: Distill
+  ignored the cookie there). The extension never sends one.
+- A write that carries one of these cookies without `Origin` is 403 unless `Sec-Fetch-Site: same-origin`. Browsers send `Origin` on
+  every write; only a script with a copied cookie meets this. Distill's own test client therefore marks its requests `same-origin`.
+- On this computer and in a local network a cookie-signed write from a foreign origin is 403 (before: only `Sec-Fetch-Site: cross-site`
+  was refused there). `[::1]` is now accepted as a host next to `localhost` and `127.0.0.1`.
+- A local network whose `AllowedHosts` holds `*` or a name with a port stops the start with a message that names `AllowedHosts` (before:
+  a warning). On this computer alone a `*` is no longer used (only the three loopback names are accepted); Distill's start warning about
+  it stays, although the library's filter now closes what it warns about.
+- In a local network the own origin of a LAN page is recognised by the library itself (same scheme and port as the `Host`, the name in
+  `LanHosts`), so `AllowedCookieOrigins` stays empty there: listing the same origins again would add nothing.
+
+Library gaps (requests to the library owner):
+
+- **Local mode behind a TLS proxy sees plain http.** The library's steps run before Distill's forwarded headers, so on the company
+  server it takes `http://<public host>` (port 80) and `http://localhost` as the API's "own origin". Distill's request guard still
+  refuses both in the internet mode (403, tested), so nothing opens; but the library alone would let them write with the session cookie.
+  Request: an option that switches the own-origin check off (only `AllowedCookieOrigins` count), or the server mode with Distill's
+  internet mode (the later slice).
+- **The local host list always holds the loopback names.** With `LanHosts` the library adds the public host to `localhost`,
+  `127.0.0.1` and `[::1]`; for the company server Distill narrows the resolved `HostFilteringOptions` back to the public host with a
+  `PostConfigure` (the library's resolved-host check accepts it). Request: an option for a host list without the loopback names.
+- **Local network behind a TLS proxy of its own.** A local installation on a loopback listener with a LAN name in `AllowedHosts` and a
+  TLS proxy in front (not a setup Distill ships or documents) counts as a local network; the library sees plain http there, so the page's
+  `https://name` Origin is not the own origin and every cookie-signed write is 403 (fail closed, nothing opens). Such an installation
+  belongs in the internet mode. Same library request as the first point.
+- **No wildcard host names.** `LanHosts` takes names one by one; a LAN installation with `AllowedHosts=*` cannot be expressed and stops
+  the start (see above). This is deliberate in the library and accepted here.
 - **Plan for the library's server mode (not done; a later slice the owner reviews).** It is not a no-op: it checks the key ring's
   protection and reads it back, needs the socket folder closed to others and its group without write access, sends its own CSP and
   Permissions-Policy (microphone off unless `PermissionsPolicyWithMicrophone`), refuses a write from an extension that carries a cookie and

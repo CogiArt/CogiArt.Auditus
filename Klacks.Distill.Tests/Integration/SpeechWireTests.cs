@@ -102,6 +102,7 @@ public class SpeechWireTests
         {
             Content = new StringContent("{\"text\":\"Hallo Welt.\",\"language\":\"de\"}", Encoding.UTF8, "application/json"),
         };
+        request.Headers.Host = "127.0.0.1:5080";
         request.Headers.Add("Origin", "http://127.0.0.1:5080");
         request.Headers.Add("Referer", "http://127.0.0.1:5080/notes");
         request.Headers.Add("Cookie", "session=browser-cookie-marker");

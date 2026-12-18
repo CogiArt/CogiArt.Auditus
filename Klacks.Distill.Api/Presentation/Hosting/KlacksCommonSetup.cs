@@ -12,6 +12,7 @@ using Klacks.Common.Api.Speech.Glossary;
 using Klacks.Common.Api.Speech.Synthesis;
 using Klacks.Distill.Api.Application.Assistant;
 using Klacks.Distill.Api.Application.Assistant.SpeechCorrection;
+using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Application.Preferences;
@@ -21,6 +22,7 @@ using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Repositories;
 using Klacks.Distill.Api.Presentation.Security;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.Options;
 
 namespace Klacks.Distill.Api.Presentation.Hosting;
@@ -40,18 +42,28 @@ namespace Klacks.Distill.Api.Presentation.Hosting;
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Distill:Speech</c>) after Distill's own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
 /// local host (otherwise there is none). The LLM and the MCP area stay switched off (Distill's own LLM code serves the first until
-/// slice 4, its own MCP route the second). The library's hosting area stays in its local mode with all three of its local steps
-/// switched off (host filter, Origin rule, refusal of a binding beyond this computer): Distill's own deployment code keeps every rule
-/// for the owner's computer, the Windows installation, a local network and the internet mode behind its reverse proxy
-/// (<see cref="DeploymentSetup"/>, the request guard, the security headers), and the library's server mode is a later, separately
-/// reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
+/// slice 4, its own MCP route the second). The library's hosting area stays in its local mode; its host filter and Origin rule run in
+/// front of Distill's own rules (<see cref="DeploymentSetup"/>, the request guard, the security headers) as
+/// <see cref="DistillHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
+/// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
+/// separately reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
 /// Distill's session rules by their kind (<see cref="KcEndpointKindPolicies"/>); their JSON writes enums as strings, as
 /// Distill's controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Distill).
 /// </summary>
 public static class KlacksCommonSetup
 {
-    public static IServiceCollection AddDistillKlacksCommon(this IServiceCollection services, IConfiguration configuration)
+    /// <param name="services">The application's services</param>
+    /// <param name="configuration">The configuration (speech addresses, deployment section, listeners, <c>AllowedHosts</c>)</param>
+    /// <param name="isDevelopment">True in the Development environment (the UI's development server may then write)</param>
+    public static IServiceCollection AddDistillKlacksCommon(
+        this IServiceCollection services, IConfiguration configuration, bool isDevelopment = false)
     {
+        var hosting = HostingProfileOf(configuration, isDevelopment);
+        if (hosting.Problems.Count > 0)
+        {
+            throw new InvalidOperationException(DistillHostingProfile.StartRefusedPrefix + string.Join(' ', hosting.Problems));
+        }
+
         services.AddOptions<SpeechServiceOptions>()
             .Bind(configuration.GetSection(SpeechServiceOptions.SectionName))
             .Validate(options => options.NormalizedLocalSttUrl is not null, SpeechServiceOptions.InvalidAddressMessage)
@@ -74,15 +86,24 @@ public static class KlacksCommonSetup
             options.Speech.BuiltInGlossary = SpeechGlossaryBuiltIns.All;
             options.Llm.Enabled = false;
             options.Mcp.Enabled = false;
-            options.Hosting.Mode = KcHostingMode.Local;
-            options.Hosting.LocalHostFilteringEnabled = false;
-            options.Hosting.LocalOriginRuleEnabled = false;
-            options.Hosting.AllowLanAccess = true;
+            hosting.Apply(options.Hosting);
         });
+        if (hosting.NarrowsHostFilter)
+        {
+            services.PostConfigure<HostFilteringOptions>(hosting.NarrowHostFilter);
+        }
+
         services.AddOptions<KlacksCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
             (options, speech) => DistillSpeechAddresses.Apply(speech.Value, options.Speech));
         return services;
     }
+
+    private static DistillHostingProfile HostingProfileOf(IConfiguration configuration, bool isDevelopment) =>
+        DistillHostingProfile.From(
+            configuration.GetSection(DeploymentOptions.SectionName).Get<DeploymentOptions>() ?? new DeploymentOptions(),
+            configuration[DeploymentDefaults.AllowedHostsKey],
+            DeploymentSetup.ReadListeners(configuration),
+            isDevelopment);
 
     public static IEndpointRouteBuilder MapDistillKlacksCommon(this IEndpointRouteBuilder endpoints)
     {

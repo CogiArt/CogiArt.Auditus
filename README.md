@@ -209,8 +209,8 @@ legst du ihn neu an. Entfernen eines Passkeys beendet alle anderen Sitzungen.
 Die API liefert unter `http://127.0.0.1:5080/` auch die Weboberfläche aus, sobald sie gebaut ist: Ihr Build liegt im Ordner
 `Klacks.Distill.Api\wwwroot` (anderer Ordner: Einstellung `Ui:RootPath`; ohne `index.html` darin gibt es nur die API; ein Ordner, der den
 Programmordner ist oder einschliesst oder Konfigurationsdateien `appsettings*.json` enthält, wird nie ausgeliefert). Die Dateien der Oberfläche
-kommen ohne Anmeldung, alles unter `/api` nur mit ihr. Nur `localhost` und `127.0.0.1` werden als Adresse angenommen (Einstellung `AllowedHosts`),
-damit eine fremde Webseite Distill nicht über einen anderen Namen ansprechen kann; `localhost` wird dabei mit 308 auf die eigene Adresse aus `urls` weitergeleitet. Der Schutz gegen fremde Webseiten (Header `X-Distill-Request: 1`, kein Aufruf von einer fremden Seite) gilt für
+kommen ohne Anmeldung, alles unter `/api` nur mit ihr. Nur `localhost`, `127.0.0.1` und `[::1]` werden als Adresse angenommen (im lokalen Netz zusätzlich die Namen aus `AllowedHosts`),
+damit eine fremde Webseite Distill nicht über einen anderen Namen ansprechen kann; `localhost` wird dabei mit 308 auf die eigene Adresse aus `urls` weitergeleitet. Der Schutz gegen fremde Webseiten (Header `X-Distill-Request: 1`, kein Aufruf von einer fremden Seite, kein Schreibaufruf mit Anmelde-Cookie von einer fremden Herkunft) gilt für
 `/api` und für jeden Schreibaufruf, damit sich die Oberfläche auch über einen Link aus einer Mail öffnen lässt. Der Ordner `wwwroot` ist nicht im Git.
 Die API kennt dafür zwei Aufrufe mehr: `POST /api/source-accounts/{id}/test` (Antwort: `ok`, `kind` und `messageCount`; `kind` ist
 `Connected`, `AuthenticationFailed`, `ServerUnreachable`, `TlsFailed`, `FolderNotFound`, `Failed`, `SignInRequired`,

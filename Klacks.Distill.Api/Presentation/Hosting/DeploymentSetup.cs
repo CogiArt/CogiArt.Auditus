@@ -89,7 +89,9 @@ public static class DeploymentSetup
         return builder;
     }
 
-    private static DeploymentListeners ReadListeners(IConfiguration configuration) => new(
+    /// <summary>Where the API listens, as the configuration names it.</summary>
+    /// <param name="configuration">The host configuration</param>
+    public static DeploymentListeners ReadListeners(IConfiguration configuration) => new(
         configuration[DeploymentDefaults.UrlsKey],
         configuration[DeploymentDefaults.HttpPortsKey],
         configuration[DeploymentDefaults.HttpsPortsKey],

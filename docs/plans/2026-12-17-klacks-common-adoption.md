@@ -387,7 +387,10 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
   the native server, the company server, the Windows installation, a local network and the browser extension keep Distill's own
   rules. `KlacksCommonHostingAdoptionTests` starts each setup on the composed host, sends a request (public host over the socket,
   extension write, LAN name) and proves with control cases that each opt-out is needed. The library's server mode is **not** used; the
-  step list for that later, owner-reviewed slice is in the divergences document.
+  step list for that later, owner-reviewed slice is in the divergences document. **Superseded the same day (owner-approved):** host
+  filter and Origin rule are on for the owner's computer, the Windows installation, a local network and the company server, derived per
+  setup by `DistillHostingProfile` without a new setting; the native server keeps them off. Details: divergences document, "Hosting
+  guards on per setup".
 - Speech: `InstallKey` = the speech key when one is set (the requests are the same as before; I1 would otherwise stop the installation
   on the native server, whose Klacks.Stt refuses a keyless installation); the two new states `NeedsAdminKey`/`Refused` have texts in
   Distill's speech UI and in Dodi's `SpeechModels.md`. `AllowKeyOverPlainHttp` stays off (the library's rule equals Distill's).
