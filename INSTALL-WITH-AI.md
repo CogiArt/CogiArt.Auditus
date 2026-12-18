@@ -205,9 +205,9 @@ The model update then says that the address is in a private network or on the se
 The AI calls follow `HTTPS_PROXY`/`HTTP_PROXY`/`NO_PROXY` of the service's environment (`docs/deployment.md`); with a proxy,
 put every approved private destination into `NO_PROXY`.
 
-**Qwen Cloud refuses the key or should not be used with it.** Distill uses Qwen's pay-as-you-go address
-(`https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/`) and needs a pay-as-you-go key. Token Plan keys are allowed by Qwen
-only in interactive coding and agent tools, not in an app like Distill; create a pay-as-you-go key.
+**Qwen Cloud refuses the key.** Qwen Cloud is preset with its Token Plan address
+(`https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/`). A pay-as-you-go key needs the pay-as-you-go address
+(`https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/`): open Qwen Cloud with the pencil and enter that address.
 
 **A mailbox password is rejected.**
 - GMX and WEB.DE: POP3/IMAP access is off by default; switch it on in the provider's settings, then the normal password works (an app

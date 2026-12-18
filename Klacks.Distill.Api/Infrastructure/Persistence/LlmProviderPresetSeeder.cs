@@ -9,8 +9,8 @@ namespace Klacks.Distill.Api.Infrastructure.Persistence;
 /// <summary>
 /// Adds the provider presets, disabled and without key, only while no provider is stored at all (the first start), so a preset the
 /// owner deleted does not come back at the next start. Existing providers are never changed. No models are seeded: model ids go stale,
-/// so the user adds the model he wants or runs the model update. Qwen Cloud is seeded with its pay-as-you-go endpoint, never the
-/// Token Plan endpoint: Qwen Cloud allows Token Plan keys only in interactive coding and agent tools, not in an app backend.
+/// so the user adds the model he wants or runs the model update. Qwen Cloud is preset with its Token Plan address; a pay-as-you-go
+/// key needs the pay-as-you-go address, entered by the user.
 /// </summary>
 /// <param name="repository">Reads and adds the stored providers</param>
 public sealed class LlmProviderPresetSeeder(ILlmSettingsRepository repository)

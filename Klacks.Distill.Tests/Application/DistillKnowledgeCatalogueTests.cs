@@ -531,7 +531,8 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("never changes a default model the owner chose");
         text.ShouldContain("deepseek-flash");
         text.ShouldContain("DeepSeek, Qwen Cloud and Ollama come preset");
-        text.ShouldContain("Qwen Cloud allows Token Plan keys only in interactive coding and agent tools");
+        text.ShouldContain("Qwen Cloud is preset with its Token Plan address");
+        text.ShouldContain("A pay-as-you-go key needs the pay-as-you-go address");
         text.ShouldContain("has a key but is switched off");
         text.ShouldContain("daily token budget");
         _knowledge.Read(DistillKnowledgeTopic.ProviderDiscovery).ShouldContain("switches it on");
