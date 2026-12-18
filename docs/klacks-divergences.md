@@ -338,6 +338,10 @@ Library gaps (requests to the library owner):
   refuses both in the internet mode (403, tested), so nothing opens; but the library alone would let them write with the session cookie.
   Request: an option that switches the own-origin check off (only `AllowedCookieOrigins` count), or the server mode with Distill's
   internet mode (the later slice).
+- **Loopback names are "own" for remote clients too.** With LAN access the library also counts `http://localhost:<port>` and
+  `http://127.0.0.1:<port>` (same scheme and port as the `Host`) as the API's own origin when a LAN client sends them. A page on the
+  LAN client's own `localhost` with that port passes the library's rule; such a fetch is cross-site for the browser, which then sends
+  no `SameSite` session cookie, and Distill's own rule refuses `Sec-Fetch-Site: cross-site` (403), so nothing opens. Same library request as the first point (own origin only for the host of the request).
 - **The local host list always holds the loopback names.** With `LanHosts` the library adds the public host to `localhost`,
   `127.0.0.1` and `[::1]`; for the company server Distill narrows the resolved `HostFilteringOptions` back to the public host with a
   `PostConfigure` (the library's resolved-host check accepts it). Request: an option for a host list without the loopback names.

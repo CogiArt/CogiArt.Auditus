@@ -315,6 +315,19 @@ public class KlacksCommonHostingAdoptionTests
         (await client.SendAsync(Read(StatePath, host))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [TestCase(false, HttpStatusCode.BadRequest)]
+    [TestCase(true, HttpStatusCode.OK)]
+    public async Task The_owner_s_computer_with_a_wildcard_in_allowed_hosts_starts_and_still_refuses_a_foreign_host(
+        bool hostFilterOff, HttpStatusCode expected)
+    {
+        var settings = OfficeSettings();
+        settings[DeploymentDefaults.AllowedHostsKey] = WildcardAllowedHosts;
+        _factory = new DistillApiFactory(settings: settings, overrides: hostFilterOff ? SwitchOff(LocalStep.HostFilter) : null);
+        using var client = _factory.CreateClient();
+
+        (await client.SendAsync(Read(StatePath, AttackerHost))).StatusCode.ShouldBe(expected);
+    }
+
     [TestCase(false, HttpStatusCode.Forbidden)]
     [TestCase(true, HttpStatusCode.NoContent)]
     public async Task The_owner_s_computer_refuses_a_cookie_signed_write_from_a_foreign_origin(bool originRuleOff, HttpStatusCode expected)

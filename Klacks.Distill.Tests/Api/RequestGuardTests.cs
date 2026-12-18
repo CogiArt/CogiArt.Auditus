@@ -2,6 +2,7 @@
 
 using System.Net;
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Hosting;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Presentation.Constants;
@@ -173,15 +174,24 @@ public partial class RequestGuardTests
 
     private static bool IsMcpEndpoint(RouteEndpoint endpoint) => endpoint.Metadata.GetMetadata<DistillMcpEndpointMetadata>() is not null;
 
-    private Task<HttpResponseMessage> GetAsync(string? fetchSite)
+    private async Task<HttpResponseMessage> GetAsync(string? fetchSite)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, NotesPath);
         if (fetchSite is not null)
         {
             request.Headers.Add(RequestGuardHeaders.FetchSiteHeaderName, fetchSite);
+            return await _client.SendAsync(request);
         }
 
-        return _client.SendAsync(request);
+        _client.DefaultRequestHeaders.Remove(RequestGuardHeaders.FetchSiteHeaderName);
+        try
+        {
+            return await _client.SendAsync(request);
+        }
+        finally
+        {
+            _client.DefaultRequestHeaders.Add(RequestGuardHeaders.FetchSiteHeaderName, KcOriginRuleMiddleware.SameOriginValue);
+        }
     }
 
     private static string ToRequestPath(string routeText) =>

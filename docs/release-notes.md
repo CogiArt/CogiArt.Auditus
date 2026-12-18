@@ -5,6 +5,16 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-18: Qwen Cloud preset on the Token Plan address
+
+- Für dich: Qwen Cloud ist jetzt mit der Token-Plan-Adresse voreingestellt. Hatte deine Installation bei Qwen Cloud noch die frühere
+  Voreinstellung (Pay-as-you-go), bekommt sie mit dem Update die Token-Plan-Adresse; eine selbst eingetragene Adresse bleibt. Wer einen
+  Pay-as-you-go-Schlüssel nutzt, trägt die Pay-as-you-go-Adresse mit dem Stift beim Anbieter ein.
+- Live prüfen: Einstellungen, KI-Anbieter, Qwen Cloud zeigt `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/`.
+- Dodi: weiss es (Wissen `AiProvidersAndModels.md`).
+- Technical: `KnownLlmProviderCatalog.QwenCloudEndpoint` is the Token Plan endpoint; migration `QwenTokenPlanPreset` updates
+  `llm_provider_setting.base_url` of `qwen` only where it equals the former pay-as-you-go preset address (Down is a no-op).
+
 ### 2026-12-18: Klacks.Common, hosting guards on per setup
 
 - Für dich: Auf dem Büro-PC, im lokalen Netz und auf dem Firmenserver prüft jetzt zusätzlich die gemeinsame Bibliothek jede Anfrage:
@@ -23,12 +33,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: In einer funktionierenden Installation ändert sich nichts (Server, Firmenserver, Büro-PC, lokales Netz und die
   Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Distill bewusst aus, Distills
-  eigene gelten weiter). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Distill, dass nur
+  eigene gelten weiter; überholt durch den Eintrag "hosting guards on per setup" oben). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Distill, dass nur
   der Admin-Schlüssel des Sprachdienstes es installieren kann, statt endlos neu zu versuchen.
 - Live prüfen: Anmelden und eine Änderung über `https://<öffentlicher Name>`, ein Eintrag aus der Browser-Erweiterung, eine
   Spracheingabe, ein Wechsel auf Ribbon 1 auf dem nativen Server (das Modell muss sich von selbst installieren).
 - Dodi: weiss es (Wissen `SpeechModels.md`: Admin-Schlüssel auf dem Firmenserver).
-- Technical: pin `d158698` -> `2384c72`; hosting area local with host filter, Origin rule and LAN refusal switched off; MCP and LLM
+- Technical: pin `d158698` -> `2384c72`; hosting area local with host filter, Origin rule and LAN refusal switched off (superseded the same day, see above); MCP and LLM
   areas off; the speech key is also the installation key (as before); `errorHandledByApp` marks `RecoveryWayHandledError`; initial
   bundle 1.00 MB (1,003.51 kB, budget warning by 3.51 kB). Details in `docs/klacks-divergences.md`, "Pin 2384c72".
 
