@@ -3,7 +3,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Infrastructure;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +34,7 @@ public class SpeechStatusApiTests
         await TestDatabase.ResetAsync();
         _service = new FakeLocalSttService((request, _) => _answer(request));
         _factory = new DistillApiFactory(
-            services => services.AddHttpClient(LocalSttContract.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service),
+            services => services.AddHttpClient(SpeechClientNames.LocalStt).ConfigurePrimaryHttpMessageHandler(() => _service),
             speechServiceUrl: ServiceAddress);
         _client = await _factory.CreateSignedInClientAsync();
     }

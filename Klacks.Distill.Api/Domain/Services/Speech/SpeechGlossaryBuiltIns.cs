@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Collections.Frozen;
+using Klacks.Common.Api.Speech.Glossary;
 
 namespace Klacks.Distill.Api.Domain.Services.Speech;
 

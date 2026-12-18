@@ -1,12 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using Klacks.Distill.Tests.Application;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Status;
 using Klacks.Distill.Api.Domain.Enums;
-using Klacks.Distill.Api.Infrastructure.Speech;
+using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +39,7 @@ public class VoiceStatusApiTests
         await TestDatabase.ResetAsync();
         _service = new FakeLocalSttService((request, _) => _answer(request));
         _factory = new DistillApiFactory(
-            services => services.AddHttpClient(LocalSttContract.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service),
+            services => services.AddHttpClient(SpeechClientNames.LocalStt).ConfigurePrimaryHttpMessageHandler(() => _service),
             speechServiceUrl: ServiceAddress);
         _client = await _factory.CreateSignedInClientAsync();
     }

@@ -10,8 +10,9 @@ namespace Klacks.Distill.Tests.Architecture;
 /// README's two patterns), never name suffixes: <see cref="Senders"/> build or send a request (the speech clients, the LLM provider
 /// clients, their delegating handlers and the factory that creates the named clients), <see cref="TypeOnly"/> only name an HTTP type
 /// (client names, limits, setups, port interfaces and their empty defaults, the answer readers). Only a sender may call
-/// <c>SendAsync(</c> or <c>CreateClient(</c>. Distill switches the library's speech and LLM areas off (slice 1), so none of these files
-/// is registered; the list still holds because the code is compiled in. Distill's own outbound code is covered by its own guards; this
+/// <c>SendAsync(</c> or <c>CreateClient(</c>. Since slice 2 Distill runs the library's speech area (its speech clients, with
+/// Distill's guarded <c>cloud-stt</c> client handed in through its cloud provider source); the LLM area stays off, so its files are
+/// compiled in but not registered, and the list holds for both. Distill's own outbound code is covered by its own guards; this
 /// one scans only the library. A new library file that names an HTTP type, or a call outside the senders, fails here and needs a
 /// decision before the next pin.
 /// </summary>

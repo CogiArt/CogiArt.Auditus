@@ -5,9 +5,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Status;
+using Klacks.Common.Api.Speech.Stt;
+using Klacks.Common.Api.Speech.Transcription;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Domain.Enums;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
 using Klacks.Distill.Tests.Integration;
@@ -66,7 +68,7 @@ public class SpeechTranscribeApiTests
                     logging.AddFilter(category, LogLevel.Trace);
                 }
             });
-            services.AddHttpClient(LocalSttContract.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service);
+            services.AddHttpClient(SpeechClientNames.LocalStt).ConfigurePrimaryHttpMessageHandler(() => _service);
         },
         speechServiceUrl: ServiceAddress);
         _client = await _factory.CreateSignedInClientAsync();
@@ -99,8 +101,9 @@ public class SpeechTranscribeApiTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
-        body.EnumerateObject().Select(property => property.Name).ShouldBe(["text"]);
+        body.EnumerateObject().Select(property => property.Name).ShouldBe(["text", "correction"]);
         body.GetProperty("text").GetString().ShouldBe(Heard);
+        body.GetProperty("correction").GetString().ShouldBe(SpeechCorrectionOutcomes.Skipped);
     }
 
     [TestCase("")]

@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Settings;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Tests.Integration;
@@ -61,8 +62,9 @@ public class SpeechSettingsApiTests
         var settings = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         settings.EnumerateObject().Select(property => property.Name).ShouldBe(
             ["engine", "spokenReplies", "replyVoice", "aiCorrection", "cleanup", "cleanupService", "cleanupOftenSlow", "recognitionModel",
-                "usableCloudModels"],
+                "usableCloudModels", "localModelsAvailable"],
             ignoreOrder: true);
+        settings.GetProperty("localModelsAvailable").GetBoolean().ShouldBeTrue();
         settings.GetProperty("engine").GetString().ShouldBe("LocalStt");
         settings.GetProperty("spokenReplies").GetBoolean().ShouldBeTrue();
         settings.GetProperty("replyVoice").GetString().ShouldBe("supertonic:F1");

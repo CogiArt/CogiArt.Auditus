@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Speech.Settings;
+using Klacks.Common.Api.Speech.Voice;
 using Klacks.Distill.Api.Application.Commands;
 using Klacks.Distill.Api.Application.Handlers;
 using Klacks.Distill.Api.Application.Interfaces;
@@ -142,7 +144,7 @@ public class NarrowSettingCommandTests
 
     private static SpeechSetting StoredSpeech() => new()
     {
-        Id = SingleRowIds.SpeechSetting,
+        Id = SpeechFieldLimits.SingleRowId,
         Engine = SpeechEngine.None,
         SpokenReplies = true,
         ReplyVoice = "supertonic:M2",
@@ -196,8 +198,11 @@ public class NarrowSettingCommandTests
         new(_settings, new PollingScheduleProvider(_settings, Options()), new ManualTimeProvider(new DateTimeOffset(Now)));
 
     private SetSpokenRepliesCommandHandler SpokenHandler() =>
-        new(_speech, TestSpeechTarget.Create(), new ManualTimeProvider(new DateTimeOffset(Now)));
+        new(Voices());
 
     private SetReplyVoiceCommandHandler VoiceHandler() =>
+        new(Voices());
+
+    private SpeechVoiceSettingsService Voices() =>
         new(_speech, TestSpeechTarget.Create(), new ManualTimeProvider(new DateTimeOffset(Now)));
 }

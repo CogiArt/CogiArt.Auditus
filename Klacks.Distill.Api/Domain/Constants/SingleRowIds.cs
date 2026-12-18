@@ -12,7 +12,6 @@ public static class SingleRowIds
     public const int DistillSetting = 1;
     public const int LinkedDeviceKey = 1;
     public const int ProfilePicture = 1;
-    public const int SpeechSetting = 1;
     public const int OwnerNotificationSetting = 1;
     public const int McpSetting = 1;
     public const int ChannelSetupGuide = 1;

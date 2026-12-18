@@ -2,6 +2,8 @@
 
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Preferences;
+using Klacks.Common.Api.Speech.Glossary;
+using Klacks.Common.Api.Speech.Settings;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
@@ -301,7 +303,7 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.WithoutSpeech);
+        modelBuilder.ApplyKlacksCommonConfigurations();
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()
@@ -413,27 +415,6 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
             entity.ToTable("profile_picture", table =>
                 table.HasCheckConstraint("ck_profile_picture_single_row", $"id = {SingleRowIds.ProfilePicture}"));
             entity.Property(picture => picture.Id).ValueGeneratedNever();
-        });
-
-        modelBuilder.Entity<SpeechSetting>(entity =>
-        {
-            entity.ToTable("speech_setting", table =>
-            {
-                table.HasCheckConstraint("ck_speech_setting_single_row", $"id = {SingleRowIds.SpeechSetting}");
-                table.HasCheckConstraint(
-                    "ck_speech_setting_reply_voice",
-                    $"reply_voice IN ({string.Join(", ", SpeechVoiceIds.All.Select(voice => $"'{voice}'"))})");
-                table.HasCheckConstraint(
-                    "ck_speech_setting_recognition_model",
-                    $"recognition_model IN ({string.Join(", ", SpeechModelIds.RecognitionChoices.Select(model => $"'{model}'"))})");
-            });
-            entity.Property(setting => setting.Id).ValueGeneratedNever();
-        });
-
-        modelBuilder.Entity<SpeechGlossaryEntry>(entity =>
-        {
-            entity.ToTable("speech_glossary_entry");
-            entity.Property(entry => entry.Id).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<SenderBlockRule>(entity =>

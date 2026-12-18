@@ -1,12 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Speech.Settings;
 using Klacks.Distill.Api.Application.Interfaces;
-using Klacks.Distill.Api.Application.Resources;
 
 namespace Klacks.Distill.Api.Application.Services;
 
 /// <summary>
-/// Reads the speech settings that apply now: the stored row, or the defaults of <see cref="LocalSpeechTarget"/>.
+/// Reads the speech settings that apply now, read-only for the assistant: the stored row of the Klacks.Common library's speech area,
+/// or the defaults of its <see cref="LocalSpeechTarget"/>.
 /// </summary>
 /// <param name="repository">Reads the single speech settings row</param>
 /// <param name="target">Supplies the defaults</param>

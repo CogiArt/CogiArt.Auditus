@@ -3,6 +3,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Install;
+using Klacks.Common.Api.Speech.Status;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Services;
@@ -10,16 +12,15 @@ using Klacks.Distill.Api.Infrastructure.Background;
 using Klacks.Distill.Api.Infrastructure.Discourse;
 using Klacks.Distill.Api.Infrastructure.DiscourseAuthorisation;
 using Klacks.Distill.Api.Infrastructure.Graph;
-using Klacks.Distill.Api.Infrastructure.LinkedDevices;
-using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.HackerNews;
 using Klacks.Distill.Api.Infrastructure.Identity;
+using Klacks.Distill.Api.Infrastructure.LinkedDevices;
+using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.Mastodon;
 using Klacks.Distill.Api.Infrastructure.Misskey;
 using Klacks.Distill.Api.Infrastructure.OwnerNotifications;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Slack;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
@@ -266,7 +267,7 @@ internal sealed class DistillApiFactory(
 
             services.AddHttpClient(ProviderConnectivityProbe.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
-            services.AddHttpClient(LocalSttContract.HttpClientName)
+            services.AddHttpClient(SpeechClientNames.LocalStt)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
             services.AddHttpClient(TelegramBotApiContract.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(BotUnreachableInTests)));

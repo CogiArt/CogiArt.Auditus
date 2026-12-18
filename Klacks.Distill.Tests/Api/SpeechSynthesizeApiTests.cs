@@ -4,8 +4,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Stt;
+using Klacks.Common.Api.Speech.Synthesis;
 using Klacks.Distill.Api.Application.Constants;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
@@ -64,7 +65,7 @@ public class SpeechSynthesizeApiTests
                     logging.AddFilter(category, LogLevel.Trace);
                 }
             });
-            services.AddHttpClient(LocalSttContract.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => _service);
+            services.AddHttpClient(SpeechClientNames.LocalStt).ConfigurePrimaryHttpMessageHandler(() => _service);
         },
         speechServiceUrl: ServiceAddress);
         _client = await _factory.CreateSignedInClientAsync();
@@ -161,7 +162,7 @@ public class SpeechSynthesizeApiTests
         }
 
         using var body = JsonDocument.Parse(forwarded.Body!);
-        body.RootElement.GetProperty("input").GetString().ShouldBe($"Hallo {SpeechSynthesisRules.WithheldWord[language]}.");
+        body.RootElement.GetProperty("input").GetString().ShouldBe($"Hallo {SpokenWithheldWords.ByLanguage[language]}.");
         body.RootElement.GetProperty("voice").GetString().ShouldBe("supertonic:F1");
         body.RootElement.GetProperty("language").GetString().ShouldBe(language);
     }

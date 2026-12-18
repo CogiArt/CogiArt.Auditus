@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); slices 2-5 open.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); slices 3-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -326,6 +326,44 @@ budget.
 
 Verification: full Distill test suite; composed-host wire test; on staging/locally with the real Klacks.Stt: dictation de/en/fr/it,
 cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live test by owner (section 7).
+
+### Slice 2: status (2026-12-18, not deployed)
+
+- Pin unchanged: `d158698`. Not raised to the library's main: `b2bb0ed` (Speech.InstallKey) would stop the automatic model
+  installation for every keyless Klacks.Stt (the owner's computer, the Windows bundle), and main adds the package
+  `ModelContextProtocol.AspNetCore`, which this slice may not take. `InstallKey` is therefore not used; the installer sends the
+  speech key as before. Library request: install without a key when Klacks.Stt runs without one, or an app opt-in.
+- API: Distill's speech controllers, commands, queries, handlers, resources, enums, entities, repositories, clients, refiner,
+  cleaner, corrector, guards, limits and installer deleted (about 150 files). Wiring in `Presentation/Hosting/KlacksCommonSetup.cs`
+  (`Speech.Enabled`, both `Require…` switches on, `BuiltInGlossary`, `JsonStringEnumConverter` for the minimal-API JSON);
+  `DistillSpeechAddresses` hands the addresses over only after Distill's rules (a refused speech address stops the start, a remote
+  cleanup address is not handed over). Ports: `DistillSpeechCorrectionModelResolver` (default model through
+  `IAssistantLlmResolver`, pseudonymised for a cloud model, leftover-token check), `DistillCloudSpeechProviderSource` (guarded
+  `cloud-stt` client), `SpeechGlossaryNameSource`, `DistillLlmUsageMeter` (over `AssistantUsageMeter`), `DistillSpokenTextFilter`
+  (over `SpokenTokenFilter`). Skills call `SpeechVoiceSettingsService`; `ISpeechSettingsReader` stays as the assistant's read-only door.
+- Deviations from the text above: the installer moved now, not in slice 5 (the library's speech area brings it at this pin; two
+  installers must not run). Only `local-stt` and `local-cleanup` were duplicate client names; `llm`, `llm-sync`, `llm-discovery` and
+  `cloud-stt` stay Distill's (the library registers them only with its LLM area), so the move of the private-address rules into an
+  `ILlmHttpClientCustomizer` stays in slice 4. The correction prompt is the library's: same system text and message, only the output
+  cap differs (`SpeechOutputTokenCap`), recorded in `docs/klacks-divergences.md`.
+- Migration: none. `has-pending-model-changes`: "No changes have been made to the model since the last migration." Rows written the old way (`speech_setting`, `speech_glossary_entry`) are
+  read unchanged and changed in the same columns (`KlacksCommonSpeechAdoptionTests`).
+- Proof of the pseudonymisation: `SpeechCorrectionWireTests` (composed host, real OpenAI-compatible provider, recorded bytes: no name,
+  no address, only tokens; restored answer `corrected`; an unknown token `uncorrected-error`); with `Mask` disabled on purpose both
+  tests fail. Port guard: every port resolves to Distill's type, once (`KlacksCommonSpeechAdoptionTests`).
+- Guards: `LlmStoredEndpointGuardTests` builds the clients together with the library (passes); `SpeechSynthesisCodeFiles` lists the
+  moved files in the submodule (Distill's log rules run over them; a const template is checked as its literal);
+  `GuardHandlerSendOverrideGuardTests` without the moved `LocalSttApiKeyHandler`; open point (c) of slice 1 done: every
+  `KcStorageKey` has exactly one owner under `distill.` (`cookie-only-session.guard.spec.ts`).
+- Tests: full Distill suite 14 866 (14 861 passed, 4 skipped, 1 failed: the known flake
+  `LinkedDeviceAccountSessionTests.The_unlink_wait_is_bounded_by_its_fake_time`, green when run alone); after the review fixes the
+  1 556 affected tests (speech, voice, architecture, adoption, endpoint guard, knowledge) green again. UI (one guard spec touched):
+  lint clean, 445 files / 7 680 tests. Release publish of the API green.
+- Reviews: clean-architecture 0 red (fixed: two orphaned enums, stale doc names; disposal of the cloud client on an exception),
+  security 0 red (fixed: the code-shape guard now also covers the library's recognition clients, cleaner, corrector, refiner and
+  duration log; one library log call of the failure kind is listed as reviewed).
+- Owner checks live: dictation de/en/fr/it with AI correction (default model local and cloud), a name-list entry, cleanup on and off
+  (shared 3 s), a voice sample (does it sound the same?), the automatic model installation on a fresh machine.
 
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 

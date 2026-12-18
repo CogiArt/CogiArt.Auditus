@@ -3,12 +3,15 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Klacks.Distill.Api.Application.Commands;
-using Klacks.Distill.Api.Application.Handlers;
+using Klacks.Common.Api.Speech.Settings;
+using Klacks.Common.Api.Speech.Status;
+using Klacks.Common.Api.Speech.Synthesis;
+using Klacks.Common.Api.Speech.Transcription;
+using Klacks.Common.Api.Speech.Voice;
 using Klacks.Distill.Api.Application.Resources;
+using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Application;
 using NSubstitute;
 using Shouldly;
@@ -16,10 +19,11 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Infrastructure;
 
 /// <summary>
-/// The runtime counterpart of the code guards for spoken replies: the real handler and the real client run every outcome (success,
+/// The runtime counterpart of the code guards for spoken replies: the Klacks.Common library's synthesis service with Distill's
+/// spoken-text filter and the library's real client run every outcome (success,
 /// busy, refused with a message, a success that is no audio, no answer, a throwing service) with markers in the spoken text, in the
 /// service's error message and in its answer body, and no marker may appear in any log line, any exception text, the
-/// answer body that the failure kind becomes, or the string form of the input, the command and the result.
+/// answer body that the failure kind becomes, or the string form of the input and the result.
 /// </summary>
 [TestFixture]
 public class SpeechLogLeakTests
@@ -78,7 +82,6 @@ public class SpeechLogLeakTests
         var input = new SpeechSynthesisInput { Text = TextMarker, Language = Language };
 
         input.ToString().ShouldNotContain(TextMarker);
-        new SynthesizeSpeechCommand(TextMarker, Language).ToString().ShouldNotContain(TextMarker);
         SpeechSynthesisResult.Synthesized(Encoding.ASCII.GetBytes(TextMarker)).ToString().ShouldNotContain(TextMarker);
         SpeechSynthesisResult.Failed(SpeechFailureKind.Busy, 5).ToString().ShouldNotContain(TextMarker);
         new VoiceStatus(false, SpeechFailureKind.Unreachable, true, "supertonic:F1", SpeechModelInstallState.Ready).ToString().ShouldNotContain(TextMarker);
@@ -86,17 +89,24 @@ public class SpeechLogLeakTests
 
     private async Task<SpeechSynthesisResult> SynthesizeAsync(Func<CapturedSttRequest, HttpResponseMessage> respond)
     {
-        var service = new FakeLocalSttService((captured, _) => Task.FromResult(respond(captured)));
+        var fake = new FakeLocalSttService((captured, _) => Task.FromResult(respond(captured)));
         var factory = Substitute.For<IHttpClientFactory>();
-        factory.CreateClient(LocalSttContract.HttpClientName)
-            .Returns(_ => new HttpClient(service, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
+        factory.CreateClient(SpeechClientNames.LocalStt)
+            .Returns(_ => new HttpClient(fake, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var repository = new FakeSpeechSettingsRepository { Stored = new SpeechSetting { Id = 1, Engine = SpeechEngine.LocalStt } };
         var client = new LocalTtsClient(factory, new CapturingLogger<LocalTtsClient>(_logs), new ManualTimeProvider(Now));
-        var handler = new SynthesizeSpeechCommandHandler(repository, TestSpeechTarget.Create(BaseUrl), client, ReadyModels.Create());
+        var service = new SpeechSynthesisService(
+            repository,
+            TestSpeechTarget.Create(BaseUrl),
+            client,
+            ReadyModels.Create(),
+            new SpokenTextPreparer(new DistillSpokenTextFilter()),
+            new CapturingLogger<SpeechSynthesisService>(_logs),
+            new ManualTimeProvider(Now));
 
         try
         {
-            return await handler.Handle(new SynthesizeSpeechCommand(TextMarker + " bleibt hier.", Language), CancellationToken.None);
+            return await service.SynthesizeAsync(TextMarker + " bleibt hier.", Language, CancellationToken.None);
         }
         catch (InvalidOperationException)
         {

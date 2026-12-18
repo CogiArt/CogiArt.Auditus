@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Net;
+using Klacks.Common.Api.Llm.Clients;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Application.Services;
@@ -8,8 +9,9 @@ using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.Security;
-using Klacks.Distill.Api.Infrastructure.Speech;
+using Klacks.Distill.Api.Presentation.Hosting;
 using Klacks.Distill.Tests.Application;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Shouldly;
@@ -22,7 +24,9 @@ namespace Klacks.Distill.Tests.Infrastructure;
 /// server installation (the internet mode) refuses a connection to a private, loopback, link-local or reserved address at connect
 /// time unless the owner approved that address for the port, and follows the server's own proxy configuration (a destination behind
 /// the proxy is checked before the request is sent); the local mode connects as before, so a model on the own computer or in the
-/// own network keeps working.
+/// own network keeps working. The clients are built as the application composes them: Distill's registrations, then the Klacks.Common
+/// library with its speech area (registered in the same order as <c>Program.cs</c>), so a library registration under one of these
+/// names would show here.
 /// </summary>
 [TestFixture]
 public class LlmStoredEndpointGuardTests
@@ -33,7 +37,7 @@ public class LlmStoredEndpointGuardTests
 
     private static readonly string[] ClientNames =
         [LlmProviderFactory.HttpClientName, LlmModelEndpointClient.HttpClientName, ProviderWebSearchClient.HttpClientName,
-            CloudSttClient.HttpClientName];
+            LlmHttpClientNames.CloudStt];
 
     private static IEnumerable<TestCaseData> BlockedTargets()
     {
@@ -313,6 +317,7 @@ public class LlmStoredEndpointGuardTests
         }
 
         services.AddLlmHttpClient().AddLlmSyncHttpClient().AddLlmWebSearchHttpClient().AddCloudSttHttpClient().AddLlmDiscoveryHttpClient();
+        services.AddDistillKlacksCommon(new ConfigurationBuilder().Build());
         return services.BuildServiceProvider();
     }
 

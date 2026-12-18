@@ -1,10 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Llm.Clients;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Infrastructure.Security;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -83,7 +83,7 @@ public static class LlmHttpClientSetup
     public static IServiceCollection AddCloudSttHttpClient(this IServiceCollection services)
     {
         services.AddStoredEndpointGuard().AddHttpClient(
-                CloudSttClient.HttpClientName,
+                LlmHttpClientNames.CloudStt,
                 client => client.Timeout = Timeout.InfiniteTimeSpan)
             .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)

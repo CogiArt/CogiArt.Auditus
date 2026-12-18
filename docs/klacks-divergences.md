@@ -167,6 +167,9 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
 
 ## Assistant (delivery 2: speech)
 
+Since slice 2 of the Klacks.Common adoption the classes named in this section live in the library (`common/Klacks.Common`,
+`Klacks.Common.Api/Speech/...`) with the same behaviour; see "Slice 2: the speech area" below for what differs.
+
 - `Application/Services/TtsTextSanitizer.cs`: copied 1:1 from Klacks.Api (namespace only).
 - `TtsTextChunker` is not ported to the API: its meaning moved to the Ui (`speech-sentence-splitter.helper.ts`), which cuts the
   streamed answer into sentences (a sentence end plus white space from 24 characters, a forced cut at 400, surrogate safe). The API
@@ -241,3 +244,34 @@ The shared settings library of Pennino and Distill is a git submodule, not a cop
   unrestricted session (`KcEndpointKindPolicies`), though slice 1 maps none.
 - Outbound HTTP of the library at this pin: the files of its README section "Outbound HTTP", guarded by
   `CommonOutboundHttpGuardTests`.
+
+### Slice 2: the speech area (2026-12-18)
+
+The pin stays at `d158698`. The speech area is now registered and mapped (`Speech.Enabled`, `ApplyKlacksCommonConfigurations()`
+with the speech tables, `MapKlacksCommonSpeech`); the LLM area stays off. Distill's own speech code is gone apart from what the
+library leaves to the app. Differences a reader of the code or the owner can notice:
+
+- **InstallKey not adopted.** The library's `Speech.InstallKey` (only from library commit `b2bb0ed`, one commit above the pin) sends
+  model installations only with a separate key. Distill's Klacks.Stt on the owner's computer and in the Windows bundle runs without
+  any key, so with that commit the models would never be installed there by themselves. At `d158698` the installer sends the speech
+  key (`Distill:Speech:ApiKey`, on the native server the same value as `Stt__ApiKey`), exactly as Distill's own installer did. The
+  library's main also adds a new package (`ModelContextProtocol.AspNetCore`), which this slice may not take. Request to the library:
+  allow installing without a key when Klacks.Stt itself runs without one, or let the app opt in.
+- **Installer moved early.** The plan kept Distill's installer until slice 5; at this pin the library's speech area brings its own
+  hosted installer with the same rules, and two installers must not run, so Distill's copy was deleted in this slice.
+- **One time budget.** The cleanup and the AI correction share 3 seconds after the recognition (`SpeechPostProcessingLimits`), the
+  correction needs at least 0.5 seconds of it. Distill's own code gave each step 3 seconds.
+- **Output token cap.** The correction asks for at most `min(1024, 2 × estimated transcript tokens + 32)` output tokens
+  (`SpeechOutputTokenCap`); Distill's own code asked for a fixed 1024. The system text and the message format are the same.
+- **Answers.** `POST /api/speech/transcribe` also answers `correction` (`corrected`, `uncorrected-timeout`, `uncorrected-error`,
+  `skipped`), `GET /api/speech/settings` also `localModelsAvailable`; both additive, the UI ignores them. The library writes one
+  duration log line per transcription and per model installation (ids, milliseconds and outcomes, no text).
+- **Correction model.** With the LLM area off, the correction keeps using the owner's default model through Distill's resolver, as
+  before (`DistillSpeechCorrectionModelResolver`). The library's own resolver would need an explicitly chosen model; that comes with the
+  LLM area (slice 4).
+- **Named HTTP clients.** Only the two the library registers in its speech area (`local-stt`, `local-cleanup`) were duplicates and are
+  gone from Distill. `llm`, `llm-sync`, `llm-discovery` and `cloud-stt` stay Distill's (with its private-address guard), because the
+  library registers them only with its LLM area; moving the private-address rules into an `ILlmHttpClientCustomizer` waits for slice
+  4. `LlmStoredEndpointGuardTests` builds these clients together with the library and passes.
+- **Guards over library code.** `SpeechSynthesisCodeFiles` now lists the moved files in the submodule, so Distill's log and shape rules
+  keep running over the code Distill ships; a log template held in a constant of the same file is checked as the literal it holds.

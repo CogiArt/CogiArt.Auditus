@@ -71,7 +71,7 @@ public static partial class WriteRouteScan
     private static IEnumerable<WriteRoute> LibraryRoutes(IAuthorizationPolicyProvider policies)
     {
         var builder = WebApplication.CreateSlimBuilder();
-        builder.Services.AddDistillKlacksCommon();
+        builder.Services.AddDistillKlacksCommon(builder.Configuration);
         using var app = builder.Build();
         app.MapDistillKlacksCommon();
         var routes = new List<WriteRoute>();

@@ -1162,7 +1162,7 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("the names of senders and accounts never go along");
         text.ShouldContain("notify-only mode or of messages excluded from AI are never used");
         text.ShouldContain("counts against the daily token budget");
-        text.ShouldContain("within 3 seconds");
+        text.ShouldContain("share one budget of 3 seconds");
         text.ShouldContain("silently keeps the text of step 1");
         text.ShouldContain("never sent by itself");
         text.ShouldContain("never goes to the model provider");
@@ -1185,7 +1185,7 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("off by default");
         text.ShouldContain("never in the settings page");
         text.ShouldContain("never to a cloud");
-        text.ShouldContain("within 3 seconds");
+        text.ShouldContain("share one budget of 3 seconds");
         text.ShouldContain("exactly what it does without the switch");
         text.ShouldContain("never switches the smoothing off by itself");
         text.ShouldContain("never smooths");

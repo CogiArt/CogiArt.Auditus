@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Glossary;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Tests.Integration;
@@ -124,7 +125,7 @@ public class SpeechGlossaryApiTests
         {
             for (var index = 0; index < SpeechGlossaryLimits.MaxOwnEntries; index++)
             {
-                context.SpeechGlossaryEntries.Add(new Klacks.Distill.Api.Domain.Models.SpeechGlossaryEntry
+                context.SpeechGlossaryEntries.Add(new SpeechGlossaryEntry
                 {
                     Id = Guid.NewGuid(), Term = $"Name {index}", CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow,
                 });

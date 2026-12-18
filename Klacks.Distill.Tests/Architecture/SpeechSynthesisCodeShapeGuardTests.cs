@@ -10,13 +10,22 @@ namespace Klacks.Distill.Tests.Architecture;
 /// top-level type per file named like the file, no numeric literal other than 0 and 1 outside a constant, no log call that carries
 /// content or an exception (the rules of <see cref="AssistantLogStatementRules"/>), and no log template that names the spoken text,
 /// the audio, the body, the address or the key as a placeholder. The rules are the ones of <see cref="AssistantCodeShapeRules"/>; the
-/// placeholder rule is proven by bad samples here.
+/// placeholder rule is proven by bad samples here. A log call whose template is a string constant of the same file (the style of the
+/// Klacks.Common library, also joined from several literals) is checked as if the literal stood in the call. A library log call that
+/// Distill's rules flag but that was read and found harmless is listed with its reason in <see cref="ReviewedLibraryLogCalls"/>
+/// (CloudSttClient logs <c>result.Failure</c>, the failure kind, never the answer); an entry that no longer matches fails, so a new pin
+/// is read again.
 /// </summary>
 [TestFixture]
 public partial class SpeechSynthesisCodeShapeGuardTests
 {
-    private const int ExpectedFileCount = 28;
+    private const int ExpectedFileCount = 36;
     private const int MinimumClientLogCalls = 3;
+
+    private static readonly (string File, string Violation)[] ReviewedLibraryLogCalls =
+    [
+        ("Klacks.Common.Api/Speech/Cloud/CloudSttClient.cs", "content variable 'result' in the log call"),
+    ];
 
     [Test]
     public void The_guard_sees_every_listed_file()
@@ -52,21 +61,36 @@ public partial class SpeechSynthesisCodeShapeGuardTests
     [Test]
     public void No_log_call_carries_content_an_exception_or_a_placeholder_for_the_text()
     {
-        var offenders = SpeechSynthesisCodeFiles.Paths()
-            .SelectMany(path =>
-            {
-                var source = File.ReadAllText(path);
-                return AssistantLogStatementRules.Violations(source).Concat(PlaceholderViolations(source)).Select(violation => $"{RepositoryPaths.Relative(path)}: {violation}");
-            })
-            .ToList();
+        var offenders = LogViolations().Where(found => !IsReviewed(found)).Select(found => $"{RepositoryPaths.Relative(found.Path)}: {found.Violation}").ToList();
 
         offenders.ShouldBeEmpty();
     }
 
     [Test]
+    public void Every_reviewed_library_log_call_is_still_there()
+    {
+        var found = LogViolations().ToList();
+
+        ReviewedLibraryLogCalls.Where(reviewed => !found.Any(item => Matches(item, reviewed))).ShouldBeEmpty();
+    }
+
+    private static IEnumerable<(string Path, string Violation)> LogViolations() =>
+        SpeechSynthesisCodeFiles.Paths().SelectMany(path =>
+        {
+            var source = WithTemplateConstantsInlined(File.ReadAllText(path));
+            return AssistantLogStatementRules.Violations(source).Concat(PlaceholderViolations(source)).Select(violation => (path, violation));
+        });
+
+    private static bool IsReviewed((string Path, string Violation) found) => ReviewedLibraryLogCalls.Any(reviewed => Matches(found, reviewed));
+
+    private static bool Matches((string Path, string Violation) found, (string File, string Violation) reviewed) =>
+        found.Path.Replace('\\', '/').EndsWith(reviewed.File, StringComparison.Ordinal)
+        && found.Violation.EndsWith(reviewed.Violation, StringComparison.Ordinal);
+
+    [Test]
     public void The_log_rules_see_the_log_calls_of_the_voice_client()
     {
-        var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), "Infrastructure", "Speech", "LocalTtsClient.cs"));
+        var source = File.ReadAllText(SpeechSynthesisCodeFiles.LocalTtsClient());
 
         AssistantLogStatementRules.LogCallCount(source).ShouldBeGreaterThanOrEqualTo(MinimumClientLogCalls);
     }
@@ -90,6 +114,28 @@ public partial class SpeechSynthesisCodeShapeGuardTests
     private static IEnumerable<string> PlaceholderViolations(string source) =>
         TextPlaceholder().Matches(source).Select(match => $"log placeholder {match.Value} names content");
 
+    [TestCase("const string DurationTemplate = \"Took {Ms} ms\";\nlogger.LogInformation(DurationTemplate, ms);", false)]
+    [TestCase("const string LeakTemplate = \"Spoke {Text}\";\nlogger.LogInformation(LeakTemplate, text);", true)]
+    [TestCase("const string Joined =\n    \"Took {Ms} ms, \"\n    + \"outcome {Outcome}\";\nlogger.LogInformation(Joined, ms, outcome);", false)]
+    [TestCase("logger.LogInformation(template, ms);", true)]
+    public void A_template_constant_of_the_same_file_is_checked_like_the_literal_it_holds(string source, bool offends)
+    {
+        var inlined = WithTemplateConstantsInlined(source);
+
+        AssistantLogStatementRules.Violations(inlined).Concat(PlaceholderViolations(inlined)).Any().ShouldBe(offends);
+    }
+
+    private static string WithTemplateConstantsInlined(string source) =>
+        TemplateConstant().Matches(source).Aggregate(
+            source,
+            (text, constant) => Regex.Replace(
+                text,
+                $@"(\bLog\w*\(\s*){Regex.Escape(constant.Groups["name"].Value)}\b",
+                match => match.Groups[1].Value + constant.Groups["literal"].Value));
+
     [GeneratedRegex(@"\{(?:text|input|body|url|address|audio|apikey|key|wav)\}", RegexOptions.IgnoreCase)]
     private static partial Regex TextPlaceholder();
+
+    [GeneratedRegex(@"const string (?<name>\w+) =\s*(?<literal>""(?:[^""\\]|\\.)*""(?:\s*\+\s*""(?:[^""\\]|\\.)*"")*);")]
+    private static partial Regex TemplateConstant();
 }

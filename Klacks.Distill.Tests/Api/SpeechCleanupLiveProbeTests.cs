@@ -6,8 +6,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Klacks.Common.Api.Speech.Stt;
 using Klacks.Distill.Api.Application.Constants;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
 using Klacks.Distill.Tests.Integration;
@@ -53,7 +53,7 @@ public class SpeechCleanupLiveProbeTests
             Content = new StringContent(JsonSerializer.Serialize(new { text = _heard }), Encoding.UTF8, "application/json"),
         }));
         using var factory = DistillApiFactory.StartOnKestrel(
-            services => services.AddHttpClient(LocalSttContract.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => speech),
+            services => services.AddHttpClient(SpeechClientNames.LocalStt).ConfigurePrimaryHttpMessageHandler(() => speech),
             speechServiceUrl: SpeechAddress,
             settings: new Dictionary<string, string?> { [DistillApiFactory.SpeechCleanupUrlKey] = CleanupAddress });
         using var client = await factory.CreateSignedInClientAsync();

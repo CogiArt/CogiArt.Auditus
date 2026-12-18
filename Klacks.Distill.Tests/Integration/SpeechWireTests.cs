@@ -4,7 +4,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Klacks.Distill.Api.Infrastructure.Speech;
 using Klacks.Distill.Tests.Api;
 using Klacks.Distill.Tests.Application;
 using Klacks.Distill.Tests.Infrastructure;
@@ -42,7 +41,7 @@ public class SpeechWireTests
         _speech = await FakeLoopbackSpeechService.StartAsync(Audio);
         _factory = DistillApiFactory.StartOnKestrel(services =>
         {
-            services.AddHttpClient(LocalSttContract.HttpClientName)
+            services.AddHttpClient(SpeechClientNames.LocalStt)
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
             services.ConfigureAll<HttpClientFactoryOptions>(options =>
                 options.HttpMessageHandlerBuilderActions.Add(builder =>

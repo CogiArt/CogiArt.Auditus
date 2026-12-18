@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Speech.Stt;
+using Klacks.Common.Api.Speech.Synthesis;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Services;
 using Klacks.Distill.Api.Domain.Constants;
@@ -185,7 +187,7 @@ public class SpokenTokenFilterTests
     [TestCase("it", "sconosciuto")]
     public void The_withheld_word_follows_the_language(string language, string expected)
     {
-        SpeechSynthesisRules.WithheldWord[language].ShouldBe(expected);
-        SpeechRules.Languages.ShouldAllBe(code => SpeechSynthesisRules.WithheldWord.ContainsKey(code));
+        SpokenWithheldWords.ByLanguage[language].ShouldBe(expected);
+        SpeechRules.Languages.ShouldAllBe(code => SpokenWithheldWords.ByLanguage.ContainsKey(code));
     }
 }

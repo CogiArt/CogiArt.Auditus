@@ -6,12 +6,15 @@ using System.Text.Json;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Llm;
 using Klacks.Common.Api.Speech;
+using Klacks.Common.Api.Speech.Install;
 using Klacks.Distill.Api.Application.Preferences;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Presentation.Hosting;
+using Klacks.Distill.Tests.Infrastructure;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
@@ -21,11 +24,12 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Api;
 
 /// <summary>
-/// Slice 1 of the Klacks.Common adoption (theme and UI language through the library). The database keeps the schema of the release
-/// before it: no pending migration, no model change against the snapshot, and a preference row written the way the previous release wrote
-/// it is read by the library unchanged, on a host whose start ran the library's model check (speech and LLM tables off, as Distill
-/// switches both areas off). The composed host uses Distill's owner and its note-language hook, and the library registers no
-/// speech or LLM service, no named HTTP client and no hosted service other than its model check.
+/// Slices 1 and 2 of the Klacks.Common adoption (theme and UI language, then the speech area, through the library). The database keeps
+/// the schema of the release before them: no pending migration, no model change against the snapshot, and a preference row written the
+/// way the previous release wrote it is read by the library unchanged, on a host whose start ran the library's model check (speech tables
+/// on, LLM tables off). The composed host uses Distill's owner and its note-language hook; the library registers no LLM service, and of
+/// the speech area only the two named clients for the own speech service and its hosted model installer besides its model check (the
+/// test host takes the installer out, so no test reaches a speech service).
 /// </summary>
 [TestFixture]
 public class KlacksCommonAdoptionTests
@@ -57,7 +61,7 @@ public class KlacksCommonAdoptionTests
     }
 
     [Test]
-    public async Task Slice_one_needs_no_migration_and_changes_no_model()
+    public async Task The_adoption_needs_no_migration_and_changes_no_model()
     {
         await using var context = TestDatabase.CreateContext();
 
@@ -97,7 +101,7 @@ public class KlacksCommonAdoptionTests
         scope.ServiceProvider.GetServices<ICurrentOwnerId>().Count().ShouldBe(1);
         scope.ServiceProvider.GetRequiredService<IUiLanguageChangedHook>().ShouldBeOfType<NoteLanguageFollowsUiLanguage>();
         scope.ServiceProvider.GetServices<IUiLanguageChangedHook>().Count().ShouldBe(1);
-        _factory.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Speech.Enabled.ShouldBeFalse();
+        _factory.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Speech.Enabled.ShouldBeTrue();
         _factory.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Llm.Enabled.ShouldBeFalse();
     }
 
@@ -111,15 +115,24 @@ public class KlacksCommonAdoptionTests
     }
 
     [Test]
-    public void The_library_registers_no_named_http_client_and_no_speech_or_llm_service()
+    public void The_library_registers_only_the_two_speech_clients_its_installer_and_no_llm_service()
     {
-        var services = new ServiceCollection().AddDistillKlacksCommon();
-        string[] areas = [typeof(KcSpeechOptions).Namespace!, typeof(KcLlmOptions).Namespace!];
+        var services = new ServiceCollection().AddDistillKlacksCommon(new ConfigurationBuilder().Build());
+        var llmArea = typeof(KcLlmOptions).Namespace!;
 
-        services.Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<HttpClientFactoryOptions>)).ShouldBeEmpty();
+        services.Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<HttpClientFactoryOptions>))
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<ConfigureNamedOptions<HttpClientFactoryOptions>>()
+            .Select(options => options.Name)
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ShouldBe([SpeechClientNames.LocalCleanup, SpeechClientNames.LocalStt]);
+        services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService))
+            .Select(descriptor => descriptor.ImplementationType)
+            .ShouldBe([typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(SpeechModelInstallService)], ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))
-            .Where(name => areas.Any(area => name.StartsWith(area, StringComparison.Ordinal)))
+            .Where(name => name.StartsWith(llmArea, StringComparison.Ordinal))
             .ShouldBeEmpty();
     }
 }
