@@ -363,6 +363,19 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
 - Reviews: clean-architecture 0 red (fixed: two orphaned enums, stale doc names; disposal of the cloud client on an exception),
   security 0 red (fixed: the code-shape guard now also covers the library's recognition clients, cleaner, corrector, refiner and
   duration log; one library log call of the failure kind is listed as reviewed).
+- Security yellow point closed (2026-12-18): runtime tests on the composed host. `SpeechTranscriptionLogLeakTests` (20 cases:
+  cloud recognition ok/500/401/429/not JSON/exception, AI correction by a pseudonymised cloud model and the cleanup each
+  ok/500/401/not JSON/exception/unknown token, the providers' error answers holding a secret-looking string, the transcript, a name
+  and a mail address): no log line or logged exception of any category holds the transcript, a name or address raw or as a token, a
+  key or an error answer; each case proves its path ran (request sent, duration line written). `SpeechKeyDestinationTests` (29 cases,
+  real clients and handlers, every service on a real loopback port; `DistillApiFactory(realSpeechClient: true)` keeps the library's
+  local speech client): the local speech key only to the speech address, the cloud key only to its provider's stored address, the
+  correction key only to its provider, the cleanup service no key; 301/302/303/307/308 of each of the four is not followed (the
+  target host receives nothing; with `AllowAutoRedirect = true` put in on purpose all 20 cases fail); a stored provider moved to
+  plain http on another host is never called, such a speech address stops the start also with a key, a remote cleanup address is
+  never called. Finding, fixed in Distill: the `llm`, `llm-sync` and web search clients kept the HTTP client's own log lines, whose
+  failure line holds the full exception text of the call (the correction's exception text reached the log); they now remove them
+  like `cloud-stt` (`LlmHttpClientSetup`). No finding in the library. Full suite afterwards 14 921 (14 917 passed, 4 skipped, 0 failed).
 - Owner checks live: dictation de/en/fr/it with AI correction (default model local and cloud), a name-list entry, cleanup on and off
   (shared 3 s), a voice sample (does it sound the same?), the automatic model installation on a fresh machine.
 

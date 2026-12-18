@@ -21,7 +21,8 @@ namespace Klacks.Distill.Api.Infrastructure.Llm;
 /// Distill, connects to it. A connection of these clients is reused for at most two minutes
 /// (<see cref="PooledConnectionMinutes"/>), so a removed approval stops requests on an open connection after that time at the
 /// latest, however long a caller keeps its client. The local mode connects as before, so a model on the own computer or in the
-/// own network (Ollama) works there. The discovery client never reaches a private address, approved or not: its destinations come
+/// own network (Ollama) works there. The clients that carry a stored key (model calls, model update, provider web search, cloud speech
+/// recognition) write none of the HTTP client's own log lines, because a failure line holds the full exception text of the call. The discovery client never reaches a private address, approved or not: its destinations come
 /// from the built-in catalog and from a web search, never from the owner. In the internet mode its destination behind a proxy is checked too.
 /// </summary>
 public static class LlmHttpClientSetup
@@ -33,6 +34,7 @@ public static class LlmHttpClientSetup
         services.AddStoredEndpointGuard().AddHttpClient(
                 LlmProviderFactory.HttpClientName,
                 client => client.Timeout = TimeSpan.FromMinutes(LlmProviderFactory.HttpTimeoutMinutes))
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)
             .AddHttpMessageHandler(DestinationGuardHandler);
         return services;
@@ -51,6 +53,7 @@ public static class LlmHttpClientSetup
                     client.Timeout = TimeSpan.FromSeconds(LlmModelEndpointClient.ListTimeoutSeconds);
                     client.MaxResponseContentBufferSize = LlmModelEndpointClient.MaxListBytes;
                 })
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)
             .AddHttpMessageHandler(() => new ResponseObservingHandler())
             .AddHttpMessageHandler(DestinationGuardHandler);
@@ -70,6 +73,7 @@ public static class LlmHttpClientSetup
                     client.Timeout = TimeSpan.FromSeconds(WebSearchLimits.TimeoutSeconds);
                     client.MaxResponseContentBufferSize = ProviderWebSearchClient.MaxAnswerBytes;
                 })
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(StoredEndpointHandler)
             .AddHttpMessageHandler(DestinationGuardHandler);
         return services;

@@ -55,6 +55,9 @@ namespace Klacks.Distill.Tests.Api;
 /// <param name="speechServiceUrl">The configured address of the local speech service; by default <see cref="TestSpeechServiceUrl"/>,
 /// never the address of the owner's running Klacks.Stt. Its client is the throwing stand-in unless a test replaces it</param>
 /// <param name="settings">Further configuration values (for example the section <c>Distill:Deployment</c>), applied after the defaults</param>
+/// <param name="realSpeechClient">Keeps the library's own client of the local speech service (its key handler and its handler that
+/// follows no redirect) instead of the throwing stand-in; the test must then point <paramref name="speechServiceUrl"/> at a fake
+/// service of its own</param>
 internal sealed class DistillApiFactory(
     Action<IServiceCollection>? overrides = null,
     string? keyRingPath = null,
@@ -62,7 +65,8 @@ internal sealed class DistillApiFactory(
     bool helperSupervisorRuns = false,
     bool realWebSearchClient = false,
     string speechServiceUrl = DistillApiFactory.TestSpeechServiceUrl,
-    IReadOnlyDictionary<string, string?>? settings = null)
+    IReadOnlyDictionary<string, string?>? settings = null,
+    bool realSpeechClient = false)
     : WebApplicationFactory<Program>
 {
     internal const string TestOwnerPassword = "integration-owner-password-7e3d";
@@ -267,8 +271,12 @@ internal sealed class DistillApiFactory(
 
             services.AddHttpClient(ProviderConnectivityProbe.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(LlmUnreachableInTests)));
-            services.AddHttpClient(SpeechClientNames.LocalStt)
-                .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
+            if (!realSpeechClient)
+            {
+                services.AddHttpClient(SpeechClientNames.LocalStt)
+                    .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
+            }
+
             services.AddHttpClient(TelegramBotApiContract.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(BotUnreachableInTests)));
             services.RemoveAll<ITelegramConnectionFactory>();
