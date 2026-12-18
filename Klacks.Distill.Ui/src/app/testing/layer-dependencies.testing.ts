@@ -4,7 +4,8 @@
  * Import scanner behind the layer guard: resolves every relative import of a production file under src/app and names the
  * layer of the importing and of the imported file (an import of a layer folder itself, such as '../../infrastructure',
  * counts as that layer). Files directly in src/app (app.config.ts, app.routes.ts, app.component.ts) are the composition
- * root and belong to no layer. The domain layer depends on nothing: it may not import Angular packages either.
+ * root and belong to no layer. The domain layer depends on nothing: it may not import Angular packages either. The Klacks.Common
+ * library (@klacks/common/...) is imported only by the application and the presentation layer (and the composition root).
  * @param uiRoot - Absolute path of the Klacks.Distill.Ui project root (or of a fixture with the same layout)
  */
 import { readFileSync } from 'fs';
@@ -22,6 +23,8 @@ export const ALLOWED_TARGETS: Readonly<Record<Layer, readonly Layer[]>> = {
 };
 
 export const FORBIDDEN_DOMAIN_PACKAGE_PREFIX = '@angular/';
+export const LIBRARY_PACKAGE_PREFIX = '@klacks/common/';
+export const LIBRARY_LAYERS: readonly Layer[] = ['application', 'presentation'];
 
 const LAYERS: readonly Layer[] = ['domain', 'infrastructure', 'application', 'presentation'];
 const APP_FOLDER = 'src/app';
@@ -73,6 +76,11 @@ export function findViolations(uiRoot: string): string[] {
     if (fromLayer === 'domain') {
       for (const name of packageImports(source).filter((pkg) => pkg.startsWith(FORBIDDEN_DOMAIN_PACKAGE_PREFIX))) {
         violations.push(`${from} -> ${name} (domain may not import Angular)`);
+      }
+    }
+    if (!LIBRARY_LAYERS.includes(fromLayer)) {
+      for (const name of packageImports(source).filter((pkg) => pkg.startsWith(LIBRARY_PACKAGE_PREFIX))) {
+        violations.push(`${from} -> ${name} (${fromLayer} may not import the Klacks.Common library)`);
       }
     }
   }

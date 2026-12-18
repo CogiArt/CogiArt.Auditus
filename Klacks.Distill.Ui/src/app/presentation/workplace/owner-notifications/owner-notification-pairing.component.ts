@@ -14,7 +14,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { OwnerNotificationPairingService } from '../../../application/owner-notifications/owner-notification-pairing.service';
 import { OwnerNotificationSettingsPageService } from '../../../application/owner-notifications/owner-notification-settings-page.service';
 import { OwnerNotificationPairingKeys } from '../../../domain/constants/owner-notification-error-keys.constants';

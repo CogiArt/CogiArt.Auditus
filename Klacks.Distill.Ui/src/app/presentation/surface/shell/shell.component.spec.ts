@@ -6,11 +6,10 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
-import { LanguageService } from '../../../application/preferences/language.service';
-import { PreferenceSyncService } from '../../../application/preferences/preference-sync.service';
-import { ThemeService } from '../../../application/preferences/theme.service';
+import { PreferenceSyncService } from '@klacks/common/appearance';
+import { LanguageService } from '@klacks/common/language';
+import { ThemeService } from '@klacks/common/theme';
 import { UiLanguage } from '../../../domain/models/preferences/ui-language.type';
-import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
@@ -23,6 +22,8 @@ describe('ShellComponent', () => {
   const THEME_URL = '/api/preferences/theme';
   const LANGUAGE_URL = '/api/preferences/language';
   const STORED = { theme: 'light', language: 'en' };
+  const THEME_KEY = 'distill.theme';
+  const LANGUAGE_KEY = 'distill.language';
   const WELCOME_URL = '/api/assistant/welcome';
   const SAVE_ERROR =
     'Your choice applies in this browser but could not be saved on the server. Distill tries again at the next sign-in in this window; otherwise choose it again later.';
@@ -161,8 +162,8 @@ describe('ShellComponent', () => {
 
       expect(TestBed.inject(ThemeService).theme()).toBe('oled');
       expect(TestBed.inject(LanguageService).language()).toBe('it');
-      expect(globalThis.localStorage.getItem(StorageKeys.THEME)).toBe('oled');
-      expect(globalThis.localStorage.getItem(StorageKeys.LANGUAGE)).toBe('it');
+      expect(globalThis.localStorage.getItem(THEME_KEY)).toBe('oled');
+      expect(globalThis.localStorage.getItem(LANGUAGE_KEY)).toBe('it');
       http.expectNone(THEME_URL);
       http.expectNone(LANGUAGE_URL);
       http.expectNone(SETTINGS_URL);

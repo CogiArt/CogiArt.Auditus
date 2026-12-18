@@ -11,7 +11,7 @@ import { UiLanguage } from '../../domain/models/preferences/ui-language.type';
 import { VoiceStatus } from '../../domain/models/speech/voice-status.interface';
 import { DataSpeechService } from '../../infrastructure/api/data-speech.service';
 import { FakeAudioContext, installAudio, removeAudio } from '../../testing/fake-audio.testing';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { AssistantSpeechService } from './assistant-speech.service';
 import { AssistantTurnService } from './assistant-turn.service';
 

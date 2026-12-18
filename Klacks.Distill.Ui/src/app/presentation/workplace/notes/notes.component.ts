@@ -98,7 +98,7 @@ import { BriefingOpenCommandComponent } from '../../surface/briefing/briefing-op
 import { NoteFocusRequestDirective } from './keyboard/note-focus-request.directive';
 import { NotesFilterMemoryService } from '../../../application/notes/notes-filter-memory.service';
 import { CLOCK } from '../../../application/polling/clock.token';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
 import { BULK_DONE_STATE, NOTE_ACTION_DONE, NOTE_ACTION_KEEP_OPEN, NOTE_ACTION_REOPEN, NOTE_RETENTION_DAYS } from '../../../domain/constants/note-state.constants';
 import { FIRST_PAGE } from '../../../domain/constants/paging.constants';

@@ -36,8 +36,6 @@ public static class FieldLimits
     public const int AssistantActionValueLength = 32;
     public const int NotificationSubjectKeyLength = 64;
     public const int NotificationLanguageLength = 2;
-    public const int UiThemeLength = 16;
-    public const int UiLanguageLength = 2;
     public const int BotUserNameLength = 32;
     public const int LinkBaseUrlLength = 200;
     public const int McpLabelLength = 60;

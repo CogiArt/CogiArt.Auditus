@@ -10,7 +10,7 @@ import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpResponse } from '@
 import { inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, map, throwError } from 'rxjs';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
 import {
   RECOVERY_RESTRICTED_HEADER,

@@ -18,7 +18,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { NoteWritingReadinessService } from '../../../application/ai-settings/note-writing-readiness.service';
 import { MailboxRow } from '../../../application/mailboxes/mailbox-row.interface';
 import { lastAttemptFailed, mailboxState } from '../../../application/mailboxes/mailbox-state.helper';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { RunPageService } from '../../../application/run/run-page.service';
 import { COUNTER_EXPLAIN_KEYS, COUNTER_KEYS, MODEL_GATE_CAUSE_KEYS, NO_RESULT_KEY, OUTCOME_KEYS, RESULT_KEYS } from '../../../application/run/run-text-keys.constants';
 import { NOTE_RETENTION_DAYS } from '../../../domain/constants/note-state.constants';

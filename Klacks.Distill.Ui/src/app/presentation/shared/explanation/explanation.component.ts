@@ -6,7 +6,8 @@
  * description. The speaker is one button whose icon and label follow the state, so it keeps the keyboard focus: it reads the
  * whole text aloud whether the explanation is open or closed, without opening it, and shows a stop icon while it reads. While the
  * voice is not ready it stays visible but marked disabled (aria-disabled, so its tooltip with the reason still shows) and a click
- * does nothing. The explanation starts closed until the owner opens it; then it stays open (ExplanationStateService). Next to the
+ * does nothing. The explanation starts closed until the owner opens it; then it stays open (the ExplanationStateService of the Klacks.Common
+ * library, browser key distill.expandedExplanations, shared with the library's own explanations). Next to the
  * speaker sits the explain icon of its topic (ExplainButtonComponent), which asks the assistant about it; every explanation names its
  * topic or null on purpose, where no knowledge nugget fits (a plain format hint).
  * @param explanationId - The id of the text element and the key under which its open state is remembered; unique on the page
@@ -16,9 +17,9 @@
  */
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { ExplanationStateService } from '@klacks/common/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
-import { ExplanationStateService } from '../../../application/preferences/explanation-state.service';
 import { ExplainTopic } from '../../../domain/models/assistant/explain-topic.type';
 import { ExplainButtonComponent } from '../explain-button/explain-button.component';
 import { IconCommandDirective } from '../icon-command/icon-command.directive';

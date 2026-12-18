@@ -67,7 +67,7 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { MailboxesPageService } from '../../../../application/mailboxes/mailboxes-page.service';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { TelegramReturnStep } from '../../../../application/telegram/telegram-return-step.type';
 import { TelegramSignInService } from '../../../../application/telegram/telegram-sign-in.service';
 import {

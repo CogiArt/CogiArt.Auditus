@@ -222,7 +222,7 @@ describe('SettingsComponent', () => {
     await open();
 
     expect(Array.from(host.querySelectorAll('select')).map((select) => select.id)).toEqual(['general-greeting', 'speech-engine', 'speech-model', 'voice-select', 'microphone-test-device']);
-    expect(host.querySelector('app-profile-custom-setting, app-profile-password')).toBeNull();
+    expect(host.querySelector('kc-appearance-card, app-profile-password')).toBeNull();
   });
 
   it('shows the name list after the speech recognition and the test of the microphone and the speech recognition as the last card of the speech section, in the width of the other cards', async () => {

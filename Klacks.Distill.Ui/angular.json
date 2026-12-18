@@ -72,7 +72,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "buildTarget": "distill-ui:build:development"
+            "buildTarget": "distill-ui:build:development",
+            "providersFile": "src/test-providers.ts"
           }
         },
         "lint": {

@@ -16,7 +16,7 @@ import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { OwnerDevicesPageService } from '../../../../application/session/owner-devices-page.service';
 import { WriteResult } from '../../../../application/shared/write-result.interface';
 import { LOGIN_URL } from '../../../../domain/constants/app-paths.constants';

@@ -20,7 +20,7 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { AiSettingsPageService } from '../../../../../application/ai-settings/ai-settings-page.service';
 import { skippedTextKey } from '../../../../../application/ai-settings/model-sync-text-keys.helper';
-import { LanguageService } from '../../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { modelSyncLines, modelSyncTotals, switchedOffWithKeyNames } from '../../../../../domain/helpers/model-sync-lines.helper';
 import { ModelSyncResult } from '../../../../../domain/models/llm/model-sync-result.interface';
 import { TimestampPipe } from '../../../../shared/pipes/timestamp.pipe';

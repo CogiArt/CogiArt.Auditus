@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Preferences;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
@@ -299,20 +301,12 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<OwnerPreference>(entity =>
-        {
-            entity.ToTable(OwnerPreferenceTables.Table, table =>
-            {
-                table.HasCheckConstraint(OwnerPreferenceTables.ThemeName, OwnerPreferenceTables.Theme);
-                table.HasCheckConstraint(OwnerPreferenceTables.UiLanguageName, OwnerPreferenceTables.UiLanguage);
-            });
-            entity.HasKey(preference => preference.OwnerId);
-            entity.Property(preference => preference.OwnerId).ValueGeneratedNever();
-            entity.HasOne<OwnerAccount>()
-                .WithOne()
-                .HasForeignKey<OwnerPreference>(preference => preference.OwnerId)
-                .OnDelete(DeleteBehavior.Cascade);
-        });
+        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.WithoutSpeech);
+        modelBuilder.Entity<OwnerPreference>()
+            .HasOne<OwnerAccount>()
+            .WithOne()
+            .HasForeignKey<OwnerPreference>(preference => preference.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<PendingSecurityChange>(entity =>
         {

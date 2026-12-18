@@ -16,7 +16,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { ChannelPluginSummary } from '../../domain/models/channel-plugins/channel-plugin-summary.interface';
 import { DataChannelPluginsService } from '../../infrastructure/api/data-channel-plugins.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { LoadedResource } from '../shared/loaded-resource';
 
 @Injectable({ providedIn: 'root' })

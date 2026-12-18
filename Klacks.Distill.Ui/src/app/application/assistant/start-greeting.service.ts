@@ -49,7 +49,7 @@ import { isWelcomeStep } from '../../domain/helpers/greeting-welcome-step.helper
 import { DataStartGreetingService } from '../../infrastructure/api/data-start-greeting.service';
 import { PreferenceStorageService } from '../../infrastructure/storage/preference-storage.service';
 import { ChannelSetupGuideService } from '../channel-setup/channel-setup-guide.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { CLOCK } from '../polling/clock.token';
 import { WAIT } from '../polling/wait.token';
 import { USER_ACTIVATION } from './user-activation.token';

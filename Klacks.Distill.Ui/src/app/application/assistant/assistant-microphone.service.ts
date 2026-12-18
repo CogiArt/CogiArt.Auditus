@@ -69,7 +69,7 @@ import { DataSpeechService } from '../../infrastructure/api/data-speech.service'
 import { AudioCaptureService } from '../../infrastructure/media/audio-capture.service';
 import { MicrophoneAccessService } from '../../infrastructure/media/microphone-access.service';
 import { PreferenceStorageService } from '../../infrastructure/storage/preference-storage.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { statusOf } from '../shared/http-status.helper';
 import { SpeechInputPreferencesService } from '../speech/speech-input-preferences.service';
 import { AssistantSpeechService } from './assistant-speech.service';

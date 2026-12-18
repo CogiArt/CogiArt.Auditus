@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
 import { RecoveryWayHandledError } from '../../../domain/errors/recovery-way-handled.error';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';

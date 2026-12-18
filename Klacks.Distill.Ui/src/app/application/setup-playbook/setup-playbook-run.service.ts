@@ -22,7 +22,7 @@ import { SetupPlaybookRun } from '../../domain/models/setup-playbook/setup-playb
 import { DataSetupPlaybookService } from '../../infrastructure/api/data-setup-playbook.service';
 import { AssistantTurnService } from '../assistant/assistant-turn.service';
 import { ChannelSetupGuideService } from '../channel-setup/channel-setup-guide.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 
 const CHANNEL_VIEW = 'channel';
 

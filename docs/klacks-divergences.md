@@ -229,8 +229,15 @@ The shared settings library of Pennino and Distill is a git submodule, not a cop
 `docs/plans/2026-12-17-klacks-common-adoption.md`, decision D9); every pin change is reviewed and recorded here, and
 `PinnedCommonGuardTests` fails when this section does not name the commit of the gitlink.
 
-- Pinned commit: `024cf73af1dbbdc07cb6013b295da72e754b779a` (2026-12-17, speech S1 + S2, the commit Pennino pinned that day; before the LLM
-  area). Slice 0 only: every build carries the library, nothing in Distill calls it yet (no `AddKlacksCommon`, no
-  `provideKlacksCommon`), so there is no divergence in behaviour.
+- Pinned commit: `d158698bc2a9a9c8c9277cbe14c2a16abb1757df` (2026-12-18, the library's main after the LLM area and its README
+  section 7; a fresh clone at this commit is green: 1476 .NET tests, the demo's build, 33 UI tests and lint). Slice 1 calls the
+  library for the colour theme, the UI language and the open explanations (`AddKlacksCommon` with the speech and the LLM area
+  switched off, `ApplyKlacksCommonConfigurations(KlacksCommonAreas.WithoutSpeech)`, `MapKlacksCommonPreferences`,
+  `provideKlacksCommon`). Same table `owner_preference`, same routes `api/preferences`, same browser keys `distill.theme`,
+  `distill.language` and `distill.expandedExplanations`; no migration. The library's speech and LLM code is compiled in but neither
+  registered nor mapped.
+- The library's preference writes are open to a session signed in with a recovery code, as Distill's own were (they are display
+  preferences on the allow-list of `UnrestrictedRouteGuardTests`); its secret writes would need a fresh sign-in and its deletions an
+  unrestricted session (`KcEndpointKindPolicies`), though slice 1 maps none.
 - Outbound HTTP of the library at this pin: the files of its README section "Outbound HTTP", guarded by
   `CommonOutboundHttpGuardTests`.

@@ -20,7 +20,7 @@ const KNOWN_FILE = 'src/app/domain/constants/app-paths.constants.ts';
 const RULE =
   'Layers: presentation -> application, domain; application -> infrastructure, domain; infrastructure -> domain; ' +
   'domain -> nothing (no Angular package either). Presentation never imports infrastructure: move the call into the page ' +
-  'service of the feature.';
+  'service of the feature. The Klacks.Common library (@klacks/common/...) is imported only by application and presentation.';
 
 const writeFixture = (root: string, files: Readonly<Record<string, string>>): void => {
   for (const [path, content] of Object.entries(files)) {
@@ -63,7 +63,7 @@ describe('layer dependencies', () => {
       expect(productionFiles(UI_ROOT)).toContain(KNOWN_FILE);
     });
 
-    it('reports a forbidden import of a file, of a layer folder (barrel) and an Angular import in the domain', () => {
+    it('reports a forbidden import of a file, of a layer folder (barrel), an Angular import in the domain and a library import below application', () => {
       const root = mkdtempSync(join(tmpdir(), 'distill-layer-guard-'));
       try {
         writeFixture(root, {
@@ -73,13 +73,17 @@ describe('layer dependencies', () => {
             "import { C } from '../../application/c.service';",
           ].join('\n'),
           'src/app/domain/helpers/d.helper.ts': "import { HttpErrorResponse } from '@angular/common/http';",
-          'src/app/infrastructure/api/a.service.ts': 'export class A {}',
+          'src/app/domain/models/e.type.ts': "import { UiLanguage } from '@klacks/common/core';",
+          'src/app/infrastructure/api/a.service.ts': "import { ThemeService } from '@klacks/common/theme';\nexport class A {}",
+          'src/app/application/f.service.ts': "import { LanguageService } from '@klacks/common/language';",
           'src/app/infrastructure/index.ts': "export * from './api/a.service';",
           'src/app/application/c.service.ts': 'export class C {}',
         });
 
         expect(findViolations(root)).toEqual([
           'src/app/domain/helpers/d.helper.ts -> @angular/common/http (domain may not import Angular)',
+          'src/app/domain/models/e.type.ts -> @klacks/common/core (domain may not import the Klacks.Common library)',
+          'src/app/infrastructure/api/a.service.ts -> @klacks/common/theme (infrastructure may not import the Klacks.Common library)',
           'src/app/presentation/page/page.component.ts -> src/app/infrastructure (presentation may not import infrastructure)',
           'src/app/presentation/page/page.component.ts -> src/app/infrastructure/api/a.service (presentation may not import infrastructure)',
         ]);

@@ -2,14 +2,15 @@
 
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PreferenceStorageService as KcPreferenceStorageService } from '@klacks/common/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
-import { PreferenceStorageService } from '../../../infrastructure/storage/preference-storage.service';
 import { VoiceStatus } from '../../../domain/models/speech/voice-status.interface';
 import { ExplainTopic } from '../../../domain/models/assistant/explain-topic.type';
 import { ExplanationComponent } from './explanation.component';
 
 const TEXT = 'Distill schickt Mailtexte an den KI-Anbieter. Notizen ohne KI entstehen weiter.';
+const KEY_OF_EARLIER_VERSIONS = 'distill.expandedExplanations';
 
 describe('ExplanationComponent', () => {
   let fixture: ComponentFixture<ExplanationComponent>;
@@ -17,7 +18,7 @@ describe('ExplanationComponent', () => {
   let spoken: ReturnType<typeof signal<string | null>>;
   let speech: { status: typeof status; explanationSpoken: typeof spoken; readExplanation: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
 
-  const setup = (stored: string | null, explainTopic: ExplainTopic | null = null): void => {
+  const setup = (stored: string | null, explainTopic: ExplainTopic | null = null, realStore = false): void => {
     status = signal<VoiceStatus | null>({ ready: true, reason: null, spokenReplies: false, replyVoice: 'supertonic:F1', models: 'Ready' });
     spoken = signal<string | null>(null);
     speech = { status, explanationSpoken: spoken, readExplanation: vi.fn(), stop: vi.fn() };
@@ -25,7 +26,7 @@ describe('ExplanationComponent', () => {
       imports: [ExplanationComponent, TranslateModule.forRoot()],
       providers: [
         { provide: AssistantSpeechService, useValue: speech },
-        { provide: PreferenceStorageService, useValue: { read: () => stored, write: vi.fn() } },
+        ...(realStore ? [] : [{ provide: KcPreferenceStorageService, useValue: { read: () => stored, write: vi.fn() } }]),
       ],
     });
     fixture = TestBed.createComponent(ExplanationComponent);
@@ -63,6 +64,22 @@ describe('ExplanationComponent', () => {
     toggle().click();
     fixture.detectChanges();
     expect(body().hidden).toBe(true);
+  });
+
+  it('keeps the open explanations in the browser under the key of earlier versions, through the library store', () => {
+    globalThis.localStorage.clear();
+    globalThis.localStorage.setItem(KEY_OF_EARLIER_VERSIONS, 'ai-intro');
+    setup(null, null, true);
+    expect(body().hidden).toBe(false);
+
+    toggle().click();
+    fixture.detectChanges();
+    expect(globalThis.localStorage.getItem(KEY_OF_EARLIER_VERSIONS) ?? '').not.toContain('ai-intro');
+
+    toggle().click();
+    fixture.detectChanges();
+    expect(globalThis.localStorage.getItem(KEY_OF_EARLIER_VERSIONS)).toContain('ai-intro');
+    globalThis.localStorage.clear();
   });
 
   it('starts open when the owner opened it before', () => {

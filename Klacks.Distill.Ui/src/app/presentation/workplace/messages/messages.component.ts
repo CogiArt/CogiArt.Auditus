@@ -19,7 +19,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { map, skip } from 'rxjs';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { MessagesPageService } from '../../../application/messages/messages-page.service';
 import { BULK_TAB, FAILED_TAB } from '../../../application/messages/messages-tab.constants';
 import { DEFAULT_PAGE_SIZE } from '../../../domain/constants/paging.constants';

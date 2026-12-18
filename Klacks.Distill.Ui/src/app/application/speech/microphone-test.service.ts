@@ -69,7 +69,7 @@ import { AudioCaptureService } from '../../infrastructure/media/audio-capture.se
 import { AudioPlaybackService } from '../../infrastructure/media/audio-playback.service';
 import { MicrophoneAccessService } from '../../infrastructure/media/microphone-access.service';
 import { PreferenceStorageService } from '../../infrastructure/storage/preference-storage.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { statusOf } from '../shared/http-status.helper';
 
 const CHECK_IDS: readonly DiagnosticId[] = ['secure-context', 'media-devices', 'microphone', 'speech'];

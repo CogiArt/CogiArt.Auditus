@@ -6,15 +6,10 @@ import { AssistantBarOffsetValue } from '../assistant/assistant-bar-offset-value
 import { AudioDeviceId } from '../speech/audio-device-id.type';
 import { AudioDeviceLabel } from '../speech/audio-device-label.type';
 import { BargeInValue } from '../speech/barge-in-value.type';
-import { ExpandedExplanationsValue } from './expanded-explanations-value.type';
 import { GreetingVariantValue } from './greeting-variant-value.type';
 import { SeenUntilTimestamp } from './seen-until-timestamp.type';
-import { ThemeMode } from './theme-mode.type';
-import { UiLanguage } from './ui-language.type';
 
 export interface PreferenceValues {
-  readonly [StorageKeys.LANGUAGE]: UiLanguage;
-  readonly [StorageKeys.THEME]: ThemeMode;
   readonly [StorageKeys.NOTES_SEEN_UNTIL]: SeenUntilTimestamp;
   readonly [StorageKeys.AUDIO_INPUT_DEVICE]: AudioDeviceId;
   readonly [StorageKeys.AUDIO_INPUT_LABEL]: AudioDeviceLabel;
@@ -24,5 +19,4 @@ export interface PreferenceValues {
   readonly [StorageKeys.ASSISTANT_BAR_OFFSET]: AssistantBarOffsetValue;
   readonly [StorageKeys.ASSISTANT_BAR_COLLAPSED]: AssistantBarCollapsedValue;
   readonly [StorageKeys.GREETING_VARIANT]: GreetingVariantValue;
-  readonly [StorageKeys.EXPANDED_EXPLANATIONS]: ExpandedExplanationsValue;
 }

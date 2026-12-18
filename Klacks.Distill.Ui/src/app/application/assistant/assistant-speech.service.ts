@@ -45,7 +45,7 @@ import { UiLanguage } from '../../domain/models/preferences/ui-language.type';
 import { VoiceStatus } from '../../domain/models/speech/voice-status.interface';
 import { DataSpeechService } from '../../infrastructure/api/data-speech.service';
 import { SpeechPlaybackQueueService } from '../../infrastructure/media/speech-playback-queue.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { statusOf } from '../shared/http-status.helper';
 import { AssistantTurnService } from './assistant-turn.service';
 

@@ -19,7 +19,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { PollingSettingsPageService } from '../../../../application/ai-settings/polling-settings-page.service';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { COMMON_SAVED_KEY } from '../../../../domain/constants/common-keys.constants';
 import { PollingLimits } from '../../../../domain/constants/polling-limits.constants';
 import { formatShortTimestamp } from '../../../../domain/helpers/date-format.helper';

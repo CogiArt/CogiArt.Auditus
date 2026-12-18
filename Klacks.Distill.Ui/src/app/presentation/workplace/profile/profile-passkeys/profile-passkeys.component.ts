@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { PasskeyService } from '../../../../application/session/passkey.service';
 import { passkeyErrorKey } from '../../../../application/session/passkey-error.helper';
 import {

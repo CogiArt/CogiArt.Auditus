@@ -26,7 +26,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SenderBlockRulesPageService } from '../../../application/sender-block/sender-block-rules-page.service';
 import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
 import { SenderBlockErrorKeys } from '../../../domain/constants/sender-block-error-keys.constants';

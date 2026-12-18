@@ -1,34 +1,48 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.RegularExpressions;
-using Klacks.Distill.Api.Domain.Constants;
+using Klacks.Common.Api.Preferences;
 using Shouldly;
 
 namespace Klacks.Distill.Tests.Architecture;
 
 /// <summary>
-/// The server accepts exactly the colour themes and UI languages the web UI offers: the UI's types <c>ThemeMode</c> and <c>UiLanguage</c>
-/// (through which <c>THEME_OPTIONS</c> and <c>CORE_LANGUAGES</c> are type-checked) name exactly the values of <see cref="UiThemes.All"/>
-/// and <see cref="UiLanguages.All"/>, so a new theme or language cannot be offered on one side only.
+/// The server accepts exactly the colour themes and UI languages the web UI offers. Since slice 1 of the Klacks.Common adoption the
+/// server side is the library (<see cref="UiThemes.All"/>, <see cref="UiLanguages.All"/>, the languages Distill passes as
+/// <c>SupportedUiLanguages</c>) and the themes of the web UI are the library's <c>ThemeMode</c>. Distill keeps its own UI type
+/// <c>UiLanguage</c> for its domain and infrastructure layers (which may not import the library), so it must name exactly the values of
+/// the library's UI type and of the server list; a new theme or language cannot be offered on one side only.
 /// </summary>
 [TestFixture]
 public sealed partial class PreferenceUiMirrorTests
 {
+    private const string CommonUiProjectFolder = "Klacks.Common.Ui";
+    private const string SourceFolder = "src";
+
     [Test]
     public void The_ui_themes_are_the_themes_the_server_accepts()
     {
-        var path = RepositoryPaths.UiAppFile("domain", "models", "preferences", "theme-mode.type.ts");
-
-        QuotedValues(path).ShouldBe(UiThemes.All, ignoreOrder: true);
+        QuotedValues(CommonUiFile("theme", "theme-mode.type.ts")).ShouldBe(UiThemes.All, ignoreOrder: true);
     }
 
     [Test]
-    public void The_ui_languages_are_the_languages_the_server_accepts()
+    public void Distills_ui_languages_are_the_languages_the_server_accepts()
     {
         var path = RepositoryPaths.UiAppFile("domain", "models", "preferences", "ui-language.type.ts");
 
         QuotedValues(path).ShouldBe(UiLanguages.All, ignoreOrder: true);
     }
+
+    [Test]
+    public void Distills_ui_languages_are_the_languages_of_the_library_ui()
+    {
+        var path = RepositoryPaths.UiAppFile("domain", "models", "preferences", "ui-language.type.ts");
+
+        QuotedValues(path).ShouldBe(QuotedValues(CommonUiFile("core", "ui-language.type.ts")), ignoreOrder: true);
+    }
+
+    private static string CommonUiFile(params string[] parts) =>
+        Path.Combine([RepositoryPaths.CommonRoot(), CommonUiProjectFolder, SourceFolder, .. parts]);
 
     private static List<string> QuotedValues(string path)
     {

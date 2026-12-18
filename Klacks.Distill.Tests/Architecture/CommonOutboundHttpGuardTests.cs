@@ -6,77 +6,110 @@ namespace Klacks.Distill.Tests.Architecture;
 
 /// <summary>
 /// Outbound HTTP of the Klacks.Common API library (submodule <c>common/Klacks.Common</c>), which is compiled into the Distill API.
-/// Only the files the library README lists (section "Outbound HTTP", checked at the pin) may name an HTTP client or a socket, and only
-/// the four speech clients make a call: <c>LocalSttClient</c> (the configured Klacks.Stt: health, model list, transcription),
-/// <c>CloudSttClient</c> (only through the client the app's <c>ICloudSpeechProviderSource</c> hands over), <c>LocalCleanupClient</c>
-/// (the configured local cleanup service) and <c>LocalTtsClient</c> (synthesis and the voice check on the same Klacks.Stt).
-/// <c>LocalSttApiKeyHandler</c> passes the Klacks.Stt calls on with the bearer key (<c>base.SendAsync</c>) and is allowed in the call
-/// check only. The other allow-listed files only name the type: the two named client registrations, their name constants, the port
-/// interface and its empty default, and the registration that calls the two setups. Distill's own outbound code is covered by its
-/// own guards; this one scans only the library. A new library file that names an HTTP type, or a call outside the four clients,
-/// fails here and needs a decision before the next pin.
+/// The two lists are the exact file lists of the library README (section 7, "Outbound HTTP: exact files", checked at the pin with the
+/// README's two patterns), never name suffixes: <see cref="Senders"/> build or send a request (the speech clients, the LLM provider
+/// clients, their delegating handlers and the factory that creates the named clients), <see cref="TypeOnly"/> only name an HTTP type
+/// (client names, limits, setups, port interfaces and their empty defaults, the answer readers). Only a sender may call
+/// <c>SendAsync(</c> or <c>CreateClient(</c>. Distill switches the library's speech and LLM areas off (slice 1), so none of these files
+/// is registered; the list still holds because the code is compiled in. Distill's own outbound code is covered by its own guards; this
+/// one scans only the library. A new library file that names an HTTP type, or a call outside the senders, fails here and needs a
+/// decision before the next pin.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
 {
-    private const string Speech = "Speech/";
-    private const string LocalSttClientFile = Speech + "Stt/LocalSttClient.cs";
-    private const string CloudSttClientFile = Speech + "Cloud/CloudSttClient.cs";
-    private const string LocalCleanupClientFile = Speech + "Cleanup/LocalCleanupClient.cs";
-    private const string LocalTtsClientFile = Speech + "Synthesis/LocalTtsClient.cs";
-    private const string LocalSttKeyHandlerFile = Speech + "Stt/LocalSttApiKeyHandler.cs";
-
     private static readonly string[] ForbiddenTokens =
-        ["HttpClient", "HttpMessageHandler", "WebRequest", "WebClient", "TcpClient", "UdpClient", "System.Net.Sockets", "ClientWebSocket"];
+    [
+        "HttpClient", "HttpMessageHandler", "DelegatingHandler", "SocketsHttpHandler", "HttpRequestMessage", "HttpResponseMessage",
+        "HttpContent", "AddHttpClient", "WebRequest", "WebClient", "TcpClient", "UdpClient", "System.Net.Sockets", "ClientWebSocket",
+    ];
 
     private static readonly string[] CallTokens = ["SendAsync(", "CreateClient("];
 
-    private static readonly string[] Callers = [LocalSttClientFile, CloudSttClientFile, LocalCleanupClientFile, LocalTtsClientFile];
-
-    private static readonly string[] Wiring =
+    private static readonly string[] Senders =
     [
-        Speech + "Stt/LocalSttHttpClientSetup.cs",
-        Speech + "Stt/LocalSttContract.cs",
-        Speech + "Cleanup/LocalCleanupHttpClientSetup.cs",
-        Speech + "Cleanup/LocalCleanupContract.cs",
-        Speech + "Cloud/ICloudSpeechProviderSource.cs",
-        Speech + "Cloud/NoCloudSpeechProviders.cs",
-        Speech + "SpeechServiceCollectionExtensions.cs",
+        "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",
+        "Llm/Clients/BaseHttpLlmProviderClient.cs",
+        "Llm/Clients/DeepSeekLlmProviderClient.cs",
+        "Llm/Clients/Gemini/GeminiLlmProviderClient.cs",
+        "Llm/Clients/GenericOpenAiCompatibleLlmProviderClient.cs",
+        "Llm/Clients/MistralLlmProviderClient.cs",
+        "Llm/Clients/OpenAiCompatibleLlmProviderClient.cs",
+        "Llm/Clients/OpenAiLlmProviderClient.cs",
+        "Llm/Clients/ResponseObservingHandler.cs",
+        "Llm/Clients/ResponseSizeCapHandler.cs",
+        "Llm/Discovery/ConnectivityProbeLlmProviderClient.cs",
+        "Llm/Providers/LlmProviderFactory.cs",
+        "Llm/Sync/ModelEndpointLlmProviderClient.cs",
+        "LlmSpeech/StoredKeyCloudSpeechProviderClient.cs",
+        "Speech/Cleanup/LocalCleanupClient.cs",
+        "Speech/Cloud/CloudSttClient.cs",
+        "Speech/Stt/LocalSttApiKeyHandler.cs",
+        "Speech/Stt/LocalSttClient.cs",
+        "Speech/Synthesis/LocalTtsClient.cs",
+    ];
+
+    private static readonly string[] TypeOnly =
+    [
+        "Core/Http/CappedContentReader.cs",
+        "Llm/Clients/ILlmHttpClientCustomizer.cs",
+        "Llm/Clients/LlmHttpClientLimits.cs",
+        "Llm/Clients/LlmHttpClientNames.cs",
+        "Llm/Clients/LlmHttpClientSetup.cs",
+        "Llm/Clients/NoLlmHttpClientCustomizer.cs",
+        "Llm/Clients/SizeCappedContent.cs",
+        "Llm/LlmServiceCollectionExtensions.cs",
+        "Speech/Cleanup/LocalCleanupContract.cs",
+        "Speech/Cleanup/LocalCleanupHttpClientSetup.cs",
+        "Speech/Cloud/ICloudSpeechProviderSource.cs",
+        "Speech/Cloud/NoCloudSpeechProviders.cs",
+        "Speech/SpeechServiceCollectionExtensions.cs",
+        "Speech/Stt/LocalSttContract.cs",
+        "Speech/Stt/LocalSttHttpClientSetup.cs",
+        "Speech/Stt/SpeechAnswerReader.cs",
     ];
 
     [Test]
-    public void Only_the_listed_library_files_name_an_http_client_or_a_socket()
+    public void Only_the_listed_library_files_name_an_http_type_or_a_socket()
     {
-        Scan(ForbiddenTokens, [.. Callers, .. Wiring]).ShouldBeEmpty();
+        Scan(ForbiddenTokens, [.. Senders, .. TypeOnly]).ShouldBeEmpty();
     }
 
     [Test]
-    public void Only_the_four_speech_clients_of_the_library_make_a_call()
+    public void Only_the_listed_senders_of_the_library_make_a_call()
     {
-        Scan(CallTokens, [.. Callers, LocalSttKeyHandlerFile]).ShouldBeEmpty();
+        Scan(CallTokens, Senders).ShouldBeEmpty();
     }
 
     [Test]
-    public void The_library_is_present_and_the_allow_listed_files_exist()
+    public void The_library_is_present_and_the_listed_files_exist()
     {
         RepositoryPaths.CommonApiSourceFiles().ShouldNotBeEmpty("common/Klacks.Common is not initialised (git submodule update --init)");
-        foreach (var file in Callers.Concat(Wiring).Append(LocalSttKeyHandlerFile))
+        foreach (var file in Senders.Concat(TypeOnly))
         {
             File.Exists(Path.Combine(RepositoryPaths.CommonApiRoot(), file)).ShouldBeTrue(file);
         }
     }
 
+    [Test]
+    public void The_two_lists_do_not_overlap()
+    {
+        Senders.Intersect(TypeOnly, StringComparer.Ordinal).ShouldBeEmpty();
+    }
+
     [TestCase("Speech/Stt/OtherClient.cs", "using var client = new HttpClient();", "HttpClient")]
     [TestCase("Core/Other.cs", "var socket = new TcpClient();", "TcpClient")]
+    [TestCase("Core/Other.cs", "public sealed class Other : DelegatingHandler", "DelegatingHandler")]
+    [TestCase("Core/Other.cs", "Task<HttpResponseMessage> Read()", "HttpResponseMessage")]
     public void The_guard_detects_a_new_library_file_with_an_outbound_type(string path, string source, string expected)
     {
-        Find(source, path, ForbiddenTokens, [.. Callers, .. Wiring]).ShouldContain(expected);
+        Find(source, path, ForbiddenTokens, [.. Senders, .. TypeOnly]).ShouldContain(expected);
     }
 
     [Test]
-    public void The_guard_detects_a_call_in_a_wiring_file()
+    public void The_guard_detects_a_call_in_a_type_only_file()
     {
-        Find("await client.SendAsync(request, ct);", Wiring[0], CallTokens, [.. Callers, LocalSttKeyHandlerFile]).ShouldContain("SendAsync(");
+        Find("await client.SendAsync(request, ct);", TypeOnly[0], CallTokens, Senders).ShouldContain("SendAsync(");
     }
 
     private static List<string> Scan(string[] tokens, string[] allowed) =>

@@ -17,7 +17,7 @@ import { AudioCaptureService } from '../../infrastructure/media/audio-capture.se
 import { AudioPlaybackService } from '../../infrastructure/media/audio-playback.service';
 import { MicrophoneAccessService } from '../../infrastructure/media/microphone-access.service';
 import { englishTranslation } from '../../testing/translation.testing';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { MicrophoneTestService } from './microphone-test.service';
 
 const STATUS_URL = '/api/speech/status';

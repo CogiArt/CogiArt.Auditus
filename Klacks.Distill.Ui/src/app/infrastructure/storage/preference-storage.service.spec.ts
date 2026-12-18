@@ -19,13 +19,21 @@ describe('PreferenceStorageService', () => {
     globalThis.localStorage.clear();
   });
 
-  it('writes and reads the language and the theme', () => {
-    storage.write(StorageKeys.LANGUAGE, 'de');
-    storage.write(StorageKeys.THEME, 'dark');
+  it('no longer holds the language, the theme or the open explanations: the Klacks.Common library keeps them (compile-level proof)', () => {
+    const writeLanguage = (): void => {
+      // @ts-expect-error -- the UI language belongs to the library's own store
+      storage.write('distill.language', 'de');
+    };
+    const readTheme = (): string | null => {
+      // @ts-expect-error -- the colour theme belongs to the library's own store
+      return storage.read('distill.theme');
+    };
+    const readExplanations = (): string | null => {
+      // @ts-expect-error -- the open explanations belong to the library's own store
+      return storage.read('distill.expandedExplanations');
+    };
 
-    expect(storage.read(StorageKeys.LANGUAGE)).toBe('de');
-    expect(storage.read(StorageKeys.THEME)).toBe('dark');
-    expect(storage.read(StorageKeys.LANGUAGE)).not.toBeNull();
+    expect([writeLanguage, readTheme, readExplanations].every((attempt) => typeof attempt === 'function')).toBe(true);
   });
 
   it('writes and reads the seen-until timestamp of the dashboard', () => {
@@ -93,11 +101,11 @@ describe('PreferenceStorageService', () => {
 
   it('does not accept a key outside the allowed preference keys (compile-level proof)', () => {
     const writeForeignKey = (): void => {
-      // @ts-expect-error -- only the language and the theme may be stored
+      // @ts-expect-error -- only the listed preference keys may be stored
       storage.write('distill.notes', 'a note');
     };
     const readForeignKey = (): string | null => {
-      // @ts-expect-error -- only the language and the theme may be stored
+      // @ts-expect-error -- only the listed preference keys may be stored
       return storage.read('distill.notes');
     };
 
@@ -107,25 +115,13 @@ describe('PreferenceStorageService', () => {
 
   it('does not accept a value that is not an allowed preference value of that key (compile-level proof)', () => {
     const notes = [{ title: 'a note', body: 'mail text' }];
-    const writeNotesAsTheme = (): void => {
-      // @ts-expect-error -- the theme is 'light' or 'dark', never free text
-      storage.write(StorageKeys.THEME, JSON.stringify(notes));
-    };
-    const writeNotesAsLanguage = (): void => {
-      // @ts-expect-error -- the language is a language code, never free text
-      storage.write(StorageKeys.LANGUAGE, JSON.stringify(notes));
-    };
-    const writeThemeAsLanguage = (): void => {
-      // @ts-expect-error -- a theme name is not a language code
-      storage.write(StorageKeys.LANGUAGE, 'dark');
-    };
-    const writeLanguageAsTheme = (): void => {
-      // @ts-expect-error -- a language code is not a theme name
-      storage.write(StorageKeys.THEME, 'de');
+    const writeNotesAsCollapsed = (): void => {
+      // @ts-expect-error -- the folded state is 'collapsed', never free text
+      storage.write(StorageKeys.ASSISTANT_BAR_COLLAPSED, JSON.stringify(notes));
     };
     const writeAnyString = (value: string): void => {
       // @ts-expect-error -- a plain string is not an allowed value either
-      storage.write(StorageKeys.THEME, value);
+      storage.write(StorageKeys.BARGE_IN, value);
     };
 
     const writeNotesAsSeenMark = (): void => {
@@ -152,7 +148,7 @@ describe('PreferenceStorageService', () => {
       storage.write(StorageKeys.BARGE_IN, 'a note');
     };
 
-    for (const attempt of [writeFreeTextAsPause, writeFreeTextAsBargeIn, writeFreeTextAsDevice, writeFreeTextAsLabel, writeNotesAsTheme, writeNotesAsLanguage, writeThemeAsLanguage, writeLanguageAsTheme, writeNotesAsSeenMark]) {
+    for (const attempt of [writeFreeTextAsPause, writeFreeTextAsBargeIn, writeFreeTextAsDevice, writeFreeTextAsLabel, writeNotesAsCollapsed, writeNotesAsSeenMark]) {
       expect(attempt).toBeTypeOf('function');
     }
     expect(writeAnyString).toBeTypeOf('function');

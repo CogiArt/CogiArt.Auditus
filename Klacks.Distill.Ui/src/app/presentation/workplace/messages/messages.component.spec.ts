@@ -6,8 +6,8 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
-import { LanguageService } from '../../../application/preferences/language.service';
-import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
+import { KcStorageKey, PreferenceStorageService as KcPreferenceStorageService } from '@klacks/common/core';
+import { LanguageService } from '@klacks/common/language';
 import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-account-summary.interface';
 import { BulkMessageItem } from '../../../domain/models/messages/bulk-message-item.interface';
 import { FailedMessageItem } from '../../../domain/models/messages/failed-message-item.interface';
@@ -15,6 +15,8 @@ import { PagedList } from '../../../domain/models/shared/paged-list.interface';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { PreferenceStorageService } from '../../../infrastructure/storage/preference-storage.service';
 import { MessagesComponent } from './messages.component';
+
+const LANGUAGE_KEY: KcStorageKey = 'language';
 
 const bulk = (overrides: Partial<BulkMessageItem> = {}): BulkMessageItem => ({
   messageRefId: 'ref-1',
@@ -70,7 +72,11 @@ describe('MessagesComponent', () => {
         provideRouter([]),
         {
           provide: PreferenceStorageService,
-          useValue: { read: (key: string) => (key === StorageKeys.LANGUAGE ? storedLanguage : null), write: vi.fn() },
+          useValue: { read: () => null, write: vi.fn() },
+        },
+        {
+          provide: KcPreferenceStorageService,
+          useValue: { read: (key: KcStorageKey) => (key === LANGUAGE_KEY ? storedLanguage : null), write: vi.fn(), remove: vi.fn() },
         },
         importProvidersFrom(TranslateModule.forRoot({ loader: { provide: TranslateLoader, useClass: BundledTranslateLoader } })),
       ],

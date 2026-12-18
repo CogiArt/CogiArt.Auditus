@@ -11,7 +11,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { SESSION_STATE_KEYS } from '../../../../application/linked-devices/linked-device-text-keys.constants';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { LinkedDeviceSession } from '../../../../domain/models/linked-devices/linked-device-session.interface';
 import { TimestampPipe } from '../../../shared/pipes/timestamp.pipe';
 

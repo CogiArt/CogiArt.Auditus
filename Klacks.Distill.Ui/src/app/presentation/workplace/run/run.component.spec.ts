@@ -8,8 +8,8 @@ import { provideRouter } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CLOCK } from '../../../application/polling/clock.token';
 import { WAIT } from '../../../application/polling/wait.token';
-import { LanguageService } from '../../../application/preferences/language.service';
-import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
+import { KcStorageKey, PreferenceStorageService as KcPreferenceStorageService } from '@klacks/common/core';
+import { LanguageService } from '@klacks/common/language';
 import { formatTime, formatTimestamp } from '../../../domain/helpers/date-format.helper';
 import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-account-summary.interface';
 import { PipelinePassCounters } from '../../../domain/models/pipeline/pipeline-pass-counters.interface';
@@ -20,6 +20,8 @@ import { PreferenceStorageService } from '../../../infrastructure/storage/prefer
 import { modelOf, providerOf } from '../../../testing/ai-settings.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
 import { RunComponent } from './run.component';
+
+const LANGUAGE_KEY: KcStorageKey = 'language';
 
 const STATUS_URL = '/api/pipeline/status';
 const START_URL = '/api/pipeline/start';
@@ -99,7 +101,11 @@ describe('RunComponent', () => {
         { provide: CLOCK, useValue: () => START_SENT_AT },
         {
           provide: PreferenceStorageService,
-          useValue: { read: (key: string) => (key === StorageKeys.LANGUAGE ? 'en' : null), write: vi.fn() },
+          useValue: { read: () => null, write: vi.fn() },
+        },
+        {
+          provide: KcPreferenceStorageService,
+          useValue: { read: (key: KcStorageKey) => (key === LANGUAGE_KEY ? 'en' : null), write: vi.fn(), remove: vi.fn() },
         },
         importProvidersFrom(TranslateModule.forRoot({ loader: { provide: TranslateLoader, useClass: BundledTranslateLoader } })),
       ],

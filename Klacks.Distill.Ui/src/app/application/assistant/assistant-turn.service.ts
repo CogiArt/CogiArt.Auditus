@@ -47,7 +47,7 @@ import { DataAssistantActionsService } from '../../infrastructure/api/data-assis
 import { DataAssistantHistoryService } from '../../infrastructure/api/data-assistant-history.service';
 import { DataAssistantStreamService } from '../../infrastructure/api/data-assistant-stream.service';
 import { CLOCK } from '../polling/clock.token';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SessionExpiryService } from '../session/session-expiry.service';
 import { statusOf } from '../shared/http-status.helper';
 

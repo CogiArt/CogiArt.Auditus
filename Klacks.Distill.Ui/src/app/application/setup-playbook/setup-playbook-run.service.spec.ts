@@ -12,7 +12,7 @@ import { DataSetupPlaybookService } from '../../infrastructure/api/data-setup-pl
 import { setupPlaybookRunOf } from '../../testing/setup-playbook.testing';
 import { AssistantTurnService } from '../assistant/assistant-turn.service';
 import { ChannelSetupGuideService } from '../channel-setup/channel-setup-guide.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SetupPlaybookRunService } from './setup-playbook-run.service';
 
 const RUN = setupPlaybookRunOf();

@@ -374,7 +374,7 @@ identical `.user-code` rules became one global class; the linked-device code is 
 | `workplace/mailboxes/mailbox-add-dialog` | `.server-summary` border-radius | 5px | 6px |
 | `workplace/mailboxes/misskey-add-dialog` | `.done-user` font-size | 1.15em (16.1px) | 16px |
 | `workplace/mcp/mcp-key-dialog` | `.warning` border-radius | 5px | 6px |
-| `workplace/profile/profile-custom-setting` | `.lang-select` margin-inline-start | 10px | 12px |
+| `workplace/profile/profile-custom-setting` (since 2026-12-18 the library's `appearance-card`, same SCSS) | `.lang-select` margin-inline-start | 10px | 12px |
 | `workplace/profile/profile-home` | `.container-profile`, `.container-profile-small` border-radius | 5px | 6px |
 | `workplace/profile/profile-picture` | `.fileupload` padding-inline | 50px | 48px (`--space6xl` since P4) |
 | `workplace/profile/profile-picture-crop-dialog` | `.viewport` border-radius | 4px | 6px |

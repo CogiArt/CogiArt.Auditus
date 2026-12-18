@@ -14,7 +14,7 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signa
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { AppPaths, SETTINGS_NOTIFICATIONS_FRAGMENT } from '../../../domain/constants/app-paths.constants';
 import { OwnerNotificationBellKeys, OwnerNotificationStateKeys } from '../../../domain/constants/owner-notification-error-keys.constants';
 import {

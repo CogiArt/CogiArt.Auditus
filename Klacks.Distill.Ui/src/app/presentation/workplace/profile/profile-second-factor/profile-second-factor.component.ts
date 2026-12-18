@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, Injector, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SecondFactorService } from '../../../../application/session/second-factor.service';
 import { SessionService } from '../../../../application/session/session.service';
 import { isPasskeyOnlyOwner } from '../../../../domain/helpers/passkey-only-owner.helper';

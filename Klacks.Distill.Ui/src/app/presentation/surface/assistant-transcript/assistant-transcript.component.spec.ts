@@ -8,7 +8,7 @@ import { AssistantSpeechService } from '../../../application/assistant/assistant
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
 import { WAIT } from '../../../application/polling/wait.token';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';
 import { AssistantActionCard } from '../../../domain/models/assistant/assistant-action-card.interface';
 import { StartGreetingAnswer } from '../../../domain/models/assistant/start-greeting-answer.interface';

@@ -28,7 +28,7 @@ import { MailboxRow } from '../../../application/mailboxes/mailbox-row.interface
 import { lastAttemptFailed, mailboxState } from '../../../application/mailboxes/mailbox-state.helper';
 import { openLinksActionLabelKey, openLinksNeedsRenewal, openLinksStateKey } from '../../../application/mailboxes/open-links-state.helper';
 import { MailboxesPageService } from '../../../application/mailboxes/mailboxes-page.service';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SessionService } from '../../../application/session/session.service';
 import { accountDotOf } from '../../../application/shared/status-dot.helper';
 import { StatusDot } from '../../../application/shared/status-dot.type';

@@ -36,7 +36,7 @@ describe('ProfileHomeComponent', () => {
     expect(textOf(host.querySelector('h1#profile-home-headline.container-headline'))).toBe('My Profile');
     const rows = Array.from(host.querySelectorAll('.container-dashboard > .container-profilline, .container-dashboard > section > .container-profilline'));
     expect(rows.map((row) => row.id)).toEqual(['profile-home-row', 'profile-home-security-row']);
-    expect(tagsOf(rows[0])).toEqual(['app-profile-custom-setting', 'app-profile-picture']);
+    expect(tagsOf(rows[0])).toEqual(['kc-appearance-card', 'app-profile-picture']);
     expect(tagsOf(rows[1])).toEqual(['app-profile-password', 'app-profile-second-factor', 'app-profile-pending-changes', 'app-profile-devices', 'app-profile-sign-ins']);
     expect(Array.from(rows[0].children).map((tile) => tile.className)).toEqual([FIRST_TILE_CLASS, TILE_CLASS]);
     expect(Array.from(rows[1].children).map((tile) => tile.className)).toEqual([FIRST_TILE_CLASS, TILE_CLASS, `${TILE_CLASS} d-none`, TILE_CLASS, TILE_CLASS]);

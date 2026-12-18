@@ -18,7 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { BriefingSettingsPageService } from '../../../../application/ai-settings/briefing-settings-page.service';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { BriefingLimits } from '../../../../domain/constants/briefing.constants';
 import { COMMON_SAVED_KEY } from '../../../../domain/constants/common-keys.constants';
 import { isValidBriefingPause, parseBriefingPause } from '../../../../domain/helpers/briefing-pause.helper';

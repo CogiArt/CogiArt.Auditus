@@ -31,7 +31,7 @@ import { DiscourseAuthorisationService } from '../../../../application/discourse
 import { DISCOURSE_RESTARTABLE_KEYS } from '../../../../application/discourse/discourse-text-keys.constants';
 import { MailboxesPageService } from '../../../../application/mailboxes/mailboxes-page.service';
 import { MAILBOX_GONE_KEY } from '../../../../application/mailboxes/mailbox-text-keys.constants';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { DiscourseConstants } from '../../../../domain/constants/discourse.constants';
 import { MailboxLimits } from '../../../../domain/constants/mailbox-limits.constants';
 import { DISTILL_MODE, NOTIFY_ONLY_MODE } from '../../../../domain/constants/source-kinds.constants';

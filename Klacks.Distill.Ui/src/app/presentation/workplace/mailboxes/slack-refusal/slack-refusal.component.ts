@@ -7,7 +7,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SlackRefusal } from '../../../../application/slack/slack-refusal.interface';
 import { formatDuration } from '../../../../domain/helpers/duration-format.helper';
 

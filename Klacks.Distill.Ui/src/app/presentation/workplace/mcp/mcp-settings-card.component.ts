@@ -20,7 +20,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { McpSettingsPageService } from '../../../application/mcp/mcp-settings-page.service';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { WriteResult } from '../../../application/shared/write-result.interface';
 import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
 import { McpErrorKeys } from '../../../domain/constants/mcp-error-keys.constants';

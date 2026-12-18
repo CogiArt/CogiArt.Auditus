@@ -9,7 +9,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { MastodonRefusal } from '../../../../application/mastodon/mastodon-refusal.interface';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { formatDuration } from '../../../../domain/helpers/duration-format.helper';
 
 const SCOPE_SEPARATOR = ', ';

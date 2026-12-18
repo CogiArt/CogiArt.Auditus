@@ -31,7 +31,7 @@ import { MailboxesPageService } from '../../../../application/mailboxes/mailboxe
 import { MAILBOX_GONE_KEY } from '../../../../application/mailboxes/mailbox-text-keys.constants';
 import { MisskeyAuthorisationService } from '../../../../application/misskey/misskey-authorisation.service';
 import { MISSKEY_RESTARTABLE_KEYS } from '../../../../application/misskey/misskey-text-keys.constants';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { MailboxLimits } from '../../../../domain/constants/mailbox-limits.constants';
 import { MisskeyConstants } from '../../../../domain/constants/misskey.constants';
 import { DISTILL_MODE, NOTIFY_ONLY_MODE } from '../../../../domain/constants/source-kinds.constants';

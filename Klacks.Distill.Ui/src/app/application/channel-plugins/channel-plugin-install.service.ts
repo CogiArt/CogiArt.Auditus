@@ -26,7 +26,7 @@ import { errorKeyFor } from '../../domain/helpers/error-key.helper';
 import { ChannelPluginPreview } from '../../domain/models/channel-plugins/channel-plugin-preview.interface';
 import { ChannelPluginInstalled } from '../../domain/models/channel-plugins/channel-plugin-installed.interface';
 import { DataChannelPluginsService } from '../../infrastructure/api/data-channel-plugins.service';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { statusOf } from '../shared/http-status.helper';
 import { ChannelPluginInstallPhase } from './channel-plugin-install-phase.type';
 import { hasRefusalReason, refusalReasonKey } from './channel-plugin-refusal.helper';

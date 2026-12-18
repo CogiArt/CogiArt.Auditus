@@ -2,11 +2,14 @@
 
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Klacks.Distill.Api.Presentation.Hosting;
 using Klacks.Distill.Api.Presentation.Security;
 using Klacks.Distill.Api.Presentation.Vault;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Klacks.Distill.Tests.Architecture;
@@ -15,10 +18,12 @@ namespace Klacks.Distill.Tests.Architecture;
 /// Finds every write route (POST, PUT, DELETE, PATCH) of the controllers by reflection and resolves its policies with the real
 /// registration of the session (<see cref="SessionAuthenticationSetup.AddDistillSession"/>), so a route counts as guarded only when a
 /// policy really contains <see cref="UnrestrictedSessionRequirement"/>, whatever its name. The vault's device policy is registered too, so
-/// a device route resolves; it never counts as unrestricted. What it does not see (re-review 2026-12-06):
-/// verbs given by <c>[AcceptVerbs]</c> or a <c>[Route]</c> on an action without an HTTP method attribute, actions a controller inherits
-/// (only <c>DeclaredOnly</c> methods are read), GET routes with a side effect, and endpoints outside the controllers (<c>MapMcp</c>
-/// and any other <c>Map*</c> call). A new route of such a form needs its own check.
+/// a device route resolves; it never counts as unrestricted. The routes of the Klacks.Common library are read from the endpoints that
+/// <see cref="KlacksCommonSetup.MapDistillKlacksCommon"/> really maps (with the policies its kind mapping attaches), on an application
+/// that is built but never started. What it does not see (re-review 2026-12-06): verbs given by <c>[AcceptVerbs]</c> or a
+/// <c>[Route]</c> on an action without an HTTP method attribute, actions a controller inherits (only <c>DeclaredOnly</c> methods are
+/// read), GET routes with a side effect, and other endpoints outside the controllers (<c>MapMcp</c> and any other <c>Map*</c> call).
+/// A new route of such a form needs its own check.
 /// </summary>
 public static partial class WriteRouteScan
 {
@@ -48,8 +53,7 @@ public static partial class WriteRouteScan
                     .Select(attribute => attribute.Policy)
                     .OfType<string>()
                     .ToList();
-                var unrestricted = policyNames.Any(name =>
-                    policies.GetPolicyAsync(name).GetAwaiter().GetResult()!.Requirements.OfType<UnrestrictedSessionRequirement>().Any());
+                var unrestricted = IsUnrestricted(policies, policyNames);
                 foreach (var http in action.GetCustomAttributes<HttpMethodAttribute>())
                 {
                     var template = string.IsNullOrEmpty(http.Template) ? prefix : $"{prefix}/{http.Template}";
@@ -60,8 +64,33 @@ public static partial class WriteRouteScan
             }
         }
 
+        routes.AddRange(LibraryRoutes(policies));
         return routes;
     }
+
+    private static IEnumerable<WriteRoute> LibraryRoutes(IAuthorizationPolicyProvider policies)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddDistillKlacksCommon();
+        using var app = builder.Build();
+        app.MapDistillKlacksCommon();
+        var routes = new List<WriteRoute>();
+        foreach (var endpoint in ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>())
+        {
+            var anonymous = endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
+            var unrestricted = IsUnrestricted(policies, endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).OfType<string>());
+            var template = endpoint.RoutePattern.RawText?.TrimStart('/') ?? string.Empty;
+            routes.AddRange((endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
+                .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
+                .Select(method => new WriteRoute(method, template, anonymous, unrestricted)));
+        }
+
+        return routes;
+    }
+
+    private static bool IsUnrestricted(IAuthorizationPolicyProvider policies, IEnumerable<string> policyNames) =>
+        policyNames.Any(name =>
+            policies.GetPolicyAsync(name).GetAwaiter().GetResult()!.Requirements.OfType<UnrestrictedSessionRequirement>().Any());
 
     [GeneratedRegex(@"\{[^}]+\}")]
     private static partial Regex RouteParameter();

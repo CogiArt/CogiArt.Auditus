@@ -1,9 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Preferences;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Infrastructure.Persistence;
-using Klacks.Distill.Api.Infrastructure.Repositories;
 using Klacks.Distill.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -13,7 +13,8 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Integration;
 
 /// <summary>
-/// The display preferences of the owner: each save writes only its own column, two racing first saves both land, the database refuses a
+/// The display preferences of the owner, stored by the Klacks.Common repository in Distill's table and against Distill's real schema
+/// (check constraints, the foreign key to the owner): each save writes only its own column, two racing first saves both land, the database refuses a
 /// value outside the lists, and removing the owner removes the preferences. Racing first saves (the first sign-in sends theme and
 /// language at once) log no error: the save is one atomic upsert, not an insert that fails and is repeated.
 /// </summary>
@@ -50,7 +51,7 @@ public class OwnerPreferenceRepositoryTests
     {
         await using var context = TestDatabase.CreateContext();
 
-        (await new OwnerPreferenceRepository(context).FindAsync(SingleRowIds.OwnerAccount, CancellationToken.None)).ShouldBeNull();
+        (await new OwnerPreferenceRepository<DistillDbContext>(context).FindAsync(SingleRowIds.OwnerAccount, CancellationToken.None)).ShouldBeNull();
     }
 
     [Test]
@@ -58,12 +59,12 @@ public class OwnerPreferenceRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new OwnerPreferenceRepository(context).SaveThemeAsync(SingleRowIds.OwnerAccount, Dark, Created, CancellationToken.None);
+            await new OwnerPreferenceRepository<DistillDbContext>(context).SaveThemeAsync(SingleRowIds.OwnerAccount, Dark, Created, CancellationToken.None);
         }
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await new OwnerPreferenceRepository(context).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Changed, CancellationToken.None);
+            await new OwnerPreferenceRepository<DistillDbContext>(context).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Changed, CancellationToken.None);
         }
 
         var stored = await ReadAsync();
@@ -80,8 +81,8 @@ public class OwnerPreferenceRepositoryTests
         await using var second = TestDatabase.CreateContext();
 
         await Task.WhenAll(
-            new OwnerPreferenceRepository(first).SaveThemeAsync(SingleRowIds.OwnerAccount, Oled, Created, CancellationToken.None),
-            new OwnerPreferenceRepository(second).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Created, CancellationToken.None));
+            new OwnerPreferenceRepository<DistillDbContext>(first).SaveThemeAsync(SingleRowIds.OwnerAccount, Oled, Created, CancellationToken.None),
+            new OwnerPreferenceRepository<DistillDbContext>(second).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Created, CancellationToken.None));
 
         var stored = await ReadAsync();
         stored.ShouldNotBeNull();
@@ -106,8 +107,8 @@ public class OwnerPreferenceRepositoryTests
             await using var second = LoggingContext(loggers);
 
             await Task.WhenAll(
-                new OwnerPreferenceRepository(first).SaveThemeAsync(SingleRowIds.OwnerAccount, Oled, Created, CancellationToken.None),
-                new OwnerPreferenceRepository(second).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Created, CancellationToken.None));
+                new OwnerPreferenceRepository<DistillDbContext>(first).SaveThemeAsync(SingleRowIds.OwnerAccount, Oled, Created, CancellationToken.None),
+                new OwnerPreferenceRepository<DistillDbContext>(second).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, French, Created, CancellationToken.None));
 
             var stored = await ReadAsync();
             stored.ShouldNotBeNull();
@@ -124,7 +125,7 @@ public class OwnerPreferenceRepositoryTests
         await using var context = TestDatabase.CreateContext();
 
         var refusal = await Should.ThrowAsync<PostgresException>(
-            () => new OwnerPreferenceRepository(context).SaveThemeAsync(SingleRowIds.OwnerAccount, "sepia", Created, CancellationToken.None));
+            () => new OwnerPreferenceRepository<DistillDbContext>(context).SaveThemeAsync(SingleRowIds.OwnerAccount, "sepia", Created, CancellationToken.None));
 
         refusal.SqlState.ShouldBe(CheckViolation);
     }
@@ -135,7 +136,7 @@ public class OwnerPreferenceRepositoryTests
         await using var context = TestDatabase.CreateContext();
 
         var refusal = await Should.ThrowAsync<PostgresException>(
-            () => new OwnerPreferenceRepository(context).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, "es", Created, CancellationToken.None));
+            () => new OwnerPreferenceRepository<DistillDbContext>(context).SaveUiLanguageAsync(SingleRowIds.OwnerAccount, "es", Created, CancellationToken.None));
 
         refusal.SqlState.ShouldBe(CheckViolation);
     }
@@ -145,7 +146,7 @@ public class OwnerPreferenceRepositoryTests
     {
         await using (var context = TestDatabase.CreateContext())
         {
-            await new OwnerPreferenceRepository(context).SaveThemeAsync(SingleRowIds.OwnerAccount, Dark, Created, CancellationToken.None);
+            await new OwnerPreferenceRepository<DistillDbContext>(context).SaveThemeAsync(SingleRowIds.OwnerAccount, Dark, Created, CancellationToken.None);
         }
 
         await TestDatabase.RemoveOwnerAsync();

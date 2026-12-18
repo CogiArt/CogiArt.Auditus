@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
 import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';

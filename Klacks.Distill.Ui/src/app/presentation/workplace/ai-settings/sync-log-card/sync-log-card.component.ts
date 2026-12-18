@@ -16,7 +16,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { AiSettingsPageService } from '../../../../application/ai-settings/ai-settings-page.service';
 import { errorKindTextKey } from '../../../../application/ai-settings/model-sync-text-keys.helper';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { AiSettingsLimits } from '../../../../domain/constants/ai-settings-limits.constants';
 import { formatMilliseconds } from '../../../../domain/helpers/duration-format.helper';
 import { TimestampPipe } from '../../../shared/pipes/timestamp.pipe';

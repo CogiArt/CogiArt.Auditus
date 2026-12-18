@@ -4,8 +4,11 @@
  * Guard for the language files of the four core languages in src/assets/i18n: one file per core language and no other,
  * the keys of German in every file, sorted keys, no empty text, the placeholders of English in every language, German
  * without "ß" and without the formal address, French without the familiar address, and every key written in the code exists. Keys are always written out in
- * full in code (never built from pieces), so this scan sees all of them.
+ * full in code (never built from pieces), so this scan sees all of them. The Klacks.Common library merges its own texts under Distill's
+ * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card),
+ * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording.
  */
+import { APPEARANCE_REQUIRED_APP_KEYS, missingAppKeys } from '@klacks/common/appearance';
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -15,6 +18,8 @@ import { BUILD_OUTPUT_FOLDERS, collectFiles } from './testing/source-files.testi
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const I18N_FOLDER = join(UI_ROOT, 'src', 'assets', 'i18n');
+const LIBRARY_UI_SOURCE = resolve(UI_ROOT, '..', 'common', 'Klacks.Common', 'Klacks.Common.Ui', 'src');
+const LIBRARY_AREAS_DISTILL_WORDS: readonly string[] = ['theme', 'appearance'];
 const JSON_EXTENSION = '.json';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
@@ -109,6 +114,19 @@ describe('i18n catalogue', () => {
       .filter(([, text]) => typeof text === 'string' && isFamiliarFrench(text))
       .map(([key]) => key);
     expect(problems).toEqual([]);
+  });
+
+  it.each(LANGUAGES)('words in %s every text the library asks the app to word', (language) => {
+    expect(APPEARANCE_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
+    expect(missingAppKeys(catalogue(language) as Record<string, string>)).toEqual([]);
+  });
+
+  it.each(LANGUAGES)("words in %s every text of the library's theme and appearance areas itself", (language) => {
+    const missing = LIBRARY_AREAS_DISTILL_WORDS.flatMap((area) => {
+      const library = JSON.parse(readFileSync(join(LIBRARY_UI_SOURCE, area, 'i18n', `${language}${JSON_EXTENSION}`), 'utf8')) as Catalogue;
+      return Object.keys(library).filter((key) => !(key in catalogue(language))).map((key) => `${area}: ${key}`);
+    });
+    expect(missing).toEqual([]);
   });
 
   it('knows every key the code uses', () => {

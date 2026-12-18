@@ -52,7 +52,7 @@ import { VaultOverview } from '../../../domain/models/vault/vault-overview.inter
 import { copyTextToClipboard } from '../../shared/clipboard/copy-text-to-clipboard.helper';
 import { VaultCopyTarget } from './vault-copy-target.type';
 import { VaultDeviceActionTexts } from './vault-device-action-texts.interface';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { WriteResult } from '../../../application/shared/write-result.interface';
 import { VaultSettingsPageService } from '../../../application/vault/vault-settings-page.service';
 import { VAULT_EXTENSION_FILE_NAMES } from '../../../domain/constants/vault.constants';

@@ -26,7 +26,7 @@ import { DashboardPageService } from '../../../application/dashboard/dashboard-p
 import { accountDotOf, passDotOf } from '../../../application/shared/status-dot.helper';
 import { StatusDot } from '../../../application/shared/status-dot.type';
 import { mailboxState } from '../../../application/mailboxes/mailbox-state.helper';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { OUTCOME_KEYS } from '../../../application/run/run-text-keys.constants';
 import { accountName, listedAccountName } from '../../../domain/helpers/account-name.helper';
 import { isChatMessage } from '../../../domain/helpers/chat-message.helper';

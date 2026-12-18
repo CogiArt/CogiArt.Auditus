@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@a
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { OwnerNotificationOverviewService } from '../../../../application/owner-notifications/owner-notification-overview.service';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { SignInEventsPageService } from '../../../../application/session/sign-in-events-page.service';
 import {
   OWNER_DEVICE_BROWSER_FALLBACK_KEY,

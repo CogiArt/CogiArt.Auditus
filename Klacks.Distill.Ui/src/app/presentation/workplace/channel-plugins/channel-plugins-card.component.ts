@@ -19,7 +19,7 @@ import { ChannelPluginAction } from '../../../application/channel-plugins/channe
 import { PLUGIN_DELETE_IN_USE_KEY } from '../../../application/channel-plugins/channel-plugin-text-keys.constants';
 import { ChannelPluginsPageService } from '../../../application/channel-plugins/channel-plugins-page.service';
 import { ChannelPluginsStoreService } from '../../../application/channel-plugins/channel-plugins-store.service';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { PLUGIN_PACKAGE_ACCEPT } from '../../../domain/constants/channel-plugins.constants';
 import { safePluginHomepage } from '../../../domain/helpers/plugin-homepage.helper';
 import { ChannelPluginSummary } from '../../../domain/models/channel-plugins/channel-plugin-summary.interface';

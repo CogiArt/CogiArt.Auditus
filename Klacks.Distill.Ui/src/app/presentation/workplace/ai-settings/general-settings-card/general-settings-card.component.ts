@@ -20,7 +20,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { AiSettingsPageService } from '../../../../application/ai-settings/ai-settings-page.service';
-import { LanguageService } from '../../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { COMMON_SAVED_KEY } from '../../../../domain/constants/common-keys.constants';
 import { AiSettingsLimits } from '../../../../domain/constants/ai-settings-limits.constants';
 import { isValidBudget, parseBudget } from '../../../../domain/helpers/daily-budget.helper';

@@ -15,7 +15,7 @@ import { factsOf, startGreetingOf } from '../../testing/start-greeting.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
 import { ChannelSetupGuideService } from '../channel-setup/channel-setup-guide.service';
 import { CLOCK } from '../polling/clock.token';
-import { LanguageService } from '../preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { AssistantSpeechService } from './assistant-speech.service';
 import { AssistantTurnService } from './assistant-turn.service';
 import { USER_ACTIVATION } from './user-activation.token';

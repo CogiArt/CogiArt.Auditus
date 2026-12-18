@@ -39,7 +39,7 @@ import { DeviceCodeSignInService } from '../../../application/mailboxes/device-c
 import { MailboxesPageService } from '../../../application/mailboxes/mailboxes-page.service';
 import { OpenLinksPreferenceService } from '../../../application/mailboxes/open-links-preference.service';
 import { DEVICE_CODE_RESTARTABLE_KEYS } from '../../../application/mailboxes/microsoft-sign-in-text-keys.constants';
-import { LanguageService } from '../../../application/preferences/language.service';
+import { LanguageService } from '@klacks/common/language';
 import { MICROSOFT_SIGN_IN_HOSTS } from '../../../domain/constants/microsoft-sign-in-hosts.constants';
 import { safeHttpsUrl } from '../../../domain/helpers/safe-https-url.helper';
 import { TimeOfDayPipe } from '../pipes/time-of-day.pipe';

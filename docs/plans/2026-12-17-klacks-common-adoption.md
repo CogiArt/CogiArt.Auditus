@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); slices 1-5 open.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); slices 2-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -244,6 +244,38 @@ Dodi: no dedicated file; check `NoteLanguage.md` (language follow still true).
 Verification: `has-pending-model-changes` none; API tests for the three routes with identical JSON; UI spec: stored `distill.theme`/
 `distill.language` are read; the recovery-way case shows one toast (R2). Live test by owner: change theme and language on two
 browsers, reload, sign out/in; note language follows.
+
+### Slice 1: status (2026-12-18, not deployed)
+
+- Pin `d158698` (library main; only a docs commit above `65ea9f3`). Fresh clone green: 1476 .NET tests, demo build, 33 UI tests,
+  lint. Speech and LLM areas off (`options.Speech.Enabled = false`, `Llm.Enabled = false`,
+  `ApplyKlacksCommonConfigurations(KlacksCommonAreas.WithoutSpeech)`); the B3 start check passes on the composed host.
+- API: Distill's preference entity, repository, controller, handlers, commands, query, resources and lists deleted; wiring in
+  `Presentation/Hosting/KlacksCommonSetup.cs` (`DistillOwnerId`, `NoteLanguageFollowsUiLanguage`, `KcEndpointKindPolicies`: Read
+  and Write need the owner session on the endpoint itself, Destructive the unrestricted session, SecretWrite and unknown kinds the
+  fresh unrestricted sign-in). FK `owner_preference.owner_id -> owner_account` kept. `TimeProvider` needs no adapter (Distill
+  registers `TimeProvider.System`; `DistillClock` wraps it). `JsonStringEnumConverter` again deferred (to slice 2): the preference
+  JSON has no enum, `PreferencesApiTests` pass unchanged.
+- Migration: none. `has-pending-model-changes`: no changes; `KlacksCommonAdoptionTests` checks no pending migration and no model
+  change and that a row written the way the previous release wrote it is read and changed in the same columns.
+- UI: `provideKlacksCommon(DISTILL_KLACKS_COMMON_CONFIG)` (shared with `src/test-providers.ts`, the builder's `providersFile`),
+  `ToastKcNotifier`, language hook for the notification language as a separate `KC_LANGUAGE_HOOKS` provider (it needs `inject`),
+  `kcTranslateLoader(new DistillTranslateLoader(...))`, `<kc-appearance-card>` on the profile page (host id `profile-custom-setting`
+  kept; inner ids now `kc-appearance-*`), `<app-explanation>` on the library `ExplanationStateService`. `explanationExtras` not set:
+  slice 1 shows no `kc-explanation`. `kc-global.scss` not added: Distill's `standard-styles` equal the library's except one comment
+  line in `standard-tokens.scss`; the global CSS of the production build is byte-identical (`styles-7OWL27NL.css`) and the card's
+  SCSS equals the deleted one. Switching to the library tokens stays open (D7).
+- Guards: outbound HTTP to the README section 7 lists (19 senders, 16 type-only, exact paths), pin, `PreferenceUiMirrorTests`,
+  `WriteRouteScan` reads the library's mapped routes, layer guard (library only in application/presentation), cookie-only guard
+  (Distill's 9 keys; the library's UI sources scanned by the same rules), i18n guard (`missingAppKeys` and Distill words every theme
+  and appearance text itself).
+- Open findings: (a) R2 is only half there: `KC_ERROR_HANDLED_BY_APP` gets an `HttpErrorResponse`, but Distill's recovery-way
+  interceptor throws `RecoveryWayHandledError`; inert in slice 1 (the preference writes are on the recovery allow-list and the 202
+  applies only to `api/session`), needed before slice 3/4: library request to accept `unknown`. (b) The initial bundle grows by
+  about 55 kB (989 kB to 1.04 MB, budget warning 1 MB): the `@klacks/common/core` barrel pulls the password input, confirm dialog and
+  `@angular/forms` into `main`; library request (finer entry points or side-effect-free barrels) or a budget decision by the owner.
+  (c) Slice 2: extend the cookie guard's "one owner per key" to every `KcStorageKey` (the library's speech keys have the same names
+  as Distill's).
 
 ### Slice 2: speech API (S1 + S2 API)
 
