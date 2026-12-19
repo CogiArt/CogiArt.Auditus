@@ -49,7 +49,7 @@ namespace Klacks.Distill.Api.Presentation.Hosting;
 /// separately reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
 /// Distill's session rules by their kind (<see cref="KcEndpointKindPolicies"/>); their JSON writes enums as strings, as
 /// Distill's controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Distill).
-/// The library's two speech clients keep no cookie jar (<see cref="CommonSpeechHttpClients"/>).
+/// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
 /// </summary>
 public static class KlacksCommonSetup
 {
@@ -89,7 +89,6 @@ public static class KlacksCommonSetup
             options.Mcp.Enabled = false;
             hosting.Apply(options.Hosting);
         });
-        services.DisableCommonSpeechClientCookies();
         if (hosting.NarrowsHostFilter)
         {
             services.PostConfigure<HostFilteringOptions>(hosting.NarrowHostFilter);
