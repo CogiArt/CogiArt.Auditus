@@ -111,6 +111,7 @@ describe('SettingsComponent', () => {
       TestBed.inject(NgbModal).dismissAll();
       answerLinkedDeviceReads(http);
       answerChannelPluginReads(http);
+      answerMcpReads(http);
       for (const request of http.match(LLM_ADMINISTRATION).filter((entry) => !entry.cancelled)) request.flush({ providerSettingsLocked: false });
       http.verify();
     } finally {

@@ -18,10 +18,6 @@ public static class McpServerTexts
 
     public const string Busy = "Another call of this connection is still running. Try again in a moment.";
 
-    public const string Truncated = "\n[The result was cut at the length limit. Ask for less: use a filter or a smaller limit.]";
-
-    public const string UnknownTool = "This server has no tool of that name.";
-
     public const string TimedOut = "The call took too long and was stopped.";
 
     public const string InternalError = "The request could not be processed.";

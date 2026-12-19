@@ -6,7 +6,6 @@ using System.Text.Json;
 using Klacks.Common.Api.Core;
 using Klacks.Common.Api.Hosting;
 using Klacks.Common.Api.Llm;
-using Klacks.Common.Api.Mcp;
 using Klacks.Common.Api.Speech;
 using Klacks.Common.Api.Speech.Install;
 using Klacks.Distill.Api.Application.Preferences;
@@ -31,13 +30,16 @@ namespace Klacks.Distill.Tests.Api;
 /// way the previous release wrote it is read by the library unchanged, on a host whose start ran the library's model check (speech tables
 /// on, LLM tables off). The composed host uses Distill's owner and its note-language hook; the library registers no LLM service, and of
 /// the speech area only the two named clients for the own speech service and its hosted model installer besides its model check (the
-/// test host takes the installer out, so no test reaches a speech service); no service of the MCP area; the hosting area only its start
-/// check, which in Distill's local mode with every local step switched off refuses nothing (<c>KlacksCommonHostingAdoptionTests</c>).
+/// test host takes the installer out, so no test reaches a speech service); since the MCP move the MCP area too, with its three hosted
+/// services (job stop, token cleanup, tool check); the hosting area only its start check, which in Distill's local mode with every local step switched off refuses nothing (<c>KlacksCommonHostingAdoptionTests</c>).
 /// </summary>
 [TestFixture]
 public class KlacksCommonAdoptionTests
 {
     private const string PreferencesPath = "/api/preferences";
+    private const string McpJobStopService = "McpJobStopService";
+    private const string McpTokenCleanupService = "McpTokenCleanupService";
+    private const string McpToolCheckService = "McpToolCheckService";
     private const string ThemePath = "/api/preferences/theme";
     private const string ThemeProperty = "theme";
     private const string LanguageProperty = "language";
@@ -109,20 +111,22 @@ public class KlacksCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_services_of_the_library_are_its_model_check_and_its_hosting_start_check()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_and_the_three_of_the_mcp_area()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(KlacksCommonOptions).Assembly)
-            .Select(service => service.GetType())
-            .ShouldBe([typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(KcHostingStartCheckService)], ignoreOrder: true);
+            .Select(service => service.GetType().Name)
+            .ShouldBe(
+                [typeof(KlacksCommonModelCheckService<DistillDbContext>).Name, nameof(KcHostingStartCheckService), McpJobStopService,
+                    McpTokenCleanupService, McpToolCheckService],
+                ignoreOrder: true);
     }
 
     [Test]
-    public void The_library_registers_only_the_two_speech_clients_its_installer_and_no_llm_service()
+    public void The_library_registers_only_the_two_speech_clients_its_installer_the_mcp_area_and_no_llm_service()
     {
         var services = new ServiceCollection().AddDistillKlacksCommon(new ConfigurationBuilder().Build());
         var llmArea = typeof(KcLlmOptions).Namespace!;
-        var mcpArea = typeof(KcMcpOptions).Namespace!;
 
         services.Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<HttpClientFactoryOptions>))
             .Select(descriptor => descriptor.ImplementationInstance)
@@ -133,12 +137,16 @@ public class KlacksCommonAdoptionTests
             .ShouldBe([SpeechClientNames.LocalCleanup, SpeechClientNames.LocalStt]);
         services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService))
             .Select(descriptor => descriptor.ImplementationType)
+            .OfType<Type>()
+            .Where(type => type.Assembly == typeof(KlacksCommonOptions).Assembly)
+            .Select(type => type.Name)
             .ShouldBe(
-                [typeof(KlacksCommonModelCheckService<DistillDbContext>), typeof(SpeechModelInstallService), typeof(KcHostingStartCheckService)],
+                [typeof(KlacksCommonModelCheckService<DistillDbContext>).Name, nameof(SpeechModelInstallService), nameof(KcHostingStartCheckService),
+                    McpJobStopService, McpToolCheckService],
                 ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))
-            .Where(name => name.StartsWith(llmArea, StringComparison.Ordinal) || name.StartsWith(mcpArea, StringComparison.Ordinal))
+            .Where(name => name.StartsWith(llmArea, StringComparison.Ordinal))
             .ShouldBeEmpty();
     }
 }

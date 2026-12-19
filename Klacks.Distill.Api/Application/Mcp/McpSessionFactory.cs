@@ -1,14 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Distill.Api.Application.Interfaces;
-using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Services.Assistant.Pseudonymization;
 
 namespace Klacks.Distill.Api.Application.Mcp;
 
 /// <summary>
-/// Makes the masking session of one MCP call from the token's own setting alone. Only a token created as
-/// <see cref="McpMasking.Unmasked"/> gets the pass-through session; every other value masks, with a dictionary built fresh for the call
+/// Makes the masking session of one MCP call from the token's own scope alone (<see cref="McpCallContext.IsMasked"/>). Only a token
+/// with the scope <see cref="Domain.Constants.McpScopes.Unmasked"/> gets the pass-through session; every other value masks, with a dictionary built fresh for the call
 /// and the token's map from <see cref="McpPseudonymMapStore"/>. Which model the owner's own assistant uses plays no part: the result
 /// always goes to a foreign tool, so a local default model does not switch the masking off here.
 /// </summary>
@@ -17,10 +16,10 @@ namespace Klacks.Distill.Api.Application.Mcp;
 public sealed class McpSessionFactory(IPseudonymDictionarySource dictionarySource, McpPseudonymMapStore maps)
 {
     /// <param name="tokenId">The id of the calling token</param>
-    /// <param name="masking">The masking the token was created with</param>
-    public async Task<IPseudonymSession> CreateAsync(Guid tokenId, McpMasking masking, CancellationToken cancellationToken)
+    /// <param name="masked">False only for a token with the unmasked scope</param>
+    public async Task<IPseudonymSession> CreateAsync(Guid tokenId, bool masked, CancellationToken cancellationToken)
     {
-        if (masking == McpMasking.Unmasked)
+        if (!masked)
         {
             return new PassThroughPseudonymSession();
         }

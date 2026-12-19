@@ -5,10 +5,13 @@
  * the keys of German in every file, sorted keys, no empty text, the placeholders of English in every language, German
  * without "ß" and without the formal address, French without the familiar address, and every key written in the code exists. Keys are always written out in
  * full in code (never built from pieces), so this scan sees all of them. The Klacks.Common library merges its own texts under Distill's
- * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card),
+ * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card,
+ * MCP_REQUIRED_APP_KEYS of the MCP token card),
  * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording.
  */
 import { APPEARANCE_REQUIRED_APP_KEYS, missingAppKeys } from '@klacks/common/appearance';
+import { missingRequiredAppKeys } from '@klacks/common/core';
+import { MCP_REQUIRED_APP_KEYS } from '@klacks/common/mcp';
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -26,7 +29,7 @@ const KEY_PREFIXES: readonly string[] = [
   'app', 'common', 'errors', 'footer', 'header', 'language', 'nav', 'pagination', 'password-input',
   'setup', 'setup-playbook', 'login', 'change-password', 'notes', 'note-kind', 'mailboxes', 'mailbox-add', 'device-code',
   'mailbox-password', 'mailbox-connection', 'mail-provider', 'connection-test', 'last-error', 'messages', 'ai-settings', 'run', 'counters', 'search', 'theme', 'profile',
-  'slack-token', 'slack-add', 'mastodon-token', 'mastodon-add', 'hacker-news-add', 'discourse-add', 'misskey-add', 'processing-mode', 'account-kind', 'chat-context', 'dashboard', 'telegram-sign-in', 'settings', 'speech', 'assistant', 'notifications', 'licence', 'imprint', 'privacy', 'linked-device', 'mcp', 'channel-setup', 'vault', 'channel-plugins',
+  'slack-token', 'slack-add', 'mastodon-token', 'mastodon-add', 'hacker-news-add', 'discourse-add', 'misskey-add', 'processing-mode', 'account-kind', 'chat-context', 'dashboard', 'telegram-sign-in', 'settings', 'speech', 'assistant', 'notifications', 'licence', 'imprint', 'privacy', 'linked-device', 'mcp', 'mcp-settings', 'channel-setup', 'vault', 'channel-plugins',
 ];
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 const QUOTED = /(['"`])([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\1/g;
@@ -119,6 +122,7 @@ describe('i18n catalogue', () => {
   it.each(LANGUAGES)('words in %s every text the library asks the app to word', (language) => {
     expect(APPEARANCE_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
     expect(missingAppKeys(catalogue(language) as Record<string, string>)).toEqual([]);
+    expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, MCP_REQUIRED_APP_KEYS)).toEqual([]);
   });
 
   it.each(LANGUAGES)("words in %s every text of the library's theme and appearance areas itself", (language) => {

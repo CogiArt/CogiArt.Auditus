@@ -96,6 +96,9 @@ public class KlacksCommonHostingAdoptionTests
         nameof(KcHostingOptions.LocalHostFilteringEnabled),
         nameof(KcHostingOptions.HstsIncludeSubDomains),
         nameof(KcHostingOptions.HstsPreload),
+        nameof(KcHostingOptions.ExplicitOwnOriginsOnly),
+        nameof(KcHostingOptions.OmitLoopbackHosts),
+        nameof(KcHostingOptions.WarnOnWildcardAllowedHosts),
     ];
 
     public enum LocalStep
@@ -137,7 +140,7 @@ public class KlacksCommonHostingAdoptionTests
     }
 
     [Test]
-    public void The_native_server_keeps_every_library_step_switched_off_as_before()
+    public void The_native_server_keeps_every_library_step_switched_off_but_the_mcp_area_whose_route_the_gate_closes_in_internet_mode()
     {
         var socket = UnixSocketHttp.SocketPathIn(_folder);
         _factory = DistillApiFactory.StartOnUnixSocket(socket, NativeServerSettings());
@@ -154,7 +157,7 @@ public class KlacksCommonHostingAdoptionTests
         options.Hosting.AllowedCookieOrigins.ShouldBeEmpty();
         options.Hosting.OriginRuleCookieNames.ShouldBeEmpty();
         options.Hosting.OriginRuleExemptPaths.ShouldBeEmpty();
-        options.Mcp.Enabled.ShouldBeFalse();
+        options.Mcp.Enabled.ShouldBeTrue();
         options.Llm.Enabled.ShouldBeFalse();
         _factory.Services.GetRequiredService<IOptions<HostFilteringOptions>>().Value.AllowedHosts.ShouldBe([PublicHost]);
     }

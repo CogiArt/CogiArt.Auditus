@@ -57,8 +57,7 @@ export const ApiRoutes = {
   LINKED_DEVICE_SIGNAL_INSTALL: '/api/linked-device-helpers/signal/install',
   LINKED_DEVICE_LINKS: '/api/linked-device-links',
   LINKED_DEVICE_SESSIONS: '/api/linked-device-sessions',
-  MCP_SETTINGS: '/api/mcp/settings',
-  MCP_KEYS: '/api/mcp/tokens',
+  MCP_ACCESS: '/api/mcp-access',
   DISCOURSE_AUTHORISATIONS: '/api/discourse-accounts/authorisations',
   MISSKEY_ACCOUNTS: '/api/misskey-accounts',
   MISSKEY_AUTHORISATIONS: '/api/misskey-accounts/authorisations',
@@ -158,7 +157,6 @@ export const linkedDeviceLinkUrl = (linkId: string): string => `${ApiRoutes.LINK
 export const linkedDeviceLinkCancelUrl = (linkId: string): string => `${linkedDeviceLinkUrl(linkId)}/cancel`;
 export const linkedDeviceRelinkUrl = (accountId: string): string => `${ApiRoutes.LINKED_DEVICE_LINKS}/accounts/${segment(accountId)}`;
 export const linkedDeviceRestartUrl = (accountId: string): string => `${ApiRoutes.LINKED_DEVICE_SESSIONS}/${segment(accountId)}/restart`;
-export const mcpKeyUrl = (id: string): string => `${ApiRoutes.MCP_KEYS}/${segment(id)}`;
 export const slackAccountTokenUrl = (id: string): string => `${ApiRoutes.SLACK_ACCOUNTS}/${segment(id)}/token`;
 export const channelPluginUrl = (id: string): string => `${ApiRoutes.CHANNEL_PLUGINS}/${segment(id)}`;
 export const channelPluginEnabledUrl = (id: string): string => `${channelPluginUrl(id)}/enabled`;

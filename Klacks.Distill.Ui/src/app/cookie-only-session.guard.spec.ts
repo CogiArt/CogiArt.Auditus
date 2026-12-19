@@ -8,8 +8,8 @@
  * and the number of the opening of the start greeting used last. The language, the theme and the ids of the opened explanations are
  * kept by the Klacks.Common library in its own store under Distill's prefix, so they keep the keys of earlier versions; every key the
  * library can store (its type KcStorageKey) has exactly one owner under that prefix, the library or Distill. The library's UI sources (common/Klacks.Common) are scanned by the same rules, with its preference store as the only
- * localStorage user, except the entries Distill does not run (LIBRARY_ENTRIES_NOT_RUN: the MCP token card, whose connection example
- * shows the text "Authorization: Bearer <TOKEN>" for the owner to copy); no Distill source may import such an entry.
+ * localStorage user. One library file is exempt from the header rules (LIBRARY_COPY_TEXT_FILE): the connection examples of the MCP
+ * token card, a text the owner copies into an outside tool ("Authorization: Bearer <TOKEN>" with a placeholder); it sends nothing.
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -26,8 +26,8 @@ const LIBRARY_ROOT = resolve(UI_ROOT, '..', 'common', 'Klacks.Common', 'Klacks.C
 const LIBRARY_PREFERENCE_STORE = 'core/preference-storage.service.ts';
 const LIBRARY_KNOWN_FILE = 'core/provide-klacks-common.ts';
 const LIBRARY_STORAGE_KEY_TYPE = 'core/kc-storage-key.type.ts';
-const LIBRARY_ENTRIES_NOT_RUN: readonly string[] = ['mcp'];
-const LIBRARY_IMPORT = /(?:from\s+|import\s*\(\s*)['"]@klacks\/common\/([a-z-]+)/g;
+const LIBRARY_COPY_TEXT_FILE = 'mcp/shared/mcp-connection-snippets.helper.ts';
+const SENDS_SOMETHING = /\bHttpClient\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/;
 const QUOTED_KEY = /'([^']+)'/g;
 const ALLOWED_STORAGE_KEYS: readonly string[] = ['distill.notesSeenUntilUtc', 'distill.audio-input-device', 'distill.audio-input-label', 'distill.speech-pause-ms', 'distill.barge-in', 'distill.talk-mode', 'distill.assistant-bar-offset', 'distill.assistant-bar-collapsed', 'distill.greetingVariant'];
 const KEYS_OF_EARLIER_VERSIONS: readonly string[] = ['distill.language', 'distill.theme', 'distill.expandedExplanations'];
@@ -109,23 +109,17 @@ describe('cookie-only session', () => {
         path: toPosix(relative(LIBRARY_ROOT, file)),
         source: readFileSync(file, 'utf8'),
       }))
-      .filter((file) => !LIBRARY_ENTRIES_NOT_RUN.includes(file.path.split('/')[0]));
+      .filter((file) => file.path !== LIBRARY_COPY_TEXT_FILE);
 
     it('is scanned', () => {
       expect(libraryFiles.map((file) => file.path)).toContain(LIBRARY_KNOWN_FILE);
     });
 
-    it('leaves out only entries no Distill source imports', () => {
-      const imported = files.flatMap((file) => [...file.source.matchAll(LIBRARY_IMPORT)].map((match) => match[1]));
-      expect(imported.length).toBeGreaterThan(0);
-      expect(imported.filter((entry) => LIBRARY_ENTRIES_NOT_RUN.includes(entry))).toEqual([]);
-    });
-
-    it('runs no code of a left-out entry through another library entry (only its translation files)', () => {
-      const codeImports = libraryFiles.filter((file) =>
-        LIBRARY_ENTRIES_NOT_RUN.some((entry) => new RegExp(`['"][./]*${entry}/(?!i18n/)`).test(file.source)),
-      );
-      expect(codeImports.map((file) => file.path)).toEqual([]);
+    it('exempts only the copy text of the MCP connection examples, which holds a placeholder and sends nothing', () => {
+      const copyText = readFileSync(join(LIBRARY_ROOT, LIBRARY_COPY_TEXT_FILE), 'utf8');
+      expect(copyText).toContain('MCP_TOKEN_PLACEHOLDER');
+      expect(SENDS_SOMETHING.test(copyText)).toBe(false);
+      expect(findForbidden(copyText.replaceAll(/Authorization:? `?"?Bearer \$\{MCP_TOKEN_PLACEHOLDER\}/g, ''), LIBRARY_COPY_TEXT_FILE)).toEqual([]);
     });
 
     it('never sets an Authorization header, names a token or touches other browser storage', () => {

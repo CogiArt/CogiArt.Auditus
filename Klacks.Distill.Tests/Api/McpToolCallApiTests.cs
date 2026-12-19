@@ -1,10 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json;
+using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Distill.Api.Application.Assistant.Skills;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Mcp;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Services.Assistant.Pseudonymization;
 using Klacks.Distill.Tests.Application;
@@ -42,11 +44,9 @@ public class McpToolCallApiTests
     private TaskCompletionSource _release = null!;
     private TaskCompletionSource _blocked = null!;
 
-    [SetUp]
-    public async Task SetUp()
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
     {
-        _release = new TaskCompletionSource();
-        _blocked = new TaskCompletionSource();
         _search = new ConfigurableAssistantSkill(
             SearchName, McpExposure.Read, (arguments, _) => Task.FromResult(SkillResult.Ok(new { Echo = arguments[Words] })),
             [new SkillParameter(Words, "What to search for.", SkillParameterType.String, true)]);
@@ -72,20 +72,27 @@ public class McpToolCallApiTests
         ];
         _host = await McpPipelineTestHost.StartAsync(
             skills: skills, limits: new McpCallLimits(Short, Long), dictionary: PseudonymDictionary.Build([Person], [], []));
+    }
+
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown() => await _host.DisposeAsync();
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        _release = new TaskCompletionSource();
+        _blocked = new TaskCompletionSource();
+        await _host.ResetAsync();
         _host.Settings.Enabled = true;
     }
 
     [TearDown]
-    public async Task TearDown()
-    {
-        _release.TrySetResult();
-        await _host.DisposeAsync();
-    }
+    public void TearDown() => _release.TrySetResult();
 
     [Test]
     public async Task The_tool_list_is_exactly_the_read_skills_with_the_shared_schema_and_the_read_only_hints()
     {
-        await using var client = await _host.ConnectAsync(NewKey());
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
 
         var tools = await client.ListToolsAsync();
 
@@ -93,6 +100,8 @@ public class McpToolCallApiTests
         foreach (var tool in tools)
         {
             tool.ProtocolTool.Annotations!.ReadOnlyHint.ShouldBe(true);
+            tool.ProtocolTool.Annotations.DestructiveHint.ShouldBe(false);
+            tool.ProtocolTool.Annotations.IdempotentHint.ShouldBe(true);
             tool.ProtocolTool.Annotations.OpenWorldHint.ShouldBe(false);
         }
 
@@ -105,77 +114,112 @@ public class McpToolCallApiTests
     [Test]
     public async Task A_masked_call_returns_a_placeholder_that_works_in_the_next_call()
     {
-        await using var client = await _host.ConnectAsync(NewKey());
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
+
+        var startedBefore = _search.Started;
 
         var listed = await client.CallToolAsync(ListName);
-        var placeholder = JsonDocument.Parse(TextOf(listed)).RootElement.GetProperty("items")[0].GetProperty("senderName").GetString()!;
+        var placeholder = DataOf(listed).GetProperty("items")[0].GetProperty("senderName").GetString()!;
         var searched = await client.CallToolAsync(SearchName, new Dictionary<string, object?> { [Words] = placeholder });
 
         listed.IsError.ShouldNotBe(true);
         TextOf(listed).ShouldNotContain(Person);
         placeholder.ShouldStartWith("NAME-");
         searched.IsError.ShouldNotBe(true);
-        _search.Started.ShouldBe(1);
+        _search.Started.ShouldBe(startedBefore + 1);
     }
 
     [Test]
-    public async Task A_proposing_skill_a_hidden_skill_and_an_unknown_name_answer_unknown_tool()
+    public async Task Every_successful_result_is_in_the_untrusted_frame_with_the_notice_of_the_chat()
     {
-        await using var client = await _host.ConnectAsync(NewKey());
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
+
+        var listed = await client.CallToolAsync(ListName);
+
+        var frame = JsonDocument.Parse(TextOf(listed)).RootElement;
+        frame.EnumerateObject().Select(property => property.Name)
+            .ShouldBe([McpUntrustedFrame.FlagKey, McpUntrustedFrame.NoticeKey, McpUntrustedFrame.DataKey]);
+        frame.GetProperty(McpUntrustedFrame.FlagKey).GetBoolean().ShouldBeTrue();
+        frame.GetProperty(McpUntrustedFrame.NoticeKey).GetString().ShouldBe(ToolResultMarkers.UntrustedContentNotice);
+    }
+
+    [Test]
+    public async Task An_unmasked_token_gets_the_real_value()
+    {
+        var (key, _) = await _host.Tokens.AddAsync(_host.NowUtc, McpScopes.Unmasked);
+        await using var client = await _host.ConnectAsync(key);
+
+        var listed = await client.CallToolAsync(ListName);
+
+        listed.IsError.ShouldNotBe(true);
+        DataOf(listed).GetProperty("items")[0].GetProperty("senderName").GetString().ShouldBe(Person);
+    }
+
+    [Test]
+    public async Task A_proposing_skill_a_hidden_skill_an_action_and_an_unknown_name_are_the_protocol_error_invalid_params()
+    {
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
 
         foreach (var name in new[] { ProposeName, HiddenName, ActionName, "no_such_tool" })
         {
-            var result = await client.CallToolAsync(name);
+            var refused = await Should.ThrowAsync<McpProtocolException>(async () => await client.CallToolAsync(name));
 
-            result.IsError.ShouldBe(true);
-            TextOf(result).ShouldContain(McpErrorCodes.UnknownTool);
-            TextOf(result).ShouldNotContain(name);
+            refused.ErrorCode.ShouldBe(McpErrorCode.InvalidParams);
+            refused.Message.ShouldContain(McpToolTexts.UnknownTool);
+            refused.Message.ShouldNotContain(name);
         }
     }
 
     [Test]
-    public async Task A_second_call_of_one_token_that_waits_too_long_is_the_protocol_error_with_the_busy_text()
+    public async Task A_second_call_of_one_token_that_waits_too_long_is_an_error_result_with_the_busy_code_and_text()
     {
-        var key = NewKey();
+        var key = await NewKeyAsync();
         await using var first = await _host.ConnectAsync(key);
         await using var second = await _host.ConnectAsync(key);
         var running = first.CallToolAsync(BlockName).AsTask();
         await _blocked.Task.WaitAsync(Long);
 
-        var refused = await Should.ThrowAsync<McpProtocolException>(async () => await second.CallToolAsync(BlockName));
+        var refused = await second.CallToolAsync(BlockName);
         _release.SetResult();
 
-        refused.ErrorCode.ShouldBe(McpErrorCode.InternalError);
-        refused.Message.ShouldContain(McpServerTexts.Busy);
+        refused.IsError.ShouldBe(true);
+        var body = JsonDocument.Parse(TextOf(refused)).RootElement;
+        body.GetProperty("error").GetString().ShouldBe(McpErrorCodes.Busy);
+        body.GetProperty("message").GetString().ShouldBe(McpServerTexts.Busy);
         (await running).IsError.ShouldNotBe(true);
     }
 
     [Test]
-    public async Task A_failing_dictionary_is_the_protocol_error_with_the_fixed_text_and_nothing_of_the_exception()
+    public async Task A_failing_dictionary_is_the_library_protocol_error_with_its_fixed_text_and_nothing_of_the_exception()
     {
         _host.DictionarySource.Failing = true;
-        await using var client = await _host.ConnectAsync(NewKey());
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
 
         var failed = await Should.ThrowAsync<McpProtocolException>(async () => await client.CallToolAsync(ListName));
 
         failed.ErrorCode.ShouldBe(McpErrorCode.InternalError);
-        failed.Message.ShouldContain(McpServerTexts.InternalError);
+        failed.Message.ShouldContain(McpToolTexts.InternalError);
         failed.Message.ShouldNotContain("dictionary source");
+        string.Join('\n', _host.Logs.AllText).ShouldNotContain("dictionary source");
     }
 
     [Test]
-    public async Task A_long_result_is_cut_with_the_notice()
+    public async Task A_result_over_the_limit_of_the_chat_is_cut_with_the_library_notice()
     {
-        await using var client = await _host.ConnectAsync(NewKey());
+        await using var client = await _host.ConnectAsync(await NewKeyAsync());
 
         var result = await client.CallToolAsync("long_skill");
 
         result.IsError.ShouldNotBe(true);
-        TextOf(result).ShouldEndWith(McpServerTexts.Truncated);
-        TextOf(result).Length.ShouldBe(AssistantDefaults.MaxToolResultChars + McpServerTexts.Truncated.Length);
+        TextOf(result).ShouldEndWith(McpToolTexts.Truncated);
+        TextOf(result).Length.ShouldBe(AssistantDefaults.MaxToolResultChars + McpToolTexts.Truncated.Length);
+        TextOf(result).ShouldStartWith($"{{\"{McpUntrustedFrame.FlagKey}\":true");
     }
 
-    private string NewKey() => _host.Tokens.Add(_host.NowUtc).PlainKey;
+    private async Task<string> NewKeyAsync() => (await _host.Tokens.AddAsync(_host.NowUtc)).PlainKey;
+
+    private static JsonElement DataOf(CallToolResult result) =>
+        JsonDocument.Parse(TextOf(result)).RootElement.GetProperty(McpUntrustedFrame.DataKey);
 
     private static string TextOf(CallToolResult result) => result.Content.OfType<TextContentBlock>().Single().Text;
 }

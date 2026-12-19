@@ -18,15 +18,16 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Application;
 
 /// <summary>
-/// One tool call of a connected tool, without the protocol: a name the token cannot call (a name outside the catalogue, a hidden skill,
-/// a skill that only proposes, a read skill that declares itself so) answers UnknownTool and never repeats the name; arguments are
-/// restored through the token's own map and a placeholder of another token is refused before the skill runs; the failure codes of the
-/// check chain arrive as codes only; a masked result carries placeholders, a result with a name left in a key is withheld, a long
-/// result is cut; a call that runs too long answers TimedOut and a call the caller abandons is not a timeout; a second call of one
-/// token waits and then answers Busy while another token is not blocked; parallel calls of one token never run together and keep one
-/// placeholder per person; when the numbers of the map run out the map is renewed and the call answers the list-again text; an
-/// unmasked token sees real values; a result with external content is framed as untrusted (masked or not) and the fixed notice never
-/// trips the output net; an account list leaves out the notify-only accounts; no model resolver is among its dependencies; nothing private reaches the log.
+/// One tool call of a connected tool, without the protocol (the frame and the length cut are the library's, see
+/// <see cref="Klacks.Distill.Tests.Api.McpToolCallApiTests"/>; which skills are tools at all decides <see cref="DistillMcpToolSource"/>,
+/// see <see cref="DistillMcpToolSourceTests"/>): arguments are restored through the token's own map and a placeholder of another token is
+/// refused before the skill runs; the failure codes of the check chain arrive as codes only; a masked result carries placeholders, a
+/// result with a name left in a key is withheld, a long result comes back whole; a call that runs too long answers TimedOut and a call
+/// the caller abandons is not a timeout; a second call of one token waits and then answers Busy while another token is not blocked;
+/// parallel calls of one token never run together and keep one placeholder per person; when the numbers of the map run out the map is
+/// renewed and the call answers the list-again text; an unmasked token sees real values; a result with external content comes back
+/// unframed after the masking and the fixed notice never trips the output net; an account list leaves out the notify-only accounts; no
+/// model resolver is among its dependencies; nothing private reaches the log.
 /// </summary>
 [TestFixture]
 public class McpSkillCallHandlerTests
@@ -41,6 +42,7 @@ public class McpSkillCallHandlerTests
     private const int SeededMails = 9498;
     private const int LongTextChars = 20_000;
     private const int ParallelCalls = 12;
+    private const string UntrustedFlagKey = "untrustedExternalContent";
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan Long = TimeSpan.FromSeconds(30);
 
@@ -49,52 +51,15 @@ public class McpSkillCallHandlerTests
     private LogCapture _logs = null!;
     private McpPseudonymMapStore _maps = null!;
     private FixedPseudonymDictionarySource _dictionary = null!;
+    private Dictionary<string, IAssistantSkill> _skills = null!;
 
     [SetUp]
     public void SetUp()
     {
+        _skills = new Dictionary<string, IAssistantSkill>(StringComparer.Ordinal);
         _logs = new LogCapture();
         _maps = new McpPseudonymMapStore(new AdjustableTimeProvider(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero)));
         _dictionary = new FixedPseudonymDictionarySource(PseudonymDictionary.Build([Person], [], []));
-    }
-
-    [Test]
-    public async Task A_name_outside_the_catalogue_a_hidden_skill_and_a_proposing_skill_all_answer_unknown_tool_without_the_name()
-    {
-        var hidden = new ConfigurableAssistantSkill("hidden_skill", McpExposure.Hidden, (_, _) => Task.FromResult(SkillResult.Ok(new { })));
-        var proposes = new ConfigurableAssistantSkill("proposing_skill", McpExposure.Propose, (_, _) => Task.FromResult(SkillResult.Ok(new { })));
-        var action = new ConfigurableActionSkill("action_skill");
-        var handler = HandlerFor([hidden, proposes, action]);
-
-        foreach (var name in new[] { "hidden_skill", "proposing_skill", "action_skill", "no_such_skill", null })
-        {
-            var result = await handler.CallAsync(Context(), name, null, CancellationToken.None);
-
-            result.IsError.ShouldBeTrue();
-            result.Outcome.ShouldBe(McpCallOutcome.UnknownTool);
-            result.Tool.ShouldBe("unknown");
-            result.Text.ShouldContain(McpErrorCodes.UnknownTool);
-            if (name is not null)
-            {
-                result.Text.ShouldNotContain(name);
-            }
-        }
-
-        hidden.Started.ShouldBe(0);
-        proposes.Started.ShouldBe(0);
-    }
-
-    [Test]
-    public async Task A_read_skill_is_found_by_any_letter_case_and_logged_under_its_catalogue_name()
-    {
-        var handler = HandlerFor([Plain(ListName, new { Count = 3 })]);
-
-        var result = await handler.CallAsync(Context(), ListName.ToUpperInvariant(), null, CancellationToken.None);
-
-        result.IsError.ShouldBeFalse();
-        result.Tool.ShouldBe(ListName);
-        result.Outcome.ShouldBe(McpCallOutcome.Ok);
-        JsonDocument.Parse(result.Text).RootElement.GetProperty("count").GetInt32().ShouldBe(3);
     }
 
     [Test]
@@ -106,18 +71,18 @@ public class McpSkillCallHandlerTests
         var tokenA = Context();
         var tokenB = Context();
 
-        var listed = await handler.CallAsync(tokenA, ListName, null, CancellationToken.None);
-        var placeholder = JsonDocument.Parse(listed.Text).RootElement.GetProperty("items")[0].GetProperty("senderName").GetString()!;
-        var again = await handler.CallAsync(tokenA, SearchName, Arguments((Words, placeholder)), CancellationToken.None);
-        var foreign = await handler.CallAsync(tokenB, SearchName, Arguments((Words, placeholder)), CancellationToken.None);
+        var listed = await CallAsync(handler, tokenA, ListName, null, CancellationToken.None);
+        var placeholder = JsonDocument.Parse(TextOf(listed)).RootElement.GetProperty("items")[0].GetProperty("senderName").GetString()!;
+        var again = await CallAsync(handler, tokenA, SearchName, Arguments((Words, placeholder)), CancellationToken.None);
+        var foreign = await CallAsync(handler, tokenB, SearchName, Arguments((Words, placeholder)), CancellationToken.None);
 
         placeholder.ShouldStartWith("NAME-");
-        listed.Text.ShouldNotContain(Person);
+        TextOf(listed).ShouldNotContain(Person);
         again.IsError.ShouldBeFalse();
         search.Started.ShouldBe(1);
         foreign.IsError.ShouldBeTrue();
         foreign.Outcome.ShouldBe(McpCallOutcome.PseudonymRefused);
-        foreign.Text.ShouldContain(AssistantSkillErrors.PseudonymRefused);
+        TextOf(foreign).ShouldContain(AssistantSkillErrors.PseudonymRefused);
     }
 
     [Test]
@@ -131,18 +96,18 @@ public class McpSkillCallHandlerTests
             SearchName, McpExposure.Read, (_, _) => Task.FromResult(SkillResult.Ok(new { })), [WordsParameter]);
         var handler = HandlerFor([failing, notFound, needsWords]);
 
-        var threw = await handler.CallAsync(Context(), "failing_skill", null, CancellationToken.None);
-        var coded = await handler.CallAsync(Context(), "missing_skill", null, CancellationToken.None);
-        var invalid = await handler.CallAsync(Context(), SearchName, null, CancellationToken.None);
+        var threw = await CallAsync(handler, Context(), "failing_skill", null, CancellationToken.None);
+        var coded = await CallAsync(handler, Context(), "missing_skill", null, CancellationToken.None);
+        var invalid = await CallAsync(handler, Context(), SearchName, null, CancellationToken.None);
 
         threw.Outcome.ShouldBe(McpCallOutcome.ToolFailed);
-        threw.Text.ShouldContain(AssistantSkillErrors.SkillFailed);
-        threw.Text.ShouldNotContain(Secret);
+        TextOf(threw).ShouldContain(AssistantSkillErrors.SkillFailed);
+        TextOf(threw).ShouldNotContain(Secret);
         coded.Outcome.ShouldBe(McpCallOutcome.ToolFailed);
-        coded.Text.ShouldContain(AssistantSkillErrors.InvalidId);
+        TextOf(coded).ShouldContain(AssistantSkillErrors.InvalidId);
         invalid.Outcome.ShouldBe(McpCallOutcome.InvalidParameter);
-        invalid.Text.ShouldContain(AssistantSkillErrors.InvalidParameter);
-        invalid.Text.ShouldContain(Words);
+        TextOf(invalid).ShouldContain(AssistantSkillErrors.InvalidParameter);
+        TextOf(invalid).ShouldContain(Words);
         needsWords.Started.ShouldBe(0);
         _logs.AllText.ShouldAllBe(line => !line.Contains(Secret, StringComparison.Ordinal));
     }
@@ -158,28 +123,28 @@ public class McpSkillCallHandlerTests
             (_, _) => Task.FromResult(SkillResult.Ok(new Dictionary<string, int> { [Person] = 1 })));
         var handler = HandlerFor([knowledge, leaking]);
 
-        var authored = await handler.CallAsync(Context(), "knowledge_skill", null, CancellationToken.None);
-        var withheld = await handler.CallAsync(Context(), "leaking_skill", null, CancellationToken.None);
+        var authored = await CallAsync(handler, Context(), "knowledge_skill", null, CancellationToken.None);
+        var withheld = await CallAsync(handler, Context(), "leaking_skill", null, CancellationToken.None);
 
         authored.IsError.ShouldBeFalse();
-        authored.Text.ShouldContain("https://example.org/x");
+        TextOf(authored).ShouldContain("https://example.org/x");
         withheld.IsError.ShouldBeTrue();
         withheld.Outcome.ShouldBe(McpCallOutcome.ResultWithheld);
-        withheld.Text.ShouldContain(McpServerTexts.ResultWithheld);
-        withheld.Text.ShouldNotContain(Person);
+        TextOf(withheld).ShouldContain(McpServerTexts.ResultWithheld);
+        TextOf(withheld).ShouldNotContain(Person);
     }
 
     [Test]
-    public async Task A_result_over_the_limit_is_cut_with_the_fixed_notice()
+    public async Task A_result_over_the_limit_comes_back_whole_because_the_library_cuts_it()
     {
         var handler = HandlerFor([Plain("long_skill", new { Body = new string('x', LongTextChars) })]);
 
-        var result = await handler.CallAsync(Context(), "long_skill", null, CancellationToken.None);
+        var result = await CallAsync(handler, Context(), "long_skill", null, CancellationToken.None);
 
         result.IsError.ShouldBeFalse();
-        result.Outcome.ShouldBe(McpCallOutcome.Truncated);
-        result.Text.Length.ShouldBe(AssistantDefaults.MaxToolResultChars + McpServerTexts.Truncated.Length);
-        result.Text.ShouldEndWith(McpServerTexts.Truncated);
+        result.Outcome.ShouldBe(McpCallOutcome.Ok);
+        TextOf(result).Length.ShouldBeGreaterThan(LongTextChars);
+        TextOf(result).Length.ShouldBeGreaterThan(AssistantDefaults.MaxToolResultChars);
     }
 
     [Test]
@@ -194,13 +159,13 @@ public class McpSkillCallHandlerTests
         var handler = HandlerFor([hanging], new McpCallLimits(Long, Short));
         var patient = HandlerFor([hanging], new McpCallLimits(Long, Long));
 
-        var timedOut = await handler.CallAsync(Context(), "hanging_skill", null, CancellationToken.None);
+        var timedOut = await CallAsync(handler, Context(), "hanging_skill", null, CancellationToken.None);
         using var abandoned = new CancellationTokenSource(Short);
-        var cancelled = () => patient.CallAsync(Context(), "hanging_skill", null, abandoned.Token);
+        var cancelled = () => CallAsync(patient, Context(), "hanging_skill", null, abandoned.Token);
 
         timedOut.IsError.ShouldBeTrue();
         timedOut.Outcome.ShouldBe(McpCallOutcome.TimedOut);
-        timedOut.Text.ShouldContain(McpErrorCodes.TimedOut);
+        TextOf(timedOut).ShouldContain(McpErrorCodes.TimedOut);
         await Should.ThrowAsync<OperationCanceledException>(cancelled);
     }
 
@@ -219,18 +184,19 @@ public class McpSkillCallHandlerTests
         var handler = HandlerFor([blocking], new McpCallLimits(Short, Long));
         var token = Context();
 
-        var first = handler.CallAsync(token, "blocking_skill", null, CancellationToken.None);
+        var first = CallAsync(handler, token, "blocking_skill", null, CancellationToken.None);
         await started.Task.WaitAsync(Long);
-        var busy = await handler.CallAsync(token, "blocking_skill", null, CancellationToken.None);
-        var other = handler.CallAsync(Context(), "blocking_skill", null, CancellationToken.None);
+        var busy = await CallAsync(handler, token, "blocking_skill", null, CancellationToken.None);
+        var other = CallAsync(handler, Context(), "blocking_skill", null, CancellationToken.None);
         release.SetResult();
 
         busy.IsError.ShouldBeTrue();
         busy.Outcome.ShouldBe(McpCallOutcome.Busy);
-        busy.Text.ShouldBeEmpty();
+        busy.Data!["error"]!.GetValue<string>().ShouldBe(McpErrorCodes.Busy);
+        busy.Data!["message"]!.GetValue<string>().ShouldBe(McpServerTexts.Busy);
         (await first).IsError.ShouldBeFalse();
         (await other).IsError.ShouldBeFalse();
-        (await handler.CallAsync(token, "blocking_skill", null, CancellationToken.None)).IsError.ShouldBeFalse();
+        (await CallAsync(handler, token, "blocking_skill", null, CancellationToken.None)).IsError.ShouldBeFalse();
     }
 
     [Test]
@@ -247,12 +213,12 @@ public class McpSkillCallHandlerTests
         var token = Context();
 
         var results = await Task.WhenAll(Enumerable.Range(0, ParallelCalls)
-            .Select(_ => Task.Run(() => handler.CallAsync(token, ListName, null, CancellationToken.None))));
+            .Select(_ => Task.Run(() => CallAsync(handler, token, ListName, null, CancellationToken.None))));
 
         people.Started.ShouldBe(ParallelCalls);
         people.HighestRunning.ShouldBe(1);
         results.ShouldAllBe(result => !result.IsError);
-        results.Select(result => result.Text).Distinct().Count().ShouldBe(1);
+        results.Select(result => TextOf(result)).Distinct().Count().ShouldBe(1);
         _maps.ToString().ShouldContain("maps = 1");
     }
 
@@ -266,16 +232,16 @@ public class McpSkillCallHandlerTests
         var token = Context();
         SeedMails(token.TokenId);
 
-        var refused = await handler.CallAsync(token, "emails_skill", null, CancellationToken.None);
-        var renewed = await handler.CallAsync(token, "emails_skill", null, CancellationToken.None);
+        var refused = await CallAsync(handler, token, "emails_skill", null, CancellationToken.None);
+        var renewed = await CallAsync(handler, token, "emails_skill", null, CancellationToken.None);
 
         refused.IsError.ShouldBeTrue();
         refused.Outcome.ShouldBe(McpCallOutcome.PseudonymRefused);
-        refused.Text.ShouldContain(McpServerTexts.ListAgain);
-        refused.Text.ShouldNotContain("example.org");
+        TextOf(refused).ShouldContain(McpServerTexts.ListAgain);
+        TextOf(refused).ShouldNotContain("example.org");
         renewed.IsError.ShouldBeFalse();
-        renewed.Text.ShouldContain("MAIL-0001");
-        renewed.Text.ShouldNotContain("example.org");
+        TextOf(renewed).ShouldContain("MAIL-0001");
+        TextOf(renewed).ShouldNotContain("example.org");
     }
 
     [Test]
@@ -287,12 +253,12 @@ public class McpSkillCallHandlerTests
         var handler = HandlerFor([emails]);
         var token = Context();
 
-        var first = await handler.CallAsync(token, "emails_skill", null, CancellationToken.None);
-        var second = await handler.CallAsync(token, "emails_skill", null, CancellationToken.None);
+        var first = await CallAsync(handler, token, "emails_skill", null, CancellationToken.None);
+        var second = await CallAsync(handler, token, "emails_skill", null, CancellationToken.None);
 
         first.Outcome.ShouldBe(McpCallOutcome.PseudonymRefused);
         second.Outcome.ShouldBe(McpCallOutcome.PseudonymRefused);
-        (first.Text + second.Text).ShouldNotContain("example.org");
+        (TextOf(first) + TextOf(second)).ShouldNotContain("example.org");
     }
 
     [Test]
@@ -300,37 +266,34 @@ public class McpSkillCallHandlerTests
     {
         var handler = HandlerFor([PersonList()]);
 
-        var unmasked = await handler.CallAsync(Context(McpMasking.Unmasked), ListName, null, CancellationToken.None);
+        var unmasked = await CallAsync(handler, Context(masked: false), ListName, null, CancellationToken.None);
         var buildsAfterUnmasked = _dictionary.Builds;
-        var masked = await handler.CallAsync(Context(), ListName, null, CancellationToken.None);
+        var masked = await CallAsync(handler, Context(), ListName, null, CancellationToken.None);
 
-        unmasked.Text.ShouldContain(Person);
+        TextOf(unmasked).ShouldContain(Person);
         unmasked.Masked.ShouldBeFalse();
         buildsAfterUnmasked.ShouldBe(0);
-        masked.Text.ShouldNotContain(Person);
+        TextOf(masked).ShouldNotContain(Person);
         masked.Masked.ShouldBeTrue();
     }
 
     [Test]
-    public async Task A_result_with_external_content_is_framed_as_untrusted_after_the_masking_and_one_without_is_not()
+    public async Task A_result_with_external_content_comes_back_unframed_after_the_masking_and_one_without_too()
     {
         var external = new ConfigurableAssistantSkill(
             ListName, McpExposure.Read,
             (_, _) => Task.FromResult(SkillResult.Ok(new { Items = new[] { new { SenderName = Person } } }, containsExternalContent: true)));
         var handler = HandlerFor([external, Plain(SearchName, new { Count = 2 })]);
 
-        foreach (var masking in new[] { McpMasking.Masked, McpMasking.Unmasked })
+        foreach (var masked in new[] { true, false })
         {
-            var framed = await handler.CallAsync(Context(masking), ListName, null, CancellationToken.None);
-            var root = JsonDocument.Parse(framed.Text).RootElement;
+            var result = await CallAsync(handler, Context(masked), ListName, null, CancellationToken.None);
+            var root = JsonDocument.Parse(TextOf(result)).RootElement;
 
-            framed.IsError.ShouldBeFalse();
-            root.EnumerateObject().Select(property => property.Name)
-                .ShouldBe([McpUntrustedFrame.FlagKey, McpUntrustedFrame.NoticeKey, McpUntrustedFrame.DataKey]);
-            root.GetProperty(McpUntrustedFrame.FlagKey).GetBoolean().ShouldBeTrue();
-            root.GetProperty(McpUntrustedFrame.NoticeKey).GetString().ShouldBe(ToolResultMarkers.UntrustedContentNotice);
-            var sender = root.GetProperty(McpUntrustedFrame.DataKey).GetProperty("items")[0].GetProperty("senderName").GetString();
-            if (masking == McpMasking.Masked)
+            result.IsError.ShouldBeFalse();
+            root.TryGetProperty(UntrustedFlagKey, out _).ShouldBeFalse();
+            var sender = root.GetProperty("items")[0].GetProperty("senderName").GetString();
+            if (masked)
             {
                 sender.ShouldStartWith("NAME-");
             }
@@ -340,9 +303,9 @@ public class McpSkillCallHandlerTests
             }
         }
 
-        var plain = await handler.CallAsync(Context(), SearchName, null, CancellationToken.None);
-        plain.Text.ShouldNotContain(McpUntrustedFrame.FlagKey);
-        JsonDocument.Parse(plain.Text).RootElement.GetProperty("count").GetInt32().ShouldBe(2);
+        var plain = await CallAsync(handler, Context(), SearchName, null, CancellationToken.None);
+        TextOf(plain).ShouldNotContain(UntrustedFlagKey);
+        JsonDocument.Parse(TextOf(plain)).RootElement.GetProperty("count").GetInt32().ShouldBe(2);
     }
 
     [Test]
@@ -353,14 +316,14 @@ public class McpSkillCallHandlerTests
         var external = new ConfigurableAssistantSkill(
             ListName, McpExposure.Read, (_, _) => Task.FromResult(SkillResult.Ok(new { Count = 1 }, containsExternalContent: true)));
         var handler = HandlerFor([external]);
-        var session = await new McpSessionFactory(_dictionary, _maps).CreateAsync(Guid.NewGuid(), McpMasking.Masked, CancellationToken.None);
+        var session = await new McpSessionFactory(_dictionary, _maps).CreateAsync(Guid.NewGuid(), true, CancellationToken.None);
 
-        var result = await handler.CallAsync(Context(), ListName, null, CancellationToken.None);
+        var result = await CallAsync(handler, Context(), ListName, null, CancellationToken.None);
 
         McpOutputNet.Withholds(session, JsonValue.Create(ToolResultMarkers.UntrustedContentNotice), distillAuthored: false).ShouldBeTrue();
         result.IsError.ShouldBeFalse();
         result.Outcome.ShouldBe(McpCallOutcome.Ok);
-        result.Text.ShouldContain(McpUntrustedFrame.NoticeKey);
+        TextOf(result).ShouldContain("count");
     }
 
     [Test]
@@ -377,13 +340,13 @@ public class McpSkillCallHandlerTests
                 containsExternalContent: true)));
         var handler = HandlerFor([accounts]);
 
-        var result = await handler.CallAsync(Context(McpMasking.Unmasked), ListName, null, CancellationToken.None);
-        var data = JsonDocument.Parse(result.Text).RootElement.GetProperty(McpUntrustedFrame.DataKey);
+        var result = await CallAsync(handler, Context(masked: false), ListName, null, CancellationToken.None);
+        var data = JsonDocument.Parse(TextOf(result)).RootElement;
 
         data.GetProperty("count").GetInt32().ShouldBe(1);
         data.GetProperty("total").GetInt32().ShouldBe(1);
         data.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("displayName").GetString()).ShouldBe(["Mailbox"]);
-        result.Text.ShouldNotContain("Quiet chat");
+        TextOf(result).ShouldNotContain("Quiet chat");
     }
 
     [Test]
@@ -397,7 +360,7 @@ public class McpSkillCallHandlerTests
         names.ShouldNotContain("ILlmProviderFactory");
         names.ShouldBe(
         [
-            nameof(McpToolCatalog), nameof(McpSessionFactory), nameof(McpPseudonymMapStore), nameof(McpTokenCallGate),
+            nameof(McpSessionFactory), nameof(McpPseudonymMapStore), nameof(McpTokenCallGate),
             nameof(McpCallLimits), "ILogger`1",
         ]);
     }
@@ -409,8 +372,8 @@ public class McpSkillCallHandlerTests
             "failing_skill", McpExposure.Read, (_, _) => throw new InvalidOperationException($"{Person} {Secret}"));
         var handler = HandlerFor([failing, PersonList()]);
 
-        await handler.CallAsync(Context(), "failing_skill", null, CancellationToken.None);
-        await handler.CallAsync(Context(), ListName, null, CancellationToken.None);
+        await CallAsync(handler, Context(), "failing_skill", null, CancellationToken.None);
+        await CallAsync(handler, Context(), ListName, null, CancellationToken.None);
 
         var logs = string.Join('\n', _logs.AllText);
         logs.ShouldNotContain(Secret);
@@ -420,10 +383,13 @@ public class McpSkillCallHandlerTests
 
     private McpSkillCallHandler HandlerFor(IEnumerable<IAssistantSkill> skills, McpCallLimits? limits = null)
     {
-        var catalogue = new AssistantSkillCatalogue(skills);
+        foreach (var skill in skills)
+        {
+            _skills[skill.Name] = skill;
+        }
+
         var effective = limits ?? McpCallLimits.Default;
         return new McpSkillCallHandler(
-            new McpToolCatalog(catalogue),
             new McpSessionFactory(_dictionary, _maps),
             _maps,
             new McpTokenCallGate(effective),
@@ -446,8 +412,14 @@ public class McpSkillCallHandlerTests
     private static ConfigurableAssistantSkill PersonList() =>
         new(ListName, McpExposure.Read, (_, _) => Task.FromResult(SkillResult.Ok(new { Items = new[] { new { SenderName = Person } } })));
 
-    private static McpCallContext Context(McpMasking masking = McpMasking.Masked) =>
-        new(Guid.NewGuid(), McpAccessMode.Read, masking, McpProtocolEra.Modern);
+    private Task<McpToolCallResult> CallAsync(
+        McpSkillCallHandler handler, McpCallContext context, string name, Dictionary<string, JsonElement>? arguments,
+        CancellationToken cancellationToken) =>
+        handler.CallAsync(context, _skills[name], arguments ?? [], cancellationToken);
+
+    private static string TextOf(McpToolCallResult result) => result.Data?.ToJsonString() ?? string.Empty;
+
+    private static McpCallContext Context(bool masked = true) => new(Guid.NewGuid(), masked, McpProtocolEra.Modern);
 
     private static Dictionary<string, JsonElement> Arguments(params (string Name, string Value)[] pairs) =>
         pairs.ToDictionary(pair => pair.Name, pair => JsonSerializer.SerializeToElement(pair.Value));

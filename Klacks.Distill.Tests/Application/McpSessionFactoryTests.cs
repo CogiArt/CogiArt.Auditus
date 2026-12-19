@@ -2,7 +2,9 @@
 
 using Klacks.Distill.Api.Application.Assistant;
 using Klacks.Distill.Api.Application.Interfaces;
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Distill.Api.Application.Mcp;
+using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Services.Assistant.Pseudonymization;
 using Klacks.Distill.Tests.Api;
@@ -14,7 +16,8 @@ namespace Klacks.Distill.Tests.Application;
 /// <summary>
 /// The masking of an MCP call follows the token alone: a masked token masks with a freshly built dictionary and the token's map, whatever
 /// model the owner's assistant uses (the factory cannot even see it); only an unmasked token gets the pass-through session, and its
-/// results are still cleaned of format characters; an unknown masking value masks.
+/// results are still cleaned of format characters; an unknown scope masks (the scope decides through
+/// <see cref="McpCallContext.Of"/>).
 /// </summary>
 [TestFixture]
 public class McpSessionFactoryTests
@@ -47,8 +50,8 @@ public class McpSessionFactoryTests
     {
         var tokenId = Guid.NewGuid();
 
-        var first = await _factory.CreateAsync(tokenId, McpMasking.Masked, CancellationToken.None);
-        var second = await _factory.CreateAsync(tokenId, McpMasking.Masked, CancellationToken.None);
+        var first = await _factory.CreateAsync(tokenId, true, CancellationToken.None);
+        var second = await _factory.CreateAsync(tokenId, true, CancellationToken.None);
 
         first.IsActive.ShouldBeTrue();
         var minted = first.PseudonymizeText(Sender);
@@ -59,9 +62,11 @@ public class McpSessionFactoryTests
     }
 
     [Test]
-    public async Task An_unknown_masking_value_masks()
+    public async Task An_unknown_scope_masks()
     {
-        var session = await _factory.CreateAsync(Guid.NewGuid(), (McpMasking)7, CancellationToken.None);
+        var context = McpCallContext.Of(new McpCaller(Guid.NewGuid(), SingleRowIds.OwnerAccount, "write"), McpProtocolEra.Modern);
+
+        var session = await _factory.CreateAsync(context.TokenId, context.IsMasked, CancellationToken.None);
 
         session.IsActive.ShouldBeTrue();
     }
@@ -69,7 +74,7 @@ public class McpSessionFactoryTests
     [Test]
     public async Task An_unmasked_token_passes_names_through_but_format_characters_are_still_removed()
     {
-        var session = await _factory.CreateAsync(Guid.NewGuid(), McpMasking.Unmasked, CancellationToken.None);
+        var session = await _factory.CreateAsync(Guid.NewGuid(), false, CancellationToken.None);
 
         session.ShouldBeOfType<PassThroughPseudonymSession>();
         var masked = AssistantResultMasker.Mask(new { Summary = "Anna​ Meier" }, distillAuthored: false, session);

@@ -18,7 +18,7 @@ namespace Klacks.Distill.Api.Presentation.Middleware;
 /// checked on every path, so a path that routing might still send to a controller cannot skip the header rule. One exception: a POST
 /// or DELETE on exactly <c>/mcp</c> (ordinal; <c>/MCP</c>, <c>/mcp/</c>, <c>//mcp</c> are not exempt) needs no custom header, because
 /// MCP clients do not send it and must get 401 from the token check instead; cross-site stays 403 there, and an <c>Origin</c> header
-/// that is not in <c>Distill:Mcp:AllowedOrigins</c> is 403. No handler acts on DELETE there: the MCP gate answers it with 405.
+/// that is not in <c>Distill:Mcp:AllowedOrigins</c> is 403. No handler acts on DELETE there: the library's MCP route answers it with 405.
 /// In the internet mode a write (any method but GET, HEAD and OPTIONS) whose <c>Origin</c> header is present and is not exactly the
 /// public origin (one value, compared without regard to case) is 403 as well, on every path; a write without <c>Origin</c> passes this
 /// rule. It is a second line for browsers that send no <c>Sec-Fetch-Site</c>, and it adds to the stricter rule of <c>/mcp</c>.

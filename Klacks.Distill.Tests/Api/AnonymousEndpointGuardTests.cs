@@ -2,8 +2,8 @@
 
 using System.Net;
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Distill.Api.Presentation.Constants;
-using Klacks.Distill.Api.Presentation.Mcp;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -17,9 +17,10 @@ namespace Klacks.Distill.Tests.Api;
 /// Every endpoint needs the owner session unless it is on the short allow-list below. A new anonymous endpoint fails the first test;
 /// an endpoint that answers anything but 401 without a session fails the second. The factory runs with a UI build, so the UI fallback
 /// (the only anonymous endpoint outside the session routes) and the protected <c>api/{**path}</c> fallback are part of the sweep. The
-/// MCP endpoint (exactly one, marked with <see cref="DistillMcpEndpointMetadata"/>) is not anonymous but needs its own token instead of
+/// MCP endpoint (exactly one, marked with <see cref="McpEndpointMetadata"/>) is not anonymous but needs its own token instead of
 /// the session and answers 404 while MCP is off, so the 401 sweep counts and skips it; <see cref="McpEndpointAuthTests"/> and
-/// <see cref="McpApplicationWiringTests"/> cover it. The vault's device routes need a device token instead of the session; without any
+/// <see cref="McpApplicationWiringTests"/> cover it. The library's anonymous catch-all on <c>mcp</c> (<c>* mcp</c>) answers every other
+/// method with 405 and a POST without JSON with 415 and reaches no data. The vault's device routes need a device token instead of the session; without any
 /// credential they answer 401 like every other route, so the sweep covers them unchanged; only the pairing is anonymous.
 /// </summary>
 [TestFixture]
@@ -46,6 +47,7 @@ public partial class AnonymousEndpointGuardTests
         "HEAD health",
         "GET {*path:nonfile}",
         "HEAD {*path:nonfile}",
+        "* mcp",
     ];
 
     private string _uiRoot = null!;
@@ -103,7 +105,7 @@ public partial class AnonymousEndpointGuardTests
         }
     }
 
-    private static bool IsMcpEndpoint(RouteEndpoint endpoint) => endpoint.Metadata.GetMetadata<DistillMcpEndpointMetadata>() is not null;
+    private static bool IsMcpEndpoint(RouteEndpoint endpoint) => endpoint.Metadata.GetMetadata<McpEndpointMetadata>() is not null;
 
     private List<RouteEndpoint> Endpoints() =>
         _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();

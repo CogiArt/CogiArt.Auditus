@@ -39,8 +39,6 @@ public static class FieldLimits
     public const int BotUserNameLength = 32;
     public const int LinkBaseUrlLength = 200;
     public const int McpLabelLength = 60;
-    public const int McpDisplaySuffixLength = 4;
-    public const int McpTokenHashLength = 64;
     public const int McpToolNameLength = 64;
     public const int MicrosoftClientIdLength = 100;
     public const int SetupPlaybookKeyLength = 64;

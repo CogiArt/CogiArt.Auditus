@@ -14,9 +14,17 @@ namespace Klacks.Distill.Tests.Architecture;
 /// Distill's guarded <c>cloud-stt</c> client handed in through its cloud provider source); the LLM area stays off, so its files are
 /// compiled in but not registered, and the list holds for both. Distill's own outbound code is covered by its own guards; this
 /// one scans only the library. A new library file that names an HTTP type, or a call outside the senders, fails here and needs a
-/// decision before the next pin. Distill's token list is wider than the README's pattern (it also stops <c>System.Net.Sockets</c>);
+/// decision before the next pin. Pin 7e96bb5 added two groups. The McpClient area (calls to remote MCP servers: two delegating
+/// handlers and the remote client send, the rest names, setup and a content wrapper) is compiled in but off in Distill:
+/// <c>KcMcpClientOptions.Enabled</c> defaults to false, Distill never sets it, and the library registers the area only when it is on
+/// (<c>AddKlacksCommonMcpClient</c> in <c>KlacksCommonServiceCollectionExtensions</c>). The outbound address guard (<c>Core/Outbound</c>,
+/// opt-in and off by default) sends no request: its connector and connect rule only open the TCP connection to an already checked
+/// address inside a guarded handler's <c>ConnectCallback</c> (listed as senders because they dial), its options and handler wiring only
+/// name the handler types, and its address ranges only compare the address family; the three new LLM files (stream idle limit, guard
+/// handler filter and start check) only name the client type, and the LLM area stays off. Distill's token list is wider than the README's pattern (it also stops <c>System.Net.Sockets</c>);
 /// the files in <see cref="AddressFamilyOnly"/> import that namespace only to compare the address family of an IP address (the hosting
-/// area's proxy-network rule, the MCP area's client address key) and may use no socket type of it (<see cref="SocketTypeTokens"/>).
+/// area's proxy-network rule, the shared client address key in <c>Core/Tokens</c> and the sign-in throttle's counters, the outbound
+/// guard's address ranges; the MCP area's own client address file no longer imports it) and may use no socket type of it (<see cref="SocketTypeTokens"/>).
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
@@ -39,12 +47,16 @@ public class CommonOutboundHttpGuardTests
 
     private static readonly string[] AddressFamilyOnly =
     [
+        "Auth/Throttle/AuthThrottleCounters.cs",
+        "Core/Outbound/KcAddressRanges.cs",
+        "Core/Tokens/KcClientAddress.cs",
         "Hosting/KcHostingConfigurationCheck.cs",
-        "Mcp/Auth/McpClientAddress.cs",
     ];
 
     private static readonly string[] Senders =
     [
+        "Core/Outbound/KcCheckedConnector.cs",
+        "Core/Outbound/KcOutboundAddressRule.cs",
         "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",
         "Llm/Clients/BaseHttpLlmProviderClient.cs",
         "Llm/Clients/DeepSeekLlmProviderClient.cs",
@@ -59,6 +71,9 @@ public class CommonOutboundHttpGuardTests
         "Llm/Providers/LlmProviderFactory.cs",
         "Llm/Sync/ModelEndpointLlmProviderClient.cs",
         "LlmSpeech/StoredKeyCloudSpeechProviderClient.cs",
+        "McpClient/Remote/McpClientCallSendHandler.cs",
+        "McpClient/Remote/McpClientSessionEndHandler.cs",
+        "McpClient/Remote/RemoteMcpServerClient.cs",
         "Speech/Cleanup/LocalCleanupClient.cs",
         "Speech/Cloud/CloudSttClient.cs",
         "Speech/Stt/LocalSttApiKeyHandler.cs",
@@ -69,13 +84,22 @@ public class CommonOutboundHttpGuardTests
     private static readonly string[] TypeOnly =
     [
         "Core/Http/CappedContentReader.cs",
+        "Core/Outbound/KcOutboundAddressGuard.cs",
+        "Core/Outbound/KcOutboundAddressGuardOptions.cs",
         "Llm/Clients/ILlmHttpClientCustomizer.cs",
         "Llm/Clients/LlmHttpClientLimits.cs",
         "Llm/Clients/LlmHttpClientNames.cs",
         "Llm/Clients/LlmHttpClientSetup.cs",
+        "Llm/Clients/LlmStreamDeadline.cs",
         "Llm/Clients/NoLlmHttpClientCustomizer.cs",
+        "Llm/Clients/OutboundAddressGuardHandlerFilter.cs",
+        "Llm/Clients/OutboundAddressGuardStartCheck.cs",
         "Llm/Clients/SizeCappedContent.cs",
         "Llm/LlmServiceCollectionExtensions.cs",
+        "McpClient/McpClientServiceCollectionExtensions.cs",
+        "McpClient/Remote/McpClientHttpClientNames.cs",
+        "McpClient/Remote/McpClientHttpClientSetup.cs",
+        "McpClient/Remote/McpClientSendMarkingContent.cs",
         "Speech/Cleanup/LocalCleanupContract.cs",
         "Speech/Cleanup/LocalCleanupHttpClientSetup.cs",
         "Speech/Cloud/ICloudSpeechProviderSource.cs",

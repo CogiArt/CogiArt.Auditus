@@ -10,7 +10,7 @@
  * messengers of the sister page are left out on purpose (single owner account).
  */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AppearanceCardComponent } from '@klacks/common/appearance';
+import { AppearanceCardComponent } from '@klacks/common/appearance/card';
 import { TranslateModule } from '@ngx-translate/core';
 import { SessionService } from '../../../../application/session/session.service';
 import { ProfilePasskeysComponent } from '../profile-passkeys/profile-passkeys.component';

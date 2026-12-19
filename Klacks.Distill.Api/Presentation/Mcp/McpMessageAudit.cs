@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Domain.Enums;
 using ModelContextProtocol.Protocol;
@@ -19,7 +20,7 @@ public static class McpMessageAudit
     {
         if (context.JsonRpcMessage is not JsonRpcRequest { Method: RequestMethods.ServerDiscover or RequestMethods.Initialize } request
             || context.User is not { } user
-            || McpPrincipalReader.Read(user) is not { } claims
+            || McpCallerReader.Read(user) is not { } caller
             || context.Services?.GetService(typeof(McpCallRecorder)) is not McpCallRecorder recorder)
         {
             await next(context, cancellationToken);
@@ -27,8 +28,7 @@ public static class McpMessageAudit
         }
 
         var legacy = request.Method == RequestMethods.Initialize;
-        var call = new McpCallContext(
-            claims.TokenId, claims.AccessMode, claims.Masking, legacy ? McpProtocolEra.Legacy : McpProtocolEra.Modern);
+        var call = McpCallContext.Of(caller, legacy ? McpProtocolEra.Legacy : McpProtocolEra.Modern);
         await recorder.RecordAsync(
             call,
             legacy ? McpCallMethod.Initialize : McpCallMethod.ServerDiscover,

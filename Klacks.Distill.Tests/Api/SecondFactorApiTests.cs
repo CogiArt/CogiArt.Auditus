@@ -122,7 +122,7 @@ public partial class SecondFactorApiTests
     [TestCase("POST", "/api/session/totp/disable")]
     [TestCase("POST", "/api/session/recovery-codes")]
     [TestCase("POST", "/api/mcp/tokens")]
-    [TestCase("PUT", "/api/mcp/settings")]
+    [TestCase("PUT", "/api/mcp-access")]
     [TestCase("PUT", "/api/owner-notifications/settings")]
     [TestCase("POST", "/api/owner-notifications/pairing")]
     [TestCase("POST", "/api/owner-notifications/pairing/check")]

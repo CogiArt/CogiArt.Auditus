@@ -21,6 +21,7 @@ using Klacks.Distill.Api.Domain.Services.Speech;
 using Klacks.Distill.Api.Infrastructure.Llm;
 using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Repositories;
+using Klacks.Distill.Api.Presentation.Mcp;
 using Klacks.Distill.Api.Presentation.Security;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.Options;
@@ -41,8 +42,8 @@ namespace Klacks.Distill.Api.Presentation.Hosting;
 /// <c>RequireAppCloudSpeechProviderSource</c>), because those send the text unmasked or use the library's keys. The speech addresses
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Distill:Speech</c>) after Distill's own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
-/// local host (otherwise there is none). The LLM and the MCP area stay switched off (Distill's own LLM code serves the first until
-/// slice 4, its own MCP route the second). The library's hosting area stays in its local mode; its host filter and Origin rule run in
+/// local host (otherwise there is none). The LLM area stays switched off (Distill's own LLM code serves it until slice 4); the MCP area
+/// is on with Distill's tools, scopes and limits (<see cref="DistillMcpSetup"/>). The library's hosting area stays in its local mode; its host filter and Origin rule run in
 /// front of Distill's own rules (<see cref="DeploymentSetup"/>, the request guard, the security headers) as
 /// <see cref="DistillHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
 /// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
@@ -86,7 +87,7 @@ public static class KlacksCommonSetup
             options.Speech.RequireAppCloudSpeechProviderSource = true;
             options.Speech.BuiltInGlossary = SpeechGlossaryBuiltIns.All;
             options.Llm.Enabled = false;
-            options.Mcp.Enabled = false;
+            DistillMcpSetup.Apply(options.Mcp);
             hosting.Apply(options.Hosting);
         });
         if (hosting.NarrowsHostFilter)
@@ -110,6 +111,7 @@ public static class KlacksCommonSetup
     {
         endpoints.MapKlacksCommonPreferences(KcEndpointKindPolicies.Apply);
         endpoints.MapKlacksCommonSpeech(KcEndpointKindPolicies.Apply);
+        endpoints.MapDistillMcp();
         return endpoints;
     }
 }

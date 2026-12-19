@@ -16,6 +16,16 @@ internal sealed class InMemoryMcpCallLog : IMcpCallLogRepository
 
     internal bool Failing { get; set; }
 
+    internal void Clear()
+    {
+        lock (_gate)
+        {
+            _entries.Clear();
+        }
+
+        Failing = false;
+    }
+
     internal IReadOnlyList<McpCallLogEntry> Entries
     {
         get

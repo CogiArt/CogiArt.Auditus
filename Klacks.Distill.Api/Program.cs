@@ -364,7 +364,6 @@ builder.Services.AddSingleton<IDestinationNameLookup, ResolverDestinationNameLoo
 builder.Services.AddScoped<ISenderBlockRuleRepository, SenderBlockRuleRepository>();
 builder.Services.AddScoped<SenderBlockRuleAdder>();
 builder.Services.AddScoped<SenderBlockRuleCleanup>();
-builder.Services.AddScoped<IMcpTokenRepository, McpTokenRepository>();
 builder.Services.AddScoped<IMcpSettingsRepository, McpSettingsRepository>();
 builder.Services.AddScoped<IMcpSettingsReader, McpSettingsRepository>();
 builder.Services.AddScoped<IMicrosoftSignInSettingRepository, MicrosoftSignInSettingRepository>();
@@ -380,7 +379,6 @@ builder.Services.AddScoped<ISetupFallbackUseRepository, SetupFallbackUseReposito
 builder.Services.AddScoped<IChannelAvailabilityReader, ChannelAvailabilityReader>();
 builder.Services.AddScoped<IChannelSetupOverviewReader, ChannelSetupOverviewReader>();
 builder.Services.AddScoped<IMcpCallLogRepository, McpCallLogRepository>();
-builder.Services.AddSingleton<IMcpUnauthorizedThrottle, McpUnauthorizedThrottle>();
 builder.Services.AddDistillMcpServer();
 builder.Services.AddDistillVaultDeviceAuth();
 builder.Services.AddScoped<IOwnerNotificationSettingsRepository, OwnerNotificationSettingsRepository>();
@@ -452,7 +450,6 @@ app.UseDistillUiFiles(uiFiles);
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-app.MapDistillMcp();
 app.MapDistillHealth();
 app.MapControllers();
 app.MapDistillKlacksCommon();

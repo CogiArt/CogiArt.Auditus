@@ -1,5 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Linq.Expressions;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
@@ -12,7 +15,8 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Integration;
 
 /// <summary>
-/// The MCP tokens, the settings row and the call log against the test database: a lookup by hash finds only a token that is neither
+/// The MCP tokens (the library's table and repository on Distill's context, with Distill's owner key and checks), the settings row and
+/// the call log against the test database: a lookup by hash finds only a token that is neither
 /// revoked nor expired, a token whose expiry equals the moment is expired for the lookup, the limit and the domain rule alike, a hash is
 /// unique, a new token is added only below the limit of active ones (also when a second creation runs at the same moment), the
 /// revocation, the single settings row and its default (off), what
@@ -36,7 +40,10 @@ public class McpTokenStorageTests
     private const int LifetimeDays = 90;
 
     private static readonly DateTime Now = new(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc);
+    private const int ListLimit = 200;
+
     private static readonly TimeSpan CompetitorHeadStart = TimeSpan.FromMilliseconds(500);
+    private static readonly Expression<Func<McpAccessToken, bool>> Everyone = _ => true;
 
     [SetUp]
     public async Task SetUp()
@@ -51,7 +58,7 @@ public class McpTokenStorageTests
         var token = await AddAsync(FirstHash);
 
         await using var context = TestDatabase.CreateContext();
-        var found = await new McpTokenRepository(context).FindActiveByHashAsync(FirstHash, Now, CancellationToken.None);
+        var found = await new McpTokenRepository<DistillDbContext>(context).FindActiveByHashAsync(FirstHash, Now, CancellationToken.None);
 
         found.ShouldNotBeNull();
         found.Id.ShouldBe(token.Id);
@@ -63,25 +70,25 @@ public class McpTokenStorageTests
     public async Task The_last_use_is_written_only_when_it_is_missing_or_older_than_the_threshold()
     {
         var token = await AddAsync(FirstHash);
-        var later = Now.AddSeconds(McpDefaults.LastUsedWriteIntervalSeconds / 2);
-        var muchLater = Now.AddSeconds(McpDefaults.LastUsedWriteIntervalSeconds + 1);
+        var later = Now.AddSeconds(KcMcpOptions.DefaultLastUsedWriteIntervalSeconds / 2);
+        var muchLater = Now.AddSeconds(KcMcpOptions.DefaultLastUsedWriteIntervalSeconds + 1);
 
         await using (var context = TestDatabase.CreateContext())
         {
-            var repository = new McpTokenRepository(context);
-            await repository.TouchLastUsedAsync(token.Id, Now, Now.AddSeconds(-McpDefaults.LastUsedWriteIntervalSeconds), CancellationToken.None);
-            await repository.TouchLastUsedAsync(token.Id, later, later.AddSeconds(-McpDefaults.LastUsedWriteIntervalSeconds), CancellationToken.None);
+            var repository = new McpTokenRepository<DistillDbContext>(context);
+            await repository.TouchLastUsedAsync(token.Id, Now, Now.AddSeconds(-KcMcpOptions.DefaultLastUsedWriteIntervalSeconds), CancellationToken.None);
+            await repository.TouchLastUsedAsync(token.Id, later, later.AddSeconds(-KcMcpOptions.DefaultLastUsedWriteIntervalSeconds), CancellationToken.None);
         }
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await context.McpAccessTokens.AsNoTracking().SingleAsync(row => row.Id == token.Id)).LastUsedUtc.ShouldBe(Now);
-            await new McpTokenRepository(context).TouchLastUsedAsync(
-                token.Id, muchLater, muchLater.AddSeconds(-McpDefaults.LastUsedWriteIntervalSeconds), CancellationToken.None);
+            (await context.Set<McpAccessToken>().AsNoTracking().SingleAsync(row => row.Id == token.Id)).LastUsedUtc.ShouldBe(Now);
+            await new McpTokenRepository<DistillDbContext>(context).TouchLastUsedAsync(
+                token.Id, muchLater, muchLater.AddSeconds(-KcMcpOptions.DefaultLastUsedWriteIntervalSeconds), CancellationToken.None);
         }
 
         await using var check = TestDatabase.CreateContext();
-        (await check.McpAccessTokens.AsNoTracking().SingleAsync(row => row.Id == token.Id)).LastUsedUtc.ShouldBe(muchLater);
+        (await check.Set<McpAccessToken>().AsNoTracking().SingleAsync(row => row.Id == token.Id)).LastUsedUtc.ShouldBe(muchLater);
     }
 
     [Test]
@@ -91,7 +98,7 @@ public class McpTokenStorageTests
 
         await using var context = TestDatabase.CreateContext();
 
-        (await new McpTokenRepository(context).FindActiveByHashAsync(SecondHash, Now, CancellationToken.None)).ShouldBeNull();
+        (await new McpTokenRepository<DistillDbContext>(context).FindActiveByHashAsync(SecondHash, Now, CancellationToken.None)).ShouldBeNull();
     }
 
     [Test]
@@ -101,7 +108,7 @@ public class McpTokenStorageTests
         var atExpiry = token.ExpiresUtc;
 
         await using var context = TestDatabase.CreateContext();
-        var repository = new McpTokenRepository(context);
+        var repository = new McpTokenRepository<DistillDbContext>(context);
 
         token.StateAt(atExpiry).ShouldBe(McpTokenState.Expired);
         McpAccessToken.ActiveAt(atExpiry).Compile()(token).ShouldBeFalse();
@@ -117,10 +124,10 @@ public class McpTokenStorageTests
         await AddAsync(FirstHash);
 
         await using var context = TestDatabase.CreateContext();
-        var repository = new McpTokenRepository(context);
+        var repository = new McpTokenRepository<DistillDbContext>(context);
 
         (await repository.AddWithinLimitAsync(NewToken(SecondHash, Now), 1, Now, CancellationToken.None)).ShouldBeFalse();
-        (await context.McpAccessTokens.AsNoTracking().CountAsync()).ShouldBe(1);
+        (await context.Set<McpAccessToken>().AsNoTracking().CountAsync()).ShouldBe(1);
     }
 
     [Test]
@@ -134,7 +141,7 @@ public class McpTokenStorageTests
             competing = Task.Run(async () =>
             {
                 await using var other = TestDatabase.CreateContext();
-                return await new McpTokenRepository(other).AddWithinLimitAsync(NewToken(ThirdHash, Now), maxActive, Now, CancellationToken.None);
+                return await new McpTokenRepository<DistillDbContext>(other).AddWithinLimitAsync(NewToken(ThirdHash, Now), maxActive, Now, CancellationToken.None);
             });
             await Task.Delay(CompetitorHeadStart);
         });
@@ -142,14 +149,14 @@ public class McpTokenStorageTests
         bool first;
         await using (var context = new DistillDbContext(TestDatabase.CreateOptionsBuilder().AddInterceptors(interceptor).Options))
         {
-            first = await new McpTokenRepository(context).AddWithinLimitAsync(NewToken(SecondHash, Now), maxActive, Now, CancellationToken.None);
+            first = await new McpTokenRepository<DistillDbContext>(context).AddWithinLimitAsync(NewToken(SecondHash, Now), maxActive, Now, CancellationToken.None);
         }
 
         interceptor.Fired.ShouldBeTrue();
         first.ShouldBeTrue();
         (await competing!).ShouldBeFalse();
         await using var check = TestDatabase.CreateContext();
-        (await check.McpAccessTokens.AsNoTracking().CountAsync()).ShouldBe(maxActive);
+        (await check.Set<McpAccessToken>().AsNoTracking().CountAsync()).ShouldBe(maxActive);
     }
 
     [Test]
@@ -159,12 +166,12 @@ public class McpTokenStorageTests
         await AddAsync(SecondHash);
 
         await using var context = TestDatabase.CreateContext();
-        var repository = new McpTokenRepository(context);
-        (await repository.RevokeAsync(token.Id, Now.AddHours(1), CancellationToken.None)).ShouldBeTrue();
+        var repository = new McpTokenRepository<DistillDbContext>(context);
+        (await repository.RevokeAsync(token.Id, Everyone, Now.AddHours(1), CancellationToken.None)).ShouldBeTrue();
 
         (await repository.FindActiveByHashAsync(FirstHash, Now, CancellationToken.None)).ShouldBeNull();
         (await repository.AddWithinLimitAsync(NewToken(ThirdHash, Now), 2, Now, CancellationToken.None)).ShouldBeTrue();
-        (await repository.ListAsync(CancellationToken.None)).Count.ShouldBe(3);
+        (await repository.ListAsync(Everyone, ListLimit, CancellationToken.None)).Count.ShouldBe(3);
     }
 
     [Test]
@@ -175,14 +182,14 @@ public class McpTokenStorageTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            var repository = new McpTokenRepository(context);
-            (await repository.RevokeAsync(token.Id, firstTime, CancellationToken.None)).ShouldBeTrue();
-            (await repository.RevokeAsync(token.Id, Now.AddHours(2), CancellationToken.None)).ShouldBeTrue();
-            (await repository.RevokeAsync(Guid.NewGuid(), Now, CancellationToken.None)).ShouldBeFalse();
+            var repository = new McpTokenRepository<DistillDbContext>(context);
+            (await repository.RevokeAsync(token.Id, Everyone, firstTime, CancellationToken.None)).ShouldBeTrue();
+            (await repository.RevokeAsync(token.Id, Everyone, Now.AddHours(2), CancellationToken.None)).ShouldBeTrue();
+            (await repository.RevokeAsync(Guid.NewGuid(), Everyone, Now, CancellationToken.None)).ShouldBeFalse();
         }
 
         await using var check = TestDatabase.CreateContext();
-        (await check.McpAccessTokens.AsNoTracking().SingleAsync()).RevokedUtc.ShouldBe(firstTime);
+        (await check.Set<McpAccessToken>().AsNoTracking().SingleAsync()).RevokedUtc.ShouldBe(firstTime);
     }
 
     [Test]
@@ -192,7 +199,7 @@ public class McpTokenStorageTests
         await AddAsync(SecondHash, Now.AddMinutes(5));
 
         await using var context = TestDatabase.CreateContext();
-        var listed = await new McpTokenRepository(context).ListAsync(CancellationToken.None);
+        var listed = await new McpTokenRepository<DistillDbContext>(context).ListAsync(Everyone, ListLimit, CancellationToken.None);
 
         listed.Select(token => token.TokenHash).ShouldBe([SecondHash, FirstHash]);
     }
@@ -293,7 +300,7 @@ public class McpTokenStorageTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            await context.McpAccessTokens.Where(row => row.Id == token.Id).ExecuteDeleteAsync();
+            await context.Set<McpAccessToken>().Where(row => row.Id == token.Id).ExecuteDeleteAsync();
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -309,7 +316,7 @@ public class McpTokenStorageTests
     {
         var token = NewToken(hash, createdUtc ?? Now, label, lifetimeDays);
         await using var context = TestDatabase.CreateContext();
-        (await new McpTokenRepository(context).AddWithinLimitAsync(token, int.MaxValue, token.CreatedUtc, CancellationToken.None)).ShouldBeTrue();
+        (await new McpTokenRepository<DistillDbContext>(context).AddWithinLimitAsync(token, int.MaxValue, token.CreatedUtc, CancellationToken.None)).ShouldBeTrue();
         return token;
     }
 
@@ -321,9 +328,7 @@ public class McpTokenStorageTests
             Label = label,
             TokenHash = hash,
             DisplaySuffix = Suffix,
-            Kind = McpTokenKind.Personal,
-            AccessMode = McpAccessMode.Read,
-            Masking = McpMasking.Masked,
+            Scope = McpScopes.Masked,
             CreatedUtc = created,
             ExpiresUtc = created.AddDays(lifetimeDays),
         };

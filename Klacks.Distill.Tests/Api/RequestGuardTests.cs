@@ -2,11 +2,11 @@
 
 using System.Net;
 using System.Text.RegularExpressions;
+using Klacks.Common.Api.Mcp.Auth;
 using Klacks.Common.Api.Hosting;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Domain.Models;
 using Klacks.Distill.Api.Presentation.Constants;
-using Klacks.Distill.Api.Presentation.Mcp;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.DependencyInjection;
@@ -172,7 +172,7 @@ public partial class RequestGuardTests
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private static bool IsMcpEndpoint(RouteEndpoint endpoint) => endpoint.Metadata.GetMetadata<DistillMcpEndpointMetadata>() is not null;
+    private static bool IsMcpEndpoint(RouteEndpoint endpoint) => endpoint.Metadata.GetMetadata<McpEndpointMetadata>() is not null;
 
     private async Task<HttpResponseMessage> GetAsync(string? fetchSite)
     {

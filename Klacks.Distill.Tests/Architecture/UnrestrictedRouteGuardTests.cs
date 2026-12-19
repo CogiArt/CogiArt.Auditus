@@ -27,6 +27,8 @@ public sealed class UnrestrictedRouteGuardTests
     private const string DisplayPreference =
         "a display choice of the owner (colour theme, UI language); the note language follows the UI language only while the owner has not chosen one, a change PUT api/settings allows anyway";
     private const string DeviceToken = "device token only (vault extension); no session of any kind reaches it";
+    private const string McpToken =
+        "MCP token only (an external AI tool, read skills only); no session of any kind reaches it, and it answers 404 while the owner's switch is off";
     private const string OwnNotice = "deletes only the asking session's own notice of what its sign-in cancelled (F47); a restricted session never has one";
     private const string PreviewOnly = "reads an uploaded package and describes it; stores and runs nothing";
     private const string OpenPoint = "not on the owner's list of 2026-12-06; open point for the owner";
@@ -76,6 +78,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/vault/device/entries"] = DeviceToken,
         ["PUT api/vault/device/entries/{id:guid}"] = DeviceToken,
         ["DELETE api/vault/device/entries/{id:guid}"] = DeviceToken,
+        ["POST mcp/"] = McpToken,
         ["POST api/channel-setup/auto-open"] = NormalWork,
         ["POST api/channel-setup/choose"] = NormalWork,
         ["POST api/channel-setup/skip/{kind}"] = NormalWork,

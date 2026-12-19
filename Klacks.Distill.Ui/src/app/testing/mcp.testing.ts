@@ -1,51 +1,55 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Builders of the answers of the routes for external AI tools that the specs flush: the switch, a key of the list and a created key,
- * and the answer to the two reads a settings card opens with.
+ * Builders of the answers of the routes for external AI tools that the specs flush: Distill's switch, the settings and a token of the
+ * token card of Klacks.Common (with Distill's scopes), and the answer to the three reads the settings card opens with.
  */
 import { HttpTestingController } from '@angular/common/http/testing';
+import { McpSettings as KcMcpSettings, McpToken } from '@klacks/common/mcp';
 import { ApiRoutes } from '../domain/constants/api-routes.constants';
-import { McpKeyCreated } from '../domain/models/mcp/mcp-key-created.interface';
-import { McpKeySummary } from '../domain/models/mcp/mcp-key-summary.interface';
 import { McpSettings } from '../domain/models/mcp/mcp-settings.interface';
 
-export const MCP_PLAIN_KEY = 'distill_mcp_Zk3Qp9TgW1vXb7LrN2sYc5HdJ8mAe4UoF6iKt0RaGwE';
+const MCP_ROUTES = { settings: '/api/mcp/settings', tokens: '/api/mcp/tokens' } as const;
 
 export const mcpSettingsOf = (change: Partial<McpSettings> = {}): McpSettings => ({ enabled: false, allowedByConfiguration: true, internetMode: false, ...change });
 
-export const mcpKeyOf = (change: Partial<McpKeySummary> = {}): McpKeySummary => ({
-  id: 'key-1',
-  label: 'Claude Code',
-  displaySuffix: 'wGwE',
-  masking: 'Masked',
-  accessMode: 'Read',
-  state: 'Active',
-  createdUtc: '2026-12-01T08:00:00Z',
-  lastUsedUtc: '2026-12-03T09:30:00Z',
-  expiresUtc: '2027-03-01T08:00:00Z',
-  revokedUtc: null,
-  callsLast30Days: 12,
+export const kcMcpSettingsOf = (change: Partial<KcMcpSettings> = {}): KcMcpSettings => ({
+  route: '/mcp',
+  serverName: 'klacks-distill',
+  tokenPrefix: 'distill_mcp_',
+  scopes: ['masked', 'unmasked'],
+  defaultScope: 'masked',
+  tokenLifetimeDays: 90,
+  maxActiveTokensPerOwner: 10,
+  confirmScopes: ['unmasked'],
+  callCountWindowDays: 30,
   ...change,
 });
 
-export const mcpKeyCreatedOf = (change: Partial<McpKeyCreated> = {}): McpKeyCreated => ({
-  id: 'key-2',
-  label: 'Claude Desktop',
-  displaySuffix: MCP_PLAIN_KEY.slice(-4),
-  masking: 'Masked',
-  accessMode: 'Read',
-  createdUtc: '2026-12-03T10:00:00Z',
-  expiresUtc: '2027-03-03T10:00:00Z',
-  plainKey: MCP_PLAIN_KEY,
+export const mcpTokenOf = (change: Partial<McpToken> = {}): McpToken => ({
+  id: 'token-1',
+  label: 'Claude Code',
+  prefix: 'distill_mcp_',
+  displaySuffix: 'wGwE',
+  scope: 'masked',
+  state: 'Active',
+  createdUtc: '2026-12-01T08:00:00Z',
+  expiresUtc: '2027-03-01T08:00:00Z',
+  lastUsedUtc: '2026-12-03T09:30:00Z',
+  revokedUtc: null,
+  callCount: 12,
   ...change,
 });
 
 export const answerMcpReads = (
   http: HttpTestingController,
   settings: McpSettings = mcpSettingsOf(),
-  keys: readonly McpKeySummary[] = [],
+  tokens: readonly McpToken[] = [],
+  tokenSettings: KcMcpSettings = kcMcpSettingsOf(),
 ): void => {
-  http.match({ method: 'GET', url: ApiRoutes.MCP_SETTINGS }).filter((request) => !request.cancelled).forEach((request) => request.flush(settings));
-  http.match({ method: 'GET', url: ApiRoutes.MCP_KEYS }).filter((request) => !request.cancelled).forEach((request) => request.flush(keys));
+  const flush = (url: string, body: object): void =>
+    http.match({ method: 'GET', url }).filter((request) => !request.cancelled).forEach((request) => request.flush(body));
+  flush(ApiRoutes.MCP_ACCESS, settings);
+  flush(MCP_ROUTES.settings, tokenSettings);
+  flush(MCP_ROUTES.tokens, tokens);
 };

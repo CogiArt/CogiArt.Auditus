@@ -432,7 +432,7 @@ public class DistillKnowledgeCatalogueTests
         text.ShouldContain("leaves such an account out");
         text.ShouldContain("marked as foreign data");
         text.ShouldContain("20 failed sign-ins");
-        text.ShouldContain("a valid key keeps working");
+        text.ShouldContain("a valid token keeps working");
         text.ShouldNotContain("propos");
     }
 

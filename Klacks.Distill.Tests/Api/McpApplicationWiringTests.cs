@@ -3,13 +3,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Mcp.Auth;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Distill.Api.Application.Assistant;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Presentation.Constants;
-using Klacks.Distill.Api.Presentation.Mcp;
 using Klacks.Distill.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,8 @@ namespace Klacks.Distill.Tests.Api;
 
 /// <summary>
 /// The MCP rows that need the whole application and its database: the stored switch is off by default (404, also for GET with a UI build
-/// present), turned on it gives 405 for GET without the UI page and 401 without a token; a token created through the settings route
+/// present), turned on (<c>PUT api/mcp-access</c>) it gives 405 for GET without the UI page and 401 without a token; a token created
+/// through the library's token route
 /// reaches the SDK and has its last use stored, and no log line of the real pipeline carries the key or its hash; the owner's session cookie does not open <c>/mcp</c>; an MCP token opens neither the
 /// notes, nor the token routes, nor the session; a revoked token is refused on the next request; the configuration's hard switch keeps
 /// <c>/mcp</c> at 404 even with the stored switch on.
@@ -31,7 +33,7 @@ public class McpApplicationWiringTests
 {
     private const string McpPath = "/mcp";
     private const string TokensPath = "/api/mcp/tokens";
-    private const string SettingsPath = "/api/mcp/settings";
+    private const string SwitchPath = "/api/mcp-access";
     private const string NotesPath = "/api/notes";
     private const string SessionPath = "/api/session";
     private const string SignedInState = "SignedIn";
@@ -94,7 +96,7 @@ public class McpApplicationWiringTests
         get.StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
         (await get.Content.ReadAsStringAsync()).ShouldNotContain(IndexMarker);
         post.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        post.Headers.WwwAuthenticate.Select(value => value.ToString()).ShouldBe([McpRoutes.BearerChallenge]);
+        post.Headers.WwwAuthenticate.Select(value => value.ToString()).ShouldBe([KcMcpAuthentication.BearerScheme]);
     }
 
     [Test]
@@ -108,7 +110,7 @@ public class McpApplicationWiringTests
         }
 
         await using var context = TestDatabase.CreateContext();
-        var stored = await context.McpAccessTokens.AsNoTracking().SingleAsync(token => token.Id == id);
+        var stored = await context.Set<McpAccessToken>().AsNoTracking().SingleAsync(token => token.Id == id);
         stored.LastUsedUtc.ShouldNotBeNull();
         var logs = string.Join(Environment.NewLine, _factory.Logs.AllText);
         logs.ShouldNotContain(plainKey);
@@ -196,7 +198,8 @@ public class McpApplicationWiringTests
         await using (var client = await ConnectAsync(plainKey))
         {
             (await client.CallToolAsync(AssistantSkillNames.GetPipelineStatus)).IsError.ShouldNotBe(true);
-            (await client.CallToolAsync(AssistantSkillNames.StartFetchNow)).IsError.ShouldBe(true);
+            (await Should.ThrowAsync<ModelContextProtocol.McpProtocolException>(
+                async () => await client.CallToolAsync(AssistantSkillNames.StartFetchNow))).ErrorCode.ShouldBe(ModelContextProtocol.McpErrorCode.InvalidParams);
         }
 
         await using var context = TestDatabase.CreateContext();
@@ -209,14 +212,14 @@ public class McpApplicationWiringTests
     }
 
     private async Task SwitchAsync(bool enabled) =>
-        (await _owner.PutAsJsonAsync(SettingsPath, new { enabled })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _owner.PutAsJsonAsync(SwitchPath, new { enabled })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
     private async Task<(Guid Id, string PlainKey)> CreateTokenAsync()
     {
         var response = await _owner.PostAsJsonAsync(TokensPath, new { label = "wiring test" });
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
-        return (body.GetProperty("id").GetGuid(), body.GetProperty("plainKey").GetString()!);
+        return (body.GetProperty("id").GetGuid(), body.GetProperty("token").GetString()!);
     }
 
     private async Task<HttpResponseMessage> PostWithTokenAsync(string plainKey)

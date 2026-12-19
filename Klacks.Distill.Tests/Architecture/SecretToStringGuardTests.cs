@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Klacks.Distill.Api.Application.Commands;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Application.Resources;
 using Klacks.Distill.Api.Domain.Models;
@@ -97,8 +98,21 @@ public class SecretToStringGuardTests
     {
         SecretMembers(typeof(RenewSlackTokenCommand)).Select(member => member.Name).ShouldBe(["UserToken"]);
         SecretMembers(typeof(ChangeSourceAccountPasswordCommand)).Select(member => member.Name).ShouldBe(["Password"]);
-        SecretMembers(typeof(McpTokenCreated)).Select(member => member.Name).ShouldBe(["PlainKey"]);
+    }
+
+    [Test]
+    public void The_library_records_of_the_mcp_tokens_distill_relies_on_print_no_secret()
+    {
+        var records = typeof(McpTokenCreated).Assembly.GetTypes()
+            .Where(type => IsRecord(type) && !type.ContainsGenericParameters && type.Namespace == typeof(McpTokenCreated).Namespace)
+            .ToList();
+
+        SecretMembers(typeof(McpTokenCreated)).Select(member => member.Name).ShouldBe(["Token"]);
         SecretMembers(typeof(McpGeneratedToken)).Select(member => member.Name).ShouldBe(["PlainKey"]);
+        records.ShouldContain(typeof(McpTokenCreated));
+        records.ShouldContain(typeof(McpGeneratedToken));
+        records.Where(type => SecretMembers(type).Any() || HeldSecretHolders(type).Any()).Where(PrintsSecret)
+            .Select(type => type.FullName).ShouldBeEmpty();
     }
 
     [Test]
@@ -133,7 +147,10 @@ public class SecretToStringGuardTests
     [Test]
     public void The_string_form_of_an_mcp_token_leaves_out_hash_suffix_and_label()
     {
-        var token = new McpAccessToken { Label = Marker + "-label", TokenHash = Marker + "-hash", DisplaySuffix = Marker + "-suffix" };
+        var token = new McpAccessToken
+        {
+            Label = Marker + "-label", TokenHash = Marker + "-hash", DisplaySuffix = Marker + "-suffix", Scope = Marker + "-scope",
+        };
 
         var text = token.ToString();
 

@@ -14,7 +14,6 @@ public static class McpRoutes
 {
     public const string Pattern = "/mcp";
     public const string NoStore = "no-store";
-    public const string BearerChallenge = "Bearer";
 
     private const string Segment = "mcp";
     private const char Separator = '/';

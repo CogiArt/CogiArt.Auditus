@@ -27,7 +27,8 @@ public class McpMaskingGuardTests
         var files = RepositoryPaths.ApiSourceFiles().Where(IsMcpFile).ToList();
 
         files.ShouldContain(path => Path.GetFileName(path) == "McpSessionFactory.cs");
-        files.ShouldContain(path => Path.GetFileName(path) == "McpTokenRepository.cs");
+        files.ShouldContain(path => Path.GetFileName(path) == "McpCallLogRepository.cs");
+        files.ShouldContain(path => Path.GetFileName(path) == "DistillMcpToolSource.cs");
         files.ShouldContain(path => Path.GetFileName(path) == "McpCallLogSweeper.cs");
         files.SelectMany(path => Violations(File.ReadAllText(path)).Select(name => $"{Path.GetFileName(path)}: {name}")).ShouldBeEmpty();
     }

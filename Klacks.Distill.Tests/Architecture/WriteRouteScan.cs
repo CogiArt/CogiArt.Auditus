@@ -19,10 +19,10 @@ namespace Klacks.Distill.Tests.Architecture;
 /// registration of the session (<see cref="SessionAuthenticationSetup.AddDistillSession"/>), so a route counts as guarded only when a
 /// policy really contains <see cref="UnrestrictedSessionRequirement"/>, whatever its name. The vault's device policy is registered too, so
 /// a device route resolves; it never counts as unrestricted. The routes of the Klacks.Common library are read from the endpoints that
-/// <see cref="KlacksCommonSetup.MapDistillKlacksCommon"/> really maps (with the policies its kind mapping attaches), on an application
-/// that is built but never started. What it does not see (re-review 2026-12-06): verbs given by <c>[AcceptVerbs]</c> or a
+/// <see cref="KlacksCommonSetup.MapDistillKlacksCommon"/> really maps (with the policies its kind mapping attaches, and the library's MCP
+/// token policy on <c>POST mcp</c>), on an application that is built but never started; their policies are resolved by that application. What it does not see (re-review 2026-12-06): verbs given by <c>[AcceptVerbs]</c> or a
 /// <c>[Route]</c> on an action without an HTTP method attribute, actions a controller inherits (only <c>DeclaredOnly</c> methods are
-/// read), GET routes with a side effect, and other endpoints outside the controllers (<c>MapMcp</c> and any other <c>Map*</c> call).
+/// read), GET routes with a side effect, and other endpoints outside the controllers and the library (any other <c>Map*</c> call).
 /// A new route of such a form needs its own check.
 /// </summary>
 public static partial class WriteRouteScan
@@ -64,16 +64,18 @@ public static partial class WriteRouteScan
             }
         }
 
-        routes.AddRange(LibraryRoutes(policies));
+        routes.AddRange(LibraryRoutes());
         return routes;
     }
 
-    private static IEnumerable<WriteRoute> LibraryRoutes(IAuthorizationPolicyProvider policies)
+    private static IEnumerable<WriteRoute> LibraryRoutes()
     {
         var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddDistillSession().AddDistillVaultDeviceAuth();
         builder.Services.AddDistillKlacksCommon(builder.Configuration);
         using var app = builder.Build();
         app.MapDistillKlacksCommon();
+        var policies = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var routes = new List<WriteRoute>();
         foreach (var endpoint in ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>())
         {

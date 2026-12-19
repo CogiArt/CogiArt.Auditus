@@ -6,24 +6,20 @@
 
 .card {
   @include page.settings-card;
+
+  height: auto;
+}
+
+.mcp-tile:not(:first-child) {
+  margin-top: var(--spaceLg);
 }
 
 .card-head {
   @include page.settings-card-head;
 }
 
-.head-commands {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceXs);
-}
-
 .card-body {
   @include page.settings-card-body;
-}
-
-.card-note {
-  @include page.settings-card-note;
 }
 
 .field {
@@ -35,40 +31,6 @@
   color: var(--alertWarningText);
 }
 
-.part-title {
-  margin: var(--spaceXl) 0 var(--spaceMd);
-  font-size: var(--fontSizeLabel);
-  font-weight: 600;
-  color: var(--colorLabel);
-}
-
 .load-error {
   @include page.inline-error;
-}
-
-.empty {
-  @include page.empty-state-single;
-}
-
-.table-wrap {
-  @include page.table-wrap;
-}
-
-.data-table {
-  @include page.data-table;
-}
-
-.inactive {
-  color: var(--colorInactive);
-}
-
-.state {
-  margin-inline-start: var(--spaceMd);
-  color: var(--colorInactive);
-  font-size: var(--fontSizeLabel);
-}
-
-.unmasked {
-  color: var(--alertWarningText);
-  white-space: nowrap;
 }

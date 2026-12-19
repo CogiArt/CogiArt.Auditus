@@ -4,10 +4,10 @@ namespace Klacks.Distill.Api.Application.Mcp;
 
 /// <summary>
 /// The fixed codes the MCP bridge adds to the codes the skills already answer with (InvalidParameter, InvalidId, PseudonymRefused,
-/// SkillFailed and the like): a tool name the token cannot call and a call that ran too long. A code never carries a received value.
+/// SkillFailed and the like): a call that ran too long and a call that waited too long for the previous call of its token. A code never carries a received value.
 /// </summary>
 public static class McpErrorCodes
 {
-    public const string UnknownTool = "UnknownTool";
     public const string TimedOut = "TimedOut";
+    public const string Busy = "Busy";
 }

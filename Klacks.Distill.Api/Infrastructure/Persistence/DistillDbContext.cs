@@ -1,6 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using Klacks.Common.Api.Core;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Tokens;
 using Klacks.Common.Api.Preferences;
 using Klacks.Common.Api.Speech.Glossary;
 using Klacks.Common.Api.Speech.Settings;
@@ -79,8 +81,6 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
     public DbSet<OwnerNotificationSetting> OwnerNotificationSettings => Set<OwnerNotificationSetting>();
 
     public DbSet<OwnerNotificationEvent> OwnerNotificationEvents => Set<OwnerNotificationEvent>();
-
-    public DbSet<McpAccessToken> McpAccessTokens => Set<McpAccessToken>();
 
     public DbSet<McpSetting> McpSettings => Set<McpSetting>();
 
@@ -303,7 +303,7 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.ApplyKlacksCommonConfigurations();
+        modelBuilder.ApplyKlacksCommonConfigurations(KlacksCommonAreas.Mcp);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()
@@ -465,17 +465,12 @@ public class DistillDbContext(DbContextOptions<DistillDbContext> options) : DbCo
 
         modelBuilder.Entity<McpAccessToken>(entity =>
         {
-            entity.ToTable(McpCheckConstraints.TableToken, table =>
+            entity.ToTable(McpTables.AccessToken, table =>
             {
-                table.HasCheckConstraint(McpCheckConstraints.TokenKindName, McpCheckConstraints.TokenKind);
-                table.HasCheckConstraint(McpCheckConstraints.TokenAccessModeName, McpCheckConstraints.TokenAccessMode);
-                table.HasCheckConstraint(McpCheckConstraints.TokenMaskingName, McpCheckConstraints.TokenMasking);
                 table.HasCheckConstraint(McpCheckConstraints.TokenLabelName, McpCheckConstraints.TokenLabel);
                 table.HasCheckConstraint(McpCheckConstraints.TokenExpiryName, McpCheckConstraints.TokenExpiry);
             });
             entity.Property(token => token.Id).ValueGeneratedNever();
-            entity.Property(token => token.TokenHash).IsFixedLength();
-            entity.HasIndex(token => token.TokenHash).IsUnique().HasDatabaseName(McpCheckConstraints.TokenHashIndexName);
             entity.HasOne<OwnerAccount>()
                 .WithMany()
                 .HasForeignKey(token => token.OwnerId)

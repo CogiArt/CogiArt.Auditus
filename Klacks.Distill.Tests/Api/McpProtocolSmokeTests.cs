@@ -11,7 +11,7 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Api;
 
 /// <summary>
-/// The protocol smoke test for both eras on the application's own pipeline (no database): a client pinned to 2026-07-28, one that
+/// The protocol smoke test for both eras on the whole application (<see cref="McpPipelineTestHost"/>): a client pinned to 2026-07-28, one that
 /// probes <c>server/discover</c> and one that forces the legacy <c>initialize</c> handshake all connect, see the same tools and read
 /// the same server instructions (the owner's text of decision D7); the server advertises tools and resources and no prompts.
 /// </summary>
@@ -22,8 +22,8 @@ public class McpProtocolSmokeTests
 
     private McpPipelineTestHost _host = null!;
 
-    [SetUp]
-    public async Task SetUp()
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
     {
         IAssistantSkill[] skills =
         [
@@ -31,18 +31,24 @@ public class McpProtocolSmokeTests
             new ConfigurableActionSkill("action_skill"),
         ];
         _host = await McpPipelineTestHost.StartAsync(skills: skills);
-        _host.Settings.Enabled = true;
     }
 
-    [TearDown]
-    public async Task TearDown() => await _host.DisposeAsync();
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown() => await _host.DisposeAsync();
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        await _host.ResetAsync();
+        _host.Settings.Enabled = true;
+    }
 
     [TestCase(McpPipelineTestHost.ModernProtocolVersion)]
     [TestCase(McpPipelineTestHost.LegacyProtocolVersion)]
     [TestCase(null)]
     public async Task Each_client_sees_the_same_tools_instructions_and_capabilities(string? version)
     {
-        await using var client = await _host.ConnectAsync(_host.Tokens.Add(_host.NowUtc).PlainKey, version);
+        await using var client = await _host.ConnectAsync((await _host.Tokens.AddAsync(_host.NowUtc)).PlainKey, version);
 
         var tools = await client.ListToolsAsync();
 

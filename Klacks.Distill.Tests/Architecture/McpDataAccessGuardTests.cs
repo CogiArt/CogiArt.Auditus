@@ -27,7 +27,9 @@ public class McpDataAccessGuardTests
             .ToList();
 
         files.ShouldContain(path => Path.GetFileName(path) == "McpSkillCallHandler.cs");
-        files.ShouldContain(path => Path.GetFileName(path) == "McpEndpointHandlers.cs");
+        files.ShouldContain(path => Path.GetFileName(path) == "DistillMcpToolSource.cs");
+        files.ShouldContain(path => Path.GetFileName(path) == "McpResourceHandlers.cs");
+        files.ShouldContain(path => Path.GetFileName(path) == "DistillMcpSetup.cs");
         files.SelectMany(path => Violations(File.ReadAllText(path)).Select(name => $"{Path.GetFileName(path)}: {name}")).ShouldBeEmpty();
     }
 

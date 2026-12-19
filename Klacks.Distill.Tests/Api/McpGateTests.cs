@@ -2,6 +2,7 @@
 
 using System.Net;
 using System.Text;
+using Klacks.Common.Api.Mcp;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Presentation.Constants;
 using Klacks.Distill.Api.Presentation.Mcp;
@@ -12,11 +13,11 @@ using Shouldly;
 namespace Klacks.Distill.Tests.Api;
 
 /// <summary>
-/// The rows of the MCP status matrix that need no valid token, on the application's own guard, gate, sign-in and SDK endpoint
-/// (<see cref="McpPipelineTestHost"/>, no database): the guard refuses cross-site, a foreign origin and every MCP-looking path except the
-/// exact <c>/mcp</c> without the custom header; the gate answers 404 while MCP is off or forbidden by the configuration, 405 with
-/// <c>Allow: POST</c> for any other method (never the UI fallback), 413 for a body over 64 KB by length or chunked; every answer is empty
-/// and carries <c>Cache-Control: no-store</c>.
+/// The rows of the MCP status matrix around the gate, on the whole application (<see cref="McpPipelineTestHost"/>): the request guard
+/// refuses cross-site, a foreign origin and every MCP-looking path except the exact <c>/mcp</c> without the custom header; Distill's gate
+/// (<see cref="McpGateMiddleware"/>) answers 404 while MCP is off or forbidden by the configuration; the library answers 405 with
+/// <c>Allow: POST</c> for any other method (never the UI), 401 without a valid token and, only after a successful sign-in, 413 for a
+/// body over 64 KB by length or chunked; every answer is empty and carries <c>Cache-Control: no-store</c>.
 /// </summary>
 [TestFixture]
 public class McpGateTests
@@ -25,15 +26,30 @@ public class McpGateTests
     private const string ForeignOrigin = "https://evil.example";
     private const string AllowedOrigin = "https://tool.example";
     private const string SmallBody = "{}";
-    private const string LocalOrigin = "http://localhost";
+    private const string UiMarker = "<html>ui fallback</html>";
+    private const string IndexFile = "index.html";
 
+    private string _uiRoot = null!;
     private McpPipelineTestHost _host = null!;
 
-    [SetUp]
-    public async Task SetUp() => _host = await McpPipelineTestHost.StartAsync(allowedOrigins: [AllowedOrigin]);
+    [OneTimeSetUp]
+    public async Task OneTimeSetUp()
+    {
+        _uiRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"distill-mcp-gate-ui-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_uiRoot);
+        await File.WriteAllTextAsync(System.IO.Path.Combine(_uiRoot, IndexFile), UiMarker);
+        _host = await McpPipelineTestHost.StartAsync(allowedOrigins: [AllowedOrigin], uiRootPath: _uiRoot);
+    }
 
-    [TearDown]
-    public async Task TearDown() => await _host.DisposeAsync();
+    [OneTimeTearDown]
+    public async Task OneTimeTearDown()
+    {
+        await _host.DisposeAsync();
+        Directory.Delete(_uiRoot, recursive: true);
+    }
+
+    [SetUp]
+    public async Task SetUp() => await _host.ResetAsync();
 
     [TestCase("POST")]
     [TestCase("GET")]
@@ -45,6 +61,18 @@ public class McpGateTests
         var response = await SendAsync(new HttpMethod(method), Path);
 
         await ShouldBeEmptyAsync(response, HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task While_the_switch_is_off_a_valid_masked_or_unmasked_token_is_404_too()
+    {
+        var masked = (await _host.Tokens.AddAsync(_host.NowUtc)).PlainKey;
+        var unmasked = (await _host.Tokens.AddAsync(_host.NowUtc, McpScopes.Unmasked)).PlainKey;
+
+        foreach (var plainKey in new[] { masked, unmasked })
+        {
+            await ShouldBeEmptyAsync(await SendAsync(HttpMethod.Post, Path, plainKey: plainKey), HttpStatusCode.NotFound);
+        }
     }
 
     [TestCase("/MCP")]
@@ -61,7 +89,7 @@ public class McpGateTests
     {
         await using var host = await McpPipelineTestHost.StartAsync(allowedByConfiguration: false);
         host.Settings.Enabled = true;
-        var (plainKey, _) = host.Tokens.Add(host.NowUtc);
+        var (plainKey, _) = await host.Tokens.AddAsync(host.NowUtc);
         using var request = new HttpRequestMessage(HttpMethod.Post, Path) { Content = McpPipelineTestHost.JsonBody() };
         request.Headers.Add(HeaderNames.Authorization, $"Bearer {plainKey}");
 
@@ -85,30 +113,44 @@ public class McpGateTests
     }
 
     [Test]
-    public async Task The_ui_fallback_still_answers_other_paths_so_the_405_comes_from_the_gate()
+    public async Task The_ui_fallback_still_answers_other_paths_so_the_405_comes_from_the_mcp_route()
     {
         var response = await _host.Client.GetAsync("/notes/today");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).ShouldBe(McpPipelineTestHost.UiFallbackBody);
+        (await response.Content.ReadAsStringAsync()).ShouldBe(UiMarker);
     }
 
     [Test]
-    public async Task A_body_over_the_limit_by_its_length_is_413()
+    public async Task A_body_over_the_limit_by_its_length_is_413_after_the_sign_in()
     {
         _host.Settings.Enabled = true;
+        var plainKey = await NewKeyAsync();
 
-        var response = await SendAsync(HttpMethod.Post, Path, content: new ByteArrayContent(new byte[McpDefaults.MaxRequestBodyBytes + 1]));
+        var response = await SendAsync(
+            HttpMethod.Post, Path, content: new ByteArrayContent(new byte[KcMcpOptions.DefaultMaxRequestBodyBytes + 1]), plainKey: plainKey);
 
         await ShouldBeEmptyAsync(response, HttpStatusCode.RequestEntityTooLarge);
     }
 
     [Test]
-    public async Task A_chunked_body_over_the_limit_is_413()
+    public async Task A_body_over_the_limit_without_a_valid_token_meets_the_sign_in_first()
     {
         _host.Settings.Enabled = true;
 
-        var response = await SendAsync(HttpMethod.Post, Path, content: new ChunkedByteContent(new byte[McpDefaults.MaxRequestBodyBytes + 1]));
+        var response = await SendAsync(HttpMethod.Post, Path, content: new ByteArrayContent(new byte[KcMcpOptions.DefaultMaxRequestBodyBytes + 1]));
+
+        await ShouldBeEmptyAsync(response, HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task A_chunked_body_over_the_limit_is_413_after_the_sign_in()
+    {
+        _host.Settings.Enabled = true;
+        var plainKey = await NewKeyAsync();
+
+        var response = await SendAsync(
+            HttpMethod.Post, Path, content: new ChunkedByteContent(new byte[KcMcpOptions.DefaultMaxRequestBodyBytes + 1]), plainKey: plainKey);
 
         await ShouldBeEmptyAsync(response, HttpStatusCode.RequestEntityTooLarge);
     }
@@ -127,10 +169,15 @@ public class McpGateTests
     public async Task A_body_of_exactly_the_limit_passes_the_gate()
     {
         _host.Settings.Enabled = true;
+        var plainKey = await NewKeyAsync();
 
-        var response = await SendAsync(HttpMethod.Post, Path, content: new ByteArrayContent(new byte[McpDefaults.MaxRequestBodyBytes]));
+        var withoutToken = await SendAsync(HttpMethod.Post, Path, content: new ByteArrayContent(new byte[KcMcpOptions.DefaultMaxRequestBodyBytes]));
+        var withToken = await SendAsync(
+            HttpMethod.Post, Path, content: new ByteArrayContent(new byte[KcMcpOptions.DefaultMaxRequestBodyBytes]), plainKey: plainKey);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        withoutToken.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        withToken.StatusCode.ShouldNotBe(HttpStatusCode.RequestEntityTooLarge);
+        withToken.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
     }
 
     [TestCase("POST")]
@@ -192,6 +239,17 @@ public class McpGateTests
     }
 
     [Test]
+    public async Task An_allowed_origin_with_a_valid_token_reaches_the_sdk()
+    {
+        _host.Settings.Enabled = true;
+
+        var response = await SendAsync(HttpMethod.Post, Path, origin: AllowedOrigin, plainKey: await NewKeyAsync());
+
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task Two_origin_values_are_403()
     {
         _host.Settings.Enabled = true;
@@ -226,24 +284,33 @@ public class McpGateTests
     }
 
     [Test]
-    public async Task A_double_slash_path_with_the_guard_header_is_held_to_the_token_like_mcp()
+    public async Task A_double_slash_path_with_the_guard_header_is_no_mcp_route_and_meets_the_owner_session()
     {
         _host.Settings.Enabled = true;
+        var plainKey = await NewKeyAsync();
 
-        var response = await SendAsync(HttpMethod.Post, "//mcp", guarded: true);
+        var withoutToken = await SendAsync(HttpMethod.Post, "//mcp", guarded: true);
+        var withToken = await SendAsync(HttpMethod.Post, "//mcp", guarded: true, plainKey: plainKey);
 
-        await ShouldBeEmptyAsync(response, HttpStatusCode.Unauthorized);
-        response.Headers.WwwAuthenticate.Select(value => value.ToString()).ShouldBe([McpRoutes.BearerChallenge]);
+        foreach (var response in new[] { withoutToken, withToken })
+        {
+            await ShouldBeEmptyAsync(response, HttpStatusCode.Unauthorized);
+            response.Headers.WwwAuthenticate.ShouldBeEmpty();
+        }
     }
 
+    private async Task<string> NewKeyAsync() => (await _host.Tokens.AddAsync(_host.NowUtc)).PlainKey;
+
     private async Task<HttpResponseMessage> SendAsync(
-        HttpMethod method, string path, bool guarded = false, string? origin = null, HttpContent? content = null)
+        HttpMethod method, string path, bool guarded = false, string? origin = null, HttpContent? content = null, string? plainKey = null)
     {
-        using var request = new HttpRequestMessage(method, new Uri(LocalOrigin + path)) { Content = content ?? (method == HttpMethod.Post ? McpPipelineTestHost.JsonBody() : null) };
+        var address = new Uri(_host.BaseAddress.GetLeftPart(UriPartial.Authority) + path);
+        using var request = new HttpRequestMessage(method, address) { Content = content ?? (method == HttpMethod.Post ? McpPipelineTestHost.JsonBody() : null) };
         if (request.Content is not null && request.Content.Headers.ContentType is null)
         {
             request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(McpPipelineTestHost.JsonMediaType);
         }
+
         if (guarded)
         {
             request.Headers.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
@@ -252,6 +319,11 @@ public class McpGateTests
         if (origin is not null)
         {
             request.Headers.Add(HeaderNames.Origin, origin);
+        }
+
+        if (plainKey is not null)
+        {
+            request.Headers.TryAddWithoutValidation(HeaderNames.Authorization, $"Bearer {plainKey}");
         }
 
         return await _host.Client.SendAsync(request);

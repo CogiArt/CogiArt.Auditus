@@ -12,7 +12,7 @@ const DESKTOP_BLOCK = [
   '"distill": {',
   '  "command": "npx",',
   `  "args": ["mcp-remote", "${ADDRESS}", "--header", "Authorization:Bearer \${DISTILL_MCP}"],`,
-  '  "env": { "DISTILL_MCP": "<your key>" }',
+  '  "env": { "DISTILL_MCP": "<your token>" }',
   '}',
 ].join('\n');
 
@@ -46,7 +46,7 @@ describe('McpConnectInstructionsComponent', () => {
     await open();
 
     expect(textOf(host.querySelector('#mcp-connect-intro'))).toBe(
-      'Any AI tool that speaks MCP can read your notes, but never change them. All it needs is this address and a key.',
+      'Any AI tool that speaks MCP can read your notes, but never change them. All it needs is this address and a token.',
     );
   });
 
@@ -99,7 +99,7 @@ describe('McpConnectInstructionsComponent', () => {
 
     expect(textOf(host.querySelector('#mcp-connect-any-tool-toggle'))).toBe('How any tool connects');
     expect(host.querySelector('#mcp-connect-any-tool-toggle')?.getAttribute('aria-expanded')).toBe('false');
-    expect(textOf(host.querySelector('#mcp-connect-any-tool'))).toContain('send the key as a bearer token in the header «Authorization»');
+    expect(textOf(host.querySelector('#mcp-connect-any-tool'))).toContain('send the token as a bearer token in the header «Authorization»');
   });
 
   it('keeps both guides closed until the owner opens one', async () => {
@@ -118,7 +118,7 @@ describe('McpConnectInstructionsComponent', () => {
     expect(host.querySelector('#mcp-connect-code-command')?.textContent).toBe(CODE_LINE);
     expect(textOf(guide('mcp-connect-code'))).toContain('environment variable named DISTILL_MCP_KEY, never into a file');
     expect(textOf(guide('mcp-connect-code'))).toContain('Run the line in PowerShell or Bash, not in cmd.exe.');
-    expect(textOf(guide('mcp-connect-code'))).toContain('The single quotes keep the key itself out of the line.');
+    expect(textOf(guide('mcp-connect-code'))).toContain('The single quotes keep the token itself out of the line.');
   });
 
   it('shows the Claude Desktop entry with mcp-remote, the address, the variable and a placeholder, word for word', async () => {
@@ -133,7 +133,7 @@ describe('McpConnectInstructionsComponent', () => {
   it('warns that the key stands in plain text in the file of Claude Desktop, and names the --allow-http way out', async () => {
     await open();
 
-    expect(textOf(host.querySelector('#mcp-connect-desktop-plain-text'))).toContain('The key stands in plain text in that file.');
+    expect(textOf(host.querySelector('#mcp-connect-desktop-plain-text'))).toContain('The token stands in plain text in that file.');
     expect(textOf(host.querySelector('#mcp-connect-desktop-allow-http'))).toContain('--allow-http');
   });
 

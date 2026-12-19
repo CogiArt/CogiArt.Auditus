@@ -39,7 +39,7 @@ public class InternetModeApiTests
     private const string SetupAuthenticatorPath = "/api/session/setup/authenticator";
     private const string LoginPath = "/api/session/login";
     private const string McpPath = "/mcp";
-    private const string McpSettingsPath = "/api/mcp/settings";
+    private const string McpSettingsPath = "/api/mcp-access";
     private const string McpTokensPath = "/api/mcp/tokens";
     private const string Password = "internet-mode-password-4a8c";
     private const string ExpectedHsts = "max-age=31536000; includeSubDomains";
@@ -226,7 +226,7 @@ public class InternetModeApiTests
 
         var create = await SendAsync(client, HttpMethod.Post, McpTokensPath, new { label = McpLabel }, null);
         create.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        await ShouldNameAsync(create, nameof(CreateMcpTokenResult.NotAvailableInInternetMode));
+        await ShouldNameAsync(create, nameof(McpTokenRefusal.NotAvailableInInternetMode));
         JsonDocument.Parse(await client.GetStringAsync(McpTokensPath)).RootElement.GetArrayLength().ShouldBe(0);
     }
 

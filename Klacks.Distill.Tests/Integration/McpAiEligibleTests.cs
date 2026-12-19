@@ -3,11 +3,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Klacks.Common.Api.Mcp;
+using Klacks.Common.Api.Mcp.Tokens;
+using Klacks.Common.Api.Mcp.Tools;
 using Klacks.Distill.Api.Application.Constants;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Domain.Constants;
 using Klacks.Distill.Api.Domain.Enums;
 using Klacks.Distill.Api.Domain.Models;
+using Klacks.Distill.Api.Infrastructure.Persistence;
 using Klacks.Distill.Api.Infrastructure.Repositories;
 using Klacks.Distill.Tests.Api;
 using Microsoft.EntityFrameworkCore;
@@ -23,13 +27,14 @@ namespace Klacks.Distill.Tests.Integration;
 /// masking artefact: a note excluded from AI and the notes, failed and bulk messages of a notify-only account never appear in
 /// <c>list_notes</c>, <c>search_notes</c>, <c>count_notes</c>, <c>get_note</c>, <c>list_failed_messages</c> or
 /// <c>list_bulk_messages</c>, while one visible message of each kind does; <c>get_note</c> answers an excluded id, a notify-only id and an
-/// unknown id identically; <c>list_accounts</c> leaves out the notify-only account and lists the mail account. Of the eleven tools, the
-/// six that carry text from outside answer in the untrusted frame and the five others do not.
+/// unknown id identically; <c>list_accounts</c> leaves out the notify-only account and lists the mail account. Every one of the eleven
+/// tools answers in the library's untrusted frame with the notice of the chat (before the library, only the six that carry text from
+/// outside did).
 /// </summary>
 [TestFixture]
 public class McpAiEligibleTests
 {
-    private const string TokensSettingsPath = "/api/mcp/settings";
+    private const string TokensSettingsPath = "/api/mcp-access";
     private const string EndpointUrl = "http://localhost/mcp";
     private const string ModernProtocolVersion = "2026-07-28";
     private const string SearchWord = "Zephyr";
@@ -50,13 +55,13 @@ public class McpAiEligibleTests
     private const int HttpsPort = 443;
     private const int Attempts = 3;
 
-    private static readonly string[] FramedTools =
+    private static readonly string[] ExternalContentTools =
     [
         AssistantSkillNames.ListNotes, AssistantSkillNames.SearchNotes, AssistantSkillNames.GetNote, AssistantSkillNames.ListAccounts,
         AssistantSkillNames.ListFailedMessages, AssistantSkillNames.ListBulkMessages,
     ];
 
-    private static readonly string[] UnframedTools =
+    private static readonly string[] OwnContentTools =
     [
         AssistantSkillNames.CountNotes, AssistantSkillNames.GetPipelineStatus, AssistantSkillNames.GetTokenBudget,
         AssistantSkillNames.ExplainDistill, AssistantSkillNames.GetAssistantState,
@@ -104,7 +109,7 @@ public class McpAiEligibleTests
             text.ShouldNotContain(QuietTopic);
         }
 
-        JsonDocument.Parse(counted).RootElement.GetProperty("total").GetInt32().ShouldBe(1);
+        JsonDocument.Parse(counted).RootElement.GetProperty(McpUntrustedFrame.DataKey).GetProperty("total").GetInt32().ShouldBe(1);
     }
 
     [Test]
@@ -154,12 +159,12 @@ public class McpAiEligibleTests
     }
 
     [Test]
-    public async Task The_six_tools_with_outside_text_answer_in_the_untrusted_frame_and_the_five_others_do_not()
+    public async Task Every_one_of_the_eleven_tools_answers_in_the_untrusted_frame_with_the_notice_of_the_chat()
     {
         await using var client = await ConnectAsync();
         var tools = (await client.ListToolsAsync()).Select(tool => tool.Name).ToList();
 
-        tools.ShouldBe([.. FramedTools, .. UnframedTools], ignoreOrder: true);
+        tools.ShouldBe([.. ExternalContentTools, .. OwnContentTools], ignoreOrder: true);
         foreach (var name in tools)
         {
             var root = JsonDocument.Parse(await CallAsync(client, name, ArgumentsFor(name))).RootElement;
@@ -167,7 +172,7 @@ public class McpAiEligibleTests
                 && root.TryGetProperty(McpUntrustedFrame.FlagKey, out var flag) && flag.GetBoolean()
                 && root.GetProperty(McpUntrustedFrame.NoticeKey).GetString() == ToolResultMarkers.UntrustedContentNotice;
 
-            framed.ShouldBe(FramedTools.Contains(name), name);
+            framed.ShouldBeTrue(name);
         }
     }
 
@@ -205,16 +210,17 @@ public class McpAiEligibleTests
 
     private static async Task<string> StoreUnmaskedTokenAsync()
     {
-        var generated = McpTokenGenerator.Generate();
+        var generated = McpTokenGenerator.Generate(McpDefaults.TokenPrefix);
         var now = DateTime.UtcNow;
         await using var context = TestDatabase.CreateContext();
         var token = new McpAccessToken
         {
             Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, Label = "eligibility test", TokenHash = generated.Hash,
-            DisplaySuffix = generated.DisplaySuffix, Kind = McpTokenKind.Personal, AccessMode = McpAccessMode.Read,
-            Masking = McpMasking.Unmasked, CreatedUtc = now, ExpiresUtc = now.AddDays(McpDefaults.PersonalTokenLifetimeDays),
+            DisplaySuffix = generated.DisplaySuffix, Scope = McpScopes.Unmasked, CreatedUtc = now,
+            ExpiresUtc = now.AddDays(KcMcpOptions.DefaultTokenLifetimeDays),
         };
-        (await new McpTokenRepository(context).AddWithinLimitAsync(token, McpDefaults.MaxActiveTokens, now, CancellationToken.None))
+        (await new McpTokenRepository<DistillDbContext>(context).AddWithinLimitAsync(
+                token, KcMcpOptions.DefaultMaxActiveTokensPerOwner, now, CancellationToken.None))
             .ShouldBeTrue();
         return generated.PlainKey;
     }

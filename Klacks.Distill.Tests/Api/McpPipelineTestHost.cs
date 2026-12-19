@@ -1,150 +1,161 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using Klacks.Distill.Api.Application.Assistant;
 using Klacks.Distill.Api.Application.Assistant.Skills;
 using Klacks.Distill.Api.Application.Interfaces;
 using Klacks.Distill.Api.Application.Mcp;
 using Klacks.Distill.Api.Application.Options;
 using Klacks.Distill.Api.Domain.Services.Assistant.Pseudonymization;
-using Klacks.Distill.Api.Infrastructure.Security;
 using Klacks.Distill.Api.Presentation.Mcp;
-using Klacks.Distill.Api.Presentation.Middleware;
-using Klacks.Distill.Api.Presentation.Security;
 using Klacks.Distill.Tests.Infrastructure;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.TestHost;
+using Klacks.Distill.Tests.Integration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModelContextProtocol.Client;
-using NSubstitute;
 
 namespace Klacks.Distill.Tests.Api;
 
 /// <summary>
-/// An in-memory host without database that runs the application's own MCP pieces in the order of <c>Program</c>: the request guard,
-/// <see cref="McpGateMiddleware"/>, the owner session with its cookie fallback policy, <see cref="McpEndpointSetup"/> (scheme, policy,
-/// SDK endpoint) and the real failure throttle; the owner store behind the cookie events is a stand-in that no request reaches, and the key ring is ephemeral. A request body must be
-/// sent as JSON (<see cref="JsonBody"/>): the SDK endpoint accepts only JSON, and routing gives any other type its 415 endpoint, which is
-/// behind the cookie fallback. The switch and the token store are in-memory stand-ins the test sets; a protected
-/// <c>GET /api/notes</c> and an anonymous GET/HEAD catch-all stand in for a controller and the UI fallback (<see cref="UiFallbackBody"/>).
-/// The assistant's skills are test doubles the caller passes in (the real ones need the database), behind the real catalogue, tool
-/// catalogue, call handler, masking, output net, call gate, rate limiter and call recorder; the call log is in memory
-/// (<see cref="CallLog"/>) and the masking dictionary is a fixed one. <see cref="McpPipelineOrderGuardTests"/> keeps <c>Program</c> in
-/// this order.
+/// The whole application on real Kestrel over the test database (<see cref="DistillApiFactory"/>), so every MCP request runs through
+/// Distill's request guard and <see cref="McpGateMiddleware"/>, the library's token sign-in with its failure brake, its route gate with
+/// the call limits and its tool dispatcher, and Distill's tools, audit filters and resources, from a real loopback address. The tokens
+/// are rows of the library's table (<see cref="McpTestTokenStore"/>; the owner they belong to is created by signing in once, see
+/// <see cref="Owner"/>). Stand-ins the test controls: the main switch (<see cref="Settings"/>, off after every reset), the call log
+/// (<see cref="CallLog"/>, in memory unless <c>realCallLog</c>), the masking dictionary (<see cref="DictionarySource"/>), the clock
+/// (<see cref="Clock"/>) and, when given, the assistant's skills (test doubles behind the real catalogue) and the call limits.
+/// <see cref="Client"/> is a plain HTTP client without any default header, like an external MCP client. One host serves a fixture;
+/// <see cref="ResetAsync"/> empties the database tables and moves the clock past every window of the brake and the call limits.
 /// </summary>
 internal sealed class McpPipelineTestHost : IAsyncDisposable
 {
-    internal const string UiFallbackBody = "<html>ui fallback</html>";
-    internal const string NotesPath = "/api/notes";
     internal const string JsonMediaType = "application/json";
-
-    private const string LoopbackAnyPortUrl = "http://127.0.0.1:0";
-    private const string EndpointUrl = "http://localhost/mcp";
-    private const string UiFallbackPattern = "{*path:nonfile}";
     internal const string ModernProtocolVersion = "2026-07-28";
     internal const string LegacyProtocolVersion = "2025-06-18";
+    internal const string McpPath = "/mcp";
 
     private static readonly DateTimeOffset Start = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan PastEveryWindow = TimeSpan.FromMinutes(2);
 
-    private readonly WebApplication _app;
-
-    private McpPipelineTestHost(WebApplication app, SwitchableMcpSettingsReader settings, InMemoryMcpTokenRepository tokens,
-        AdjustableTimeProvider clock, LogCapture logs, InMemoryMcpCallLog callLog, FixedPseudonymDictionarySource dictionarySource)
+    private static readonly Dictionary<string, string?> TraceLogging = new()
     {
-        _app = app;
+        ["Logging:LogLevel:Default"] = "Trace",
+        ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning",
+    };
+
+    private readonly DistillApiFactory _factory;
+
+    private McpPipelineTestHost(
+        DistillApiFactory factory, SwitchableMcpSettingsReader settings, AdjustableTimeProvider clock, InMemoryMcpCallLog callLog,
+        FixedPseudonymDictionarySource dictionarySource, HttpClient owner)
+    {
+        _factory = factory;
         Settings = settings;
-        Tokens = tokens;
         Clock = clock;
-        Logs = logs;
         CallLog = callLog;
         DictionarySource = dictionarySource;
-        Client = app.GetTestClient();
+        Owner = owner;
+        BaseAddress = new Uri(factory.KestrelAddresses.First());
+        Client = new HttpClient { BaseAddress = BaseAddress };
     }
 
     internal SwitchableMcpSettingsReader Settings { get; }
 
-    internal InMemoryMcpTokenRepository Tokens { get; }
+    internal McpTestTokenStore Tokens { get; } = new();
 
     internal AdjustableTimeProvider Clock { get; }
 
-    internal LogCapture Logs { get; }
+    internal LogCapture Logs => _factory.Logs;
 
     internal InMemoryMcpCallLog CallLog { get; }
 
     internal FixedPseudonymDictionarySource DictionarySource { get; }
 
+    /// <summary>A guarded client signed in as the owner (the owner routes of the token card).</summary>
+    internal HttpClient Owner { get; }
+
     internal HttpClient Client { get; }
 
-    internal IServiceProvider Services => _app.Services;
+    internal Uri BaseAddress { get; }
+
+    internal IServiceProvider Services => _factory.Services;
 
     internal DateTime NowUtc => Clock.GetUtcNow().UtcDateTime;
 
+    /// <param name="allowedByConfiguration">The installation's hard switch <c>Distill:Mcp:Allowed</c></param>
+    /// <param name="allowedOrigins">The origins of <c>Distill:Mcp:AllowedOrigins</c></param>
+    /// <param name="skills">The assistant's skills; the application's own when null</param>
+    /// <param name="limits">The wait and run limits of a tool call; the defaults when null</param>
+    /// <param name="dictionary">The masking dictionary; empty when null</param>
+    /// <param name="realCallLog">Keeps the application's call log in the database instead of the in-memory one</param>
+    /// <param name="uiRootPath">A folder with a built UI; none when null</param>
     internal static async Task<McpPipelineTestHost> StartAsync(
         bool allowedByConfiguration = true,
         string[]? allowedOrigins = null,
         IEnumerable<IAssistantSkill>? skills = null,
         McpCallLimits? limits = null,
-        PseudonymDictionary? dictionary = null)
+        PseudonymDictionary? dictionary = null,
+        bool realCallLog = false,
+        string? uiRootPath = null)
     {
+        await TestDatabase.ResetAsync();
+        await TestDatabase.EndSessionsAsync();
         var settings = new SwitchableMcpSettingsReader();
-        var tokens = new InMemoryMcpTokenRepository();
         var clock = new AdjustableTimeProvider(Start);
-        var logs = new LogCapture();
         var callLog = new InMemoryMcpCallLog();
         var dictionarySource = new FixedPseudonymDictionarySource(dictionary ?? PseudonymDictionary.Empty);
+        var skillList = skills?.ToList();
 
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseSetting(WebHostDefaults.ServerUrlsKey, LoopbackAnyPortUrl);
-        builder.WebHost.UseTestServer();
-        builder.Logging.ClearProviders();
-        builder.Logging.SetMinimumLevel(LogLevel.Trace);
-        builder.Logging.AddProvider(new CapturingLoggerProvider(logs));
-        builder.Services.AddSingleton<TimeProvider>(clock);
-        builder.Services.Configure<McpOptions>(options =>
-        {
-            options.Allowed = allowedByConfiguration;
-            options.AllowedOrigins = allowedOrigins ?? [];
-        });
-        builder.Services.AddSingleton<IMcpSettingsReader>(settings);
-        builder.Services.AddSingleton<IMcpTokenRepository>(tokens);
-        builder.Services.AddSingleton<IMcpUnauthorizedThrottle, McpUnauthorizedThrottle>();
-        builder.Services.AddSingleton<IMcpCallLogRepository>(callLog);
-        builder.Services.AddSingleton<IPseudonymDictionarySource>(dictionarySource);
-        builder.Services.AddSingleton<DistillKnowledgeCatalogue>();
-        foreach (var skill in skills ?? [])
-        {
-            builder.Services.AddSingleton(skill);
-        }
+        var factory = DistillApiFactory.StartOnKestrel(
+            services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                services.Configure<McpOptions>(options =>
+                {
+                    options.Allowed = allowedByConfiguration;
+                    options.AllowedOrigins = allowedOrigins ?? [];
+                });
+                services.RemoveAll<IMcpSettingsReader>();
+                services.AddSingleton<IMcpSettingsReader>(settings);
+                if (!realCallLog)
+                {
+                    services.RemoveAll<IMcpCallLogRepository>();
+                    services.AddSingleton<IMcpCallLogRepository>(callLog);
+                }
 
-        builder.Services.AddScoped(provider => new AssistantSkillCatalogue(provider.GetServices<IAssistantSkill>()));
-        if (limits is not null)
-        {
-            builder.Services.AddSingleton(limits);
-        }
+                services.RemoveAll<IPseudonymDictionarySource>();
+                services.AddSingleton<IPseudonymDictionarySource>(dictionarySource);
+                if (skillList is not null)
+                {
+                    services.RemoveAll<IAssistantSkill>();
+                    foreach (var skill in skillList)
+                    {
+                        services.AddSingleton(skill);
+                    }
+                }
 
-        builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
-        builder.Services.AddSingleton(Substitute.For<IOwnerAccountRepository>());
-        builder.Services.AddSingleton(Substitute.For<IOwnerSessionRepository>());
-        builder.Services.AddDistillSession();
-        builder.Services.AddDistillMcpServer();
+                if (limits is not null)
+                {
+                    services.RemoveAll<McpCallLimits>();
+                    services.AddSingleton(limits);
+                }
+            },
+            uiRootPath: uiRootPath,
+            settings: TraceLogging);
+        var owner = await factory.CreateSignedInClientAsync();
+        return new McpPipelineTestHost(factory, settings, clock, callLog, dictionarySource, owner);
+    }
 
-        var app = builder.Build();
-        app.UseMiddleware<RequestGuardMiddleware>();
-        app.UseMiddleware<McpGateMiddleware>();
-        app.UseAuthentication();
-        app.UseAuthorization();
-        app.UseRateLimiter();
-        app.MapDistillMcp();
-        app.MapGet(NotesPath, () => "notes");
-        app.MapFallback(UiFallbackPattern, () => Results.Content(UiFallbackBody, "text/html"))
-            .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
-            .AllowAnonymous();
-        await app.StartAsync();
-        return new McpPipelineTestHost(app, settings, tokens, clock, logs, callLog, dictionarySource);
+    /// <summary>
+    /// Empties the database tables (tokens, call log, switch), switches MCP off, clears the in-memory call log and the captured log lines,
+    /// lets the dictionary work again and moves the clock past the windows of the failure brake and the call limits.
+    /// </summary>
+    internal async Task ResetAsync()
+    {
+        await TestDatabase.ResetAsync();
+        Clock.Advance(PastEveryWindow);
+        Settings.Enabled = false;
+        CallLog.Clear();
+        DictionarySource.Failing = false;
+        Logs.Clear();
     }
 
     internal static StringContent JsonBody(string json = "{}") => new(json, System.Text.Encoding.UTF8, JsonMediaType);
@@ -154,7 +165,7 @@ internal sealed class McpPipelineTestHost : IAsyncDisposable
         var transport = new HttpClientTransport(
             new HttpClientTransportOptions
             {
-                Endpoint = new Uri(EndpointUrl),
+                Endpoint = new Uri(BaseAddress, McpPath),
                 TransportMode = HttpTransportMode.StreamableHttp,
                 AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {plainKey}" },
             },
@@ -166,6 +177,7 @@ internal sealed class McpPipelineTestHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await _app.DisposeAsync();
+        Owner.Dispose();
+        await _factory.DisposeAsync();
     }
 }

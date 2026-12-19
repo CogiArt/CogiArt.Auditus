@@ -18,23 +18,21 @@ describe('mcpRefusalResultOf', () => {
 
 describe('mcpErrorKey', () => {
   it('gives no text for a 401: the session interceptor opens the sign-in page', () => {
-    expect(mcpErrorKey(401, { result: 'TooManyTokens' })).toBeNull();
+    expect(mcpErrorKey(401, { result: 'DisabledByConfiguration' })).toBeNull();
   });
 
   it.each([
-    [409, { result: 'TooManyTokens' }, McpErrorKeys.TOO_MANY_KEYS],
     [409, { result: 'DisabledByConfiguration' }, McpErrorKeys.DISABLED_BY_CONFIGURATION],
     [409, { result: 'NotAvailableInInternetMode' }, McpErrorKeys.INTERNET_MODE],
-    [400, { result: 'LabelInvalid' }, McpErrorKeys.LABEL_INVALID],
     [400, { errors: { Label: ['x'] } }, McpErrorKeys.INVALID],
     [400, null, McpErrorKeys.INVALID],
-    [404, null, McpErrorKeys.NOT_FOUND],
   ])('maps %i with %j to %s', (status, body, key) => {
     expect(mcpErrorKey(status, body)).toBe(key);
   });
 
-  it('does not take a refusal name for another status (a 409 never says LabelInvalid)', () => {
-    expect(mcpErrorKey(409, { result: 'LabelInvalid' })).toBe('errors.generic');
+  it('does not take a refusal name for another status (a 400 never says DisabledByConfiguration)', () => {
+    expect(mcpErrorKey(400, { result: 'DisabledByConfiguration' })).toBe(McpErrorKeys.INVALID);
+    expect(mcpErrorKey(409, { result: 'TooManyTokens' })).toBe('errors.generic');
   });
 
   it('gives the unreachable text for status 0 and the generic text for anything else', () => {

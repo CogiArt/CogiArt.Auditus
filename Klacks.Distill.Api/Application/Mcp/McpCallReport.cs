@@ -16,4 +16,7 @@ public sealed class McpCallReport
     public string? Tool { get; set; }
 
     public int ResultChars { get; set; }
+
+    /// <summary>True once a Distill tool reported how its call ended.</summary>
+    public bool ReportedByTool { get; set; }
 }

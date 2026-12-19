@@ -13,7 +13,7 @@ Sign-in log: "My profile", "Security: sign-ins" lists sign-ins (also failed ones
 
 Signed-in devices: every sign-in is its own session, one per device and browser. A session ends after 48 hours without use and at the latest 7 days after the sign-in. "Sign out" ends only the session of this device. Under "My profile", "Signed-in devices" the owner sees every active session and ends one or all of them ("Sign out everywhere"). A password change ends every other session and keeps this one. At most 10 sessions are active; a new sign-in ends the one unused the longest (one with a recovery code ends only such sessions).
 
-External AI tools (MCP) are switched off in the internet mode: existing keys are silent there, new ones cannot be made.
+External AI tools (MCP) are switched off in the internet mode: existing tokens are silent there, new ones cannot be made.
 
 Passkeys (fingerprint, face or device PIN) are the main way in on a server and a topic of their own (passkeys). A Telegram message at every sign-in, change of a way in and lock is a topic of its own (security_alerts). Until the final server check the internet mode stays closed to the public.
 
