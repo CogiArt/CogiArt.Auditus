@@ -401,3 +401,47 @@ Library gaps (requests to the library owner):
   (`Hosting/KcHostingConfigurationCheck.cs`, `Mcp/Auth/McpClientAddress.cs`), listed separately and checked for socket types.
   `cookie-only-session.guard.spec.ts` leaves out the library's `mcp` entry, which Distill does not import (its connection example shows the
   text "Authorization: Bearer <TOKEN>"), and fails if a Distill source imports it.
+
+### Pin 7e96bb5627de007fee2520f29586358e14d29b4a: MCP from the library (2026-12-19)
+
+The pin moved from `2384c72` over `c64c040` (library main of 2026-12-19, 181 commits) to `7e96bb5`, which adds four MCP app extension
+points for Distill (`0785f3e`, `7c4997d`, `9c04f7f`, `7e96bb5`: result limit with a floor of 8000, tool source, confirm scopes, call
+counter; additive, defaults unchanged for Pennino and Regista).
+
+- **MCP area on, Distill's own MCP server gone.** The token store, the token sign-in with its failure brake and limits, the body limit,
+  the dispatcher (untrusted frame, result cap), the owner routes `api/mcp/settings` and `api/mcp/tokens`, the token card and the cleanup
+  of ended tokens are the library's (`DistillMcpSetup`). Distill keeps its tools (`DistillMcpToolSource`, one per read skill), the
+  knowledge resources, the masking, the call gate and timeout, the call log (SDK request filters `McpRequestAudit`, message filter
+  `McpMessageAudit`) with its count per token (`DistillMcpCallCounter`), the gate (`McpGateMiddleware`: foreign Origin 403, switch off /
+  forbidden / internet mode 404) and the main switch, now at `api/mcp-access`. The session rules are Distill's
+  (`KcEndpointKindPolicies`): creating a token needs a fresh sign-in and an unrestricted session, revoking an unrestricted session, as
+  before. In the internet mode creating a token answers 409 `NotAvailableInInternetMode` (endpoint filter).
+- **Migration `LibraryMcpTokens`** converts `mcp_access_token` in place (scope from masking, columns `kind`, `access_mode`, `masking`,
+  `oauth_grant_id` dropped after revoking any row of another kind or access mode, hash index renamed `ux_…`); existing tokens keep
+  working, the call log keeps its rows (`McpLibraryTokenMigrationTests`).
+- **Behaviour changes the owner sees:** "key" is now "token"; every successful result is framed as foreign data (before: only results
+  with outside text); the cut text ends with ` [result truncated]` instead of Distill's longer sentence; a revoked or expired token is
+  deleted 30 days after its end; a refused create answers a validation problem (`Label`, `Scope`, `Confirmation`) instead of
+  `{ result: "LabelInvalid" }`; the tools now send all four hints (not destructive, idempotent added), so Regista sees them as changed
+  once; an unknown tool is the protocol error `InvalidParams` instead of an `isError` result (tool names are now compared with case);
+  `Busy` is an `isError` result with the code `Busy` instead of the protocol error -32603; all tokens of the owner together have a new
+  cap of 120 calls a minute (with one owner, an installation-wide cap); a POST to `/mcp` that is not JSON is 415 with or without a
+  token (before: without a token a counted 401), a body over 64 KB is 413 only after the sign-in (without a token 401), and requests
+  without an `Authorization` header never count for the failure brake; `//mcp` no longer reaches MCP (401 of the owner session).
+  `result_chars` in the call log now measures the framed and cut text.
+- **Less text per result (known, library).** The library writes results with the default JSON encoder, so non-ASCII letters (umlauts,
+  accents) and `<`, `>`, `&`, `'`, `+` become six-character `\uXXXX` escapes that count against the 12000-character cap; the frame
+  notice (about 220 characters) counts on every result too. Nothing is lost semantically, but less note text fits than in the chat.
+  Fix belongs in the library (relaxed escaping in `McpToolDispatcher.Answer`), reported to its maintainers.
+- **Invalid time zone.** The library's start check builds every tool at host start; Distill's skills need the clock, which refuses an
+  invalid time zone. `DistillMcpToolSource` resolves the skill catalogue only when the tools are read and offers no tool on a
+  time-zone error, so the host still starts and the owner can sign in and fix the setting (`InvalidTimeZoneApiTests`).
+- **UI.** `<kc-mcp-token-card>` replaces Distill's key list and dialog; `KC_MCP_PUBLIC_BASE_URL` is `http://127.0.0.1:5080`;
+  `mcp-settings.intro`, `mcp-settings.privacy` and the scope names are Distill's words. `AppearanceCardComponent` comes from
+  `@klacks/common/appearance/card` (moved by the library, F3). `cookie-only-session.guard.spec.ts` now scans the library's `mcp` entry
+  too and exempts only `mcp/shared/mcp-connection-snippets.helper.ts` (copy text with a placeholder, it sends nothing).
+- **Hosting switches new at this pin** (`ExplicitOwnOriginsOnly`, `OmitLoopbackHosts`, `WarnOnWildcardAllowedHosts`): reviewed, left at
+  their defaults. The first two only change the library's host filter and Origin rule, which Distill keeps off where it has its own;
+  the third only silences a log line, so the known double warning about `*` in `AllowedHosts` stays.
+- **Outbound guard.** The library's new `McpClient/*` and `Core/Outbound/*` files are listed in `CommonOutboundHttpGuardTests` with
+  reasons (the McpClient area stays off in Distill; the outbound address guard is opt-in and off).

@@ -5,6 +5,22 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-19: external AI tools (MCP) on Klacks.Common
+
+- Für dich: Die Karte «Externe KI-Werkzeuge (MCP)» sieht jetzt aus und funktioniert wie in Pennino. Statt «Schlüssel» heisst es
+  «Token»; du erstellst ihn direkt in der Karte (Name, Bereich «Platzhalter» oder «Echte Daten»), ohne eigenen Dialog. «Echte Daten»
+  verlangt weiterhin ein angekreuztes Kästchen, die Liste zeigt Warnsymbol und Aufrufe der letzten 30 Tage wie bisher. Deine
+  bestehenden Schlüssel funktionieren als Token weiter, angeschlossene Werkzeuge musst du nicht neu einrichten. Neu: Ein abgelaufener
+  oder widerrufener Token verschwindet 30 Tage nach seinem Ende aus der Liste; jedes Ergebnis kommt als fremde Daten markiert an.
+- Live prüfen: Einstellungen, Bereich MCP: Schalter, Token mit Platzhaltern erstellen, Token mit echten Daten (Kästchen nötig),
+  Liste, Widerrufen; ein verbundenes Werkzeug (Claude Code oder Regista) listet die Werkzeuge und ruft eines auf. Regista meldet die
+  Distill-Werkzeuge einmal als geändert (neue Hinweise «nicht destruktiv», «idempotent»): dort einmal neu freigeben.
+- Dodi: ja, Wissenstext `ExternalAiTools` (Token statt Schlüssel, Bestätigung, Liste, 30 Tage) ist angepasst.
+- Technical: Distill's own token store, sign-in handler, throttle, rate limiter, endpoint handlers and key dialog replaced by the MCP
+  area of Klacks.Common (`DistillMcpSetup`); Distill keeps its tools (tool source over the read skills), resources, masking, call
+  gate, timeout, call log (SDK request filters) and main switch (moved to `api/mcp-access`). New library extension points (result
+  limit, tool source, confirm scopes, call counter). Migration `LibraryMcpTokens` converts the table in place (scope from masking).
+
 ### 2026-12-18: outbound HTTP clients keep no cookies
 
 - Für dich: Distill schickt einem Dienst (KI-Anbieter, Microsoft, Slack, Sprachdienst) kein Cookie mehr zurück, das dieser bei einer
