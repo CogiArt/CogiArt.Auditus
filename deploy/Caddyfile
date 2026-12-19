@@ -48,3 +48,7 @@ DISTILL_HOST {
 		}
 	}
 }
+
+# Static product websites under cogiart.com (Distill, Pennino); the site blocks live in /etc/caddy/sites/, source
+# HeribertG/Klacks.Distill.Website deploy/cogiart.caddy. A glob without matches is allowed.
+import /etc/caddy/sites/*.caddy
