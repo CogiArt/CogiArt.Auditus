@@ -239,16 +239,17 @@ decision). The calc cases that remain:
 |---|---|---|---|
 | `legal/third-party-licences` | `h2` margin-top | 28px | `calc(var(--space3xl) + var(--spaceXs))` |
 | `standard-styles/standard-home-page.scss` (>= 1370px) | `.container-headline` padding-top | 70px | `calc(var(--space5xl) + var(--cardInset))` |
-| `surface/shell` | `.shell-main` padding-bottom | 84px (page padding plus assistant bar height) | `calc(var(--spaceXl) + var(--controlHeight) + 2 * (var(--spaceSm) + var(--borderWidthThin) + var(--spaceMd)))` |
-| `surface/assistant-bar` | `.bar-row` border-radius | 24px | `calc(2 * var(--radiusXl))` |
+| `surface/shell` | `.shell-main` padding-bottom | 86px (16 + 38 + 32: page padding plus assistant bar height) | `calc(var(--shellPaddingBlock) + var(--controlHeight) + 4 * var(--spaceMd))` |
 | `standard-styles/guide-highlight.scss` | halo spread / outline-offset | 6px / 4px | `calc(var(--focusHaloWidth) + var(--focusRingWidth))` / `calc(2 * var(--focusRingOffset))` |
 | `workplace/profile/profile-home` (P3) | `.container-profile-login-margin` margin-inline-end | 140px | `calc(3 * var(--space5xl) + var(--space2xl))` |
 | `workplace/mailboxes/account-appearance-dialog` (P3) | `.icon-option.selected` padding | 7px 3px: the base padding 8px 4px minus the extra 1px of the thicker selected border, so the option does not grow when selected | `calc(var(--spaceMd) + var(--borderWidthThin) - var(--borderWidthThick))` and the same with `--spaceXs` |
 
 The overlay gap of the assistant bar is the local custom property `--assistantOverlayGap` on its host (used by the
-transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the assistant bar: block padding `--spaceMd`, row padding `--spaceSm`, row border `--borderWidthThin`,
-input height `--controlHeight`. Changing one of them in `assistant-bar.component.scss` means changing the shell sum too (the Sass
-variables that used to compute it are gone, because the guard does not allow Sass values in guarded properties).
+transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the assistant bar: block padding `--spaceMd` of the bar host (`assistant-bar.component.scss`), row padding
+`--spaceMd` of the shared bar frame (the row itself belongs to Klacks.Common, which also gives it the role stripe and the corner
+radius), input height `--controlHeight`. Changing one of them means changing the shell sum too (the Sass variables that used to
+compute it are gone, because the guard does not allow Sass values in guarded properties). The stripe colour of the bar is the token
+`--kcRoleStripeListen` of `standard-tokens.scss` (the teal of the theme).
 
 ## Snap list (visible changes)
 
@@ -309,7 +310,6 @@ itself included; a partial `@use`d by several components appears once per compon
 | `shared/recovery-codes-list` | `.codes` padding-inline-start | 2em (29.4px) | 30px (`--cardInset`) |
 | `surface/assistant-action-card` | `.action-notes` padding-left | 18px | 20px |
 | `surface/channel-setup/setup-playbook-panel` | `.prepare` padding-inline-start | 18px | 20px |
-| `surface/assistant-bar` | `.bar-row` padding-inline | 10px | 12px |
 | `surface/assistant-greeting` | `.greeting` padding-inline-start / `.greeting-guide` column gap | 14px / 10px | 16px / 12px |
 | `surface/channel-setup/channel-setup-bubble` | `.channel-bubble` padding | `10px 14px` | `12px 16px` |
 

@@ -2,9 +2,9 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { NgZone, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { TranslateLoader } from '@ngx-translate/core';
+import { TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@klacks/common/core';
@@ -33,6 +33,7 @@ import { fakeAudioCapture, FakeAudioCapture } from '../../../testing/fake-audio-
 import { FakeSpeechApi, READY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
 import { speechTesting } from '../../../testing/speech.testing';
+import { BAR_FRAME } from '../../../testing/bar-frame.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -70,7 +71,6 @@ describe('AssistantBarComponent', () => {
   let access: { probe: ReturnType<typeof vi.fn>; microphoneGranted: ReturnType<typeof vi.fn> };
   let playback: SpeechPlaybackQueueService;
   let opened: number;
-  let withLibraryTexts: boolean;
   let speech: {
     refresh: ReturnType<typeof vi.fn>;
     prepare: ReturnType<typeof vi.fn>;
@@ -106,7 +106,7 @@ describe('AssistantBarComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         englishTranslation(),
-        ...(withLibraryTexts ? [{ provide: TranslateLoader, useFactory: () => kcTranslateLoader(new BundledTranslateLoader()) }] : []),
+        { provide: TranslateLoader, useFactory: () => kcTranslateLoader(new BundledTranslateLoader()) },
         { provide: DataAssistantStreamService, useValue: { open } },
         { provide: AssistantSpeechService, useValue: speech },
         ...speechTesting(api),
@@ -134,11 +134,16 @@ describe('AssistantBarComponent', () => {
       else request.flush(welcome);
     }
     await settle(fixture);
+    const translate = TestBed.inject(TranslateService);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(translate.instant('bar.send')).not.toBe('bar.send');
+    });
   };
   const input = (): HTMLInputElement => host.querySelector('#assistant-input') as HTMLInputElement;
-  const sendButton = (): HTMLButtonElement | null => host.querySelector('#assistant-send');
+  const sendButton = (): HTMLButtonElement | null => host.querySelector(BAR_FRAME.send);
   const originalButton = (): HTMLButtonElement | null => host.querySelector('#assistant-insert-original');
-  const stopButton = (): HTMLButtonElement | null => host.querySelector('#assistant-stop');
+  const stopButton = (): HTMLButtonElement | null => host.querySelector(BAR_FRAME.stop);
   const collapseButton = (): HTMLButtonElement => host.querySelector('#assistant-bar-collapse') as HTMLButtonElement;
   const roundButton = (): HTMLButtonElement | null => host.querySelector('#assistant-bar-expand');
   const toggle = (): HTMLButtonElement => host.querySelector('#assistant-overlay-toggle') as HTMLButtonElement;
@@ -160,7 +165,6 @@ describe('AssistantBarComponent', () => {
   beforeEach(() => {
     globalThis.localStorage.clear();
     opened = 0;
-    withLibraryTexts = false;
     capture = fakeAudioCapture();
     access = { probe: vi.fn(async () => 'ok'), microphoneGranted: vi.fn(async () => true) };
     api = new FakeSpeechApi();
@@ -275,8 +279,8 @@ describe('AssistantBarComponent', () => {
     expect(input().placeholder).toBe('Ask about your notes, accounts or token budget');
     expect(input().maxLength).toBe(2000);
     const buttons = Array.from(host.querySelectorAll('button'));
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Send question', 'Show conversation']);
-    expect(buttons.map((button) => button.getAttribute('title'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Send question', 'Show conversation']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Send', 'Show conversation']);
+    expect(buttons.map((button) => button.getAttribute('title'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Send', 'Show conversation']);
     expect(buttons.map((button) => textOf(button))).toEqual(['', '', '', '']);
     expect(buttons.every((button) => button.querySelector('svg') !== null)).toBe(true);
   });
@@ -344,7 +348,7 @@ describe('AssistantBarComponent', () => {
     await press('Enter');
 
     expect(sendButton()).toBeNull();
-    expect(stopButton()?.getAttribute('aria-label')).toBe('Stop answering');
+    expect(stopButton()?.getAttribute('aria-label')).toBe('Stop');
     expect(textOf(stopButton())).toBe('');
 
     stopButton()?.click();
@@ -420,7 +424,7 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('microphone', () => {
-    const micButton = (): HTMLButtonElement | null => host.querySelector('#assistant-microphone');
+    const micButton = (): HTMLButtonElement | null => host.querySelector(BAR_FRAME.microphone);
     const hint = (): HTMLElement | null => host.querySelector('#assistant-microphone-hint');
     const unreachableHint = (): HTMLElement | null => host.querySelector('#assistant-microphone-unreachable');
     const storeSpeech = (key: string, value: string): void => globalThis.localStorage.setItem(`${DISTILL_STORAGE_PREFIX}${key}`, value);
@@ -474,15 +478,15 @@ describe('AssistantBarComponent', () => {
       await create();
       await recognitionReady();
 
-      expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode on (then hold the space bar and speak)');
+      expect(micButton()?.getAttribute('aria-label')).toBe('Talk mode off');
       expect(textOf(micButton())).toBe('');
       expect(micButton()?.querySelector('svg')).not.toBeNull();
     });
 
-    it('switches the talk mode on with a click, shows it in the active tone with its own label and a hint in the field, and moves the focus there', async () => {
+    it('switches the talk mode on with a click, shows it in the attention tone with its own label and a hint in the field, and moves the focus there', async () => {
       await create();
       await recognitionReady();
-      expect(micButton()?.classList.contains('tone-active')).toBe(false);
+      expect(micButton()?.classList.contains('tone-attention')).toBe(false);
 
       micButton()?.click();
       await flush();
@@ -491,8 +495,8 @@ describe('AssistantBarComponent', () => {
       expect(access.probe).toHaveBeenCalledTimes(1);
       expect(mic.talkMode()).toBe(true);
       expect(capture.start).not.toHaveBeenCalled();
-      expect(micButton()?.classList.contains('tone-active')).toBe(true);
-      expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode off (it is on: hold the space bar and speak)');
+      expect(micButton()?.classList.contains('tone-attention')).toBe(true);
+      expect(micButton()?.getAttribute('aria-label')).toBe('Talk mode on');
       expect(field.placeholder).toBe('Hold the space bar and speak, or type');
       expect(document.activeElement).toBe(field);
     });
@@ -534,50 +538,61 @@ describe('AssistantBarComponent', () => {
       expect(input().value).toBe('Show my notes.');
     });
 
-    it('shows the listening of speech interruption as the active tone of the icon with its own label, no text and no meter', async () => {
+    it('known gap of the shared bar: while the speech interruption listens, the microphone looks like it is idle (no listening tone, label or meter)', async () => {
       storeSpeech(SpeechStorageKeys.BARGE_IN, 'on');
       await create();
       await recognitionReady();
-      expect(micButton()?.classList.contains('tone-active')).toBe(false);
+      const idleLabel = micButton()?.getAttribute('aria-label');
 
       playback.playing.set(true);
       fixture.detectChanges();
       await flush();
 
       expect(mic.listening()).toBe(true);
-      expect(micButton()?.classList.contains('tone-active')).toBe(true);
-      expect(micButton()?.getAttribute('aria-label')).toBe('Listening: speak to stop the voice');
+      expect(idleLabel).toBe('Talk mode off');
+      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
+      expect(micButton()?.classList.contains('tone-active')).toBe(false);
+      expect(micButton()?.classList.contains('tone-attention')).toBe(false);
+      expect(micButton()?.getAttribute('aria-pressed')).toBe('false');
       expect(textOf(micButton())).toBe('');
-      expect(host.querySelector('#assistant-microphone-meter')).toBeNull();
+      expect(host.querySelector(BAR_FRAME.level)).toBeNull();
     });
 
-    it('shows the recording state with its own label, the attention tone and a level meter', async () => {
+    it('shows the recording state with its own label, the active tone and a level meter', async () => {
       await create();
       await recognitionReady();
       await startRecording();
       capture.lit(4);
       await settle(fixture);
 
-      expect(micButton()?.getAttribute('aria-label')).toBe('End the recording and recognise the speech (Esc cancels)');
-      expect(micButton()?.classList.contains('tone-attention')).toBe(true);
-      const meter = host.querySelector('#assistant-microphone-meter') as HTMLElement;
+      expect(micButton()?.getAttribute('aria-label')).toBe('Stop recording');
+      expect(micButton()?.classList.contains('tone-active')).toBe(true);
+      const meter = host.querySelector(BAR_FRAME.level) as HTMLElement;
       expect(meter.getAttribute('role')).toBe('meter');
       expect(meter.getAttribute('aria-valuenow')).toBe('4');
-      expect(meter.getAttribute('aria-label')).toBe('Input level');
-      expect(meter.querySelectorAll('.meter-bar.lit')).toHaveLength(4);
-      expect(meter.querySelectorAll('.meter-bar')).toHaveLength(10);
+      expect(meter.getAttribute('aria-label')).toBe('Microphone level');
+      expect(meter.querySelectorAll(`${BAR_FRAME.levelBar}.lit`)).toHaveLength(4);
+      expect(meter.querySelectorAll(BAR_FRAME.levelBar)).toHaveLength(10);
       expect(micButton()?.disabled).toBe(false);
     });
 
-    it('is switched off while the permission is asked and while the audio is sent', async () => {
+    it('known gap of the shared bar: while the permission is asked and while the audio is sent, the button looks idle (no spinner, not disabled) and a click is ignored', async () => {
       await create();
       await recognitionReady();
+      const idleLabel = micButton()?.getAttribute('aria-label');
       const letGo = capture.opening();
 
       mic.toggle();
       await flush();
       expect(mic.phase()).toBe('starting');
-      expect(micButton()?.disabled).toBe(true);
+      expect(micButton()?.disabled).toBe(false);
+      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
+      expect(micButton()?.querySelector('.fa-spin')).toBeNull();
+      micButton()?.click();
+      await flush();
+      expect(mic.phase()).toBe('starting');
+      expect(mic.talkMode()).toBe(false);
+      expect(capture.start).toHaveBeenCalledTimes(1);
 
       letGo();
       await flush();
@@ -585,21 +600,32 @@ describe('AssistantBarComponent', () => {
       mic.toggle();
       await flush();
       expect(mic.phase()).toBe('sending');
-      expect(micButton()?.disabled).toBe(true);
+      expect(micButton()?.disabled).toBe(false);
+      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
+      expect(micButton()?.querySelector('.fa-spin')).toBeNull();
+      micButton()?.click();
+      await flush();
+      expect(mic.phase()).toBe('sending');
+      expect(mic.talkMode()).toBe(false);
     });
 
-    it('is switched off while a question is answered', async () => {
+    it('known gap of the shared bar: while an answer runs, the microphone button is not switched off and a click still switches the talk mode', async () => {
       await create();
       await recognitionReady();
-
       turns.running.set(true);
       await settle(fixture);
 
-      expect(micButton()?.disabled).toBe(true);
+      expect(micButton()?.disabled).toBe(false);
+      micButton()?.click();
+      await flush();
+
+      expect(mic.talkMode()).toBe(true);
+      expect(micButton()?.getAttribute('aria-label')).toBe('Talk mode on');
+      expect(mic.phase()).toBe('idle');
       turns.running.set(false);
     });
 
-    it('stays clickable for a recording that an interruption started while the answer still runs, so a click ends it', async () => {
+    it('known gap of the shared bar: a recording that an interruption started while the answer still runs ends with a click, the button is never switched off', async () => {
       await create();
       await recognitionReady();
       await startRecording();
@@ -630,6 +656,22 @@ describe('AssistantBarComponent', () => {
       expect(originalButton()).toBeNull();
     });
 
+    it('puts the focus in the field after a dictation that leaves the text unchanged, without a further render', async () => {
+      await create();
+      await recognitionReady();
+      fixture.autoDetectChanges();
+      typeInto(input(), 'x'.repeat(2000));
+      await settle(fixture);
+      (document.activeElement as HTMLElement | null)?.blur();
+      expect(document.activeElement).not.toBe(input());
+
+      TestBed.inject(NgZone).run(() => mic.transcripts.next({ text: 'more', beforeCleanup: null, correction: 'corrected' }));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(input().value).toHaveLength(2000);
+      expect(document.activeElement).toBe(input());
+    });
+
     it('hands the correction outcome of the recording on with the text and keeps it as the state of the microphone', async () => {
       await create();
       await recognitionReady();
@@ -643,18 +685,19 @@ describe('AssistantBarComponent', () => {
       expect(mic.uncorrected()).toBe(true);
     });
 
-    it('resets the correction state of the microphone once the text was sent, and shows no mark for it yet', async () => {
+    it('resets the correction state of the microphone once the text was sent, and shows the mark of the frame only until then', async () => {
       await create();
       await recognitionReady();
       await dictate('zeig mir die notizen', 'uncorrected-timeout');
       expect(mic.uncorrected()).toBe(true);
-      expect(host.querySelector('.bar-input')?.classList.contains('bar-input-uncorrected')).toBe(false);
+      expect(textOf(host.querySelector(BAR_FRAME.uncorrectedMark))).toBe('Not corrected');
 
       sendButton()?.click();
       await settle(fixture);
 
       expect(mic.lastCorrection()).toBeNull();
       expect(mic.uncorrected()).toBe(false);
+      expect(host.querySelector(BAR_FRAME.uncorrectedMark)).toBeNull();
       turns.running.set(false);
     });
 
@@ -751,7 +794,6 @@ describe('AssistantBarComponent', () => {
       });
 
       it('says it in words that name the app and offers the model choice, with the texts the library brings along', async () => {
-        withLibraryTexts = true;
         await create();
         await vi.waitFor(() => {
           fixture.detectChanges();
@@ -1057,7 +1099,7 @@ describe('AssistantBarComponent', () => {
       main.id = 'main-content';
       document.body.appendChild(main);
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        const isRow = this.classList.contains('bar-row');
+        const isRow = this.classList.contains('kc-bar-row');
         const isBubble = this.classList.contains('bar-bubble');
         const applied = isRow || isBubble ? shift() : { x: 0, y: 0 };
         const row = isRow
@@ -1247,8 +1289,8 @@ describe('AssistantBarComponent', () => {
       await recognitionReady();
 
       drag(input(), [0, 0], [-80, -80]);
-      drag(host.querySelector('#assistant-microphone') as Element, [0, 0], [-80, -80]);
-      drag(host.querySelector('.bar-row') as Element, [0, 0], [-80, -80]);
+      drag(host.querySelector(BAR_FRAME.microphone) as Element, [0, 0], [-80, -80]);
+      drag(host.querySelector(BAR_FRAME.row) as Element, [0, 0], [-80, -80]);
 
       expect(host.style.transform).toBe('');
       expect(stored()).toBeNull();

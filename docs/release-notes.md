@@ -5,6 +5,31 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-20: assistant bar on the shared bar frame (D2)
+
+- Für dich: Die Eingabeleiste von Dodi sitzt jetzt im gemeinsamen Leistenrahmen, wie in Pennino. Was du siehst: links ein türkiser
+  Streifen mit einem Ohr-Symbol (Dodi hört zu); der Name der Leiste für Screenreader und Tooltip lautet «Assistent: Dodi». Hat die
+  KI-Korrektur einen erkannten Text nicht erreicht, steht neben dem Mikrofon die Markierung «Nicht korrigiert», bis du den Text
+  sendest. Die Beschriftungen des Mikrofons sind jetzt die der Bibliothek: «Sprechen», «Sprechmodus ein», «Sprechmodus aus»,
+  «Aufnahme beenden» (Mikrofonpegel: «Mikrofonpegel»); Senden heisst «Senden», Stopp «Stopp». Der Hinweis des Mikrofons (zum Beispiel
+  «Es wurde nichts erkannt …») steht in der Zeile selbst, nicht darüber. Esc wirkt nur, wenn der Fokus in der Leiste ist: es bricht
+  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht
+  (ebenso Strg-, Alt- oder Meta-Enter); nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung
+  aus dem Tastenvergleich von Angular abgeleitet, nicht am alten Stand ausgeführt), neu ist nur, dass es getestet ist. Was fehlt
+  (Lücke der Bibliothek, bewusst offen): Beim Mithören für das Unterbrechen (Barge-in) zeigt das Mikrofon keinen eigenen Ton und
+  keine Beschriftung; beim Öffnen des Mikrofons und beim Erkennen der Sprache gibt es keinen Spinner und das Symbol bleibt klickbar
+  (der Klick wird ignoriert); während eine Antwort läuft, ist das Mikrofon nicht mehr abgeschaltet, ein Klick schaltet den Sprechmodus.
+- Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Assistent: Dodi»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
+  halten, sprechen, loslassen; Aufnahme mit Esc abbrechen; Text mit Zeitüberschreitung der KI-Korrektur: Markierung «Nicht korrigiert»
+  erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht; Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
+- Dodi: ja, Wissenstext `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile; Lücken kein Thema für Nutzer).
+- Technical: `AssistantBarComponent` renders `kc-bar` (role listen, own grip, fold, hint, field actions and transcript projected;
+  `showGrip`, `showFold`, `showConversation` and `ownSpeechMessage` off); the own send/stop/microphone/meter markup and styles and the
+  keys `assistant.send`, `assistant.stop` and `assistant.microphone.{level,listening,sending,start,starting,stop,talk-mode-*}` are
+  deleted; the app catalogues word `bar.label` ("Dodi", the app wins over the library default); `.kc-bar-microphone` is one constant
+  (`ASSISTANT_BAR_MICROPHONE_SELECTOR`); `--kcRoleStripeListen` in `standard-tokens.scss`; `.shell-main` bottom padding recomputed (16 + 38 + 32 = 86px, `docs/style-tokens.md`).
+  Library gaps: `docs/klacks-divergences.md`, section "Library gaps found in D2". No API, database or storage-key change.
+
 ### 2026-12-20: speech on the controllers of Klacks.Common (D0)
 
 - Für dich: Mikrofon, Leertaste, Vorlesen und die vier Karten im Bereich «Sprache» (Spracherkennung, Sprachausgabe, Namensliste,
@@ -28,6 +53,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   are the library's `kc-speech-*-card` components, `KC_SPEECH_SETTINGS_OPENER` navigates to `/settings#speech`, the seven pseudonym
   token prefixes are `spokenTokenPrefixes`. New `ExplanationExtrasComponent` (config `explanationExtras`) gives the library's
   explanations Distill's speaker and explain icon. No API, database or storage-key change.
+  The initial budget warning in `angular.json` is raised from 1.00 MB to 1.05 MB (shared speech code of D0 plus app growth, about 18 kB, no
+  defect); the 1.5 MB error limit stays.
 
 ### 2026-12-19: external AI tools (MCP) on Klacks.Common
 

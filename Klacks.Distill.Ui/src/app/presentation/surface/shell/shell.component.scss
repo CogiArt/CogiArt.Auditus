@@ -29,7 +29,7 @@
   overflow: auto;
   background-color: var(--backgroundColorWorkplace);
   padding: var(--shellPaddingBlock) var(--shellPaddingInline);
-  padding-bottom: calc(var(--shellPaddingBlock) + var(--controlHeight) + 2 * (var(--spaceSm) + var(--borderWidthThin) + var(--spaceMd)));
+  padding-bottom: calc(var(--shellPaddingBlock) + var(--controlHeight) + 4 * var(--spaceMd));
 }
 
 .shell-footer {

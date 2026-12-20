@@ -1,21 +1,24 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The input bar of the assistant, fixed at the bottom of the main area above the footer: a text field (Enter sends, Esc hides the
- * overlay) and the icon commands send (a paper plane; while a turn runs it is replaced by stop, a square) and show or hide the
- * transcript overlay, and, while an answer is read aloud, an icon that stops the voice. When the speech recognition is ready a
- * microphone icon switches the talk mode on and off; while it is on, holding the space bar records the question and letting go ends
- * the recording (Esc cancels it). On a phone or tablet the icon records itself (a second click ends the recording). The
- * recognised text goes into the field, where the owner sends it. When the server smoothed the dictation, an icon command "Original einsetzen" puts the text
- * before the smoothing into the field instead, offered only while the field still holds exactly what the recording put there and
- * nothing was sent. While the microphone listens over a spoken reply (speech interruption), the icon is in its
- * active tone and its label says so.
- * The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided by the bar itself) with its hold-to-talk
- * directive; the controller keeps how the AI correction of the last text went (resetCorrection after the text was sent; the bar does not
- * show a mark for it yet), reads the state of the recognition when the bar appears, when the window gets the focus and when the speech
- * settings changed, and says when the local speech service does not answer (the bar then shows the hint of the library with the model
- * choice in the place of the microphone text). The bar can be moved: a grip icon at its start is dragged with the mouse, a finger or a pen
- * (pointer events, so the text field and the microphone never start a drag) or moved with the arrow keys; double-click or Home
+ * The input bar of the assistant, fixed at the bottom of the main area above the footer. Its row is the shared bar frame of Klacks.Common
+ * with the listen role (a turquoise stripe and an ear icon at its start): the frame draws the send icon (a paper plane; while a turn runs
+ * it is replaced by stop, a square), the microphone with its level meter and the mark for a text the AI correction did not reach, and
+ * it takes Enter (send), Esc (inside the bar only: it cancels a recording, else hides the overlay and the greeting) and the hold-to-talk
+ * of the field. The assistant fills the frame: the text field (the frame's field directive, so the frame knows where every character came
+ * from), the grip and the fold icon, the microphone hint, the icon commands "Original einsetzen" and "stop the voice", the toggle of the
+ * transcript overlay, the bubbles above the row and the overlay itself. When the speech recognition is ready the microphone icon
+ * switches the talk mode on and off (and puts the focus in the field, so holding the space bar talks); while it is on, holding the space bar
+ * records the question and letting go ends the recording. On a phone or tablet the icon records itself (a second click ends the recording).
+ * The recognised text goes into the field behind what was typed, announced to the field directive as dictated, where the owner sends it.
+ * When the server smoothed the dictation, "Original einsetzen" puts the text before the smoothing into the field instead, offered only
+ * while the field still holds exactly what the recording put there and nothing was sent.
+ * The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided by the bar itself); the controller keeps
+ * how the AI correction of the last text went (resetCorrection after the text was sent), reads the state of the recognition when the bar
+ * appears, when the window gets the focus and when the speech settings changed, and says when the local speech service does not answer
+ * (the bar then shows the hint of the library with the model choice in the place of the microphone text). The bar can be moved: a grip
+ * icon at its start is dragged with the mouse, a finger or a pen (pointer events, so the text field and the microphone never start a
+ * drag) or moved with the arrow keys; double-click or Home
  * returns it to its default place. It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
  * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
  * appears and forgotten when it goes away (sign-out), so a thread never stays in the memory of the page for the next owner.
@@ -38,21 +41,14 @@
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param originalOffer - The field as the last smoothed recording left it and the field with the text before the smoothing; null
  *   when there is nothing to offer
- * @param canTalk - Holding the space bar talks: the talk mode is on, and no recording and no question runs
  * @param canCollapse - No recording and no question runs, so the bar may be folded
  */
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import {
-  KcHoldToTalkDirective,
-  KcSpeechLocalUnreachableHintComponent,
-  SpeechInput,
-  SpeechInputController,
-  SpeechLimits,
-  SpeechSettingsRevisionService,
-} from '@klacks/common/speech';
+import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarOrigin } from '@klacks/common/bar';
+import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { AssistantBarCollapseService } from '../../../application/assistant/assistant-bar-collapse.service';
@@ -78,6 +74,7 @@ import { AssistantGreetingBubbleComponent } from '../assistant-greeting/assistan
 import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-transcript.component';
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
+import { ASSISTANT_BAR_MICROPHONE_SELECTOR, ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
 
 @Component({
   selector: 'app-assistant-bar',
@@ -85,7 +82,8 @@ import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
     TranslateModule,
     FaIconComponent,
     IconCommandDirective,
-    KcHoldToTalkDirective,
+    KcBarComponent,
+    KcBarFieldDirective,
     KcSpeechLocalUnreachableHintComponent,
     AssistantTranscriptComponent,
     AssistantGreetingBubbleComponent,
@@ -111,18 +109,16 @@ export class AssistantBarComponent implements OnInit {
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
-  private readonly row = viewChild<ElementRef<HTMLElement>>('row');
+  private readonly field = viewChild(KcBarFieldDirective);
+  private readonly frame = viewChild(KcBarComponent);
   private readonly bubble = viewChild<ElementRef<HTMLElement>>('bubble');
   private applied: AssistantBarOffset = BAR_HOME;
   private drag: AssistantBarDrag | null = null;
   private dragMoved = false;
 
   protected readonly icons = ASSISTANT_BAR_ICONS;
+  protected readonly barRole = ASSISTANT_BAR_ROLE;
   protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
-  protected readonly meterBars = Array.from({ length: SpeechLimits.LEVEL_BAR_COUNT }, (_, index) => index);
-  protected readonly recordingSeconds = SpeechInput.RECORDING_SECONDS;
-  protected readonly meterMax = SpeechLimits.LEVEL_BAR_COUNT;
   protected readonly text = signal('');
   private readonly originalOffer = signal<OriginalTranscriptOffer | null>(null);
   protected readonly canInsertOriginal = computed(() => !this.turns.running() && this.originalOffer()?.shown === this.text());
@@ -130,9 +126,6 @@ export class AssistantBarComponent implements OnInit {
   protected readonly canSend = computed(() => !this.turns.running() && this.text().trim() !== '');
   protected readonly collapsed = this.collapseState.collapsed;
   protected readonly canCollapse = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
-  protected readonly canTalk = computed(
-    () => this.mic.available() && this.mic.talkMode() && this.mic.phase() === 'idle' && !this.turns.running(),
-  );
   private readonly dialogCount = toSignal(this.modal.activeInstances.pipe(map((dialogs) => dialogs.length)), { initialValue: 0 });
   private readonly explainedInDialogs = signal<number | null>(null);
   protected readonly overDialog = computed(
@@ -163,15 +156,6 @@ export class AssistantBarComponent implements OnInit {
       if (!this.collapsed()) untracked(() => afterNextRender(() => this.refit(), { injector: this.injector }));
     });
     this.explain.questions.pipe(takeUntilDestroyed()).subscribe((topic) => this.askExplanation(topic));
-    this.mic.transcripts.pipe(takeUntilDestroyed()).subscribe((spoken) => {
-      const current = this.text();
-      const shown = appendTranscript(current, spoken.text, this.maxChars);
-      this.text.set(shown);
-      this.originalOffer.set(
-        spoken.beforeCleanup === null ? null : { shown, original: appendTranscript(current, spoken.beforeCleanup, this.maxChars) },
-      );
-      this.field()?.nativeElement.focus();
-    });
   }
 
   ngOnInit(): void {
@@ -269,45 +253,32 @@ export class AssistantBarComponent implements OnInit {
 
   protected onEscape(): void {
     this.greeting.dismiss();
-    if (this.mic.phase() === 'idle') {
-      this.turns.closeOverlay();
-    } else {
-      this.mic.cancel();
-    }
+    this.turns.closeOverlay();
   }
 
-  protected micLabelKey(): string {
-    switch (this.mic.phase()) {
-      case 'starting':
-        return 'assistant.microphone.starting';
-      case 'recording':
-        return 'assistant.microphone.stop';
-      case 'sending':
-        return 'assistant.microphone.sending';
-      default:
-        if (this.mic.listening()) return 'assistant.microphone.listening';
-        if (!this.mic.talkModeOffered) return 'assistant.microphone.start';
-        return this.mic.talkMode() ? 'assistant.microphone.talk-mode-off' : 'assistant.microphone.talk-mode-on';
-    }
+  protected onFrameClick(event: Event): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest(ASSISTANT_BAR_MICROPHONE_SELECTOR) !== null && this.mic.talkModeOffered) this.focusField();
   }
 
-  protected onMicrophone(): void {
-    this.mic.press();
-    if (this.mic.talkModeOffered) this.focusField();
-  }
-
-  protected onEnter(event: Event): void {
-    if ((event as KeyboardEvent).isComposing) return;
-    event.preventDefault();
-    this.send();
+  protected onDictated(dictation: KcBarDictation): void {
+    const current = this.text();
+    const shown = appendTranscript(current, dictation.text, this.maxChars);
+    this.field()?.adopt(shown, dictation.origin);
+    this.text.set(shown);
+    this.originalOffer.set(
+      dictation.beforeCleanup === null ? null : { shown, original: appendTranscript(current, dictation.beforeCleanup, this.maxChars) },
+    );
+    this.focusFieldAfterRender();
   }
 
   protected insertOriginal(): void {
     const offer = this.originalOffer();
     if (offer === null || !this.canInsertOriginal()) return;
+    this.field()?.adopt(offer.original, KcBarOrigin.DICTATED);
     this.text.set(offer.original);
     this.originalOffer.set(null);
-    this.field()?.nativeElement.focus();
+    this.focusFieldAfterRender();
   }
 
   protected send(): void {
@@ -319,7 +290,7 @@ export class AssistantBarComponent implements OnInit {
     this.greeting.dismiss();
     this.speech.prepare();
     void this.turns.send(question);
-    this.field()?.nativeElement.focus();
+    this.focusField();
   }
 
   private askExplanation(topic: ExplainTopic): void {
@@ -332,17 +303,21 @@ export class AssistantBarComponent implements OnInit {
   }
 
   protected focusField(): void {
-    this.field()?.nativeElement.focus();
+    this.field()?.focus();
+  }
+
+  private focusFieldAfterRender(): void {
+    afterNextRender(() => this.focusField(), { injector: this.injector });
   }
 
   protected stopSpeaking(): void {
     this.speech.stop();
-    this.field()?.nativeElement.focus();
+    this.focusField();
   }
 
   protected stop(): void {
     this.turns.stop();
-    this.field()?.nativeElement.focus();
+    this.focusField();
   }
 
   private reveal(focus: boolean): void {
@@ -370,7 +345,7 @@ export class AssistantBarComponent implements OnInit {
   }
 
   private place(desired: AssistantBarOffset): AssistantBarOffset {
-    const target = (this.row() ?? this.bubble())?.nativeElement;
+    const target = this.frame()?.rowElement() ?? this.bubble()?.nativeElement;
     if (target === undefined) return this.applied;
     const bounds = this.bounds();
     const base = shiftBarRect(target.getBoundingClientRect(), { x: -this.applied.x, y: -this.applied.y });

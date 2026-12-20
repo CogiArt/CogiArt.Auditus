@@ -7,7 +7,8 @@
  * full in code (never built from pieces), so this scan sees all of them. The Klacks.Common library merges its own texts under Distill's
  * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card,
  * MCP_REQUIRED_APP_KEYS of the MCP token card, SPEECH_REQUIRED_APP_KEYS of the four speech cards),
- * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording.
+ * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording;
+ * the name the shared bar shows (bar.label) is the assistant's own name in every language.
  */
 import { APPEARANCE_REQUIRED_APP_KEYS, missingAppKeys } from '@klacks/common/appearance';
 import { missingRequiredAppKeys } from '@klacks/common/core';
@@ -25,6 +26,8 @@ const I18N_FOLDER = join(UI_ROOT, 'src', 'assets', 'i18n');
 const LIBRARY_UI_SOURCE = resolve(UI_ROOT, '..', 'common', 'Klacks.Common', 'Klacks.Common.Ui', 'src');
 const LIBRARY_AREAS_DISTILL_WORDS: readonly string[] = ['theme', 'appearance'];
 const JSON_EXTENSION = '.json';
+const BAR_NAME_KEY = 'bar.label';
+const ASSISTANT_NAME = 'Dodi';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
   'app', 'common', 'errors', 'footer', 'header', 'language', 'nav', 'pagination', 'password-input',
@@ -126,6 +129,14 @@ describe('i18n catalogue', () => {
     expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, MCP_REQUIRED_APP_KEYS)).toEqual([]);
     expect(SPEECH_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
     expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, SPEECH_REQUIRED_APP_KEYS)).toEqual([]);
+  });
+
+  it.each(LANGUAGES)("words in %s the name the shared bar shows (bar.label) with the assistant's own name instead of the library default", (language) => {
+    const library = JSON.parse(readFileSync(join(LIBRARY_UI_SOURCE, 'bar', 'i18n', `${language}${JSON_EXTENSION}`), 'utf8')) as Catalogue;
+    const own = catalogue(language)[BAR_NAME_KEY];
+    expect(typeof library[BAR_NAME_KEY]).toBe('string');
+    expect(own).toContain(ASSISTANT_NAME);
+    expect(own).not.toBe(library[BAR_NAME_KEY]);
   });
 
   it.each(LANGUAGES)("words in %s every text of the library's theme and appearance areas itself", (language) => {

@@ -463,3 +463,18 @@ the library controllers). Reviewed by file list first; Distill's speech stack (t
 The pin moved from d355c08 to b2e34f4 (library main of 2026-12-20, 2 commits, Ui only: the bar and frame area and the README; no Api file,
 no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged). Reviewed by file list. Distill does not use the changed area yet, so it
 needs no change for this pin.
+
+## Library gaps found in D2 (the assistant bar on the shared bar)
+
+The assistant bar sits in the shared bar frame since D2. These things of the old bar are not possible with the shared bar yet;
+the specs in `assistant-bar.component.spec.ts` (titles start with "known gap of the shared bar") state the behaviour as it is today
+and must be changed when the shared bar closes the gap.
+
+- No listening state display: while the speech interruption listens (the voice is read aloud), the microphone button keeps its idle
+  look, label and tone; the old bar showed an active tone and the label "Listening: speak to stop the voice".
+- No starting or sending spinner: while the permission is asked ("starting") and while the audio is recognised ("sending"), the
+  microphone button looks idle; a click is ignored by the speech controller.
+- No input to switch the microphone button off while the assistant is busy: the button stays clickable while an answer runs, and a
+  click still switches the talk mode (the old bar disabled it).
+- `moveStarted` carries no start coordinates: the bar cannot tell where a move began, so Distill keeps its own grip with its own
+  pointer handling and does not use the frame's grip.
