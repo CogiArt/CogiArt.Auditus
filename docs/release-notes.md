@@ -5,13 +5,34 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-20: the unified bar «Giano», phone, docs and Dodi knowledge (D6)
+
+- Für dich: Die Eingabeleiste von Dodi ist jetzt durchgehend die gemeinsame Leiste «Giano» der Klacks-Apps; ihre Rolle in Distill heisst
+  «Distill», die Zeile heisst «Distill: Giano» (Dodi steht nicht in der Leiste). Die Einträge dazu stehen unten in dieser Reihenfolge, neuester
+  zuerst: D5 (Leertaste und Symbole), D4 (Einklappen, Gespräch, Blasen), D3 (Verschieben), D2 (Leiste im Rahmen), D0 (Sprache auf der
+  Bibliothek); D1 war nur ein Basislauf und hat keinen Eintrag. Neu in D6: Dodi kann die Leiste erklären (Name und Rolle, Verschieben mit
+  Ziehen, Pfeiltasten (10 Pixel) und Pos1, Einklappen, Gespräch ein-/ausblenden, die Markierung «Nicht korrigiert», Leertaste halten zum
+  Sprechen); auf dem Handy nimmt das Mikrofon-Symbol selbst auf und die Leiste bietet keinen Sprechmodus-Schalter (jetzt getestet);
+  README, Ui-README und die Liste der Bibliothekslücken sind nachgezogen. Bekannte Abweichung, die du kennen solltest: Shift+Enter sendet
+  nicht, macht im einzeiligen Feld aber auch keine neue Zeile (gewollt war «neue Zeile»; das Feld bleibt einzeilig).
+- Live prüfen (nur du kannst es): Pfeiltasten und Pos1 auf dem Griff; Einklappen und Ausklappen; Leertaste halten mit echtem Mikrofon; Handy-Layout
+  und Aufnahme per Symbol; Leiste über dem Erklär-Dialog; Screenreader. Dodi fragen: «Wie heisst die Leiste?», «Wie verschiebe ich sie?»,
+  «Was heisst Nicht korrigiert?».
+- Dodi: ja, neuer Wissenstext `AssistantBar` (Thema `assistant_bar`); `WhatTheAssistantCanDo` verweist nur noch darauf (dort gekürzt),
+  `MicrophoneInput` verweist auf ihn. Das Wissen steckt im API-Bauteil: erst mit dem nächsten Release sichtbar.
+- Technical: no database, storage-key or API contract change. New `DistillKnowledgeTopic.AssistantBar` with embedded `AssistantBar.md` (2.7k
+  chars; the catalogue tests need no other registration). New spec "on a phone the icon records itself ..." and known-gap pins for the fold
+  icon in a right-to-left page and the grip hint without keys; `no-local-hold-to-talk.guard.spec.ts` also matches double-quoted key
+  comparisons; the bar spec takes `KC_BAR_GRIP_STEP` from `@klacks/common/bar`. The list of library gaps is one section of
+  `docs/klacks-divergences.md`.
+
 ### 2026-12-20: hold-to-talk restore and icon set of the assistant bar (D5)
 
 - Für dich: Keine sichtbare Änderung. Hältst du die Leertaste in einem Feld mit Text, nimmt die Leiste das getippte Leerzeichen weiter
   zurück, auch wenn sich das Feld in der Haltezeit geändert hat (wie vor der gemeinsamen Leiste; die Bibliothek tut das nur mit der
   Einstellung `always`, die jetzt gesetzt ist). Ein neuer Wächter verhindert, dass die lokale Leertasten-Logik zurückkehrt.
 - Live prüfen: Text tippen, Leertaste halten und sprechen, Text bleibt ohne zusätzliches Leerzeichen.
-- Dodi: nein (kein neuer Sachverhalt).
+- Dodi: `MicrophoneInput` sagt nur noch, dass ein Halten der Leertaste das getippte Leerzeichen zurücknimmt (ohne Bedingung).
 - Technical: `ASSISTANT_BAR_ICONS` holds only robot, stopSpeaking and original; the field has `kcBarRestore="always"`; new guard
   `no-local-hold-to-talk.guard.spec.ts`.
 
@@ -25,7 +46,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   Begrüssung wie vorher (auch ein eingefügter Text).
 - Live prüfen: Einklappen bei Aufnahme gesperrt; Einklappen, Rundsymbol, Ausklappen; Gespräch ein/aus; Begrüssung über und unter der Zeile;
   Esc im Feld und ausserhalb der Leiste; Screenreader.
-- Dodi: nein (kein neuer Sachverhalt; die Beschreibung des Einklappens im Wissenstext gilt weiter).
+- Dodi: ja, Wissenstext `AssistantBar` (Einklappen, Gespräch ein-/ausblenden, Esc).
 - Technical: the own fold button and conversation toggle of `AssistantBarComponent` are deleted (`canFold`, `foldRequested`,
   `conversationShown`, `conversationToggled`); the keys `assistant.bar.collapse` and `assistant.overlay.open` are deleted.
 
@@ -39,7 +60,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   zählt als Doppelklick-Schutz und tut nichts.
 - Live prüfen: Leiste mit Maus, Finger und Stift ziehen; Pfeiltasten und Pos1 auf dem Griff; Doppelklick; Platz bleibt nach Neuladen;
   Leiste über einem offenen Dialog (Erklär-Symbol).
-- Dodi: ja, ein Satz im Wissenstext `WhatTheAssistantCanDo` (Leiste verschieben).
+- Dodi: ja, Wissenstext `AssistantBar` (Leiste verschieben: ziehen, Pfeiltasten 10 Pixel, Pos1; Platz pro Gerät) und ein Verweis im Wissenstext `WhatTheAssistantCanDo`.
 - Technical: the grip, its hint and the pointer handlers of `AssistantBarComponent` are the frame's (`moveStarted`, `pointerMoved`,
   `pointerEnded`, `movedBy`, `moveReset`; `rowElement` places the row); `moveOfKey`, `AssistantBarMoveKeys`, `KEY_STEP_PX`, `PRIMARY_BUTTON`
   and `RESET_KEY` and the keys `assistant.bar.move` and `assistant.bar.move-hint` are deleted. The role name of the bar is
@@ -53,22 +74,23 @@ One dated section per deploy, with a short German summary for the owner (plan
   sendest. Die Beschriftungen des Mikrofons sind jetzt die der Bibliothek: «Sprechen», «Sprechmodus ein», «Sprechmodus aus»,
   «Aufnahme beenden» (Mikrofonpegel: «Mikrofonpegel»); Senden heisst «Senden», Stopp «Stopp». Der Hinweis des Mikrofons (zum Beispiel
   «Es wurde nichts erkannt …») steht in der Zeile selbst, nicht darüber. Esc wirkt nur, wenn der Fokus in der Leiste ist: es bricht
-  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht und lässt die Taste dem Feld (eine neue Zeile ist
-  nicht gesperrt; Distills Feld ist einzeilig, dort entsteht keine); Strg-, Alt- oder Meta-Enter senden ebenfalls nicht, nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung
-  aus dem Tastenvergleich von Angular abgeleitet, nicht am alten Stand ausgeführt), neu ist nur, dass es getestet ist. Was fehlt
-  (Lücke der Bibliothek, bewusst offen): Beim Mithören für das Unterbrechen (Barge-in) zeigt das Mikrofon keinen eigenen Ton und
-  keine Beschriftung; beim Öffnen des Mikrofons und beim Erkennen der Sprache gibt es keinen Spinner und das Symbol bleibt klickbar
-  (der Klick wird ignoriert); während eine Antwort läuft, ist das Mikrofon nicht mehr abgeschaltet, ein Klick schaltet den Sprechmodus.
+  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht und lässt die Taste dem Feld; weil Distills Feld einzeilig ist, entsteht dabei aber keine neue Zeile. Das
+  weicht von der gedachten «neue Zeile» ab (bekannte Abweichung; das Feld wurde bewusst nicht zu einem mehrzeiligen gemacht). Strg-, Alt- oder
+  Meta-Enter senden ebenfalls nicht, nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung aus dem
+  Tastenvergleich von Angular abgeleitet, nicht am alten Stand ausgeführt), neu ist nur, dass es getestet ist. Bekannte Lücken der
+  gemeinsamen Leiste (zum Beispiel: beim Mithören für das Unterbrechen zeigt das Mikrofon keine eigene Anzeige, beim Öffnen des Mikrofons
+  gibt es keinen Spinner, das Mikrofon bleibt während einer Antwort klickbar) stehen einmal in `docs/klacks-divergences.md`, Abschnitt
+  «Library gaps of the shared bar (D2 to D5)».
 - Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Distill: Giano»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
   halten, sprechen, loslassen; Aufnahme mit Esc abbrechen; Text mit Zeitüberschreitung der KI-Korrektur: Markierung «Nicht korrigiert»
-  erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht (keine neue Zeile im einzeiligen Feld); Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
-- Dodi: ja, Wissenstext `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile; Lücken kein Thema für Nutzer).
+  erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht (und macht im einzeiligen Feld keine neue Zeile); Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
+- Dodi: ja, Wissenstexte `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile) und `AssistantBar` (Name Giano, Rolle Distill, Markierung «Nicht korrigiert»; die Lücken sind kein Thema für Nutzer).
 - Technical: `AssistantBarComponent` renders `kc-bar` (role listen, own grip, fold, hint, field actions and transcript projected;
   `showGrip`, `showFold`, `showConversation` and `ownSpeechMessage` off); the own send/stop/microphone/meter markup and styles and the
   keys `assistant.send`, `assistant.stop` and `assistant.microphone.{level,listening,sending,start,starting,stop,talk-mode-*}` are
   deleted; the app catalogues leave `bar.label` ("Giano") to the library and word only the role name `assistant.bar.role-name` ("Distill"); `.kc-bar-microphone` is one constant
   (`ASSISTANT_BAR_MICROPHONE_SELECTOR`); `--kcRoleStripeListen` in `standard-tokens.scss`; `.shell-main` bottom padding recomputed (16 + 38 + 32 = 86px, `docs/style-tokens.md`).
-  Library gaps: `docs/klacks-divergences.md`, section "Library gaps found in D2". No API, database or storage-key change.
+  Library gaps: `docs/klacks-divergences.md`, section "Library gaps of the shared bar (D2 to D5)". No API, database or storage-key change.
 
 ### 2026-12-20: speech on the controllers of Klacks.Common (D0)
 
@@ -76,20 +98,18 @@ One dated section per deploy, with a short German summary for the owner (plan
   Mikrofon & Spracherkennung Test) laufen jetzt auf der gemeinsamen Bibliothek, wie in Pennino. Bedienung und gespeicherte
   Einstellungen (Mikrofon, Sprechpause, Unterbrechen, Sprechmodus) bleiben. Was sich ändert: Eine Aufnahme stoppt immer zuerst die
   vorgelesene Antwort. Antwortet der lokale Sprachdienst nicht, sagt die Leiste das mit dem Knopf «Modell wählen» (öffnet die
-  Spracheinstellungen); es schaltet nie von selbst um. Mit der Leertaste wird das Feld nur noch zurückgesetzt, wenn du zwischendurch
-  nichts getippt und den Cursor nicht bewegt hast. Kann die Stimme nicht sprechen, bleibt die Antwort Text und ein stiller Hinweis
+  Spracheinstellungen); es schaltet nie von selbst um. Kann die Stimme nicht sprechen, bleibt die Antwort Text und ein stiller Hinweis
   nennt den Grund, einmal pro Sitzung. Beim Speichern der Spracheinstellungen erscheint kein Hinweis «Gespeichert» mehr (die
   Bibliothek kennt ihn nicht). Einmalig: Die aufgeklappten Erklärungen der Sprachkarten (Ids mit neuem Präfix `kc-`) sind danach
   alle wieder zugeklappt; alle anderen Erklärungen behalten ihren Zustand. Die Karten behalten Lautsprecher und Erklär-Symbol.
 - Live prüfen: Echtes Mikrofon (Chrome oder Edge): Symbol anklicken, sprechen, Text erscheint; Leertaste halten in leerem Feld und
-  in einem Feld mit Text (das Leerzeichen wird zurückgenommen, nur wenn nichts getippt wurde); Aufnahme während einer vorgelesenen Antwort
+  in einem Feld mit Text (das Leerzeichen wird zurückgenommen); Aufnahme während einer vorgelesenen Antwort
   (Stimme stoppt zuerst); Unterbrechen beim Sprechen (Barge-in) nur live prüfbar; Handy: Symbol nimmt selbst auf; Mikrofontest-Karte
   (Prüfung, Aufnahme, Wiedergabe) und Namensliste; ohne laufenden Sprachdienst der Hinweis mit «Modell wählen».
-- Dodi: ja, Wissenstext `MicrophoneInput` (Aufnahme stoppt die Stimme zuerst, Hinweis «Modell wählen», Leertaste nur bei
-  unverändertem Feld).
+- Dodi: ja, Wissenstext `MicrophoneInput` (Aufnahme stoppt die Stimme zuerst, Hinweis «Modell wählen»).
 - Technical: `AssistantMicrophoneService`, the local audio capture, playback queue, speech preferences, the four card pages and
   their data services (139 files with specs and templates) are deleted; the bar provides the library's `SpeechInputController`
-  (`kcHoldToTalk`, `kc-speech-local-unreachable-hint`), `AssistantSpeechService` is a thin facade over `SpeechOutputController`, the cards
+  (`kcHoldToTalk` until D2, since then the field directive `kcBarField`; `kc-speech-local-unreachable-hint`), `AssistantSpeechService` is a thin facade over `SpeechOutputController`, the cards
   are the library's `kc-speech-*-card` components, `KC_SPEECH_SETTINGS_OPENER` navigates to `/settings#speech`, the seven pseudonym
   token prefixes are `spokenTokenPrefixes`. New `ExplanationExtrasComponent` (config `explanationExtras`) gives the library's
   explanations Distill's speaker and explain icon. No API, database or storage-key change.

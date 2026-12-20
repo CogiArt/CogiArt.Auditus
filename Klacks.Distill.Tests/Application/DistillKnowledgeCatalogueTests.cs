@@ -349,6 +349,38 @@ public class DistillKnowledgeCatalogueTests
     }
 
     [Test]
+    public void The_assistant_bar_nugget_names_the_bar_the_role_moving_folding_the_conversation_and_the_marker()
+    {
+        var text = _knowledge.Read(DistillKnowledgeTopic.AssistantBar);
+
+        _knowledge.NameOf(DistillKnowledgeTopic.AssistantBar).ShouldBe("assistant_bar");
+        text.ShouldContain("called Giano");
+        text.ShouldContain("its role in Distill is called \"Distill\"");
+        text.ShouldContain("Distill: Giano");
+        text.ShouldContain("The assistant's own name does not appear in the bar");
+        text.ShouldContain("10 pixels per press");
+        text.ShouldContain("Home on the grip or a double click puts the bar back");
+        text.ShouldContain("remembered on this device");
+        text.ShouldContain("small round robot icon");
+        text.ShouldContain("not possible during a recording");
+        text.ShouldContain("shows or hides the conversation");
+        text.ShouldContain("Shift+Enter starts no new line");
+        text.ShouldContain("hold the space bar and speak");
+        text.ShouldContain("\"Nicht korrigiert\"");
+        text.ShouldContain("until the text is sent");
+    }
+
+    [Test]
+    public void The_bar_is_found_from_what_the_assistant_can_do_and_from_the_microphone_nugget()
+    {
+        var name = _knowledge.NameOf(DistillKnowledgeTopic.AssistantBar);
+
+        _knowledge.Read(DistillKnowledgeTopic.WhatTheAssistantCanDo).ShouldContain(name);
+        _knowledge.Read(DistillKnowledgeTopic.MicrophoneInput).ShouldContain(name);
+        _knowledge.Read(DistillKnowledgeTopic.AssistantBar).ShouldContain(_knowledge.NameOf(DistillKnowledgeTopic.MicrophoneInput));
+    }
+
+    [Test]
     public void The_microphone_nugget_explains_a_muted_or_missing_microphone_and_that_the_choice_is_kept()
     {
         var text = _knowledge.Read(DistillKnowledgeTopic.MicrophoneInput);

@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); **pin raised to `2384c72`** (2026-12-18, see "Pin 2384c72: status"); **slice 3 done in step D0** (2026-12-20, see "Slice 3: status"; the gate D0.8 with the owner's live test is open); slices 4-5 open.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); **pin raised to `2384c72`** (2026-12-18, see "Pin 2384c72: status"); **slice 3 done in step D0** (2026-12-20, see "Slice 3: status"; the gate D0.8 with the owner's live test is open); the shared input bar (steps D2 to D6) is done as well, see "Unified bar: status"; slices 4-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -411,11 +411,25 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
 - Kept on purpose: `speech-model-licences.constants.ts`, the transcript-append helper and `originalOffer`, `BRIEFING_SPEECH_ID`,
   `ALERTS_MISSING_SPEECH_ID`. The browser keys `distill.audio-input-device`, `distill.audio-input-label`, `distill.speech-pause-ms`,
   `distill.barge-in`, `distill.talk-mode` are unchanged but now owned by the library (guard `cookie-only-session`).
-- Known differences, all in `docs/release-notes.md`: hold-to-talk takes the typed space back only while the field is unchanged;
-  the opened state of the speech explanations is lost once (ids with `kc-`); no "Saved" toast after saving the speech settings (the
-  library's notifier has no `success`); the library's "uncorrected" mark is state only, not shown yet.
+- Known differences, all in `docs/release-notes.md`: the opened state of the speech explanations is lost once (ids with `kc-`); no
+  "Saved" toast after saving the speech settings (the library's notifier has no `success`). Two D0 differences are gone since the bar
+  steps: the library's "uncorrected" mark is shown by the bar (D2, "Nicht korrigiert"), and the held space is taken back whatever the
+  field holds (D5, `kcBarRestore="always"`, as before the library).
 - Open: D0.8 (browser run with a fake microphone on a local Distill, then the owner's live test with a real microphone, space bar,
   phone and barge-in).
+
+### Unified bar (shared input bar «Giano»): status (2026-12-20, steps D2 to D6, not deployed)
+
+- Plan: `docs/unified-client/2026-12-20-shared-bar-plan.md` in the super-repo (part D) with the notes `...-distill-bar-notes.md`. Name (owner
+  decision 2026-12-20): the bar is Giano, its role in Distill is "Distill", the row reads "Distill: Giano"; Dodi stays in knowledge and docs,
+  not in the bar.
+- Done: D2 (row on `kc-bar`, field directive, role stripe and ear icon, mark "Nicht korrigiert", Esc scope), D3 (grip, drag, arrow keys,
+  Home, per-device place), D4 (fold, conversation toggle, bubbles and field actions in the slots), D5 (no local hold-to-talk, guard
+  `no-local-hold-to-talk.guard.spec.ts`, icon set reduced), D6 (phone spec, Dodi knowledge `AssistantBar`, README, Ui README, list of
+  library gaps). Entries in `docs/release-notes.md`, the one list of gaps in `docs/klacks-divergences.md` ("Library gaps of the shared bar
+  (D2 to D5)"), style numbers in `docs/style-tokens.md`.
+- Open: the owner's live check (arrow keys and Home, folding, hold-to-talk with a real microphone, phone layout, dialog lift, screen
+  reader); the library gaps are requests to the library owner; Shift+Enter makes no new line in the single-line field (known mismatch).
 
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 

@@ -64,4 +64,5 @@ public enum DistillKnowledgeTopic
     ChannelPlugins,
     ChannelPluginSafety,
     WindowsInstallation,
+    AssistantBar,
 }

@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { KC_BAR_GRIP_STEP } from '@klacks/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@klacks/common/core';
 import {
   SpeechInputController,
@@ -42,9 +43,9 @@ import { AssistantBarComponent } from './assistant-bar.component';
 const HISTORY_URL = '/api/assistant/history';
 const WELCOME_URL = '/api/assistant/welcome';
 const GUIDE_AT_START_URL = '/api/channel-setup/auto-open?atStart=true';
+const PHONE_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
 const GRIP_LABEL = 'Move the bar';
 const GRIP_HINT = 'Drag to move the bar';
-const KEY_STEP = 10;
 const DOUBLE_CLICK_GUARD_MS = 500;
 const COLLAPSE_LABEL = 'Fold the bar away';
 const EXPAND_LABEL = 'Expand the input';
@@ -515,6 +516,34 @@ describe('AssistantBarComponent', () => {
       expect(document.activeElement).toBe(field);
     });
 
+    it('on a phone the icon records itself, offers no talk-mode switch and is not a toggle button', async () => {
+      const agent = vi.spyOn(globalThis.navigator, 'userAgent', 'get').mockReturnValue(PHONE_USER_AGENT);
+      try {
+        await create();
+        await recognitionReady();
+
+        expect(mic.talkModeOffered).toBe(false);
+        expect(micButton()?.getAttribute('aria-label')).toBe('Speak');
+        expect(micButton()?.getAttribute('aria-pressed')).toBe('false');
+        expect((host.querySelector('#assistant-input') as HTMLInputElement).placeholder).not.toBe('Hold the space bar and speak, or type');
+
+        micButton()?.click();
+        await flush();
+
+        expect(capture.start).toHaveBeenCalledTimes(1);
+        expect(mic.phase()).toBe('recording');
+        expect(mic.talkMode()).toBe(false);
+        expect(micButton()?.getAttribute('aria-label')).toBe('Stop recording');
+
+        micButton()?.click();
+        await flush();
+        expect(mic.phase()).not.toBe('recording');
+        expect(mic.talkMode()).toBe(false);
+      } finally {
+        agent.mockRestore();
+      }
+    });
+
     it('talks while the space bar is held in the talk mode, and types a space while a question is answered', async () => {
       rememberTalkMode();
       await create();
@@ -919,6 +948,21 @@ describe('AssistantBarComponent', () => {
       }
     });
 
+    it('known gap of the shared bar: the fold icon is the same angle pointing right in a right-to-left page (the old icon was mirrored)', async () => {
+      const page = document.documentElement;
+      page.setAttribute('dir', 'rtl');
+      try {
+        await create();
+
+        const icon = collapseButton().querySelector('svg[data-icon="angle-right"]');
+        expect(icon).not.toBeNull();
+        expect(icon?.classList.contains('fa-flip-horizontal')).toBe(false);
+        expect(collapseButton().querySelector('svg[data-icon="angle-left"]')).toBeNull();
+      } finally {
+        page.removeAttribute('dir');
+      }
+    });
+
     it('folds to only the round robot button, stores that and keeps the typed text for the next unfolding', async () => {
       await create();
       typeInto(input(), 'Half a question');
@@ -1185,6 +1229,13 @@ describe('AssistantBarComponent', () => {
       expect(grip().querySelector('svg')).not.toBeNull();
     });
 
+    it('known gap of the shared bar: the grip hint names no keys and the grip has no aria-keyshortcuts (the old grip named the arrow keys and Home)', async () => {
+      await createWithGrip();
+
+      expect(grip().getAttribute('aria-keyshortcuts')).toBeNull();
+      expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).not.toMatch(/arrow|home|key/i);
+    });
+
     it('starts at the default place and stores nothing', async () => {
       await createWithGrip();
 
@@ -1359,14 +1410,14 @@ describe('AssistantBarComponent', () => {
       await createWithGrip();
 
       await press('ArrowUp', grip());
-      expect(shift()).toEqual({ x: 0, y: -KEY_STEP });
+      expect(shift()).toEqual({ x: 0, y: -KC_BAR_GRIP_STEP });
       await press('ArrowRight', grip());
       await press('ArrowRight', grip());
-      expect(shift()).toEqual({ x: 2 * KEY_STEP, y: -KEY_STEP });
+      expect(shift()).toEqual({ x: 2 * KC_BAR_GRIP_STEP, y: -KC_BAR_GRIP_STEP });
       await press('ArrowLeft', grip());
       await press('ArrowDown', grip());
-      expect(shift()).toEqual({ x: KEY_STEP, y: 0 });
-      expect(stored()).toBe(`${KEY_STEP},0`);
+      expect(shift()).toEqual({ x: KC_BAR_GRIP_STEP, y: 0 });
+      expect(stored()).toBe(`${KC_BAR_GRIP_STEP},0`);
     });
 
     it('does not move past the edge with the arrow keys, and leaves other keys alone', async () => {
@@ -1384,20 +1435,20 @@ describe('AssistantBarComponent', () => {
 
       await press('ArrowRight', grip(), { ctrlKey: true });
 
-      expect(shift()).toEqual({ x: KEY_STEP, y: 0 });
+      expect(shift()).toEqual({ x: KC_BAR_GRIP_STEP, y: 0 });
     });
 
     it('returns to the default place with Home and with a double click, and forgets the stored place', async () => {
       await createWithGrip();
       await press('ArrowUp', grip());
-      expect(stored()).toBe(`0,${-KEY_STEP}`);
+      expect(stored()).toBe(`0,${-KC_BAR_GRIP_STEP}`);
 
       await press('Home', grip());
       expect(host.style.transform).toBe('');
       expect(stored()).toBeNull();
 
       await press('ArrowUp', grip());
-      expect(stored()).toBe(`0,${-KEY_STEP}`);
+      expect(stored()).toBe(`0,${-KC_BAR_GRIP_STEP}`);
       pointer('pointerdown', grip(), 0, 0);
       pointer('pointerup', grip(), 0, 0);
       grip().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));

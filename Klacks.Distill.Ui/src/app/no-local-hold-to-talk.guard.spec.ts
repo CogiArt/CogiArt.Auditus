@@ -17,7 +17,7 @@ const KNOWN_FILE = 'src/app/app.config.ts';
 const OLD_DIRECTIVE = /\bappHoldToTalk\b|\bHoldToTalkDirective\b/;
 const HOLD_TO_TALK_FILE_NAME = /hold-to-talk/i;
 const DIRECTIVE = /@Directive\s*\(/;
-const SPACE_KEY = /TalkKey\.KEY|key\s*===?\s*' '|code\s*===?\s*'Space'/;
+const SPACE_KEY = /TalkKey\.KEY|key\s*===?\s*(?:' '|" ")|code\s*===?\s*(?:'Space'|"Space")/;
 const TALKING = /talk/i;
 const RULE =
   'The hold-to-talk of the space bar is the library\'s (kcBarField with [kcBarTalk] on the field of the bar). Do not copy it back into Distill.';
@@ -53,5 +53,7 @@ describe('Distill keeps no copy of the hold-to-talk', () => {
     expect(isDirectiveReadingSpaceToTalk("@Directive({}) class A { onKey(e) { if (e.key === ' ') this.talkStart.emit(); } }")).toBe(true);
     expect(isDirectiveReadingSpaceToTalk("@Directive({}) class A { onKey(e) { if (e.key === ' ') this.toggle(); } }")).toBe(false);
     expect(isDirectiveReadingSpaceToTalk("class A { onKey(e) { if (e.key === ' ') this.talk(); } }")).toBe(false);
+    expect(isDirectiveReadingSpaceToTalk('@Directive({}) class A { onKey(e) { if (e.key === " ") this.talkStart.emit(); } }')).toBe(true);
+    expect(isDirectiveReadingSpaceToTalk('@Directive({}) class A { onKey(e) { if (e.code === "Space") this.talkStart.emit(); } }')).toBe(true);
   });
 });

@@ -182,7 +182,7 @@ describe('AssistantBarComponent on the shared frame', () => {
     expect(input().value).toBe('');
   });
 
-  it('does not send on Shift+Enter and leaves the key to the field, so a new line is not blocked', async () => {
+  it('does not send on Shift+Enter and does not cancel the key (the single-line field makes no new line of it)', async () => {
     await create();
     await type('Hello');
     const event = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });

@@ -2,7 +2,7 @@
 
 The assistant is the input bar at the bottom of every Distill page. The owner types a question (or speaks it with the microphone icon, see "microphone input") and the answer streams in an overlay; it can also be read aloud (see "spoken replies").
 
-The bar folds with the arrow button next to the grip at its start into a small round robot icon; a click on it opens the bar with the cursor in the field. Folding is not possible during a recording or an answer; it ends a spoken reply and closes the overlay. The folded state is remembered on this device for every page; an answer that starts on its own (for example from the notification settings) opens the bar. The grip also moves the bar (drag or arrow keys; Home or a double click returns it); the place is remembered on this device.
+The bar is called Giano (its role in Distill: "Distill"). It folds into a small round robot icon, can be moved, and shows or hides the conversation; see "assistant_bar". The folded state and the place are remembered on this device.
 
 It can:
 - list and search the owner's notes (the distilled summaries of messages), and show one note in detail;
