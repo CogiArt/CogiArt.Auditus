@@ -1,8 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { AssistantBarPosition } from '../constants/assistant-bar-position.constants';
 import { AssistantBarRect } from '../models/assistant/assistant-bar-rect.interface';
-import { BAR_HOME, clampBarOffset, isBarHome, moveOfKey, offsetOf, offsetValue, overlayPlacementOf, shiftBarRect } from './assistant-bar-position.helper';
+import { BAR_HOME, clampBarOffset, isBarHome, offsetOf, offsetValue, overlayPlacementOf, shiftBarRect } from './assistant-bar-position.helper';
 
 const BOUNDS: AssistantBarRect = { left: 100, top: 65, right: 1000, bottom: 776 };
 const BASE: AssistantBarRect = { left: 200, top: 700, right: 900, bottom: 760 };
@@ -81,19 +80,6 @@ describe('offsetOf and offsetValue', () => {
   it('knows the home place', () => {
     expect(isBarHome({ x: 0, y: 0 })).toBe(true);
     expect(isBarHome({ x: 0, y: 1 })).toBe(false);
-  });
-});
-
-describe('moveOfKey', () => {
-  it('turns the four arrow keys into a step and nothing else', () => {
-    const step = AssistantBarPosition.KEY_STEP_PX;
-    expect(moveOfKey('ArrowLeft')).toEqual({ x: -step, y: 0 });
-    expect(moveOfKey('ArrowRight')).toEqual({ x: step, y: 0 });
-    expect(moveOfKey('ArrowUp')).toEqual({ x: 0, y: -step });
-    expect(moveOfKey('ArrowDown')).toEqual({ x: 0, y: step });
-    for (const key of ['Home', 'a', 'Enter', 'constructor', 'toString', '']) {
-      expect(moveOfKey(key)).toBeNull();
-    }
   });
 });
 

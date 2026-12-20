@@ -3,11 +3,11 @@
 /**
  * The input bar of the assistant, fixed at the bottom of the main area above the footer. Its row is the shared bar frame of Klacks.Common
  * with the listen role (a turquoise stripe and an ear icon at its start): the frame draws the send icon (a paper plane; while a turn runs
- * it is replaced by stop, a square), the microphone with its level meter and the mark for a text the AI correction did not reach, and
+ * it is replaced by stop, a square), the microphone with its level meter and the mark for a text the AI correction did not reach, the grip,
+ * the fold command and the conversation toggle (the toggle of the transcript overlay), and
  * it takes Enter (send), Esc (inside the bar only: it cancels a recording, else hides the overlay and the greeting) and the hold-to-talk
  * of the field. The assistant fills the frame: the text field (the frame's field directive, so the frame knows where every character came
- * from), the grip and the fold icon, the microphone hint, the icon commands "Original einsetzen" and "stop the voice", the toggle of the
- * transcript overlay, the bubbles above the row and the overlay itself. When the speech recognition is ready the microphone icon
+ * from), the microphone hint, the icon commands "Original einsetzen" and "stop the voice", the bubbles above the row and the overlay itself. When the speech recognition is ready the microphone icon
  * switches the talk mode on and off (and puts the focus in the field, so holding the space bar talks); while it is on, holding the space bar
  * records the question and letting go ends the recording. On a phone or tablet the icon records itself (a second click ends the recording).
  * The recognised text goes into the field behind what was typed, announced to the field directive as dictated, where the owner sends it.
@@ -16,10 +16,11 @@
  * The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided by the bar itself); the controller keeps
  * how the AI correction of the last text went (resetCorrection after the text was sent), reads the state of the recognition when the bar
  * appears, when the window gets the focus and when the speech settings changed, and says when the local speech service does not answer
- * (the bar then shows the hint of the library with the model choice in the place of the microphone text). The bar can be moved: a grip
- * icon at its start is dragged with the mouse, a finger or a pen (pointer events, so the text field and the microphone never start a
- * drag) or moved with the arrow keys; double-click or Home
- * returns it to its default place. It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
+ * (the bar then shows the hint of the library with the model choice in the place of the microphone text). The bar can be moved: the grip of the
+ * shared bar frame at its start is dragged with the mouse, a finger or a pen (the frame reports the pointer moves, so the text field and
+ * the microphone never start a drag; the start of the press is read from its pointerdown, because the frame's moveStarted carries no
+ * position) or moved with the arrow keys in the frame's step; double-click or Home returns it to its default place (a double click that
+ * ends two quick drags is not taken for a reset). It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
  * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
  * appears and forgotten when it goes away (sign-out), so a thread never stays in the memory of the page for the next owner.
  * An angle-right button next to the grip folds the bar to a round robot icon (so it covers little of a small screen); a click on the icon
@@ -47,7 +48,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarOrigin } from '@klacks/common/bar';
+import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarMove, KcBarOrigin, KcBarPointer } from '@klacks/common/bar';
 import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -61,7 +62,7 @@ import { ChannelSetupGuideService } from '../../../application/channel-setup/cha
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../../domain/constants/assistant.constants';
 import { AssistantBarPosition } from '../../../domain/constants/assistant-bar-position.constants';
 import { EXPLAIN_TOPICS } from '../../../domain/constants/explain-topics.constants';
-import { BAR_HOME, clampBarOffset, isBarHome, moveOfKey, overlayPlacementOf, shiftBarRect } from '../../../domain/helpers/assistant-bar-position.helper';
+import { BAR_HOME, clampBarOffset, isBarHome, overlayPlacementOf, shiftBarRect } from '../../../domain/helpers/assistant-bar-position.helper';
 import { appendTranscript } from '../../../domain/helpers/transcript-append.helper';
 import { AssistantBarDrag } from '../../../domain/models/assistant/assistant-bar-drag.interface';
 import { AssistantBarOffset } from '../../../domain/models/assistant/assistant-bar-offset.interface';
@@ -115,6 +116,8 @@ export class AssistantBarComponent implements OnInit {
   private applied: AssistantBarOffset = BAR_HOME;
   private drag: AssistantBarDrag | null = null;
   private dragMoved = false;
+  private pressPending = false;
+  private dragEndedAt: number | null = null;
 
   protected readonly icons = ASSISTANT_BAR_ICONS;
   protected readonly barRole = ASSISTANT_BAR_ROLE;
@@ -189,55 +192,43 @@ export class AssistantBarComponent implements OnInit {
     this.reveal(true);
   }
 
-  protected onGripDown(event: PointerEvent): void {
-    if (this.drag !== null) return;
-    if (event.pointerType === 'mouse' && event.button !== AssistantBarPosition.PRIMARY_BUTTON) return;
+  protected onMoveStarted(): void {
+    this.pressPending = true;
+    this.dragEndedAt = null;
+  }
+
+  protected onFramePointerDown(event: PointerEvent): void {
+    if (!this.pressPending) return;
+    this.pressPending = false;
     event.preventDefault();
-    try {
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    } catch {
-      return;
-    }
-    this.dragMoved = false;
     this.drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: this.applied };
+    this.dragMoved = false;
   }
 
-  protected onGripMove(event: PointerEvent): void {
+  protected onPointerMoved(pointer: KcBarPointer): void {
     const drag = this.drag;
-    if (drag === null || event.pointerId !== drag.pointerId) return;
-    if (event.pointerType === 'mouse' && event.buttons === 0) {
-      this.endDrag();
-      return;
-    }
-    if (event.clientX !== drag.startX || event.clientY !== drag.startY) this.dragMoved = true;
-    this.position.moveTo(this.place({ x: drag.origin.x + event.clientX - drag.startX, y: drag.origin.y + event.clientY - drag.startY }));
+    if (drag === null || pointer.pointerId !== drag.pointerId) return;
+    if (pointer.clientX !== drag.startX || pointer.clientY !== drag.startY) this.dragMoved = true;
+    this.position.moveTo(this.place({ x: drag.origin.x + pointer.clientX - drag.startX, y: drag.origin.y + pointer.clientY - drag.startY }));
   }
 
-  protected onGripEnd(event: PointerEvent): void {
-    if (this.drag === null || event.pointerId !== this.drag.pointerId) return;
-    this.endDrag();
-  }
-
-  protected onGripDoubleClick(): void {
-    if (this.dragMoved) {
-      this.dragMoved = false;
-      return;
-    }
-    this.resetPosition();
-  }
-
-  protected onGripKey(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.key === AssistantBarPosition.RESET_KEY) {
-      event.preventDefault();
-      this.resetPosition();
-      return;
-    }
-    const step = moveOfKey(event.key);
-    if (step === null) return;
-    event.preventDefault();
-    this.position.moveTo(this.place({ x: this.applied.x + step.x, y: this.applied.y + step.y }));
+  protected onPointerEnded(): void {
+    if (this.drag === null) return;
+    this.dragEndedAt = this.dragMoved ? performance.now() : null;
+    this.drag = null;
     this.position.commit();
+  }
+
+  protected onMovedBy(move: KcBarMove): void {
+    this.position.moveTo(this.place({ x: this.applied.x + move.dx, y: this.applied.y + move.dy }));
+    this.position.commit();
+  }
+
+  protected onMoveReset(): void {
+    const afterDrag = this.dragEndedAt !== null && performance.now() - this.dragEndedAt < AssistantBarPosition.DOUBLE_CLICK_GUARD_MS;
+    this.dragEndedAt = null;
+    if (afterDrag) return;
+    this.resetPosition();
   }
 
   protected resetPosition(): void {
@@ -329,11 +320,6 @@ export class AssistantBarComponent implements OnInit {
       },
       { injector: this.injector },
     );
-  }
-
-  private endDrag(): void {
-    this.drag = null;
-    this.position.commit();
   }
 
   private bounds(): AssistantBarRect {

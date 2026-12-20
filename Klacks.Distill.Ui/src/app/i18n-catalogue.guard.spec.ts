@@ -8,7 +8,7 @@
  * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card,
  * MCP_REQUIRED_APP_KEYS of the MCP token card, SPEECH_REQUIRED_APP_KEYS of the four speech cards),
  * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording;
- * the name the shared bar shows (bar.label) is the assistant's own name in every language.
+ * the shared bar keeps its own name (bar.label is not overridden) and Distill words only the name of the bar's role (assistant.bar.role-name).
  */
 import { APPEARANCE_REQUIRED_APP_KEYS, missingAppKeys } from '@klacks/common/appearance';
 import { missingRequiredAppKeys } from '@klacks/common/core';
@@ -27,6 +27,8 @@ const LIBRARY_UI_SOURCE = resolve(UI_ROOT, '..', 'common', 'Klacks.Common', 'Kla
 const LIBRARY_AREAS_DISTILL_WORDS: readonly string[] = ['theme', 'appearance'];
 const JSON_EXTENSION = '.json';
 const BAR_NAME_KEY = 'bar.label';
+const BAR_ROLE_NAME_KEY = 'assistant.bar.role-name';
+const APP_NAME = 'Distill';
 const ASSISTANT_NAME = 'Dodi';
 const KNOWN_FILE = 'src/app/app.config.ts';
 const KEY_PREFIXES: readonly string[] = [
@@ -131,12 +133,12 @@ describe('i18n catalogue', () => {
     expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, SPEECH_REQUIRED_APP_KEYS)).toEqual([]);
   });
 
-  it.each(LANGUAGES)("words in %s the name the shared bar shows (bar.label) with the assistant's own name instead of the library default", (language) => {
+  it.each(LANGUAGES)('leaves the name of the shared bar (bar.label) to the library in %s and names the role of the bar after the app', (language) => {
     const library = JSON.parse(readFileSync(join(LIBRARY_UI_SOURCE, 'bar', 'i18n', `${language}${JSON_EXTENSION}`), 'utf8')) as Catalogue;
-    const own = catalogue(language)[BAR_NAME_KEY];
     expect(typeof library[BAR_NAME_KEY]).toBe('string');
-    expect(own).toContain(ASSISTANT_NAME);
-    expect(own).not.toBe(library[BAR_NAME_KEY]);
+    expect(catalogue(language)).not.toHaveProperty(BAR_NAME_KEY);
+    expect(catalogue(language)[BAR_ROLE_NAME_KEY]).toBe(APP_NAME);
+    expect(catalogue(language)[BAR_ROLE_NAME_KEY]).not.toContain(ASSISTANT_NAME);
   });
 
   it.each(LANGUAGES)("words in %s every text of the library's theme and appearance areas itself", (language) => {

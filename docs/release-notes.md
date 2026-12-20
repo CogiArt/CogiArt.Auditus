@@ -5,28 +5,68 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-20: hold-to-talk restore and icon set of the assistant bar (D5)
+
+- Für dich: Keine sichtbare Änderung. Hältst du die Leertaste in einem Feld mit Text, nimmt die Leiste das getippte Leerzeichen weiter
+  zurück, auch wenn sich das Feld in der Haltezeit geändert hat (wie vor der gemeinsamen Leiste; die Bibliothek tut das nur mit der
+  Einstellung `always`, die jetzt gesetzt ist). Ein neuer Wächter verhindert, dass die lokale Leertasten-Logik zurückkehrt.
+- Live prüfen: Text tippen, Leertaste halten und sprechen, Text bleibt ohne zusätzliches Leerzeichen.
+- Dodi: nein (kein neuer Sachverhalt).
+- Technical: `ASSISTANT_BAR_ICONS` holds only robot, stopSpeaking and original; the field has `kcBarRestore="always"`; new guard
+  `no-local-hold-to-talk.guard.spec.ts`.
+
+### 2026-12-20: fold, conversation toggle and bubbles through the frame slots (D4)
+
+- Für dich: Das Einklappen und das Ein-/Ausblenden des Gesprächs sind jetzt die Symbole des gemeinsamen Rahmens. Sichtbar anders: Der
+  Tooltip des Einklapp-Symbols lautet «Leiste einklappen» (früher «Eingabe einklappen»); das Einklapp-Symbol wird in Sprachen von
+  rechts nach links nicht mehr gespiegelt; Screenreader hören bei beiden Symbolen kein «ausgeklappt/gesteuert» mehr (das
+  Gespräch-Symbol meldet «gedrückt»). Das Einklappen ist weiter gesperrt, solange eine Aufnahme oder eine Antwort läuft; Begrüssung und
+  Kanal-Hilfe stehen weiter über (oder, nahe am oberen Rand, unter) der Zeile, das Gespräch als Überlagerung. Esc und Tippen schliessen die
+  Begrüssung wie vorher (auch ein eingefügter Text).
+- Live prüfen: Einklappen bei Aufnahme gesperrt; Einklappen, Rundsymbol, Ausklappen; Gespräch ein/aus; Begrüssung über und unter der Zeile;
+  Esc im Feld und ausserhalb der Leiste; Screenreader.
+- Dodi: nein (kein neuer Sachverhalt; die Beschreibung des Einklappens im Wissenstext gilt weiter).
+- Technical: the own fold button and conversation toggle of `AssistantBarComponent` are deleted (`canFold`, `foldRequested`,
+  `conversationShown`, `conversationToggled`); the keys `assistant.bar.collapse` and `assistant.overlay.open` are deleted.
+
+### 2026-12-20: placement of the assistant bar on the shared frame (D3)
+
+- Für dich: Der Griff am Anfang der Leiste ist jetzt der des gemeinsamen Rahmens. Verschieben mit Maus, Finger oder Stift, Doppelklick
+  oder Pos1 setzen die Leiste an den Standardplatz zurück, der Platz wird weiter pro Gerät gemerkt und die Leiste bleibt im Inhaltsbereich.
+  Sichtbar anders: Die Pfeiltasten verschieben in Schritten von 10 statt 16 Pixeln; Tooltip und Hinweis des Griffs lauten wie in den
+  anderen Apps («Leiste verschieben», «Ziehe, um die Leiste zu verschieben») und nennen die Pfeiltasten nicht mehr; Strg+Pfeil verschiebt
+  jetzt auch; ein Zeiger, der sich nicht festhalten lässt, zieht trotzdem. Pos1 direkt nach einem Ziehen (unter einer halben Sekunde)
+  zählt als Doppelklick-Schutz und tut nichts.
+- Live prüfen: Leiste mit Maus, Finger und Stift ziehen; Pfeiltasten und Pos1 auf dem Griff; Doppelklick; Platz bleibt nach Neuladen;
+  Leiste über einem offenen Dialog (Erklär-Symbol).
+- Dodi: ja, ein Satz im Wissenstext `WhatTheAssistantCanDo` (Leiste verschieben).
+- Technical: the grip, its hint and the pointer handlers of `AssistantBarComponent` are the frame's (`moveStarted`, `pointerMoved`,
+  `pointerEnded`, `movedBy`, `moveReset`; `rowElement` places the row); `moveOfKey`, `AssistantBarMoveKeys`, `KEY_STEP_PX`, `PRIMARY_BUTTON`
+  and `RESET_KEY` and the keys `assistant.bar.move` and `assistant.bar.move-hint` are deleted. The role name of the bar is
+  `assistant.bar.role-name` ("Distill"); the D2 override of `bar.label` is gone, so the row reads "Distill: Giano".
+
 ### 2026-12-20: assistant bar on the shared bar frame (D2)
 
 - Für dich: Die Eingabeleiste von Dodi sitzt jetzt im gemeinsamen Leistenrahmen, wie in Pennino. Was du siehst: links ein türkiser
-  Streifen mit einem Ohr-Symbol (Dodi hört zu); der Name der Leiste für Screenreader und Tooltip lautet «Assistent: Dodi». Hat die
+  Streifen mit einem Ohr-Symbol (Dodi hört zu); der Name der Leiste für Screenreader und Tooltip lautet «Distill: Giano» (Rolle Distill, Leiste Giano; Dodi steht nicht in der Leiste). Hat die
   KI-Korrektur einen erkannten Text nicht erreicht, steht neben dem Mikrofon die Markierung «Nicht korrigiert», bis du den Text
   sendest. Die Beschriftungen des Mikrofons sind jetzt die der Bibliothek: «Sprechen», «Sprechmodus ein», «Sprechmodus aus»,
   «Aufnahme beenden» (Mikrofonpegel: «Mikrofonpegel»); Senden heisst «Senden», Stopp «Stopp». Der Hinweis des Mikrofons (zum Beispiel
   «Es wurde nichts erkannt …») steht in der Zeile selbst, nicht darüber. Esc wirkt nur, wenn der Fokus in der Leiste ist: es bricht
-  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht
-  (ebenso Strg-, Alt- oder Meta-Enter); nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung
+  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht und lässt die Taste dem Feld (eine neue Zeile ist
+  nicht gesperrt; Distills Feld ist einzeilig, dort entsteht keine); Strg-, Alt- oder Meta-Enter senden ebenfalls nicht, nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung
   aus dem Tastenvergleich von Angular abgeleitet, nicht am alten Stand ausgeführt), neu ist nur, dass es getestet ist. Was fehlt
   (Lücke der Bibliothek, bewusst offen): Beim Mithören für das Unterbrechen (Barge-in) zeigt das Mikrofon keinen eigenen Ton und
   keine Beschriftung; beim Öffnen des Mikrofons und beim Erkennen der Sprache gibt es keinen Spinner und das Symbol bleibt klickbar
   (der Klick wird ignoriert); während eine Antwort läuft, ist das Mikrofon nicht mehr abgeschaltet, ein Klick schaltet den Sprechmodus.
-- Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Assistent: Dodi»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
+- Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Distill: Giano»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
   halten, sprechen, loslassen; Aufnahme mit Esc abbrechen; Text mit Zeitüberschreitung der KI-Korrektur: Markierung «Nicht korrigiert»
-  erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht; Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
+  erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht (keine neue Zeile im einzeiligen Feld); Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
 - Dodi: ja, Wissenstext `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile; Lücken kein Thema für Nutzer).
 - Technical: `AssistantBarComponent` renders `kc-bar` (role listen, own grip, fold, hint, field actions and transcript projected;
   `showGrip`, `showFold`, `showConversation` and `ownSpeechMessage` off); the own send/stop/microphone/meter markup and styles and the
   keys `assistant.send`, `assistant.stop` and `assistant.microphone.{level,listening,sending,start,starting,stop,talk-mode-*}` are
-  deleted; the app catalogues word `bar.label` ("Dodi", the app wins over the library default); `.kc-bar-microphone` is one constant
+  deleted; the app catalogues leave `bar.label` ("Giano") to the library and word only the role name `assistant.bar.role-name` ("Distill"); `.kc-bar-microphone` is one constant
   (`ASSISTANT_BAR_MICROPHONE_SELECTOR`); `--kcRoleStripeListen` in `standard-tokens.scss`; `.shell-main` bottom padding recomputed (16 + 38 + 32 = 86px, `docs/style-tokens.md`).
   Library gaps: `docs/klacks-divergences.md`, section "Library gaps found in D2". No API, database or storage-key change.
 

@@ -476,5 +476,52 @@ and must be changed when the shared bar closes the gap.
   microphone button looks idle; a click is ignored by the speech controller.
 - No input to switch the microphone button off while the assistant is busy: the button stays clickable while an answer runs, and a
   click still switches the talk mode (the old bar disabled it).
-- `moveStarted` carries no start coordinates: the bar cannot tell where a move began, so Distill keeps its own grip with its own
-  pointer handling and does not use the frame's grip.
+- `moveStarted` carries no start coordinates (still so at D3; `pointerMoved` and `pointerEnded` carry the pointer position): the bar
+  reads the start from the `pointerdown` of the same press at the frame (the frame's own handler runs first and emits `moveStarted`,
+  which marks the press as the grip's) and also cancels that `pointerdown`, as the old grip did, so a drag selects no text and takes no
+  focus. Pinned in the spec "known gap of the shared bar: moveStarted carries no start position ...". The frame's grip replaces
+  Distill's own grip; the old `aria-keyshortcuts` and the hint that named the arrow keys are gone (the frame's hint reads "Drag to
+  move the bar").
+- A pointer that cannot be captured still drags (the frame emits `moveStarted` and the moves anyway); the old grip did not drag then.
+- An arrow key with Ctrl, Alt or Meta moves the bar (`movedBy` carries no event; the old grip left such keys alone).
+- Home and a double click both arrive as `moveReset`, so the bar cannot tell them apart: the guard "two quick drags are no double
+  click" (old: a flag cleared at the next press) is now a time window after the end of a drag
+  (`AssistantBarPosition.DOUBLE_CLICK_GUARD_MS`), so a Home pressed later is not swallowed.
+- The fold command and the conversation toggle of the frame carry no `aria-expanded`, `aria-controls` or `aria-disabled` (the old
+  commands had them; the toggle has `aria-pressed`, the fold a native `disabled`). Pinned in the spec "known gap of the shared bar: the
+  fold command and the conversation toggle carry no aria-expanded ...".
+- The frame's fold icon (an angle pointing right) is not mirrored in a right-to-left language (the old icon was).
+- `typedChange` reports only typed edits, not a paste or a drop (the field then changes with no output), so the bar keeps a listener
+  of the `input` event to follow the field's text, to close the greeting and to clear the microphone message. Pinned in the spec "known
+  gap of the shared bar: typedChange does not report a paste ...".
+
+## Decisions of D3 to D5 (the assistant bar on the shared bar)
+
+- Name of the bar (owner decision 2026-12-20): the shared bar is called Giano; its name (`bar.label`) comes from the library in all four
+  languages (the D2 override with the assistant's name is removed), and the role of the bar is named like the app: `assistant.bar.role-name`
+  is "Distill" in all four catalogues (the assistant's name Dodi stays in knowledge and docs, never in the bar). The row therefore reads in
+  the library's own pattern `bar.role-label` ("Distill: Giano"); Distill does not override the pattern (the circle's pattern
+  `bar.circle-open` is "Giano, role Distill, open the bar", a different key).
+- Shift+Enter: the frame does not send and does not cancel the key, so a multi-line field would take a new line. Distill's field is a
+  single-line `input`, where Shift+Enter does nothing visible; the spec "does not send on Shift+Enter and leaves the key to the field"
+  pins the not-cancelled key.
+- Slots: the bubbles (channel setup, greeting) stay in one container in `kcBarAbove` and flip below the row with CSS when the bar is near
+  the top; a second container in `kcBarBelow` would recreate the bubble components at every flip. The transcript overlay is in
+  `kcBarTranscript` (flipped the same way). "Insert original" and "stop the voice" are in `kcBarFieldActions`; the microphone hint is
+  drawn by the bar (`ownSpeechMessage` off) in the default slot; the collapsed round icon (`bar-bubble`) is Distill's own, the library's
+  `kc-bar-circle` is not used (plan D4).
+- Fold and conversation toggle are the frame's (`canFold`, `foldRequested`, `conversationShown`, `conversationToggled`); the texts are
+  the library's ("Fold the bar away", "Show conversation"/"Hide conversation"); the keys `assistant.bar.collapse` and
+  `assistant.overlay.open` are deleted (`assistant.overlay.close` stays: the transcript's close icon).
+- Arrow-key step of the grip: the frame's step (10 px, `KC_BAR_GRIP_STEP`) replaces Distill's 16 px (`moveOfKey` and the key table are
+  deleted); the clamping, the stored place per device, the dialog lift and the folded icon are unchanged.
+- Taking the held space back: the field directive restores only a field that still holds exactly what the typed space produced
+  (`kcBarRestore` 'exact', the library default). Distill's old hold-to-talk restored the text from before the space whatever the field
+  held, so the bar sets `kcBarRestore="always"` (the library input exists; no gap). Pinned by the spec "takes the held space back even
+  when the field changed during the hold".
+- Hold-to-talk copy: the local directive was deleted in D0; D5 adds the guard `no-local-hold-to-talk.guard.spec.ts` (it passed from the
+  start, so it pins the state and does not show a red phase). The speech tests of the library cover the behaviour.
+- Icons: `ASSISTANT_BAR_ICONS` keeps only what is Distill's own (robot, stopSpeaking, original); grip, fold and overlay are the frame's.
+  Distill's own command vocabulary (`presentation/shared/icon-command/command-icons.constants.ts`, used by eleven files outside the
+  bar) stays, so `command-icons-vocabulary.guard.spec.ts` and `icon-command-global-only.guard.spec.ts` need no change; moving the whole
+  app to the library's `COMMAND_ICONS` is a separate step, not part of the bar.

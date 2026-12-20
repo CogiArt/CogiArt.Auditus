@@ -42,8 +42,11 @@ import { AssistantBarComponent } from './assistant-bar.component';
 const HISTORY_URL = '/api/assistant/history';
 const WELCOME_URL = '/api/assistant/welcome';
 const GUIDE_AT_START_URL = '/api/channel-setup/auto-open?atStart=true';
-const GRIP_LABEL = 'Move the assistant';
-const COLLAPSE_LABEL = 'Collapse the input';
+const GRIP_LABEL = 'Move the bar';
+const GRIP_HINT = 'Drag to move the bar';
+const KEY_STEP = 10;
+const DOUBLE_CLICK_GUARD_MS = 500;
+const COLLAPSE_LABEL = 'Fold the bar away';
 const EXPAND_LABEL = 'Expand the input';
 const OFFSET_KEY = 'distill.assistant-bar-offset';
 const COLLAPSED_KEY = 'distill.assistant-bar-collapsed';
@@ -144,9 +147,9 @@ describe('AssistantBarComponent', () => {
   const sendButton = (): HTMLButtonElement | null => host.querySelector(BAR_FRAME.send);
   const originalButton = (): HTMLButtonElement | null => host.querySelector('#assistant-insert-original');
   const stopButton = (): HTMLButtonElement | null => host.querySelector(BAR_FRAME.stop);
-  const collapseButton = (): HTMLButtonElement => host.querySelector('#assistant-bar-collapse') as HTMLButtonElement;
+  const collapseButton = (): HTMLButtonElement => host.querySelector(BAR_FRAME.fold) as HTMLButtonElement;
   const roundButton = (): HTMLButtonElement | null => host.querySelector('#assistant-bar-expand');
-  const toggle = (): HTMLButtonElement => host.querySelector('#assistant-overlay-toggle') as HTMLButtonElement;
+  const toggle = (): HTMLButtonElement => host.querySelector(BAR_FRAME.conversation) as HTMLButtonElement;
   const press = async (key: string, target: Element = input(), init: KeyboardEventInit = {}): Promise<void> => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
     await settle(fixture);
@@ -228,6 +231,17 @@ describe('AssistantBarComponent', () => {
       await settle(fixture);
 
       expect(bubble()).toBeNull();
+    });
+
+    it('known gap of the shared bar: typedChange does not report a paste, so the bar listens to the input event itself and a pasted text closes the greeting', async () => {
+      await create([], SHORT);
+
+      input().value = 'Pasted';
+      input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', data: 'Pasted', bubbles: true }));
+      await settle(fixture);
+
+      expect(bubble()).toBeNull();
+      expect(sendButton()?.disabled).toBe(false);
     });
 
     it('closes when a question is asked', async () => {
@@ -366,7 +380,7 @@ describe('AssistantBarComponent', () => {
     await settle(fixture);
     expect(host.querySelector('app-assistant-transcript')).not.toBeNull();
     expect(toggle().getAttribute('aria-label')).toBe('Hide conversation');
-    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
 
     await press('Escape');
     expect(host.querySelector('app-assistant-transcript')).toBeNull();
@@ -520,6 +534,24 @@ describe('AssistantBarComponent', () => {
       expect(pressSpace('keydown').defaultPrevented).toBe(false);
       expect(capture.start).toHaveBeenCalledTimes(1);
       turns.running.set(false);
+    });
+
+    it('takes the held space back even when the field changed during the hold (restore always, as before the shared bar)', async () => {
+      rememberTalkMode();
+      await create();
+      await recognitionReady();
+      typeInto(input(), 'ab');
+      await settle(fixture);
+
+      expect(pressSpace('keydown').defaultPrevented).toBe(false);
+      typeInto(input(), 'ab x');
+      await flush();
+      await new Promise((resolve) => setTimeout(resolve, TalkKey.HOLD_MS + 50));
+      await flush();
+
+      expect(input().value).toBe('ab');
+      expect(mic.phase()).toBe('recording');
+      pressSpace('keyup');
     });
 
     it('sends a recording that the space bar held long enough once the key is let go', async () => {
@@ -862,20 +894,29 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('collapse to the round icon', () => {
-    it('shows the field and an angle-right command to fold it while the bar is open, with a label, a tooltip and aria-expanded', async () => {
+    it("shows the field and the frame's angle-right command to fold it while the bar is open, with a label and a tooltip", async () => {
       await create();
 
       expect(input()).not.toBeNull();
       expect(roundButton()).toBeNull();
       expect(collapseButton().getAttribute('aria-label')).toBe(COLLAPSE_LABEL);
       expect(collapseButton().getAttribute('title')).toBe(COLLAPSE_LABEL);
-      expect(collapseButton().getAttribute('aria-expanded')).toBe('true');
-      expect(collapseButton().getAttribute('aria-controls')).toBe('assistant-bar-row');
-      expect(host.querySelector('#assistant-bar-row')).not.toBeNull();
       expect(collapseButton().disabled).toBe(false);
       expect(textOf(collapseButton())).toBe('');
       expect(collapseButton().querySelector('svg[data-icon="angle-right"]')).not.toBeNull();
       expect(collapseButton().querySelector('svg[data-icon="robot"]')).toBeNull();
+    });
+
+    it('known gap of the shared bar: the fold command and the conversation toggle carry no aria-expanded, aria-controls or aria-disabled (the old commands did)', async () => {
+      await create();
+      toggle().click();
+      await settle(fixture);
+
+      for (const command of [collapseButton(), toggle()]) {
+        expect(command.getAttribute('aria-expanded')).toBeNull();
+        expect(command.getAttribute('aria-controls')).toBeNull();
+        expect(command.getAttribute('aria-disabled')).toBeNull();
+      }
     });
 
     it('folds to only the round robot button, stores that and keeps the typed text for the next unfolding', async () => {
@@ -888,7 +929,7 @@ describe('AssistantBarComponent', () => {
 
       expect(host.querySelectorAll('button').length).toBe(1);
       expect(input()).toBeNull();
-      expect(host.querySelector('#assistant-bar-grip')).toBeNull();
+      expect(host.querySelector(BAR_FRAME.grip)).toBeNull();
       expect(roundButton()?.getAttribute('aria-label')).toBe(EXPAND_LABEL);
       expect(roundButton()?.getAttribute('title')).toBe(EXPAND_LABEL);
       expect(roundButton()?.getAttribute('aria-expanded')).toBe('false');
@@ -984,7 +1025,7 @@ describe('AssistantBarComponent', () => {
       expect(roundButton()).toBeNull();
     });
 
-    it('cannot fold while a recording runs, the permission is asked or the audio is sent, and says so with disabled and aria-disabled', async () => {
+    it('cannot fold while a recording runs, the permission is asked or the audio is sent, and says so with disabled', async () => {
       await create();
       await recognitionReady();
       const letGo = capture.opening();
@@ -999,7 +1040,6 @@ describe('AssistantBarComponent', () => {
         await flush();
         expect(mic.phase()).toBe(phase);
         expect(collapseButton().disabled).toBe(true);
-        expect(collapseButton().getAttribute('aria-disabled')).toBe('true');
         collapseButton().click();
         await settle(fixture);
         expect(roundButton()).toBeNull();
@@ -1010,7 +1050,6 @@ describe('AssistantBarComponent', () => {
       await flush();
       expect(mic.phase()).toBe('idle');
       expect(collapseButton().disabled).toBe(false);
-      expect(collapseButton().getAttribute('aria-disabled')).toBe('false');
     });
 
     it('cannot fold while a question is answered, and can again afterwards', async () => {
@@ -1021,7 +1060,6 @@ describe('AssistantBarComponent', () => {
 
       expect(turns.running()).toBe(true);
       expect(collapseButton().disabled).toBe(true);
-      expect(collapseButton().getAttribute('aria-disabled')).toBe('true');
       collapseButton().click();
       await settle(fixture);
       expect(input()).not.toBeNull();
@@ -1068,7 +1106,7 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('position', () => {
-    const grip = (): HTMLButtonElement => host.querySelector('#assistant-bar-grip') as HTMLButtonElement;
+    const grip = (): HTMLButtonElement => host.querySelector(BAR_FRAME.grip) as HTMLButtonElement;
     const shift = (): { x: number; y: number } => {
       const match = TRANSLATION.exec(host.style.transform);
       return match === null ? { x: 0, y: 0 } : { x: Number(match[1]), y: Number(match[2]) };
@@ -1142,8 +1180,7 @@ describe('AssistantBarComponent', () => {
       expect(grip().tabIndex).toBe(0);
       expect(grip().getAttribute('aria-label')).toBe(GRIP_LABEL);
       expect(grip().getAttribute('title')).toBe(GRIP_LABEL);
-      expect(grip().getAttribute('aria-keyshortcuts')).toBe('ArrowLeft ArrowRight ArrowUp ArrowDown Home');
-      expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).toBe('Drag, or use the arrow keys. Double-click or Home returns it to its place.');
+      expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).toBe(GRIP_HINT);
       expect(textOf(grip())).toBe('');
       expect(grip().querySelector('svg')).not.toBeNull();
     });
@@ -1155,7 +1192,7 @@ describe('AssistantBarComponent', () => {
       expect(stored()).toBeNull();
     });
 
-    it('follows a drag of the grip, captures the pointer and stores the place when the pointer is released', async () => {
+    it('known gap of the shared bar: moveStarted carries no start position, so the drag is measured from the pointerdown of the same press', async () => {
       await createWithGrip();
 
       pointer('pointerdown', grip(), 400, 700);
@@ -1171,9 +1208,9 @@ describe('AssistantBarComponent', () => {
     it('works with a finger and a pen too', async () => {
       await createWithGrip();
 
-      pointer('pointerdown', grip(), 0, 0, { pointerType: 'touch', button: -1 });
-      pointer('pointermove', grip(), 20, -30, { pointerType: 'touch', button: -1 });
-      pointer('pointerup', grip(), 20, -30, { pointerType: 'touch', button: -1 });
+      pointer('pointerdown', grip(), 0, 0, { pointerType: 'touch' });
+      pointer('pointermove', grip(), 20, -30, { pointerType: 'touch' });
+      pointer('pointerup', grip(), 20, -30, { pointerType: 'touch' });
       expect(shift()).toEqual({ x: 20, y: -30 });
 
       pointer('pointerdown', grip(), 0, 0, { pointerType: 'pen' });
@@ -1272,7 +1309,7 @@ describe('AssistantBarComponent', () => {
       expect(shift()).toEqual({ x: 20, y: -10 });
     });
 
-    it('does not drag when the pointer cannot be captured', async () => {
+    it('known gap of the shared bar: a pointer that cannot be captured still drags (the old bar did not drag)', async () => {
       await createWithGrip();
       grip().setPointerCapture = vi.fn(() => {
         throw new DOMException('gone', 'InvalidStateError');
@@ -1281,7 +1318,25 @@ describe('AssistantBarComponent', () => {
       expect(() => pointer('pointerdown', grip(), 0, 0)).not.toThrow();
       pointer('pointermove', grip(), 50, -50);
 
-      expect(host.style.transform).toBe('');
+      expect(shift()).toEqual({ x: 50, y: -50 });
+    });
+
+    it('keeps the press from selecting text or moving the focus, so the drag stays a drag', async () => {
+      await createWithGrip();
+
+      const press = new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, bubbles: true, cancelable: true });
+      grip().dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('does not cancel a press outside the grip', async () => {
+      await createWithGrip();
+
+      const press = new PointerEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, bubbles: true, cancelable: true });
+      input().dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(false);
     });
 
     it('moves nothing when the pointer is dragged on the text field, and the field keeps working', async () => {
@@ -1300,42 +1355,49 @@ describe('AssistantBarComponent', () => {
       expect(sendButton()?.disabled).toBe(false);
     });
 
-    it('moves with the arrow keys in steps and stores each place', async () => {
+    it("moves with the arrow keys in the frame's step and stores each place", async () => {
       await createWithGrip();
 
       await press('ArrowUp', grip());
-      expect(shift()).toEqual({ x: 0, y: -16 });
+      expect(shift()).toEqual({ x: 0, y: -KEY_STEP });
       await press('ArrowRight', grip());
       await press('ArrowRight', grip());
-      expect(shift()).toEqual({ x: 32, y: -16 });
+      expect(shift()).toEqual({ x: 2 * KEY_STEP, y: -KEY_STEP });
       await press('ArrowLeft', grip());
       await press('ArrowDown', grip());
-      expect(shift()).toEqual({ x: 16, y: 0 });
-      expect(stored()).toBe('16,0');
+      expect(shift()).toEqual({ x: KEY_STEP, y: 0 });
+      expect(stored()).toBe(`${KEY_STEP},0`);
     });
 
-    it('does not move past the edge with the arrow keys, and leaves keys with a modifier alone', async () => {
+    it('does not move past the edge with the arrow keys, and leaves other keys alone', async () => {
       await createWithGrip();
 
-      for (let step = 0; step < 10; step++) await press('ArrowRight', grip());
+      for (let step = 0; step < 12; step++) await press('ArrowRight', grip());
       expect(shift().x).toBe(100);
 
-      await press('ArrowLeft', grip(), { ctrlKey: true });
       await press('a', grip());
       expect(shift().x).toBe(100);
+    });
+
+    it('known gap of the shared bar: an arrow key with a modifier moves the bar too (the old bar left it alone)', async () => {
+      await createWithGrip();
+
+      await press('ArrowRight', grip(), { ctrlKey: true });
+
+      expect(shift()).toEqual({ x: KEY_STEP, y: 0 });
     });
 
     it('returns to the default place with Home and with a double click, and forgets the stored place', async () => {
       await createWithGrip();
       await press('ArrowUp', grip());
-      expect(stored()).toBe('0,-16');
+      expect(stored()).toBe(`0,${-KEY_STEP}`);
 
       await press('Home', grip());
       expect(host.style.transform).toBe('');
       expect(stored()).toBeNull();
 
       await press('ArrowUp', grip());
-      expect(stored()).toBe('0,-16');
+      expect(stored()).toBe(`0,${-KEY_STEP}`);
       pointer('pointerdown', grip(), 0, 0);
       pointer('pointerup', grip(), 0, 0);
       grip().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -1354,6 +1416,19 @@ describe('AssistantBarComponent', () => {
 
       grip().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       expect(host.style.transform).toBe('');
+    });
+
+    it('takes Home right after a drag as a reset, once the double-click time has passed', async () => {
+      await createWithGrip();
+      const clock = vi.spyOn(performance, 'now');
+      clock.mockReturnValue(1000);
+      drag(grip(), [0, 0], [30, -30]);
+
+      clock.mockReturnValue(1000 + DOUBLE_CLICK_GUARD_MS + 1);
+      await press('Home', grip());
+
+      expect(host.style.transform).toBe('');
+      expect(stored()).toBeNull();
     });
 
     it('is placed where it was left when it appears', async () => {
@@ -1439,10 +1514,13 @@ describe('AssistantBarComponent', () => {
       await settle(fixture);
       expect(host.querySelector('app-assistant-transcript')?.classList.contains('bar-transcript-below')).toBe(false);
 
+      const clock = vi.spyOn(performance, 'now');
+      clock.mockReturnValue(1000);
       drag(grip(), [0, 0], [0, -9000]);
       await settle(fixture);
       expect(host.querySelector('app-assistant-transcript')?.classList.contains('bar-transcript-below')).toBe(true);
 
+      clock.mockReturnValue(1000 + DOUBLE_CLICK_GUARD_MS + 1);
       await press('Home', grip());
       await settle(fixture);
       expect(host.querySelector('app-assistant-transcript')?.classList.contains('bar-transcript-below')).toBe(false);

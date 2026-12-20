@@ -15,14 +15,12 @@
   } @else {
     <kc-bar
       #bar
-      id="assistant-bar-row"
       class="bar-frame"
       [role]="barRole"
-      [roleName]="'assistant.title' | translate"
+      [roleName]="'assistant.bar.role-name' | translate"
       [speech]="mic"
-      [showGrip]="false"
-      [showFold]="false"
-      [showConversation]="false"
+      [canFold]="canCollapse()"
+      [conversationShown]="turns.overlayOpen()"
       [ownSpeechMessage]="false"
       [canSend]="canSend()"
       [busy]="turns.running()"
@@ -30,6 +28,14 @@
       (stopRequested)="stop()"
       (dictated)="onDictated($event)"
       (escaped)="onEscape()"
+      (foldRequested)="fold()"
+      (conversationToggled)="turns.toggleOverlay()"
+      (moveStarted)="onMoveStarted()"
+      (pointerMoved)="onPointerMoved($event)"
+      (pointerEnded)="onPointerEnded()"
+      (movedBy)="onMovedBy($event)"
+      (moveReset)="onMoveReset()"
+      (pointerdown)="onFramePointerDown($event)"
       (click)="onFrameClick($event)"
     >
       <div kcBarAbove class="bar-greeting" [class.bar-greeting-below]="overlaySide() === 'below'">
@@ -39,38 +45,6 @@
       @if (turns.overlayOpen()) {
         <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" />
       }
-      <button
-        appIconCommand
-        type="button"
-        class="bar-grip"
-        id="assistant-bar-grip"
-        [label]="'assistant.bar.move' | translate"
-        aria-describedby="assistant-bar-grip-hint"
-        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
-        (pointerdown)="onGripDown($event)"
-        (pointermove)="onGripMove($event)"
-        (pointerup)="onGripEnd($event)"
-        (pointercancel)="onGripEnd($event)"
-        (lostpointercapture)="onGripEnd($event)"
-        (keydown)="onGripKey($event)"
-        (dblclick)="onGripDoubleClick()"
-      >
-        <fa-icon [icon]="icons.grip" aria-hidden="true" />
-      </button>
-      <span class="visually-hidden" id="assistant-bar-grip-hint">{{ 'assistant.bar.move-hint' | translate }}</span>
-      <button
-        appIconCommand
-        type="button"
-        id="assistant-bar-collapse"
-        [label]="'assistant.bar.collapse' | translate"
-        aria-expanded="true"
-        aria-controls="assistant-bar-row"
-        [disabled]="!canCollapse()"
-        [attr.aria-disabled]="!canCollapse()"
-        (click)="fold()"
-      >
-        <fa-icon class="bar-fold-icon" [icon]="icons.fold" aria-hidden="true" />
-      </button>
       @if (mic.localUnreachable()) {
         <kc-speech-local-unreachable-hint class="bar-hint" id="assistant-microphone-unreachable" />
       } @else if (mic.messageKey(); as key) {
@@ -86,6 +60,7 @@
         [value]="text()"
         [kcBarField]="text()"
         [kcBarTalk]="bar.holdToTalk()"
+        kcBarRestore="always"
         [placeholder]="(mic.available() && mic.talkMode() ? 'assistant.input.placeholder-talk' : 'assistant.input.placeholder') | translate"
         [attr.aria-label]="'assistant.input.label' | translate"
         #field
@@ -117,19 +92,6 @@
           <fa-icon [icon]="icons.stopSpeaking" aria-hidden="true" />
         </button>
       }
-      <button
-        kcBarTrailing
-        appIconCommand
-        type="button"
-        id="assistant-overlay-toggle"
-        [tone]="turns.overlayOpen() ? 'active' : 'default'"
-        [label]="(turns.overlayOpen() ? 'assistant.overlay.close' : 'assistant.overlay.open') | translate"
-        [attr.aria-expanded]="turns.overlayOpen()"
-        [attr.aria-controls]="turns.overlayOpen() ? 'assistant-log' : null"
-        (click)="turns.toggleOverlay()"
-      >
-        <fa-icon [icon]="icons.overlay" aria-hidden="true" />
-      </button>
     </kc-bar>
   }
 </div>

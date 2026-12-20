@@ -31,8 +31,8 @@ import { AssistantBarComponent } from './assistant-bar.component';
 const HISTORY_URL = '/api/assistant/history';
 const GUIDE_AT_START_URL = '/api/channel-setup/auto-open?atStart=true';
 const WELCOME_URL = '/api/assistant/welcome';
-const ROLE_NAME = 'Assistant';
-const BAR_NAME = 'Dodi';
+const ROLE_NAME = 'Distill';
+const BAR_NAME = 'Giano';
 
 describe('AssistantBarComponent on the shared frame', () => {
   let fixture: ComponentFixture<AssistantBarComponent>;
@@ -149,7 +149,7 @@ describe('AssistantBarComponent on the shared frame', () => {
     globalThis.localStorage.clear();
   });
 
-  it('draws the row as a labelled group with the listen stripe and the ear icon, named by the assistant', async () => {
+  it('draws the row as a labelled group with the listen stripe and the ear icon, named by the app and the shared bar', async () => {
     await create();
 
     const row = host.querySelector(BAR_FRAME.row) as HTMLElement;
@@ -182,13 +182,17 @@ describe('AssistantBarComponent on the shared frame', () => {
     expect(input().value).toBe('');
   });
 
-  it('does not send on Enter with Shift', async () => {
+  it('does not send on Shift+Enter and leaves the key to the field, so a new line is not blocked', async () => {
     await create();
     await type('Hello');
+    const event = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });
 
-    await press('Enter', input(), { shiftKey: true });
+    input().dispatchEvent(event);
+    await settle(fixture);
 
     expect(open).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+    expect(input().value).toBe('Hello');
   });
 
   it('puts a recognised text behind what was typed and announces it as dictated, whether the model corrected it or not', async () => {
