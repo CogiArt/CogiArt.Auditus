@@ -9,7 +9,12 @@
  * recognised text goes into the field, where the owner sends it. When the server smoothed the dictation, an icon command "Original einsetzen" puts the text
  * before the smoothing into the field instead, offered only while the field still holds exactly what the recording put there and
  * nothing was sent. While the microphone listens over a spoken reply (speech interruption), the icon is in its
- * active tone and its label says so. The bar can be moved: a grip icon at its start is dragged with the mouse, a finger or a pen
+ * active tone and its label says so.
+ * The microphone is the headless speech input of Klacks.Common (SpeechInputController, provided by the bar itself) with its hold-to-talk
+ * directive; the controller keeps how the AI correction of the last text went (resetCorrection after the text was sent; the bar does not
+ * show a mark for it yet), reads the state of the recognition when the bar appears, when the window gets the focus and when the speech
+ * settings changed, and says when the local speech service does not answer (the bar then shows the hint of the library with the model
+ * choice in the place of the microphone text). The bar can be moved: a grip icon at its start is dragged with the mouse, a finger or a pen
  * (pointer events, so the text field and the microphone never start a drag) or moved with the arrow keys; double-click or Home
  * returns it to its default place. It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
  * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
@@ -40,21 +45,26 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import {
+  KcHoldToTalkDirective,
+  KcSpeechLocalUnreachableHintComponent,
+  SpeechInput,
+  SpeechInputController,
+  SpeechLimits,
+  SpeechSettingsRevisionService,
+} from '@klacks/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { AssistantBarCollapseService } from '../../../application/assistant/assistant-bar-collapse.service';
 import { AssistantBarPositionService } from '../../../application/assistant/assistant-bar-position.service';
 import { AssistantExplainService } from '../../../application/assistant/assistant-explain.service';
-import { AssistantMicrophoneService } from '../../../application/assistant/assistant-microphone.service';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { ChannelSetupGuideService } from '../../../application/channel-setup/channel-setup-guide.service';
-import { AssistantSpeech } from '../../../domain/constants/assistant-speech.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../../domain/constants/assistant.constants';
 import { AssistantBarPosition } from '../../../domain/constants/assistant-bar-position.constants';
 import { EXPLAIN_TOPICS } from '../../../domain/constants/explain-topics.constants';
-import { SpeechLimits } from '../../../domain/constants/speech.constants';
 import { BAR_HOME, clampBarOffset, isBarHome, moveOfKey, overlayPlacementOf, shiftBarRect } from '../../../domain/helpers/assistant-bar-position.helper';
 import { appendTranscript } from '../../../domain/helpers/transcript-append.helper';
 import { AssistantBarDrag } from '../../../domain/models/assistant/assistant-bar-drag.interface';
@@ -68,26 +78,36 @@ import { AssistantGreetingBubbleComponent } from '../assistant-greeting/assistan
 import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-transcript.component';
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
-import { HoldToTalkDirective } from './hold-to-talk.directive';
 
 @Component({
   selector: 'app-assistant-bar',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, HoldToTalkDirective, AssistantTranscriptComponent, AssistantGreetingBubbleComponent, ChannelSetupBubbleComponent],
+  imports: [
+    TranslateModule,
+    FaIconComponent,
+    IconCommandDirective,
+    KcHoldToTalkDirective,
+    KcSpeechLocalUnreachableHintComponent,
+    AssistantTranscriptComponent,
+    AssistantGreetingBubbleComponent,
+    ChannelSetupBubbleComponent,
+  ],
+  providers: [SpeechInputController],
   templateUrl: './assistant-bar.component.html',
   styleUrl: './assistant-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:resize)': 'refit()', '[class.bar-over-dialog]': 'overDialog()' },
+  host: { '(window:resize)': 'refit()', '(window:focus)': 'mic.refresh()', '[class.bar-over-dialog]': 'overDialog()' },
 })
 export class AssistantBarComponent implements OnInit {
   protected readonly turns = inject(AssistantTurnService);
   protected readonly speech = inject(AssistantSpeechService);
-  protected readonly mic = inject(AssistantMicrophoneService);
+  protected readonly mic = inject(SpeechInputController);
   private readonly greeting = inject(StartGreetingService);
   private readonly position = inject(AssistantBarPositionService);
   private readonly collapseState = inject(AssistantBarCollapseService);
   private readonly channelGuide = inject(ChannelSetupGuideService);
   private readonly explain = inject(AssistantExplainService);
   private readonly translate = inject(TranslateService);
+  private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -101,7 +121,7 @@ export class AssistantBarComponent implements OnInit {
   protected readonly icons = ASSISTANT_BAR_ICONS;
   protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
   protected readonly meterBars = Array.from({ length: SpeechLimits.LEVEL_BAR_COUNT }, (_, index) => index);
-  protected readonly recordingSeconds = AssistantSpeech.RECORDING_SECONDS;
+  protected readonly recordingSeconds = SpeechInput.RECORDING_SECONDS;
   protected readonly meterMax = SpeechLimits.LEVEL_BAR_COUNT;
   protected readonly text = signal('');
   private readonly originalOffer = signal<OriginalTranscriptOffer | null>(null);
@@ -130,6 +150,10 @@ export class AssistantBarComponent implements OnInit {
       this.mic.cancel();
     });
     effect(() => {
+      this.settingsRevision();
+      untracked(() => this.mic.refresh());
+    });
+    effect(() => {
       if (this.collapsed() && (this.turns.running() || this.turns.overlayOpen())) untracked(() => this.reveal(false));
     });
     effect(() => {
@@ -153,7 +177,6 @@ export class AssistantBarComponent implements OnInit {
   ngOnInit(): void {
     this.turns.loadHistory();
     this.speech.refresh();
-    this.mic.refresh();
     this.channelGuide.offerAtStart();
     if (!this.collapsed()) this.greeting.start();
   }
@@ -292,6 +315,7 @@ export class AssistantBarComponent implements OnInit {
     const question = this.text();
     this.text.set('');
     this.originalOffer.set(null);
+    this.mic.resetCorrection();
     this.greeting.dismiss();
     this.speech.prepare();
     void this.turns.send(question);

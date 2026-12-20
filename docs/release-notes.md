@@ -5,6 +5,30 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-20: speech on the controllers of Klacks.Common (D0)
+
+- Für dich: Mikrofon, Leertaste, Vorlesen und die vier Karten im Bereich «Sprache» (Spracherkennung, Sprachausgabe, Namensliste,
+  Mikrofon & Spracherkennung Test) laufen jetzt auf der gemeinsamen Bibliothek, wie in Pennino. Bedienung und gespeicherte
+  Einstellungen (Mikrofon, Sprechpause, Unterbrechen, Sprechmodus) bleiben. Was sich ändert: Eine Aufnahme stoppt immer zuerst die
+  vorgelesene Antwort. Antwortet der lokale Sprachdienst nicht, sagt die Leiste das mit dem Knopf «Modell wählen» (öffnet die
+  Spracheinstellungen); es schaltet nie von selbst um. Mit der Leertaste wird das Feld nur noch zurückgesetzt, wenn du zwischendurch
+  nichts getippt und den Cursor nicht bewegt hast. Kann die Stimme nicht sprechen, bleibt die Antwort Text und ein stiller Hinweis
+  nennt den Grund, einmal pro Sitzung. Beim Speichern der Spracheinstellungen erscheint kein Hinweis «Gespeichert» mehr (die
+  Bibliothek kennt ihn nicht). Einmalig: Die aufgeklappten Erklärungen der Sprachkarten (Ids mit neuem Präfix `kc-`) sind danach
+  alle wieder zugeklappt; alle anderen Erklärungen behalten ihren Zustand. Die Karten behalten Lautsprecher und Erklär-Symbol.
+- Live prüfen: Echtes Mikrofon (Chrome oder Edge): Symbol anklicken, sprechen, Text erscheint; Leertaste halten in leerem Feld und
+  in einem Feld mit Text (das Leerzeichen wird zurückgenommen, nur wenn nichts getippt wurde); Aufnahme während einer vorgelesenen Antwort
+  (Stimme stoppt zuerst); Unterbrechen beim Sprechen (Barge-in) nur live prüfbar; Handy: Symbol nimmt selbst auf; Mikrofontest-Karte
+  (Prüfung, Aufnahme, Wiedergabe) und Namensliste; ohne laufenden Sprachdienst der Hinweis mit «Modell wählen».
+- Dodi: ja, Wissenstext `MicrophoneInput` (Aufnahme stoppt die Stimme zuerst, Hinweis «Modell wählen», Leertaste nur bei
+  unverändertem Feld).
+- Technical: `AssistantMicrophoneService`, the local audio capture, playback queue, speech preferences, the four card pages and
+  their data services (139 files with specs and templates) are deleted; the bar provides the library's `SpeechInputController`
+  (`kcHoldToTalk`, `kc-speech-local-unreachable-hint`), `AssistantSpeechService` is a thin facade over `SpeechOutputController`, the cards
+  are the library's `kc-speech-*-card` components, `KC_SPEECH_SETTINGS_OPENER` navigates to `/settings#speech`, the seven pseudonym
+  token prefixes are `spokenTokenPrefixes`. New `ExplanationExtrasComponent` (config `explanationExtras`) gives the library's
+  explanations Distill's speaker and explain icon. No API, database or storage-key change.
+
 ### 2026-12-19: external AI tools (MCP) on Klacks.Common
 
 - Für dich: Die Karte «Externe KI-Werkzeuge (MCP)» sieht jetzt aus und funktioniert wie in Pennino. Statt «Schlüssel» heisst es

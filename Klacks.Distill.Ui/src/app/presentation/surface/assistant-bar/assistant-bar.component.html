@@ -20,7 +20,9 @@
       <app-channel-setup-bubble />
       <app-assistant-greeting-bubble (closed)="focusField()" />
     </div>
-    @if (mic.messageKey(); as key) {
+    @if (mic.localUnreachable()) {
+      <kc-speech-local-unreachable-hint class="bar-hint bar-hint-unreachable" id="assistant-microphone-unreachable" />
+    } @else if (mic.messageKey(); as key) {
       <p class="bar-hint" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
     }
     <div class="bar-row" id="assistant-bar-row" #row>
@@ -67,7 +69,7 @@
         [placeholder]="(mic.available() && mic.talkMode() ? 'assistant.input.placeholder-talk' : 'assistant.input.placeholder') | translate"
         [attr.aria-label]="'assistant.input.label' | translate"
         #field
-        [appHoldToTalk]="canTalk()"
+        [kcHoldToTalk]="canTalk()"
         (talkStart)="mic.talk()"
         (talkEnd)="mic.endTalk()"
         (talkCancel)="mic.cancel()"

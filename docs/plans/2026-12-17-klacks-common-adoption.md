@@ -1,6 +1,6 @@
 # Plan: Distill adopts Klacks.Common (theme/language, speech, LLM area, model install)
 
-Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); **pin raised to `2384c72`** (2026-12-18, see "Pin 2384c72: status"); slices 3-5 open.
+Date: 2026-12-17. Written on PC 1. Status: **slice 0 done** (2026-12-17, see "Slice 0: status" below); **slice 1 done** (2026-12-18, see "Slice 1: status"); **slice 2 done** (2026-12-18, see "Slice 2: status"); **pin raised to `2384c72`** (2026-12-18, see "Pin 2384c72: status"); **slice 3 done in step D0** (2026-12-20, see "Slice 3: status"; the gate D0.8 with the owner's live test is open); slices 4-5 open.
 
 - **Owner decision 2026-12-17:** PC 2 builds `Klacks.Common` (Angular lib sources + .NET lib, git submodule); PC 1 integrates it into
   Pennino and Distill. Distill ends up using the library for theme/language, speech (recognition cloud + local Klacks.Stt, name
@@ -399,6 +399,23 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
   change in Distill. Initial bundle 1.04 MB -> 1.00 MB (1,003.51 kB raw, 3.51 kB over the 1 MB budget warning): open finding (b) of
   slice 1 is smaller but not closed; the rest comes from the `appearance` and `core` barrels (library request, see the divergences
   document).
+
+### Slice 3: status (2026-12-20, step D0, not deployed)
+
+- Done as D0.0 to D0.7 of `docs/unified-client/2026-12-20-distill-d0-speech-stack-plan.md` in the super-repo: library pin with the
+  `svg-core` mappings (D0.0), configuration with `spokenTokenPrefixes`, `KC_SPEECH_SETTINGS_OPENER` and `explanationExtras` (D0.2), the
+  `AssistantSpeechService` facade over `SpeechOutputController` (D0.3), the bar on `SpeechInputController` with `[kcHoldToTalk]` and the
+  unreachable hint (D0.4), the four library cards in the settings with the ten `SPEECH_REQUIRED_APP_KEYS` (D0.5), the deletion of the
+  local speech stack (D0.6: 139 files with specs and templates, the `SPEECH_*` routes, five storage keys, `assistant-speech.constants`),
+  and Dodi, release notes and README (D0.7).
+- Kept on purpose: `speech-model-licences.constants.ts`, the transcript-append helper and `originalOffer`, `BRIEFING_SPEECH_ID`,
+  `ALERTS_MISSING_SPEECH_ID`. The browser keys `distill.audio-input-device`, `distill.audio-input-label`, `distill.speech-pause-ms`,
+  `distill.barge-in`, `distill.talk-mode` are unchanged but now owned by the library (guard `cookie-only-session`).
+- Known differences, all in `docs/release-notes.md`: hold-to-talk takes the typed space back only while the field is unchanged;
+  the opened state of the speech explanations is lost once (ids with `kc-`); no "Saved" toast after saving the speech settings (the
+  library's notifier has no `success`); the library's "uncorrected" mark is state only, not shown yet.
+- Open: D0.8 (browser run with a fake microphone on a local Distill, then the owner's live test with a real microphone, space bar,
+  phone and barge-in).
 
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 

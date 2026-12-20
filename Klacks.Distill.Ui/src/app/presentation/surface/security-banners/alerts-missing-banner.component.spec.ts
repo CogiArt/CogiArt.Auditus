@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
 import { OwnerNotificationOverview } from '../../../domain/models/owner-notifications/owner-notification-overview.interface';
-import { VoiceStatus } from '../../../domain/models/speech/voice-status.interface';
+import { VoiceStatus } from '@klacks/common/speech';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { ownerNotificationOverviewOf } from '../../../testing/owner-notifications.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';

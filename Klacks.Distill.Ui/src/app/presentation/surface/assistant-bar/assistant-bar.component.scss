@@ -83,6 +83,11 @@
   font-size: var(--fontSizeBase);
 }
 
+.bar-hint-unreachable {
+  display: block;
+  padding-block-end: 0;
+}
+
 .meter {
   display: inline-flex;
   align-items: center;

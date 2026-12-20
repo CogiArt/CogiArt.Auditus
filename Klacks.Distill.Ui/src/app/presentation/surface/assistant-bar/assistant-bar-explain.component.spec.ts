@@ -6,9 +6,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
-import { Subject } from 'rxjs';
 import { AssistantExplainService } from '../../../application/assistant/assistant-explain.service';
-import { AssistantMicrophoneService } from '../../../application/assistant/assistant-microphone.service';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { AssistantBarCollapseService } from '../../../application/assistant/assistant-bar-collapse.service';
@@ -16,11 +14,11 @@ import { WAIT } from '../../../application/polling/wait.token';
 import { ASSISTANT_BAR_COLLAPSED_MARK } from '../../../domain/constants/assistant-bar-position.constants';
 import { StorageKeys } from '../../../domain/constants/storage-keys.constants';
 import { AssistantStreamEvent } from '../../../domain/models/assistant/assistant-stream-event.type';
-import { RecognisedSpeech } from '../../../domain/models/speech/recognised-speech.interface';
-import { TestPhase } from '../../../domain/models/speech/test-phase.type';
 import { DataAssistantStreamService } from '../../../infrastructure/api/data-assistant-stream.service';
 import { settle } from '../../../testing/dom.testing';
+import { FakeSpeechApi, UNREADY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantBarComponent } from './assistant-bar.component';
 
@@ -61,19 +59,8 @@ describe('AssistantBarComponent and the explain icons', () => {
       greetingSpoken: signal(false),
       speakGreeting: vi.fn(),
     };
-    const mic = {
-      refresh: vi.fn(),
-      toggle: vi.fn(),
-      cancel: vi.fn(),
-      clearMessage: vi.fn(),
-      available: signal(false),
-      phase: signal<TestPhase>('idle'),
-      listening: signal(false),
-      level: signal(0),
-      messageKey: signal<string | null>(null),
-      messageParams: signal<Readonly<Record<string, string>>>({}),
-      transcripts: new Subject<RecognisedSpeech>(),
-    };
+    const api = new FakeSpeechApi();
+    api.statusValue = { ...UNREADY_SPEECH, reason: 'NotConfigured' };
     TestBed.configureTestingModule({
       imports: [AssistantBarComponent],
       providers: [
@@ -82,7 +69,7 @@ describe('AssistantBarComponent and the explain icons', () => {
         englishTranslation(),
         { provide: DataAssistantStreamService, useValue: { open } },
         { provide: AssistantSpeechService, useValue: speech },
-        { provide: AssistantMicrophoneService, useValue: mic },
+        ...speechTesting(api),
         { provide: WAIT, useValue: new ManualWait().wait },
       ],
     });

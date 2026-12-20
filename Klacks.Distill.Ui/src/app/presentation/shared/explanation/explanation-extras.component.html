@@ -1,0 +1,6 @@
+@if (reading(); as speaker) {
+  <app-explanation-speaker [explanationId]="speaker.id" [text]="speaker.text" />
+}
+@if (explainTopic(); as topic) {
+  <app-explain-button [topic]="topic" [describedBy]="describedBy()" />
+}

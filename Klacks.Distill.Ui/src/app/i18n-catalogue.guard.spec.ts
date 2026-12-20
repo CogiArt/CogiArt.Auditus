@@ -6,12 +6,13 @@
  * without "ß" and without the formal address, French without the familiar address, and every key written in the code exists. Keys are always written out in
  * full in code (never built from pieces), so this scan sees all of them. The Klacks.Common library merges its own texts under Distill's
  * (Distill's text wins): every language file holds the texts the library asks the app to word (missingAppKeys of the appearance card,
- * MCP_REQUIRED_APP_KEYS of the MCP token card),
+ * MCP_REQUIRED_APP_KEYS of the MCP token card, SPEECH_REQUIRED_APP_KEYS of the four speech cards),
  * and Distill words every text of the library's theme and appearance areas itself, so the profile page keeps Distill's wording.
  */
 import { APPEARANCE_REQUIRED_APP_KEYS, missingAppKeys } from '@klacks/common/appearance';
 import { missingRequiredAppKeys } from '@klacks/common/core';
 import { MCP_REQUIRED_APP_KEYS } from '@klacks/common/mcp';
+import { SPEECH_REQUIRED_APP_KEYS } from '@klacks/common/speech';
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -123,6 +124,8 @@ describe('i18n catalogue', () => {
     expect(APPEARANCE_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
     expect(missingAppKeys(catalogue(language) as Record<string, string>)).toEqual([]);
     expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, MCP_REQUIRED_APP_KEYS)).toEqual([]);
+    expect(SPEECH_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
+    expect(missingRequiredAppKeys(catalogue(language) as Record<string, string>, SPEECH_REQUIRED_APP_KEYS)).toEqual([]);
   });
 
   it.each(LANGUAGES)("words in %s every text of the library's theme and appearance areas itself", (language) => {

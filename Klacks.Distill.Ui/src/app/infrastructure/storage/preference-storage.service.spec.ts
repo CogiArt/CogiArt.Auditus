@@ -2,7 +2,6 @@
 
 import { TestBed } from '@angular/core/testing';
 import { StorageKeys } from '../../domain/constants/storage-keys.constants';
-import { toAudioDeviceId } from '../../domain/helpers/audio-device-id.helper';
 import { toSeenUntilTimestamp } from '../../domain/helpers/seen-mark.helper';
 import { PreferenceStorageService } from './preference-storage.service';
 
@@ -42,31 +41,12 @@ describe('PreferenceStorageService', () => {
     expect(storage.read(StorageKeys.NOTES_SEEN_UNTIL)).toBe('2026-11-28T09:30:00.000Z');
   });
 
-  it('writes, reads and removes the chosen microphone', () => {
-    const deviceId = toAudioDeviceId('abc123');
-    expect(deviceId).not.toBeNull();
-    storage.write(StorageKeys.AUDIO_INPUT_DEVICE, deviceId as NonNullable<typeof deviceId>);
-    expect(storage.read(StorageKeys.AUDIO_INPUT_DEVICE)).toBe('abc123');
-
-    storage.remove(StorageKeys.AUDIO_INPUT_DEVICE);
-
-    expect(storage.read(StorageKeys.AUDIO_INPUT_DEVICE)).toBeNull();
-  });
-
-  it('writes and reads the speech pause and the switch for speech interruption', () => {
-    storage.write(StorageKeys.SPEECH_PAUSE_MS, '1500');
-    storage.write(StorageKeys.BARGE_IN, 'on');
-
-    expect(storage.read(StorageKeys.SPEECH_PAUSE_MS)).toBe('1500');
-    expect(storage.read(StorageKeys.BARGE_IN)).toBe('on');
-  });
-
   it('removes nothing, without throwing, when the browser storage throws', () => {
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked');
     });
 
-    expect(() => storage.remove(StorageKeys.AUDIO_INPUT_DEVICE)).not.toThrow();
+    expect(() => storage.remove(StorageKeys.ASSISTANT_BAR_OFFSET)).not.toThrow();
   });
 
   it('reads nothing and writes nothing, without throwing, when the browser storage throws', () => {
@@ -119,38 +99,13 @@ describe('PreferenceStorageService', () => {
       // @ts-expect-error -- the folded state is 'collapsed', never free text
       storage.write(StorageKeys.ASSISTANT_BAR_COLLAPSED, JSON.stringify(notes));
     };
-    const writeAnyString = (value: string): void => {
-      // @ts-expect-error -- a plain string is not an allowed value either
-      storage.write(StorageKeys.BARGE_IN, value);
-    };
-
     const writeNotesAsSeenMark = (): void => {
       // @ts-expect-error -- the seen-until mark is a timestamp made by toSeenUntilTimestamp, never free text
       storage.write(StorageKeys.NOTES_SEEN_UNTIL, JSON.stringify(notes));
     };
 
-    const writeFreeTextAsDevice = (): void => {
-      // @ts-expect-error -- the microphone is an id made by toAudioDeviceId, never free text
-      storage.write(StorageKeys.AUDIO_INPUT_DEVICE, JSON.stringify(notes));
-    };
-
-    const writeFreeTextAsLabel = (): void => {
-      // @ts-expect-error -- the microphone name is a label made by toAudioDeviceLabel, never free text
-      storage.write(StorageKeys.AUDIO_INPUT_LABEL, JSON.stringify(notes));
-    };
-
-    const writeFreeTextAsPause = (): void => {
-      // @ts-expect-error -- the speech pause is a number of milliseconds, never free text
-      storage.write(StorageKeys.SPEECH_PAUSE_MS, 'a note');
-    };
-    const writeFreeTextAsBargeIn = (): void => {
-      // @ts-expect-error -- speech interruption is "on" or "off", never free text
-      storage.write(StorageKeys.BARGE_IN, 'a note');
-    };
-
-    for (const attempt of [writeFreeTextAsPause, writeFreeTextAsBargeIn, writeFreeTextAsDevice, writeFreeTextAsLabel, writeNotesAsCollapsed, writeNotesAsSeenMark]) {
+    for (const attempt of [writeNotesAsCollapsed, writeNotesAsSeenMark]) {
       expect(attempt).toBeTypeOf('function');
     }
-    expect(writeAnyString).toBeTypeOf('function');
   });
 });

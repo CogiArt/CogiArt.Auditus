@@ -1,12 +1,15 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { readdirSync, readFileSync } from 'fs';
-import { dirname, join } from 'path';
+import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
-const SPEECH_CARDS = join(APP_ROOT, 'presentation', 'workplace', 'speech');
-const TEMPLATE_EXTENSION = '.component.html';
+const LIBRARY_SPEECH = resolve(APP_ROOT, '..', '..', '..', 'common', 'Klacks.Common', 'Klacks.Common.Ui', 'src', 'speech');
+const TEMPLATE_EXTENSION = '.html';
+const COMPONENT_EXTENSION = '.component.ts';
+const SPEC_SUFFIX = '.spec.ts';
+const INLINE_TEMPLATE = /template:\s*(`[^`]*`|'[^']*'|"[^"]*")/g;
 const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
   ['an address field', /type\s*=\s*["']url["']/i],
   ['a password or key field', /type\s*=\s*["']password["']|<app-password-input\b/i],
@@ -17,15 +20,51 @@ const RULE =
   'The speech cards never ask for the address of Klacks.Stt or a key: Distill knows the address itself (the start script hands ' +
   'it to the API) and every change saves itself, so there is no form and no save button.';
 
-describe('the speech cards ask for no address and no key', () => {
-  const templates = readdirSync(SPEECH_CARDS).filter((name) => name.endsWith(TEMPLATE_EXTENSION));
+interface Template {
+  readonly name: string;
+  readonly markup: string;
+}
 
-  it('scans the speech settings card and the voice card', () => {
-    expect(templates).toEqual(expect.arrayContaining(['speech-settings-card.component.html', 'speech-voice-card.component.html']));
+function filesOf(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? filesOf(path) : [path];
+  });
+}
+
+function templatesOf(path: string): Template[] {
+  const name = relative(LIBRARY_SPEECH, path).replace(/\\/g, '/');
+  const source = readFileSync(path, 'utf8');
+  if (path.endsWith(TEMPLATE_EXTENSION)) {
+    return [{ name, markup: source }];
+  }
+  if (path.endsWith(COMPONENT_EXTENSION) && !path.endsWith(SPEC_SUFFIX)) {
+    return [...source.matchAll(INLINE_TEMPLATE)].map((match) => ({ name: name + ' (inline template)', markup: match[1] }));
+  }
+  return [];
+}
+
+describe('the speech cards of Klacks.Common ask for no address and no key', () => {
+  const templates = filesOf(LIBRARY_SPEECH).flatMap(templatesOf);
+  const names = templates.map((template) => template.name);
+
+  it('scans the speech settings card, the voice card, the name list and the microphone test', () => {
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'settings/speech-settings-card.component.html',
+        'voice/speech-voice-card.component.html',
+        'glossary/speech-glossary-card.component.html',
+        'microphone/speech-microphone-test-card.component.html',
+      ]),
+    );
+  });
+
+  it('scans the inline template of a component too', () => {
+    expect(names).toContain('input/kc-speech-local-unreachable-hint.component.ts (inline template)');
   });
 
   it.each(FORBIDDEN)('no template has %s', (_name, pattern) => {
-    const offenders = templates.filter((name) => pattern.test(readFileSync(join(SPEECH_CARDS, name), 'utf8')));
+    const offenders = templates.filter((template) => pattern.test(template.markup)).map((template) => template.name);
 
     expect({ offenders, rule: RULE }).toEqual({ offenders: [], rule: RULE });
   });

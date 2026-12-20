@@ -7,6 +7,8 @@ import { answerChannelPluginReads } from '../../../testing/channel-plugins.testi
 import { answerMcpReads } from '../../../testing/mcp.testing';
 import { answerVaultReads } from '../../../testing/vault.testing';
 import { TestBed } from '@angular/core/testing';
+import { missingRequiredAppKeys } from '@klacks/common/core';
+import { SPEECH_REQUIRED_APP_KEYS } from '@klacks/common/speech';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -15,7 +17,11 @@ import { dashboardStatus } from '../../../testing/dashboard.testing';
 import { ownerNotificationSettingsOf } from '../../../testing/owner-notifications.testing';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
+import { readFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { FirstStepGuideService } from '../../../application/assistant/first-step-guide.service';
+import { CORE_LANGUAGES } from '../../../domain/constants/ui-languages.constants';
 import { SETTINGS_GUIDE_HIGHLIGHT_CLASS, SETTINGS_GUIDE_HIGHLIGHT_DURATION_PROPERTY, SETTINGS_GUIDE_HIGHLIGHT_MS } from './settings-guide.constants';
 import { SettingsComponent } from './settings.component';
 
@@ -34,6 +40,7 @@ const MICROSOFT_SETTINGS = '/api/microsoft-sign-in/settings';
 const SENDER_BLOCK_RULES = '/api/sender-block-rules';
 const PRIVATE_DESTINATIONS = '/api/private-destinations';
 const SETTINGS_URL = '/settings';
+const I18N_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'assets', 'i18n');
 
 describe('SettingsComponent', () => {
   let harness: RouterTestingHarness;
@@ -133,8 +140,8 @@ describe('SettingsComponent', () => {
     ]);
     expect(body('settings-section-ai').querySelector('app-ai-settings')).not.toBeNull();
     expect(body('settings-section-accounts').querySelector('app-accounts-card')).not.toBeNull();
-    expect(body('settings-section-speech').querySelector('app-speech-settings-card')).not.toBeNull();
-    expect(body('settings-section-speech').querySelector('app-speech-microphone-test-card')).not.toBeNull();
+    expect(body('settings-section-speech').querySelector('kc-speech-settings-card')).not.toBeNull();
+    expect(body('settings-section-speech').querySelector('kc-speech-microphone-test-card')).not.toBeNull();
     expect(body('settings-section-notifications').querySelector('app-owner-notification-settings-card')).not.toBeNull();
     expect(body('settings-section-mcp').querySelector('app-mcp-settings-card')).not.toBeNull();
     expect(body('settings-section-vault').querySelector('app-vault-settings-card')).not.toBeNull();
@@ -222,7 +229,7 @@ describe('SettingsComponent', () => {
   it('offers neither the profile nor the theme nor the page language: they stay on the profile page', async () => {
     await open();
 
-    expect(Array.from(host.querySelectorAll('select')).map((select) => select.id)).toEqual(['general-greeting', 'speech-engine', 'speech-model', 'voice-select', 'microphone-test-device']);
+    expect(Array.from(host.querySelectorAll('select')).map((select) => select.id)).toEqual(['general-greeting', 'kc-speech-engine', 'kc-speech-model', 'kc-voice-select', 'kc-microphone-test-device']);
     expect(host.querySelector('kc-appearance-card, app-profile-password')).toBeNull();
   });
 
@@ -231,14 +238,31 @@ describe('SettingsComponent', () => {
 
     const cards = Array.from(body('settings-section-speech').querySelectorAll('.container-profilline > *'));
     expect(cards.map((card) => card.tagName.toLowerCase())).toEqual([
-      'app-speech-settings-card',
-      'app-speech-glossary-card',
-      'app-speech-voice-card',
-      'app-speech-microphone-test-card',
+      'kc-speech-settings-card',
+      'kc-speech-glossary-card',
+      'kc-speech-voice-card',
+      'kc-speech-microphone-test-card',
     ]);
     expect(cards.every((card) => card.classList.contains('container-setting-small'))).toBe(true);
     expect(textOf(cards[1].querySelector('h3'))).toBe('Name list');
     expect(textOf(cards[3].querySelector('h3'))).toBe('Microphone & speech recognition test');
+  });
+
+  it('words the texts of the speech cards in Distill\'s own language, which wins over the wording of the library', async () => {
+    await open();
+
+    expect(textOf(host.querySelector('#kc-microphone-test-hint'))).toBe(
+      'Distill does not store the recording. It goes to Distill and on to your Klacks.Stt, or to the cloud provider when you chose a cloud model.',
+    );
+  });
+
+  describe.each([...CORE_LANGUAGES])('the language file %s', (language) => {
+    it('holds every text the speech cards of the library ask the app to word', () => {
+      const texts = JSON.parse(readFileSync(join(I18N_FOLDER, `${language}.json`), 'utf8')) as Record<string, string>;
+
+      expect(SPEECH_REQUIRED_APP_KEYS.length).toBeGreaterThan(0);
+      expect(missingRequiredAppKeys(texts, SPEECH_REQUIRED_APP_KEYS)).toEqual([]);
+    });
   });
 
   it('shows the hidden senders and then the approved private destinations after the accounts card in the accounts section, each in the width of a small card', async () => {
@@ -263,8 +287,8 @@ describe('SettingsComponent', () => {
   it('gives the speech card the anchor "speech" and does not scroll without the fragment', async () => {
     await open();
 
-    expect(host.querySelector('app-speech-settings-card')?.id).toBe('speech');
-    expect(textOf(host.querySelector('#speech-title'))).toBe('Speech recognition');
+    expect(host.querySelector('kc-speech-settings-card')?.id).toBe('speech');
+    expect(textOf(host.querySelector('#kc-speech-title'))).toBe('Speech recognition');
     expect(scrolled).toEqual([]);
   });
 
@@ -279,7 +303,7 @@ describe('SettingsComponent', () => {
 
     expect(body('settings-section-speech').hidden).toBe(false);
     http.expectNone(SPEECH_SETTINGS);
-    expect(host.querySelector('#speech-engine')).not.toBeNull();
+    expect(host.querySelector('#kc-speech-engine')).not.toBeNull();
   });
 
   describe('a link with the fragment "speech"', () => {

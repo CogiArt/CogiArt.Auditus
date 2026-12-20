@@ -4,23 +4,37 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslateLoader } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@klacks/common/core';
+import {
+  SpeechInputController,
+  SpeechPlaybackQueueService,
+  SpeechReason,
+  SpeechSettingsRevisionService,
+  SpeechStorageKeys,
+  TalkKey,
+} from '@klacks/common/speech';
+import { AudioCaptureService } from '@klacks/common/speech/media/audio-capture.service';
+import { MicrophoneAccessService } from '@klacks/common/speech/media/microphone-access.service';
 import { AssistantBarCollapseService } from '../../../application/assistant/assistant-bar-collapse.service';
-import { AssistantMicrophoneService } from '../../../application/assistant/assistant-microphone.service';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
 import { WAIT } from '../../../application/polling/wait.token';
+import { DISTILL_STORAGE_PREFIX } from '../../../domain/constants/klacks-common.constants';
 import { StartGreetingAnswer } from '../../../domain/models/assistant/start-greeting-answer.interface';
-import { RecognisedSpeech } from '../../../domain/models/speech/recognised-speech.interface';
-import { TestPhase } from '../../../domain/models/speech/test-phase.type';
 import { AssistantHistoryItem } from '../../../domain/models/assistant/assistant-history-item.interface';
 import { AssistantStreamEvent } from '../../../domain/models/assistant/assistant-stream-event.type';
 import { DataAssistantStreamService } from '../../../infrastructure/api/data-assistant-stream.service';
 import { settle, textOf, typeInto } from '../../../testing/dom.testing';
+import { fakeAudioCapture, FakeAudioCapture } from '../../../testing/fake-audio-capture.testing';
+import { FakeSpeechApi, READY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
+import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantBarComponent } from './assistant-bar.component';
 
@@ -38,6 +52,8 @@ const HEADER_HEIGHT = 65;
 const FOOTER_HEIGHT = 24;
 const DEFAULT_ROW = { left: 100, top: 700, right: 900, bottom: 760 };
 const DEFAULT_BUBBLE = { left: 846, top: 708, right: 890, bottom: 752 };
+const TALK_MODE_ON = 'on';
+const NOT_CONFIGURED_SPEECH = { engine: 'LocalStt', ready: false, reason: SpeechReason.NOT_CONFIGURED, chosenModel: 'NotNeeded' } as const;
 const TRANSLATION = /translate\((-?\d+)px, (-?\d+)px\)/;
 
 describe('AssistantBarComponent', () => {
@@ -48,23 +64,13 @@ describe('AssistantBarComponent', () => {
   let release: () => void;
   let welcomeBody: unknown;
   let open: ReturnType<typeof vi.fn>;
-  let mic: {
-    refresh: ReturnType<typeof vi.fn>;
-    press: ReturnType<typeof vi.fn>;
-    talk: ReturnType<typeof vi.fn>;
-    endTalk: ReturnType<typeof vi.fn>;
-    talkMode: ReturnType<typeof signal<boolean>>;
-    talkModeOffered: boolean;
-    cancel: ReturnType<typeof vi.fn>;
-    clearMessage: ReturnType<typeof vi.fn>;
-    available: ReturnType<typeof signal<boolean>>;
-    phase: ReturnType<typeof signal<TestPhase>>;
-    listening: ReturnType<typeof signal<boolean>>;
-    level: ReturnType<typeof signal<number>>;
-    messageKey: ReturnType<typeof signal<string | null>>;
-    messageParams: ReturnType<typeof signal<Readonly<Record<string, string>>>>;
-    transcripts: Subject<RecognisedSpeech>;
-  };
+  let mic: SpeechInputController;
+  let api: FakeSpeechApi;
+  let capture: FakeAudioCapture;
+  let access: { probe: ReturnType<typeof vi.fn>; microphoneGranted: ReturnType<typeof vi.fn> };
+  let playback: SpeechPlaybackQueueService;
+  let opened: number;
+  let withLibraryTexts: boolean;
   let speech: {
     refresh: ReturnType<typeof vi.fn>;
     prepare: ReturnType<typeof vi.fn>;
@@ -94,32 +100,19 @@ describe('AssistantBarComponent', () => {
       greetingSpoken: signal(false),
       speakGreeting: vi.fn(),
     };
-    mic = {
-      refresh: vi.fn(),
-      press: vi.fn(),
-      talk: vi.fn(),
-      endTalk: vi.fn(),
-      talkMode: signal(false),
-      talkModeOffered: true,
-      cancel: vi.fn(),
-      clearMessage: vi.fn(),
-      available: signal(false),
-      phase: signal<TestPhase>('idle'),
-      listening: signal(false),
-      level: signal(0),
-      messageKey: signal<string | null>(null),
-      messageParams: signal<Readonly<Record<string, string>>>({}),
-      transcripts: new Subject<RecognisedSpeech>(),
-    };
     TestBed.configureTestingModule({
       imports: [AssistantBarComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         englishTranslation(),
+        ...(withLibraryTexts ? [{ provide: TranslateLoader, useFactory: () => kcTranslateLoader(new BundledTranslateLoader()) }] : []),
         { provide: DataAssistantStreamService, useValue: { open } },
         { provide: AssistantSpeechService, useValue: speech },
-        { provide: AssistantMicrophoneService, useValue: mic },
+        ...speechTesting(api),
+        { provide: AudioCaptureService, useValue: capture },
+        { provide: MicrophoneAccessService, useValue: access },
+        { provide: KC_SPEECH_SETTINGS_OPENER, useValue: () => (opened += 1) },
         { provide: WAIT, useValue: new ManualWait().wait },
       ],
     });
@@ -127,7 +120,9 @@ describe('AssistantBarComponent', () => {
     http = TestBed.inject(HttpTestingController);
     turns = TestBed.inject(AssistantTurnService);
     TestBed.inject(Router).navigated = true;
+    playback = TestBed.inject(SpeechPlaybackQueueService);
     fixture = TestBed.createComponent(AssistantBarComponent);
+    mic = fixture.debugElement.injector.get(SpeechInputController);
     host = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne({ method: 'GET', url: HISTORY_URL }).flush(history);
@@ -152,7 +147,25 @@ describe('AssistantBarComponent', () => {
     await settle(fixture);
   };
 
-  beforeEach(() => globalThis.localStorage.clear());
+  const flush = async (): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  };
+  const recognitionReady = async (): Promise<void> => {
+    api.statusValue = READY_SPEECH;
+    mic.refresh();
+    await flush();
+  };
+
+  beforeEach(() => {
+    globalThis.localStorage.clear();
+    opened = 0;
+    withLibraryTexts = false;
+    capture = fakeAudioCapture();
+    access = { probe: vi.fn(async () => 'ok'), microphoneGranted: vi.fn(async () => true) };
+    api = new FakeSpeechApi();
+    api.statusValue = NOT_CONFIGURED_SPEECH;
+  });
 
   afterEach(() => {
     release?.();
@@ -408,38 +421,76 @@ describe('AssistantBarComponent', () => {
 
   describe('microphone', () => {
     const micButton = (): HTMLButtonElement | null => host.querySelector('#assistant-microphone');
+    const hint = (): HTMLElement | null => host.querySelector('#assistant-microphone-hint');
+    const unreachableHint = (): HTMLElement | null => host.querySelector('#assistant-microphone-unreachable');
+    const storeSpeech = (key: string, value: string): void => globalThis.localStorage.setItem(`${DISTILL_STORAGE_PREFIX}${key}`, value);
+    const rememberTalkMode = (): void => storeSpeech(SpeechStorageKeys.TALK_MODE, TALK_MODE_ON);
+    const startRecording = async (): Promise<void> => {
+      mic.toggle();
+      await flush();
+    };
+    const answerRecognition = async (text: string, correction: 'corrected' | 'uncorrected-timeout', beforeCleanup?: string): Promise<void> => {
+      const request = api.transcriptions.at(-1);
+      request?.answer.next({ text, correction, beforeCleanup });
+      request?.answer.complete();
+      await flush();
+    };
+    const dictate = async (text: string, correction: 'corrected' | 'uncorrected-timeout' = 'corrected', beforeCleanup?: string): Promise<void> => {
+      await startRecording();
+      mic.toggle();
+      await flush();
+      await answerRecognition(text, correction, beforeCleanup);
+    };
+    const pressSpace = (type: 'keydown' | 'keyup'): KeyboardEvent => {
+      const event = new KeyboardEvent(type, { key: TalkKey.KEY, bubbles: true, cancelable: true });
+      input().dispatchEvent(event);
+      return event;
+    };
 
-    it('reads the state of the recognition once when it appears and offers no microphone while it is not ready', async () => {
+    it('asks for the state of the recognition once when it appears and offers no microphone while it is not ready', async () => {
+      const status = vi.spyOn(api, 'status');
+
       await create();
 
-      expect(mic.refresh).toHaveBeenCalledTimes(1);
+      expect(status).toHaveBeenCalledTimes(1);
       expect(micButton()).toBeNull();
+      expect(unreachableHint()).toBeNull();
     });
 
-    it('offers an icon command with a translated label and no text once the recognition is ready, and a click presses it', async () => {
+    it('asks again when the window gets the focus and when the speech settings were changed', async () => {
+      const status = vi.spyOn(api, 'status');
       await create();
-      mic.available.set(true);
+
+      globalThis.dispatchEvent(new Event('focus'));
       await settle(fixture);
+      expect(status).toHaveBeenCalledTimes(2);
+
+      TestBed.inject(SpeechSettingsRevisionService).changed();
+      await settle(fixture);
+      expect(status).toHaveBeenCalledTimes(3);
+    });
+
+    it('offers an icon command with a translated label and no text once the recognition is ready', async () => {
+      await create();
+      await recognitionReady();
 
       expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode on (then hold the space bar and speak)');
       expect(textOf(micButton())).toBe('');
       expect(micButton()?.querySelector('svg')).not.toBeNull();
-
-      micButton()?.click();
-      expect(mic.press).toHaveBeenCalledTimes(1);
     });
 
-    it('shows the talk mode in the active tone, with its own label and a hint in the field, and moves the focus there', async () => {
+    it('switches the talk mode on with a click, shows it in the active tone with its own label and a hint in the field, and moves the focus there', async () => {
       await create();
-      mic.available.set(true);
-      await settle(fixture);
+      await recognitionReady();
       expect(micButton()?.classList.contains('tone-active')).toBe(false);
 
       micButton()?.click();
-      mic.talkMode.set(true);
-      await settle(fixture);
+      await flush();
 
       const field = host.querySelector('#assistant-input') as HTMLInputElement;
+      expect(access.probe).toHaveBeenCalledTimes(1);
+      expect(mic.talkMode()).toBe(true);
+      expect(capture.start).not.toHaveBeenCalled();
       expect(micButton()?.classList.contains('tone-active')).toBe(true);
       expect(micButton()?.getAttribute('aria-label')).toBe('Switch the talk mode off (it is on: hold the space bar and speak)');
       expect(field.placeholder).toBe('Hold the space bar and speak, or type');
@@ -447,38 +498,53 @@ describe('AssistantBarComponent', () => {
     });
 
     it('talks while the space bar is held in the talk mode, and types a space while a question is answered', async () => {
+      rememberTalkMode();
       await create();
-      mic.available.set(true);
-      mic.talkMode.set(true);
-      await settle(fixture);
-      const field = host.querySelector('#assistant-input') as HTMLInputElement;
-      const press = (type: string): KeyboardEvent => {
-        const event = new KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true });
-        field.dispatchEvent(event);
-        return event;
-      };
+      await recognitionReady();
 
-      expect(press('keydown').defaultPrevented).toBe(true);
-      expect(mic.talk).toHaveBeenCalledTimes(1);
-      press('keyup');
-      expect(mic.endTalk).toHaveBeenCalledTimes(1);
+      expect(pressSpace('keydown').defaultPrevented).toBe(true);
+      await flush();
+      expect(capture.start).toHaveBeenCalledTimes(1);
+      expect(mic.phase()).toBe('recording');
+      pressSpace('keyup');
+      await flush();
+      expect(mic.phase()).toBe('idle');
+      expect(api.transcriptions).toEqual([]);
 
       turns.running.set(true);
       await settle(fixture);
-      expect(press('keydown').defaultPrevented).toBe(false);
-      expect(mic.talk).toHaveBeenCalledTimes(1);
+      expect(pressSpace('keydown').defaultPrevented).toBe(false);
+      expect(capture.start).toHaveBeenCalledTimes(1);
       turns.running.set(false);
     });
 
-    it('shows the listening of speech interruption as the active tone of the icon with its own label, no text and no meter', async () => {
+    it('sends a recording that the space bar held long enough once the key is let go', async () => {
+      rememberTalkMode();
       await create();
-      mic.available.set(true);
-      await settle(fixture);
+      await recognitionReady();
+
+      pressSpace('keydown');
+      await flush();
+      await new Promise((resolve) => setTimeout(resolve, TalkKey.MIN_RECORDING_MS + 50));
+      pressSpace('keyup');
+      await flush();
+
+      expect(api.transcriptions.map((request) => [request.language, request.correct])).toEqual([['en', true]]);
+      await answerRecognition('Show my notes.', 'corrected');
+      expect(input().value).toBe('Show my notes.');
+    });
+
+    it('shows the listening of speech interruption as the active tone of the icon with its own label, no text and no meter', async () => {
+      storeSpeech(SpeechStorageKeys.BARGE_IN, 'on');
+      await create();
+      await recognitionReady();
       expect(micButton()?.classList.contains('tone-active')).toBe(false);
 
-      mic.listening.set(true);
-      await settle(fixture);
+      playback.playing.set(true);
+      fixture.detectChanges();
+      await flush();
 
+      expect(mic.listening()).toBe(true);
       expect(micButton()?.classList.contains('tone-active')).toBe(true);
       expect(micButton()?.getAttribute('aria-label')).toBe('Listening: speak to stop the voice');
       expect(textOf(micButton())).toBe('');
@@ -487,12 +553,13 @@ describe('AssistantBarComponent', () => {
 
     it('shows the recording state with its own label, the attention tone and a level meter', async () => {
       await create();
-      mic.available.set(true);
-      mic.phase.set('recording');
-      mic.level.set(4);
+      await recognitionReady();
+      await startRecording();
+      capture.lit(4);
       await settle(fixture);
 
       expect(micButton()?.getAttribute('aria-label')).toBe('End the recording and recognise the speech (Esc cancels)');
+      expect(micButton()?.classList.contains('tone-attention')).toBe(true);
       const meter = host.querySelector('#assistant-microphone-meter') as HTMLElement;
       expect(meter.getAttribute('role')).toBe('meter');
       expect(meter.getAttribute('aria-valuenow')).toBe('4');
@@ -502,60 +569,113 @@ describe('AssistantBarComponent', () => {
       expect(micButton()?.disabled).toBe(false);
     });
 
-    it('is switched off while the permission is asked, while the audio is sent and while a question is answered', async () => {
+    it('is switched off while the permission is asked and while the audio is sent', async () => {
       await create();
-      mic.available.set(true);
+      await recognitionReady();
+      const letGo = capture.opening();
 
-      for (const phase of ['starting', 'sending'] as const) {
-        mic.phase.set(phase);
-        await settle(fixture);
-        expect(micButton()?.disabled).toBe(true);
-      }
+      mic.toggle();
+      await flush();
+      expect(mic.phase()).toBe('starting');
+      expect(micButton()?.disabled).toBe(true);
 
-      mic.phase.set('idle');
+      letGo();
+      await flush();
+      expect(mic.phase()).toBe('recording');
+      mic.toggle();
+      await flush();
+      expect(mic.phase()).toBe('sending');
+      expect(micButton()?.disabled).toBe(true);
+    });
+
+    it('is switched off while a question is answered', async () => {
+      await create();
+      await recognitionReady();
+
       turns.running.set(true);
       await settle(fixture);
+
       expect(micButton()?.disabled).toBe(true);
       turns.running.set(false);
     });
 
     it('stays clickable for a recording that an interruption started while the answer still runs, so a click ends it', async () => {
       await create();
-      mic.available.set(true);
+      await recognitionReady();
+      await startRecording();
       turns.running.set(true);
-      mic.phase.set('recording');
       await settle(fixture);
 
       expect(micButton()?.disabled).toBe(false);
       micButton()?.click();
-      expect(mic.press).toHaveBeenCalledTimes(1);
+      await flush();
+      expect(mic.phase()).toBe('sending');
       turns.running.set(false);
     });
 
     it('puts the recognised text into the field behind what was typed, cut to the limit, and moves the focus there', async () => {
       await create();
+      await recognitionReady();
       typeInto(input(), 'Open notes?');
       await settle(fixture);
 
-      mic.transcripts.next({ text: 'and the budget', beforeCleanup: null });
-      await settle(fixture);
+      await dictate('and the budget');
       expect(input().value).toBe('Open notes? and the budget');
       expect(document.activeElement).toBe(input());
 
-      mic.transcripts.next({ text: 'x'.repeat(3000), beforeCleanup: null });
+      mic.transcripts.next({ text: 'x'.repeat(3000), beforeCleanup: null, correction: 'corrected' });
       await settle(fixture);
       expect(input().value).toHaveLength(2000);
       expect(open).not.toHaveBeenCalled();
       expect(originalButton()).toBeNull();
     });
 
+    it('hands the correction outcome of the recording on with the text and keeps it as the state of the microphone', async () => {
+      await create();
+      await recognitionReady();
+      const taken: string[] = [];
+      mic.transcripts.subscribe((spoken) => taken.push(`${spoken.text}|${spoken.correction}`));
+
+      await dictate('zeig mir die notizen', 'uncorrected-timeout');
+
+      expect(taken).toEqual(['zeig mir die notizen|uncorrected-timeout']);
+      expect(mic.lastCorrection()).toBe('uncorrected-timeout');
+      expect(mic.uncorrected()).toBe(true);
+    });
+
+    it('resets the correction state of the microphone once the text was sent, and shows no mark for it yet', async () => {
+      await create();
+      await recognitionReady();
+      await dictate('zeig mir die notizen', 'uncorrected-timeout');
+      expect(mic.uncorrected()).toBe(true);
+      expect(host.querySelector('.bar-input')?.classList.contains('bar-input-uncorrected')).toBe(false);
+
+      sendButton()?.click();
+      await settle(fixture);
+
+      expect(mic.lastCorrection()).toBeNull();
+      expect(mic.uncorrected()).toBe(false);
+      turns.running.set(false);
+    });
+
+    it('keeps the correction state while nothing was sent', async () => {
+      await create();
+      await recognitionReady();
+      await dictate('zeig mir die notizen', 'uncorrected-timeout');
+
+      typeInto(input(), 'zeig mir die notizen und');
+      await settle(fixture);
+
+      expect(mic.uncorrected()).toBe(true);
+    });
+
     it('offers the text before the smoothing as an icon command and puts it into the field behind what was typed', async () => {
       await create();
+      await recognitionReady();
       typeInto(input(), 'Note:');
       await settle(fixture);
 
-      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: 'Ähm, zeig mir die Notizen.' });
-      await settle(fixture);
+      await dictate('Zeig mir die Notizen.', 'corrected', 'Ähm, zeig mir die Notizen.');
 
       expect(input().value).toBe('Note: Zeig mir die Notizen.');
       const button = originalButton();
@@ -573,7 +693,7 @@ describe('AssistantBarComponent', () => {
 
     it('stops offering the original once the field was changed, and offers it again when the change is undone', async () => {
       await create();
-      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: 'Ähm, zeig mir die Notizen.' });
+      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: 'Ähm, zeig mir die Notizen.', correction: 'corrected' });
       await settle(fixture);
 
       typeInto(input(), 'Zeig mir die Notizen. Danke');
@@ -587,7 +707,7 @@ describe('AssistantBarComponent', () => {
 
     it('stops offering the original once the text was sent, and a later recording without smoothing offers nothing', async () => {
       await create();
-      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: 'Ähm, zeig mir die Notizen.' });
+      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: 'Ähm, zeig mir die Notizen.', correction: 'corrected' });
       await settle(fixture);
 
       sendButton()?.click();
@@ -595,54 +715,107 @@ describe('AssistantBarComponent', () => {
       expect(originalButton()).toBeNull();
       turns.running.set(false);
 
-      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: null });
+      mic.transcripts.next({ text: 'Zeig mir die Notizen.', beforeCleanup: null, correction: 'corrected' });
       await settle(fixture);
       expect(originalButton()).toBeNull();
     });
 
     it('shows the hint or failure text of the microphone and clears it when the owner types', async () => {
       await create();
-      mic.messageKey.set('assistant.microphone.nothing-recognised');
-      await settle(fixture);
+      await recognitionReady();
+      await dictate('   ');
 
-      expect(textOf(host.querySelector('#assistant-microphone-hint'))).toBe('Nothing was recognised. Speak again or type the question.');
+      expect(textOf(hint())).toBe('Nothing was recognised. Speak again or type the question.');
 
       typeInto(input(), 'a');
-      expect(mic.clearMessage).toHaveBeenCalled();
+      await settle(fixture);
+      expect(mic.messageKey()).toBeNull();
+      expect(hint()).toBeNull();
     });
 
     it('names the missing microphone in the hint of the microphone', async () => {
+      storeSpeech(SpeechStorageKeys.AUDIO_INPUT_DEVICE, 'usb-microphone');
+      storeSpeech(SpeechStorageKeys.AUDIO_INPUT_LABEL, 'LH-97D LED');
       await create();
-      mic.messageKey.set('settings.speech.microphone.device.missing');
-      mic.messageParams.set({ name: 'LH-97D LED' });
-      await settle(fixture);
+      await recognitionReady();
+      capture.start.mockResolvedValueOnce('no-device');
 
-      expect(textOf(host.querySelector('#assistant-microphone-hint'))).toBe(
-        'Your chosen microphone "LH-97D LED" is not connected. Until it is back, Distill uses the system default.',
-      );
+      await startRecording();
+
+      expect(textOf(hint())).toBe('Your chosen microphone "LH-97D LED" is not connected. Until it is back, Distill uses the system default.');
+    });
+
+    describe('the local speech service does not answer', () => {
+      beforeEach(() => {
+        api.statusValue = { engine: 'LocalStt', ready: false, reason: SpeechReason.UNREACHABLE, chosenModel: 'NotNeeded' };
+      });
+
+      it('says it in words that name the app and offers the model choice, with the texts the library brings along', async () => {
+        withLibraryTexts = true;
+        await create();
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(textOf(unreachableHint()?.querySelector('p') ?? null)).not.toBe('');
+        });
+
+        expect(textOf(unreachableHint()?.querySelector('p') ?? null)).toBe(
+          'The local speech service on the computer running Distill is not answering. In the speech recognition settings you can choose a cloud model instead. Choose model',
+        );
+        expect(textOf(unreachableHint()?.querySelector('button') ?? null)).toBe('Choose model');
+      });
+
+      it('shows the hint of the library in the place of the microphone text and offers the model choice, without switching anything by itself', async () => {
+        await create();
+
+        expect(mic.localUnreachable()).toBe(true);
+        expect(unreachableHint()?.tagName).toBe('KC-SPEECH-LOCAL-UNREACHABLE-HINT');
+        expect(hint()).toBeNull();
+        expect(micButton()).toBeNull();
+
+        unreachableHint()?.querySelector<HTMLButtonElement>('button')?.click();
+
+        expect(opened).toBe(1);
+        expect(api.transcriptions).toEqual([]);
+        expect(mic.talkMode()).toBe(false);
+      });
+
+      it('drops the hint once the status says the recognition is ready again', async () => {
+        await create();
+        api.statusValue = READY_SPEECH;
+
+        globalThis.dispatchEvent(new Event('focus'));
+        await flush();
+
+        expect(unreachableHint()).toBeNull();
+        expect(micButton()).not.toBeNull();
+      });
     });
 
     it('lets Esc cancel a recording and only then hides the overlay', async () => {
       await create();
+      await recognitionReady();
       turns.overlayOpen.set(true);
-      mic.phase.set('recording');
-      await settle(fixture);
+      await startRecording();
 
       await press('Escape');
-      expect(mic.cancel).toHaveBeenCalledTimes(1);
+      expect(mic.phase()).toBe('idle');
+      expect(capture.release).toHaveBeenCalledTimes(1);
+      expect(api.transcriptions).toEqual([]);
       expect(turns.overlayOpen()).toBe(true);
 
-      mic.phase.set('idle');
       await press('Escape');
       expect(turns.overlayOpen()).toBe(false);
     });
 
     it('cancels the recording when it goes away', async () => {
       await create();
+      await recognitionReady();
+      await startRecording();
 
       fixture.destroy();
 
-      expect(mic.cancel).toHaveBeenCalled();
+      expect(mic.phase()).toBe('idle');
+      expect(capture.release).toHaveBeenCalled();
     });
   });
 
@@ -714,6 +887,8 @@ describe('AssistantBarComponent', () => {
       await settle(fixture);
       expect(turns.overlayOpen()).toBe(true);
 
+      const cancel = vi.spyOn(mic, 'cancel');
+
       collapseButton().click();
       await settle(fixture);
 
@@ -721,7 +896,7 @@ describe('AssistantBarComponent', () => {
       expect(host.querySelector('app-assistant-transcript')).toBeNull();
       expect(host.querySelector('#assistant-greeting')).toBeNull();
       expect(speech.stop).toHaveBeenCalled();
-      expect(mic.cancel).toHaveBeenCalled();
+      expect(cancel).toHaveBeenCalled();
     });
 
     it('unfolds by itself when another part of the page asks the assistant a question, so the answer is not hidden', async () => {
@@ -769,11 +944,18 @@ describe('AssistantBarComponent', () => {
 
     it('cannot fold while a recording runs, the permission is asked or the audio is sent, and says so with disabled and aria-disabled', async () => {
       await create();
-      mic.available.set(true);
+      await recognitionReady();
+      const letGo = capture.opening();
+      const reach: Record<'starting' | 'recording' | 'sending', () => void> = {
+        starting: () => mic.toggle(),
+        recording: letGo,
+        sending: () => mic.toggle(),
+      };
 
       for (const phase of ['starting', 'recording', 'sending'] as const) {
-        mic.phase.set(phase);
-        await settle(fixture);
+        reach[phase]();
+        await flush();
+        expect(mic.phase()).toBe(phase);
         expect(collapseButton().disabled).toBe(true);
         expect(collapseButton().getAttribute('aria-disabled')).toBe('true');
         collapseButton().click();
@@ -782,8 +964,9 @@ describe('AssistantBarComponent', () => {
         expect(globalThis.localStorage.getItem(COLLAPSED_KEY)).toBeNull();
       }
 
-      mic.phase.set('idle');
-      await settle(fixture);
+      api.transcriptions.at(-1)?.answer.next({ text: '', correction: 'corrected' });
+      await flush();
+      expect(mic.phase()).toBe('idle');
       expect(collapseButton().disabled).toBe(false);
       expect(collapseButton().getAttribute('aria-disabled')).toBe('false');
     });
@@ -809,8 +992,10 @@ describe('AssistantBarComponent', () => {
 
     it('refuses to fold in the handler itself even when the button is forced', async () => {
       await create();
-      mic.phase.set('recording');
-      await settle(fixture);
+      await recognitionReady();
+      mic.toggle();
+      await flush();
+      expect(mic.phase()).toBe('recording');
       collapseButton().disabled = false;
 
       collapseButton().click();
@@ -1059,8 +1244,7 @@ describe('AssistantBarComponent', () => {
 
     it('moves nothing when the pointer is dragged on the text field, and the field keeps working', async () => {
       await createWithGrip();
-      mic.available.set(true);
-      await settle(fixture);
+      await recognitionReady();
 
       drag(input(), [0, 0], [-80, -80]);
       drag(host.querySelector('#assistant-microphone') as Element, [0, 0], [-80, -80]);

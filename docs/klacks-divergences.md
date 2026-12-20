@@ -445,3 +445,21 @@ counter; additive, defaults unchanged for Pennino and Regista).
   the third only silences a log line, so the known double warning about `*` in `AllowedHosts` stays.
 - **Outbound guard.** The library's new `McpClient/*` and `Core/Outbound/*` files are listed in `CommonOutboundHttpGuardTests` with
   reasons (the McpClient area stays off in Distill; the outbound address guard is opt-in and off).
+
+
+### Pin d355c086befe3c58f2ed2ed96678e5b6fd574610: speech controllers and the shared bar (2026-12-20)
+
+The pin moved from 7e96bb5 to d355c08 (library main of 2026-12-20, 32 commits) as the base of step D0 (Distill's speech stack moves to
+the library controllers). Reviewed by file list first; Distill's speech stack (the input and output controllers, the hold-to-talk directive and the four speech cards) now comes from this library state (D0), the rest of the pin is not used by Distill yet.
+
+- **New in the library:** the bar area (frame, field provenance, own role icons, hold-to-talk controller behind the directive), the Atrium
+  registry reader in the Api (read only, not registered, no HTTP type: checked by grep, CommonOutboundHttpGuardTests lists unchanged),
+  the own icons kc-ear, kc-brain, kc-mouth and the role stripe tokens. Of these, Distill uses only the hold-to-talk directive and controller (D0); it imports none of the others yet.
+- **Build mapping.** The own icons import @fortawesome/fontawesome-svg-core; tsconfig.json and tsconfig.app.json of the Ui map it
+  like the other FontAwesome packages (without the mapping the library files fail with TS2307).
+
+### Pin b2e34f43b91a705ccf99a74224b8a0900ad76c97: bar and frame changes (2026-12-20)
+
+The pin moved from d355c08 to b2e34f4 (library main of 2026-12-20, 2 commits, Ui only: the bar and frame area and the README; no Api file,
+no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged). Reviewed by file list. Distill does not use the changed area yet, so it
+needs no change for this pin.

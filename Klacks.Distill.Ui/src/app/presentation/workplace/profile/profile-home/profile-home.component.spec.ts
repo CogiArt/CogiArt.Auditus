@@ -74,7 +74,7 @@ describe('ProfileHomeComponent', () => {
   it('no longer shows the test of the microphone: it is a card of the section "Speech" of the settings', () => {
     const host = create(true);
 
-    expect(host.querySelector('app-profile-microphone-test, app-speech-microphone-test-card, #profile-microphone-test')).toBeNull();
+    expect(host.querySelector('app-profile-microphone-test, app-speech-microphone-test-card, kc-speech-microphone-test-card, #profile-microphone-test')).toBeNull();
     expect(Array.from(host.querySelectorAll('.profile-home-row > *')).length).toBe(8);
   });
 });

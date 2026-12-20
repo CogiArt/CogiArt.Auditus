@@ -244,7 +244,6 @@ decision). The calc cases that remain:
 | `standard-styles/guide-highlight.scss` | halo spread / outline-offset | 6px / 4px | `calc(var(--focusHaloWidth) + var(--focusRingWidth))` / `calc(2 * var(--focusRingOffset))` |
 | `workplace/profile/profile-home` (P3) | `.container-profile-login-margin` margin-inline-end | 140px | `calc(3 * var(--space5xl) + var(--space2xl))` |
 | `workplace/mailboxes/account-appearance-dialog` (P3) | `.icon-option.selected` padding | 7px 3px: the base padding 8px 4px minus the extra 1px of the thicker selected border, so the option does not grow when selected | `calc(var(--spaceMd) + var(--borderWidthThin) - var(--borderWidthThick))` and the same with `--spaceXs` |
-| `workplace/speech/speech-microphone-test-card` (P4) | `.check-text` padding-inline-start | 28px: the text under a check lines up with its name after the icon | `calc(var(--space3xl) + var(--spaceXs))` |
 
 The overlay gap of the assistant bar is the local custom property `--assistantOverlayGap` on its host (used by the
 transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the assistant bar: block padding `--spaceMd`, row padding `--spaceSm`, row border `--borderWidthThin`,
@@ -420,8 +419,6 @@ and every declaration whose value changed listed. All other P4 replacements are 
 | `workplace/notes` | `.list-head-with-bulk` padding-inline-end (room for the 34px bulk button and its gap) | 42px | 40px `--space5xl` |
 | `workplace/notes/keyboard/note-shortcuts-dialog` | `kbd` border-radius / font-size | 4px / 0.9em (12.6px in the 14px dialog) | 6px / 13px |
 | `workplace/run` | `.counter-list li` border-radius | 5px | 6px |
-| `workplace/speech/speech-microphone-test-card` | `.meter` gap | 3px | 4px |
-| `workplace/speech/speech-microphone-test-card` | `.result` padding-block / border-radius | 10px / 5px | 12px / 6px |
 | `workplace/vault/vault-settings-card` | `.pairing-code` font-size (owner decision P4-1) | 1.75rem (28px) | 32px `--fontSizeDisplay`, like the other displayed codes (+4px, approved; local rule kept: no frame, not bold) |
 
 ### Removed without a visible change
@@ -462,7 +459,7 @@ and every declaration whose value changed listed. All other P4 replacements are 
 - P3, `modal-buttons.scss` is no longer pulled in by `standard-modal.scss`: each dialog or card that uses a footer button class
   `@use`s it directly (as the profile cards already did). Components that never had it keep not having it: the sign-in pages,
   `recovery-codes-list`, `sign-in-halt-release`, the assistant and channel bubbles, `run`, `notes`, `messages`, `sync-log-card`,
-  `accounts-card` and `speech-microphone-test-card` use `normal-btn` or `save-btn` with the global `.btn` look only. Kept per
+  and `accounts-card` use `normal-btn` or `save-btn` with the global `.btn` look only. Kept per
   component on purpose: as a global class `.save-btn` would lose to `.btn.btn-primary` of `standard-button.scss` (fixed 40px
   height, `nowrap`) and would reach all those buttons. `profile-pending-changes`,
   `model-sync-result-dialog` and `mcp-key-dialog` use no such class and lost the import.

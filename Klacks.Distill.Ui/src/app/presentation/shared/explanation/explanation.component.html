@@ -11,17 +11,7 @@
       <fa-icon class="explanation-arrow" [icon]="expanded() ? icons.open : icons.closed" aria-hidden="true" />
       <span class="explanation-title">{{ title() }}</span>
     </button>
-    <button
-      appIconCommand
-      type="button"
-      class="explanation-speak"
-      [tone]="reading() ? 'attention' : 'default'"
-      [label]="speakerLabel() | translate"
-      [attr.aria-disabled]="voiceReady() || reading() ? null : true"
-      (click)="reading() ? stop() : read()"
-    >
-      <fa-icon [icon]="reading() ? icons.stop : icons.read" aria-hidden="true" />
-    </button>
+    <app-explanation-speaker [explanationId]="explanationId()" [text]="text()" />
     @if (explainTopic(); as topic) {
       <app-explain-button [topic]="topic" [describedBy]="explanationId()" />
     }

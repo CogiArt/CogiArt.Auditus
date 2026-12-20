@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PreferenceStorageService as KcPreferenceStorageService } from '@klacks/common/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
-import { VoiceStatus } from '../../../domain/models/speech/voice-status.interface';
+import { VoiceStatus } from '@klacks/common/speech';
 import { ExplainTopic } from '../../../domain/models/assistant/explain-topic.type';
 import { ExplanationComponent } from './explanation.component';
 

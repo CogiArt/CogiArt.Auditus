@@ -8,18 +8,20 @@
  * language of the notification messages following a UI language chosen in the profile), translations from the
  * library's texts merged with Distill's static language files (Distill's text wins; only the chosen language, with the build key of
  * src/build-info.ts) and the start of the theme and language preferences. The first page waits until the language file is loaded.
+ * The hint of the library that the local speech service does not answer opens the speech section of the settings (SpeechSettingsOpenerService).
  * Before the router starts, the setup code of a setup link leaves the address (SetupLinkCodeService).
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { KC_LANGUAGE_HOOKS, KcLanguageHooks, kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
+import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideKlacksCommon } from '@klacks/common/core';
 import { LanguageService } from '@klacks/common/language';
 import { ThemeService } from '@klacks/common/theme';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
 import { OwnerNotificationLanguageSyncService } from './application/owner-notifications/owner-notification-language-sync.service';
+import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
 import { setupPlaybookRefreshInterceptor } from './application/setup-playbook/setup-playbook-refresh.interceptor';
 import { SetupLinkCodeService } from './application/session/setup-link-code.service';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
@@ -37,6 +39,11 @@ const notificationLanguageHooks = (): KcLanguageHooks => {
   return { changed: (language) => notificationLanguage.follow(language) };
 };
 
+const speechSettingsOpener = (): (() => void) => {
+  const opener = inject(SpeechSettingsOpenerService);
+  return () => opener.open();
+};
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
@@ -51,6 +58,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideKlacksCommon(DISTILL_KLACKS_COMMON_CONFIG),
     { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
+    { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },

@@ -3,10 +3,10 @@
 /**
  * Guard for the cookie-only session: the session lives in the HttpOnly cookie of the API. Production code never sets an
  * Authorization header, never names a token, never touches sessionStorage, IndexedDB or document.cookie, and uses
- * localStorage only in the preference store, whose nine keys are the "seen until" timestamp of the dashboard, the chosen microphone and
- * its name, the speech pause, the switch for speech interruption, the talk mode, the offset of the assistant bar, whether it is folded,
- * and the number of the opening of the start greeting used last. The language, the theme and the ids of the opened explanations are
- * kept by the Klacks.Common library in its own store under Distill's prefix, so they keep the keys of earlier versions; every key the
+ * localStorage only in the preference store, whose four keys are the "seen until" timestamp of the dashboard, the offset of the
+ * assistant bar, whether it is folded, and the number of the opening of the start greeting used last. The language, the theme, the ids of
+ * the opened explanations and the speech settings of this browser (the chosen microphone and its name, the speech pause, the switch for
+ * speech interruption, the talk mode) are kept by the Klacks.Common library in its own store under Distill's prefix, so they keep the keys of earlier versions; every key the
  * library can store (its type KcStorageKey) has exactly one owner under that prefix, the library or Distill. The library's UI sources (common/Klacks.Common) are scanned by the same rules, with its preference store as the only
  * localStorage user. One library file is exempt from the header rules (LIBRARY_COPY_TEXT_FILE): the connection examples of the MCP
  * token card, a text the owner copies into an outside tool ("Authorization: Bearer <TOKEN>" with a placeholder); it sends nothing.
@@ -29,8 +29,8 @@ const LIBRARY_STORAGE_KEY_TYPE = 'core/kc-storage-key.type.ts';
 const LIBRARY_COPY_TEXT_FILE = 'mcp/shared/mcp-connection-snippets.helper.ts';
 const SENDS_SOMETHING = /\bHttpClient\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/;
 const QUOTED_KEY = /'([^']+)'/g;
-const ALLOWED_STORAGE_KEYS: readonly string[] = ['distill.notesSeenUntilUtc', 'distill.audio-input-device', 'distill.audio-input-label', 'distill.speech-pause-ms', 'distill.barge-in', 'distill.talk-mode', 'distill.assistant-bar-offset', 'distill.assistant-bar-collapsed', 'distill.greetingVariant'];
-const KEYS_OF_EARLIER_VERSIONS: readonly string[] = ['distill.language', 'distill.theme', 'distill.expandedExplanations'];
+const ALLOWED_STORAGE_KEYS: readonly string[] = ['distill.notesSeenUntilUtc', 'distill.assistant-bar-offset', 'distill.assistant-bar-collapsed', 'distill.greetingVariant'];
+const KEYS_OF_EARLIER_VERSIONS: readonly string[] = ['distill.language', 'distill.theme', 'distill.expandedExplanations', 'distill.audio-input-device', 'distill.audio-input-label', 'distill.speech-pause-ms', 'distill.barge-in', 'distill.talk-mode'];
 
 const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Authorization header', pattern: /['"`]Authorization['"`]\s*[:,)]|\bAuthorization\s*:/ },
@@ -139,7 +139,7 @@ describe('cookie-only session', () => {
     expect(Object.values(StorageKeys).sort()).toEqual([...ALLOWED_STORAGE_KEYS].sort());
   });
 
-  it('leaves the keys of the language, the theme and the open explanations to the library, under its prefix: one owner each', () => {
+  it('leaves the keys of the language, the theme, the open explanations and the speech settings to the library, under its prefix: one owner each', () => {
     expect(KEYS_OF_EARLIER_VERSIONS.every((key) => key.startsWith(DISTILL_STORAGE_PREFIX))).toBe(true);
     expect(KEYS_OF_EARLIER_VERSIONS.filter((key) => (Object.values(StorageKeys) as string[]).includes(key))).toEqual([]);
   });
@@ -149,7 +149,7 @@ describe('cookie-only session', () => {
     const libraryKeys = [...source.matchAll(QUOTED_KEY)].map((match) => DISTILL_STORAGE_PREFIX + match[1]);
     const distillKeys = Object.values(StorageKeys) as string[];
 
-    expect(libraryKeys.length).toBeGreaterThan(KEYS_OF_EARLIER_VERSIONS.length);
+    expect(libraryKeys.length).toBeGreaterThan(0);
     expect(libraryKeys.filter((key) => Number(KEYS_OF_EARLIER_VERSIONS.includes(key)) + Number(distillKeys.includes(key)) !== 1)).toEqual([]);
   });
 });

@@ -5,10 +5,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PreferenceSyncService } from '@klacks/common/appearance';
-import { KC_ERROR_HANDLED_BY_APP } from '@klacks/common/core';
+import { KC_ERROR_HANDLED_BY_APP, KC_EXPLANATION_EXTRAS, KC_SPOKEN_TOKEN_PREFIXES } from '@klacks/common/core';
 import { RECOVERY_RESTRICTED_HEADER, RECOVERY_RESTRICTED_VALUE } from './domain/constants/recovery-restriction.constants';
 import { RecoveryWayHandledError } from './domain/errors/recovery-way-handled.error';
 import { DISTILL_KLACKS_COMMON_CONFIG } from './klacks-common.config';
+import { ExplanationExtrasComponent } from './presentation/shared/explanation/explanation-extras.component';
 import { recoveryWayInterceptor } from './presentation/shared/recovery-way/recovery-way.interceptor';
 import { ToastService } from './presentation/toast/toast.service';
 import { englishTranslation, useEnglish } from './testing/translation.testing';
@@ -45,6 +46,21 @@ describe('DISTILL_KLACKS_COMMON_CONFIG', () => {
     expect(handled?.(new RecoveryWayHandledError())).toBe(true);
     expect(handled?.(new Error('other'))).toBe(false);
     expect(handled?.(null)).toBe(false);
+  });
+
+  it('keeps the seven pseudonym tokens of the server together when the voice reads a text', () => {
+    setUp();
+    const prefixes = ['NAME', 'MAIL', 'TEL', 'URL', 'IBAN', 'AHV', 'REF'];
+
+    expect(DISTILL_KLACKS_COMMON_CONFIG.spokenTokenPrefixes).toEqual(prefixes);
+    expect(TestBed.inject(KC_SPOKEN_TOKEN_PREFIXES)).toEqual(prefixes);
+  });
+
+  it('gives the explanations of the library the speaker and the explain icon of Distill', () => {
+    setUp();
+
+    expect(DISTILL_KLACKS_COMMON_CONFIG.explanationExtras).toBe(ExplanationExtrasComponent);
+    expect(TestBed.inject(KC_EXPLANATION_EXTRAS)).toBe(ExplanationExtrasComponent);
   });
 
   it('shows only the toast of the recovery way when a library write meets it', () => {

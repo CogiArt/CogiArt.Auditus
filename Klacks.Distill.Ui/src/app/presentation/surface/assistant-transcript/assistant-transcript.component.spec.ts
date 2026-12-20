@@ -1,9 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { VoiceStatus } from '@klacks/common/speech';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { throwError } from 'rxjs';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
@@ -13,9 +15,11 @@ import { formatTimestamp } from '../../../domain/helpers/date-format.helper';
 import { AssistantActionCard } from '../../../domain/models/assistant/assistant-action-card.interface';
 import { StartGreetingAnswer } from '../../../domain/models/assistant/start-greeting-answer.interface';
 import { AssistantErrorCode } from '../../../domain/models/assistant/assistant-error-code.type';
-import { VoiceStatus } from '../../../domain/models/speech/voice-status.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
+import { installAudio, removeAudio } from '../../../testing/fake-audio.testing';
+import { FakeSpeechApi } from '../../../testing/fake-speech-api.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantTranscriptComponent } from './assistant-transcript.component';
@@ -41,11 +45,24 @@ describe('AssistantTranscriptComponent', () => {
   let host: HTMLElement;
   let http: HttpTestingController;
   let turns: AssistantTurnService;
+  let api: FakeSpeechApi;
+
+  const setVoice = (status: VoiceStatus): void => {
+    api.voiceValue = status;
+    TestBed.inject(AssistantSpeechService).refresh();
+  };
 
   const open = async (): Promise<void> => {
+    api = new FakeSpeechApi();
     TestBed.configureTestingModule({
       imports: [AssistantTranscriptComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation(), { provide: WAIT, useValue: new ManualWait().wait }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        englishTranslation(),
+        speechTesting(api),
+        { provide: WAIT, useValue: new ManualWait().wait },
+      ],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
@@ -63,7 +80,10 @@ describe('AssistantTranscriptComponent', () => {
     return { modalOpen, configure };
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    removeAudio();
+  });
 
   it('shows the lines as plain text and never as HTML', async () => {
     await open();
@@ -98,7 +118,7 @@ describe('AssistantTranscriptComponent', () => {
 
   it('hands the answer with its Markdown to the speaker, which leaves the markers to the voice route', async () => {
     await open();
-    TestBed.inject(AssistantSpeechService).status.set({ ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' });
+    setVoice({ ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' });
     const readMessage = vi.spyOn(TestBed.inject(AssistantSpeechService), 'readMessage').mockImplementation(() => undefined);
     turns.messages.set([{ key: '2', role: 'Assistant', createdUtc: LINE_UTC, content: '**Fett** und\n- Punkt' }]);
     await settle(fixture);
@@ -128,7 +148,7 @@ describe('AssistantTranscriptComponent', () => {
     const READY_VOICE: VoiceStatus = { ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' };
     const thread = async (): Promise<void> => {
       await open();
-      TestBed.inject(AssistantSpeechService).status.set(READY_VOICE);
+      setVoice(READY_VOICE);
       turns.messages.set([
         { key: '1', role: 'User', createdUtc: LINE_UTC, content: 'How many notes?' },
         { key: '2', role: 'Assistant', createdUtc: LINE_UTC, content: 'You have 12 notes.', withoutLookup: true },
@@ -165,13 +185,13 @@ describe('AssistantTranscriptComponent', () => {
 
     it('is not shown while the voice is not ready or spoken replies are off, and leaves no empty action row', async () => {
       await thread();
-      TestBed.inject(AssistantSpeechService).status.set({ ...READY_VOICE, spokenReplies: false });
+      setVoice({ ...READY_VOICE, spokenReplies: false });
       await settle(fixture);
 
       expect(speakers()).toEqual([]);
       expect(host.querySelectorAll('.line-actions').length).toBe(1);
 
-      TestBed.inject(AssistantSpeechService).status.set({ ...READY_VOICE, ready: false, reason: 'VoiceNotInstalled' });
+      setVoice({ ...READY_VOICE, ready: false, reason: 'VoiceNotInstalled' });
       await settle(fixture);
       expect(speakers()).toEqual([]);
     });
@@ -190,7 +210,7 @@ describe('AssistantTranscriptComponent', () => {
 
     it('is not shown on an action card or an empty line', async () => {
       await open();
-      TestBed.inject(AssistantSpeechService).status.set(READY_VOICE);
+      setVoice(READY_VOICE);
       const card: AssistantActionCard = {
         pendingId: 'p1',
         logId: null,
@@ -246,10 +266,14 @@ describe('AssistantTranscriptComponent', () => {
   });
 
   it('shows a failed spoken reply in words, and nothing while there is none', async () => {
+    installAudio();
     await open();
     expect(host.querySelector('#assistant-speech-error')).toBeNull();
 
-    TestBed.inject(AssistantSpeechService).failureKey.set('speech.voice-error.busy');
+    setVoice({ ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1', models: 'Ready' });
+    const busy = new TextEncoder().encode('{"kind":"Busy"}').buffer;
+    api.synthesize = () => throwError(() => new HttpErrorResponse({ status: 429, error: busy }));
+    TestBed.inject(AssistantSpeechService).sample('Hello');
     await settle(fixture);
 
     expect(textOf(host.querySelector('#assistant-speech-error'))).toBe('Speech output is busy right now. Ask again if you want to hear the answer.');
