@@ -464,6 +464,13 @@ The pin moved from d355c08 to b2e34f4 (library main of 2026-12-20, 2 commits, Ui
 no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged). Reviewed by file list. The pin change itself needed no change; Distill's
 assistant bar uses the area from D2 on (sections "Library gaps of the shared bar" and "Decisions of D3 to D5").
 
+### Pin b07fec9b25401a987a819e2f396b0b5d42a0eeb6: role icons as components in the role colour (2026-12-20)
+
+The pin moved from b2e34f4 to b07fec9 (library main of 2026-12-20, 2 commits, Ui only; no Api file, no HTTP type, CommonOutboundHttpGuardTests lists unchanged). Reviewed by the diff of the bar and icon area and the README.
+
+- **New in the library:** the three role icons are the components kc-icon-ear, kc-icon-mouth and kc-icon-brain (stroke icons, inline SVG), each in the fixed colour of its role (kc-icon-ear: --kcRoleStripeListen, in Distill the turquoise of the theme). kc-bar, kc-bar-circle and kc-panel-frame draw the component of the role; there is no selected input, and oleListen, oleWrite and oleConduct are no longer in COMMAND_ICONS.
+- **What Distill needed:** nothing in the app code. The assistant bar passes only ole; it never used selected, COMMAND_ICONS.role* or the old FontAwesome definition. Only the spec helper BAR_FRAME changed: the ear is no longer an svg[data-icon] but the element kc-icon-ear with its class kc-icon-listen, which the assistant-bar frame spec now checks. The ontawesome-svg-core mapping of the Ui tsconfig files stays (the library's other files still import FontAwesome).
+
 ## Library gaps of the shared bar (D2 to D5)
 
 The one list of what the assistant bar cannot do with the shared bar (`kc-bar`) as the old bar could, or does differently. Release notes and

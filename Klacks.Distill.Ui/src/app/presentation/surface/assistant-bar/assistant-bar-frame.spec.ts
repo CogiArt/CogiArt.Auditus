@@ -158,7 +158,8 @@ describe('AssistantBarComponent on the shared frame', () => {
     expect(row.getAttribute('aria-label')).toBe(`${ROLE_NAME}: ${BAR_NAME}`);
     const roleIcon = host.querySelector(BAR_FRAME.roleIcon) as HTMLElement;
     expect(roleIcon.getAttribute('title')).toBe(ROLE_NAME);
-    expect(roleIcon.querySelector(`svg[data-icon="${BAR_FRAME.earIcon}"]`)).not.toBeNull();
+    expect(roleIcon.querySelector(`${BAR_FRAME.earIcon} svg`)).not.toBeNull();
+    expect(roleIcon.querySelector(BAR_FRAME.earIcon)?.classList.contains(BAR_FRAME.listenIconClass)).toBe(true);
   });
 
   it('marks the field of the row as the frame field and keeps the field inside the frame row', async () => {

@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-20: role icon of the bar in a fixed colour (library pin b07fec9)
+
+- Für dich: Das Ohr-Symbol am Anfang der Eingabeleiste «Giano» ist jetzt die Symbol-Komponente der Bibliothek und hat immer die feste Farbe seiner Rolle (Türkis, wie der Streifen der Leiste); es sieht sonst gleich aus. Live prüfen (nur du kannst es): Farbe und Grösse des Ohrs in hellem und dunklem Modus.
+- Dodi: nein, keine Änderung am Wissen (die Leiste wird dort ohne Farbangabe erklärt).
+- Technical: Klacks.Common pin b2e34f4 to b07fec9 (details in docs/klacks-divergences.md); no app code, API, database or storage change. Only the spec helper BAR_FRAME.earIcon is now the element kc-icon-ear and the frame spec checks its role class.
+
 ### 2026-12-20: the unified bar «Giano», phone, docs and Dodi knowledge (D6)
 
 - Für dich: Die Eingabeleiste von Dodi ist jetzt durchgehend die gemeinsame Leiste «Giano» der Klacks-Apps; ihre Rolle in Distill heisst
