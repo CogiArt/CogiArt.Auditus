@@ -276,7 +276,7 @@ public class ChatDistillerPromptTests
     }
 
     [Test]
-    public void The_system_text_says_which_lines_are_header_lines_and_that_only_the_headers_sender_type_is_distills()
+    public void The_system_text_says_which_lines_are_header_lines_and_that_only_the_headers_sender_type_is_auditus()
     {
         var system = ChatDistillerPrompt.SystemText("en");
 

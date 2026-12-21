@@ -101,7 +101,7 @@ $accountDeleteMessages = @{
 $microsoftNotConfiguredText = "Die Microsoft-Anmeldung ist in Distill noch nicht eingerichtet. Dafür braucht Distill einmalig eine Anwendungs-ID, die du bei Microsoft anlegst (im Azure-Portal unter «App-Registrierungen»; dafür braucht dein Konto ein Verzeichnis, nicht zwingend ein Azure-Abonnement). Die Schritte stehen in $guidePath. Hast du die ID schon? Dann beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten noch einmal; es fragt dich dann danach. Danach startest du dieses Skript noch einmal."
 $microsoftTooManyText = 'Es laufen schon drei Microsoft-Anmeldungen, die noch nicht abgeschlossen sind. Warte höchstens 15 Minuten, bis sie ablaufen, und versuche es dann noch einmal.'
 $microsoftUnavailableText = "Microsoft hat die Anmeldung nicht gestartet oder war nicht erreichbar. Prüfe deine Internetverbindung und die eingetragene Anwendungs-ID und versuche es später noch einmal. Ist die ID falsch eingetragen, beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll, und startet die API danach wieder."
-$microsoftClientRejectedText = "Microsoft hat die Anwendung abgelehnt, mit der Distill sich anmeldet. Das ist kein vorübergehender Fehler: Entweder ist die eingetragene Anwendungs-ID falsch, oder die App-Registrierung bei Microsoft ist nicht richtig eingerichtet (zum Beispiel die unterstützten Kontotypen oder «Allow public client flows»). Es wurde nichts gespeichert. Prüfe die Registrierung nach der Anleitung in $guidePath. Ist die ID falsch, beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll."
+$microsoftClientRejectedText = "Microsoft hat die Anwendung abgelehnt, mit der Auditus sich anmeldet. Das ist kein vorübergehender Fehler: Entweder ist die eingetragene Anwendungs-ID falsch, oder die App-Registrierung bei Microsoft ist nicht richtig eingerichtet (zum Beispiel die unterstützten Kontotypen oder «Allow public client flows»). Es wurde nichts gespeichert. Prüfe die Registrierung nach der Anleitung in $guidePath. Ist die ID falsch, beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll."
 $microsoftStartMessages = @{
     409 = $microsoftNotConfiguredText
     412 = $microsoftClientRejectedText
@@ -157,7 +157,7 @@ function Get-ConnectionResultText {
         }
         'SignInRequired' { return 'Für dieses Postfach ist eine neue Anmeldung bei Microsoft nötig: Microsoft nimmt die gespeicherte Anmeldung nicht mehr an (zum Beispiel weil du den Zugriff in deinem Microsoft-Konto zurückgezogen hast oder sie abgelaufen ist), oder sie lässt sich nach einem Wechsel des Schlüsselspeichers nicht mehr lesen. Wähle in diesem Skript das Postfach und dann «a» (neu bei Microsoft anmelden). Notizen und Lesestand bleiben erhalten.' }
         'SignInNotConfigured' { return $microsoftNotConfiguredText }
-        'SignInAppRejected' { return 'Microsoft hat die Anwendungs-ID abgelehnt, mit der Distill die gespeicherte Anmeldung erneuert. Die Anmeldung selbst bleibt gültig. Meist ist eine eigene Anwendungs-ID falsch: Prüfe sie im Browser unter Einstellungen › Konten › «Erweitert» oder nimm dort «Standard verwenden».' }
+        'SignInAppRejected' { return 'Microsoft hat die Anwendungs-ID abgelehnt, mit der Auditus die gespeicherte Anmeldung erneuert. Die Anmeldung selbst bleibt gültig. Meist ist eine eigene Anwendungs-ID falsch: Prüfe sie im Browser unter Einstellungen › Konten › «Erweitert» oder nimm dort «Standard verwenden».' }
         'SignInServiceUnreachable' { return 'Der Anmeldedienst von Microsoft war nicht erreichbar. Prüfe deine Internetverbindung und versuche es später noch einmal. Die gespeicherte Anmeldung bleibt gültig.' }
         default { return 'Der Verbindungstest hat eine Antwort geliefert, die dieses Skript nicht kennt. Vermutlich passen API und Skript nicht zusammen.' }
     }
@@ -669,7 +669,7 @@ if (-not $configureLlm) {
 else {
     Write-Host ''
     Write-Host '--- KI-Anbieter ---' -ForegroundColor Cyan
-    Write-Host 'Wichtig: Der Anbieter, den du jetzt wählst, erhält Absender, Betreff und Text der Mails, die Distill zusammenfasst (von als Massenmail erkannten Mails wie Newsletter gehen nur Absender und Betreff zu einer kurzen Vorprüfung, nie der Text, ausser die Vorprüfung hält die Mail für wichtig).' -ForegroundColor Yellow
+    Write-Host 'Wichtig: Der Anbieter, den du jetzt wählst, erhält Absender, Betreff und Text der Mails, die Auditus zusammenfasst (von als Massenmail erkannten Mails wie Newsletter gehen nur Absender und Betreff zu einer kurzen Vorprüfung, nie der Text, ausser die Vorprüfung hält die Mail für wichtig).' -ForegroundColor Yellow
     Write-Host ''
     for ($index = 0; $index -lt $providers.Count; $index++) {
         $item = $providers[$index]

@@ -116,7 +116,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   sendest. Die Beschriftungen des Mikrofons sind jetzt die der Bibliothek: «Sprechen», «Sprechmodus ein», «Sprechmodus aus»,
   «Aufnahme beenden» (Mikrofonpegel: «Mikrofonpegel»); Senden heisst «Senden», Stopp «Stopp». Der Hinweis des Mikrofons (zum Beispiel
   «Es wurde nichts erkannt …») steht in der Zeile selbst, nicht darüber. Esc wirkt nur, wenn der Fokus in der Leiste ist: es bricht
-  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht und lässt die Taste dem Feld; weil Distills Feld einzeilig ist, entsteht dabei aber keine neue Zeile. Das
+  eine Aufnahme ab, sonst schliesst es Gespräch und Begrüssung; Esc von anderer Stelle der Seite tut nichts. Shift+Enter sendet nicht und lässt die Taste dem Feld; weil Auditus' Feld einzeilig ist, entsteht dabei aber keine neue Zeile. Das
   weicht von der gedachten «neue Zeile» ab (bekannte Abweichung; das Feld wurde bewusst nicht zu einem mehrzeiligen gemacht). Strg-, Alt- oder
   Meta-Enter senden ebenfalls nicht, nur Enter ohne Zusatztaste sendet. Das war mit Angulars `keydown.enter` schon vorher so (Wirkung aus dem
   Tastenvergleich von Angular abgeleitet, nicht am alten Stand ausgeführt), neu ist nur, dass es getestet ist. Bekannte Lücken der
@@ -176,7 +176,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2026-12-18: outbound HTTP clients keep no cookies
 
 - Für dich: Distill schickt einem Dienst (KI-Anbieter, Microsoft, Slack, Sprachdienst) kein Cookie mehr zurück, das dieser bei einer
-  früheren Antwort gesetzt hat. So kann ein Anbieter Distills Anfragen nicht über ein Cookie verknüpfen oder einen Zustand
+  früheren Antwort gesetzt hat. So kann ein Anbieter Auditus' Anfragen nicht über ein Cookie verknüpfen oder einen Zustand
   unterschieben. Bedienung und Einstellungen bleiben gleich.
 - Live prüfen: Eine Frage an Dodi, ein Modell-Update beim KI-Anbieter, eine Spracheingabe; falls eingerichtet ein Abruf von Slack
   oder Microsoft 365.
@@ -200,7 +200,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2026-12-18: Klacks.Common, hosting guards on per setup
 
 - Für dich: Auf dem Büro-PC, im lokalen Netz und auf dem Firmenserver prüft jetzt zusätzlich die gemeinsame Bibliothek jede Anfrage:
-  Nur die eigenen Adressnamen werden angenommen, und Änderungen mit deiner Anmeldung kommen nur noch von Distills eigener Seite.
+  Nur die eigenen Adressnamen werden angenommen, und Änderungen mit deiner Anmeldung kommen nur noch von Auditus' eigener Seite.
   Bedienung, Browser-Erweiterung und Einstellungen bleiben gleich. Neu: Wer Distill im lokalen Netz betreibt, muss in `AllowedHosts`
   jeden Namen und jede Adresse einzeln eintragen (ohne `*`, ohne Port), sonst startet Distill nicht und sagt, welche Einstellung fehlt.
   Der Server im Internet bleibt genau wie bisher.
@@ -214,7 +214,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2026-12-18: Klacks.Common, new pin `2384c72` (hosting, MCP, installation key, D1, D2)
 
 - Für dich: In einer funktionierenden Installation ändert sich nichts (Server, Firmenserver, Büro-PC, lokales Netz und die
-  Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Distill bewusst aus, Distills
+  Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Distill bewusst aus, Auditus'
   eigene gelten weiter; überholt durch den Eintrag "hosting guards on per setup" oben). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Distill, dass nur
   der Admin-Schlüssel des Sprachdienstes es installieren kann, statt endlos neu zu versuchen.
 - Live prüfen: Anmelden und eine Änderung über `https://<öffentlicher Name>`, ein Eintrag aus der Browser-Erweiterung, eine

@@ -25,12 +25,12 @@ Zugang hat (Klausel 2.1 der API-Bedingungen); Distill liefert darum keinen mit.
 **Was Telegram dokumentiert und was nicht.** Telegrams Seite nennt nur diese vier Schritte: 1. mit einer offiziellen Telegram-App
 registrieren, 2. auf `https://my.telegram.org` anmelden, 3. «API development tools» öffnen und das Formular ausfüllen, 4. api_id
 und api_hash erhalten. **Welche Felder das Formular hat und wie sie heissen, steht dort nicht.** Die Feldnamen unten («App title»,
-«Short name», «Platform», «Create application», «App api_id», «App api_hash») stammen aus der Anleitung in Distills Dialog. Sie sind
+«Short name», «Platform», «Create application», «App api_id», «App api_hash») stammen aus der Anleitung in Auditus' Dialog. Sie sind
 nicht an der echten Seite bestätigt. Sieht deine Seite anders aus, richte dich nach ihr, nicht nach diesem Text.
 
 Die Schritte:
 
-1. Öffne `https://my.telegram.org` im Browser. In Distills Dialog gibt es dafür den Knopf «my.telegram.org öffnen» (er öffnet einen
+1. Öffne `https://my.telegram.org` im Browser. In Auditus' Dialog gibt es dafür den Knopf «my.telegram.org öffnen» (er öffnet einen
    neuen Tab).
 2. Gib deine Telefonnummer mit Ländervorwahl ein, zum Beispiel `+41 79 …`, und bestätige.
 3. Telegram schickt dir einen Code. Nach Telegrams Anmeldeseite kommt er über Telegram. Tipp ihn auf der Seite ein.
@@ -40,15 +40,15 @@ Die Schritte:
      API-Bedingungen; sie macht nur eine Ausnahme, wenn «Unofficial» davor steht). Lass es ganz weg.
    - «Short name»: ein kurzer Name, zum Beispiel `meindistill`. Distill rät zu nur Buchstaben und Ziffern; ob Telegram weitere
      Regeln hat, steht auf Telegrams Seite nicht.
-   - «Platform»: «Desktop». Die übrigen Felder kannst du leer lassen. (Beides nur nach Distills Dialog.)
+   - «Platform»: «Desktop». Die übrigen Felder kannst du leer lassen. (Beides nur nach Auditus' Dialog.)
 6. Klick auf «Create application».
 7. Telegram zeigt dir jetzt «App api_id» (eine Zahl) und «App api_hash» (Distill erwartet 32 Zeichen aus 0–9 und a–f; ob das
    Telegrams Format ist, steht auf Telegrams Seite nicht). **Lass diese Seite offen**, du brauchst beide Werte gleich.
 
 **Pro Telefonnummer gibt es nur einen solchen Zugang.** Telegrams Seite sagt: «For the moment each number can only have one api_id
-connected to it.» Hast du schon einmal einen angelegt, zeigt dir Telegram den bestehenden (so sagt es Distills Dialog); nimm diesen.
+connected to it.» Hast du schon einmal einen angelegt, zeigt dir Telegram den bestehenden (so sagt es Auditus' Dialog); nimm diesen.
 
-**Gib api_id und api_hash nie weiter und veröffentliche sie nirgends.** Das ist Distills Rat: Beide Werte gehören zu deiner
+**Gib api_id und api_hash nie weiter und veröffentliche sie nirgends.** Das ist Auditus' Rat: Beide Werte gehören zu deiner
 Telefonnummer, und es gibt keinen zweiten Zugang für sie. Telegram selbst nennt auf seiner Seite einen Fehler
 `API_ID_PUBLISHED_FLOOD` für einen Zugang, der zu vielen bekannt ist, und zwar für den Beispiel-Zugang aus Telegrams Quellcode; was
 bei einem eigenen, öffentlich gewordenen Zugang geschieht, steht dort nicht.
@@ -71,7 +71,7 @@ Du siehst in der Oberfläche der Reihe nach diese Bildschirme. Seite «Einstellu
      Wert nicht als Passwort speichern will.
    - «Name in Distill (freiwillig)»: so heisst das Konto in der Liste. Leer lassen heisst «Telegram».
 
-   Der Browser schickt diese Werte nur an dein Distill. Distill speichert den api_hash verschlüsselt und die api_id als Zahl und
+   Der Browser schickt diese Werte nur an deinen Auditus. Distill speichert den api_hash verschlüsselt und die api_id als Zahl und
    zeigt beide nie wieder an.
 4. **«Deine Telefonnummer».** Gib im Feld «Telefonnummer mit Ländervorwahl» deine Nummer international ein, zum Beispiel
    `+41 79 …`. Ein `+` oder `00` am Anfang, Leerzeichen und Bindestriche sind erlaubt. Klick auf «Code anfordern».
@@ -83,11 +83,11 @@ Du siehst in der Oberfläche der Reihe nach diese Bildschirme. Seite «Einstellu
    anderen Weg: Die Oberfläche sagt es. Tipp ihn in das Feld «Code» und klick auf «Anmelden».
    - **Tipp den Code nur hier ein.** Schick ihn niemandem und in keinen Chat, auch nicht an dich selbst: Telegram macht einen
      weitergeleiteten Code sofort ungültig (so steht es auf Telegrams Seite zur Anmeldung).
-   - Der Code geht an dein Distill, das ihn einmal an Telegram weitergibt. Distill speichert ihn nicht und schreibt ihn in kein
+   - Der Code geht an deinen Auditus, der ihn einmal an Telegram weitergibt. Distill speichert ihn nicht und schreibt ihn in kein
      Protokoll. Das Feld wird beim Senden geleert.
    - Kommt kein Code, kannst du einen neuen anfordern: «Neuen Code schicken». Der Knopf zeigt, wie lange du noch warten musst.
 6. **«Dein Telegram-Passwort».** Diesen Bildschirm siehst du nur, wenn du in Telegram eine zweistufige Bestätigung eingerichtet hast.
-   Gib im Feld «Passwort der zweistufigen Bestätigung» dein Passwort ein und klick auf «Anmelden». Es geht an dein Distill, das es
+   Gib im Feld «Passwort der zweistufigen Bestätigung» dein Passwort ein und klick auf «Anmelden». Es geht an deinen Auditus, der es
    mit Telegram prüft. Distill speichert es nicht, und das Feld wird beim Senden geleert.
 7. **«Verbunden».** Das Konto steht jetzt in der Liste. Klick auf «Fertig».
 
@@ -130,11 +130,11 @@ was ab dem Verbinden neu ankommt, liest Distill laufend (Abschnitt 8).
   verletzt hast, nennt Telegram die Adresse `recover@telegram.org` (mit einer Erklärung, wofür du die Schnittstelle nutzt; die
   E-Mails prüft laut Telegram ein Mensch).
 
-**Eine Anmeldung, die bei Telegram stehen geblieben sein kann.** Distill beendet eine Anmeldung, die es nicht behält, bei Telegram,
+**Eine Anmeldung, die bei Telegram stehen geblieben sein kann.** Distill beendet eine Anmeldung, die er nicht behält, bei Telegram,
 so gut es geht. Das ist nicht immer möglich (Distill stürzt ab, Telegram antwortet nicht in der Zeit, Telegram bremst). Dann kann ein
 Eintrag in der Geräteliste stehen bleiben. Distill sagt es dir in diesen Fällen:
 
-- Beim Verbinden oder Erneuern sagt Distill, es habe nicht sicherstellen können, dass Telegram die Anmeldung beendet hat.
+- Beim Verbinden oder Erneuern sagt Distill, er habe nicht sicherstellen können, dass Telegram die Anmeldung beendet hat.
 - Beim Erneuern: Distill konnte seine alte Anmeldung nicht selbst beenden (oder es gab sie dort schon nicht mehr).
 - Beim Entfernen eines Kontos: Distill konnte nicht bestätigen, dass seine Anmeldung bei Telegram beendet ist.
 
@@ -143,8 +143,8 @@ Schritt noch läuft. Der Rat für alle ist derselbe, mit einer Unterscheidung na
 
 - **Eine neue oder gescheiterte Anmeldung ist fehlgeschlagen:** Beende in Telegram unter «Einstellungen › Geräte» den **neuesten**
   Eintrag `Klacks Distill (read-only)`. **Einen älteren Eintrag, den ein funktionierendes Distill-Konto benutzt, lass stehen.**
-- **Du hast ein Konto erneuert und Distill meldet, es habe die alte Anmeldung nicht beenden können:** Beende den **älteren** Eintrag;
-  der neuere ist die jetzige Anmeldung (so sagt es Distills Dialog).
+- **Du hast ein Konto erneuert und Distill meldet, er habe die alte Anmeldung nicht beenden können:** Beende den **älteren** Eintrag;
+  der neuere ist die jetzige Anmeldung (so sagt es Auditus' Dialog).
 - **Du hast ein Konto entfernt und Distill konnte es nicht bestätigen:** Beende den Eintrag `Klacks Distill (read-only)` selbst.
 
 Welcher Eintrag der neueste ist, erkennst du an den Zeitangaben, die Telegram zu jedem Eintrag anzeigen sollte (das ist nicht
@@ -166,14 +166,14 @@ Distill, dass eine neue Anmeldung nötig ist, hast du den benutzten beendet; mel
   solange die Wartezeit läuft, schickt Distill keine Anfrage.
 - **Entfernen:** Das Papierkorb-Symbol beim Konto (Hinweis «… aus Distill entfernen») entfernt das Konto in Distill, mit allen Notizen, aufgegebenen und wartenden Nachrichten und dem
   Lesestand. Das lässt sich nicht rückgängig machen. Distill bittet Telegram dabei **einmal** (höchstens 5 Sekunden), seine eigene
-  Anmeldung zu beenden. Das ist die einzige Anfrage, mit der Distill bei Telegram etwas ändert. Entfernt wird das Konto in jedem Fall.
+  Anmeldung zu beenden. Das ist die einzige Anfrage, mit der Auditus bei Telegram etwas ändert. Entfernt wird das Konto in jedem Fall.
   Konnte Distill nicht bestätigen, dass Telegram die Anmeldung beendet hat, sagt es dir die Seite; beende dann den Eintrag
   `Klacks Distill (read-only)` selbst (Abschnitt 6). An deinen Chats ändert sich nichts. Dein Zugang (api_id und api_hash) bleibt bei
   Telegram bestehen.
 
 ## 8. Was Distill von Telegram liest, und was nie
 
-**Es liest:**
+**Er liest:**
 
 - **Private Chats**: jede neue Nachricht an dich.
 - **In Gruppen** nur das, was Telegrams eigene Suche nach Erwähnungen von dir findet: Erwähnungen von dir und, soweit diese Suche sie
@@ -185,12 +185,12 @@ Distill, dass eine neue Anmeldung nötig ist, hast du den benutzten beendet; mel
   beim nächsten Abruf.
 - Stummgeschaltete Chats zählen wie alle anderen; Distill schaut die Stummschaltung nicht an.
 
-**Es liest nie:** Kanäle, archivierte Chats, geheime Chats (Telegram stellt sie nur dem Gerät zu, auf dem sie begonnen wurden), deine
+**Er liest nie:** Kanäle, archivierte Chats, geheime Chats (Telegram stellt sie nur dem Gerät zu, auf dem sie begonnen wurden), deine
 «Gespeicherten Nachrichten», dein eigenes Geschriebenes, Dienstnachrichten und Nachrichten des Telegram-Dienstkontos.
 
-**Es tut nie:** Es sendet keine Nachricht, markiert nichts als gelesen und stellt keine Anfrage, die deinen Online-Status setzt. Die
-einzige Anfrage, mit der Distill bei Telegram etwas ändert, ist das Beenden seiner eigenen Anmeldung (beim Entfernen oder
-Erneuern, und wenn es eine Anmeldung abbricht, die es nicht behält). Jede Anfrage von Distill steht auf einer festen Erlaubnisliste.
+**Er tut nie:** Er sendet keine Nachricht, markiert nichts als gelesen und stellt keine Anfrage, die deinen Online-Status setzt. Die
+einzige Anfrage, mit der Auditus bei Telegram etwas ändert, ist das Beenden seiner eigenen Anmeldung (beim Entfernen oder
+Erneuern, und wenn er eine Anmeldung abbricht, die er nicht behält). Jede Anfrage von Distill steht auf einer festen Erlaubnisliste.
 Ob das alles ist, was bei Telegram ankommt, ist im Abschnitt «Noch nicht an einem echten Konto bestätigt» beschrieben.
 
 **Ohne KI (Standard).** Ein Telegram-Konto beginnt im Modus «nur melden, ohne KI». Dann geht keine Telegram-Nachricht an eine KI. Eine
@@ -207,7 +207,7 @@ Dateinamen, Umfrage-, Kontakt- und Ortstexte und Dienstmeldungen. Der Text geht 
 Assistenten gilt nicht für die Verarbeitung der Notizen). Telegram verbietet in seinen API-Bedingungen (Abschnitt 1.5 und
 «Content Licensing and AI Scraping»), Telegram-Daten zu nutzen, um KI zu trainieren oder einzusetzen; diese Bedingungen ändert die
 Einstellung nicht, die Verantwortung trägst du. Ausschalten (zurück auf «nur melden») stoppt neue Sendungen, Gesendetes lässt sich
-nicht zurücknehmen. Nachrichten, die Distill schon vor dem Einschalten aufgenommen hat, bleiben für die KI gesperrt und werden nie
+nicht zurücknehmen. Nachrichten, die Auditus schon vor dem Einschalten aufgenommen hat, bleiben für die KI gesperrt und werden nie
 gesendet; nur neue Nachrichten werden zusammengefasst. Eine Nachricht, die noch auf ihre Zusammenfassung wartet, liest Distill dafür
 einmal neu aus Telegram (über die Chatliste und den Nachrichtenverlauf, höchstens 8 Anfragen).
 
@@ -236,7 +236,7 @@ Links, die Telefonnummer, der Anmeldecode, das Passwort der zweistufigen Bestät
 - Verlässt du eine Gruppe, bevor Distill sie wieder liest, fehlen dort neue Erwähnungen und Antworten.
 - Ein sehr aktiver Chat wird nur Stück für Stück aufgeholt (höchstens 50 Notizen pro Abruf insgesamt).
 - Es gibt einen «Im Original öffnen»-Link nur für Nachrichten in Supergruppen; in privaten Chats und einfachen Gruppen gibt es keinen.
-- Kann Distill deine Chatliste in einem Abruf nicht bis zum Ende lesen, steht beim Konto eine Warnung. Distill behält, was es
+- Kann Distill deine Chatliste in einem Abruf nicht bis zum Ende lesen, steht beim Konto eine Warnung. Distill behält, was er
   gelesen hat, und der nächste Abruf versucht es wieder; Chats weiter unten in der Liste können später kommen.
 - Läuft Distill lange nicht, kann Telegram die Anmeldung von selbst ablaufen lassen; dann steht «Neu anmelden nötig».
 
@@ -261,7 +261,7 @@ geprüft, am Handy und mit einem zweiten Telegram-Konto.
   verschwindet.
 - **Der Link:** Dass `https://t.me/c/<Supergruppe>/<Nachricht>` in einem echten Telegram-Programm die Nachricht öffnet.
 - **Einmalige Wege:** Ob Telegram auf «neuen Code» je mit einer fertigen Anmeldung antwortet (Distill beendet dann die Anmeldung), und
-  ob Distills gemeinsame Sperre für Wartezeiten bei der Anmeldung (sie gilt für alle Anmeldungen zugleich) so richtig gewählt ist.
+  ob Auditus' gemeinsame Sperre für Wartezeiten bei der Anmeldung (sie gilt für alle Anmeldungen zugleich) so richtig gewählt ist.
 - **Bedingungen von Telegram (Klausel 1.4 der API-Bedingungen):** Sie verbietet unter anderem, dass Programme verhindern, dass der
   Online-Status «correctly» angezeigt wird, oder die Lesestatus von Nachrichten verändern («tampering with the 'read' statuses of
   messages»). Distill ändert beides nicht. Ob Telegram eine Meldung über eine Nachricht ohne Lesen trotzdem beanstandet, ist
@@ -295,7 +295,7 @@ was nicht als Zitat steht, ist sinngemäss.
   einer Frist automatisch bestätigt. Die Seite beschreibt keine Geräteliste in der App.
 - `https://telegram.org/faq`: «Go to Settings > Devices (or Privacy & Security > Active Sessions) and terminate your Telegram session
   on the old device.»; Anmeldecodes können statt per SMS «via Telegram» kommen; die zweistufige Bestätigung. «Einstellungen › Geräte»
-  ist Distills deutsche Schreibweise dieses Wegs.
+  ist Auditus' deutsche Schreibweise dieses Wegs.
 - `https://my.telegram.org/`: die Anmeldeseite fragt nach der Telefonnummer in internationaler Form und einem Code, der über
   Telegram kommt (nur als Zusammenfassung gelesen). Das Formular hinter der Anmeldung ist nicht lesbar.
 - Distill selbst: [`api.md`](api.md) (der Vertrag), die Texte der Oberfläche (`Klacks.Distill.Ui`, Schlüssel `telegram-sign-in.`,

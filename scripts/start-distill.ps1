@@ -58,7 +58,7 @@ if (-not (Test-DistillCommonInitialised)) {
 
 $probe = Invoke-DistillApi -Method GET -Path $script:DistillSessionPath -TimeoutSeconds 3
 if ($probe.StatusCode -gt 0) {
-    Write-Host "Eine Distill-API antwortet bereits unter $($script:DistillBaseUrl)." -ForegroundColor Yellow
+    Write-Host "Eine Auditus-API antwortet bereits unter $($script:DistillBaseUrl)." -ForegroundColor Yellow
     Write-Host 'Wenn du sie nicht mit diesem Skript gestartet hast, beende sie (Strg+C in ihrem Fenster) und starte dieses Skript noch einmal.'
     Write-Host 'Nur so ist sicher, dass die API mit den Einstellungen dieses Skripts läuft.'
     exit 1

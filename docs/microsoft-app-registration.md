@@ -27,7 +27,7 @@ einem Passwort. Dafür muss bei Microsoft einmalig eine Anwendung registriert se
 eingibst).
 
 **[geprüft]** Für das Lesen des Postfachs verlangt Distill genau diese Berechtigungen: `https://outlook.office.com/IMAP.AccessAsUser.All` (IMAP-Zugriff auf das
-Postfach) und `offline_access` (damit Microsoft einen Erneuerungs-Token ausgibt, mit dem Distill nicht jedes Mal neu fragen muss).
+Postfach) und `offline_access` (damit Microsoft einen Erneuerungs-Token ausgibt, mit dem Auditus nicht jedes Mal neu fragen muss).
 Quelle: [Authenticate an IMAP, POP or SMTP connection using OAuth](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth)
 (Stand 2021-09-21; die Seite wurde laut Seitenkopf zuletzt 2025-10-17 aktualisiert). Dort steht: Die Anmeldung per OAuth2 für IMAP, POP
 und SMTP gilt "for both Microsoft 365 ... and Outlook.com users", die Scope-Angabe muss die Outlook-Adresse enthalten, und als Ablauf ist
@@ -290,7 +290,7 @@ stehen, wo sie gesehen wurden, auf Deutsch in Anführungszeichen; die englischen
 - Was der Tenant-Wert bedeutet: `common` = persönliche **und** Firmenkonten; `consumers` = nur persönliche Konten; `organizations` = nur Firmenkonten
   (die Seite listet die drei Werte; die Erklärung folgt dem Plan, ausdrücklich erklärt wird es auf den gelesenen Seiten nicht). Welcher Kontotyp der Registrierung
   zu welchem Wert passt, ist **offen** (siehe Schritt 4 oben). Die ausgelieferte Einstellung `common` ändern wir nicht, solange nichts dagegen spricht.
-- Zusätzlich [geprüft]: Die Antwort enthält kein `verification_uri_complete`; Distill braucht es nicht (es nutzt `verification_uri` und `user_code`).
+- Zusätzlich [geprüft]: Die Antwort enthält kein `verification_uri_complete`; Distill braucht es nicht (er nutzt `verification_uri` und `user_code`).
 
 ## Die Anwendungs-ID in Distill eintragen
 
@@ -318,7 +318,7 @@ dotnet user-secrets set MicrosoftSignIn:ClientId "00000000-0000-0000-0000-000000
 **[am echten Portal gesehen, 2026-11-27]** Im Durchlauf wurde die ID genau so mit `dotnet user-secrets set MicrosoftSignIn:ClientId …` gespeichert
 (dasselbe Ergebnis wie `start-distill.ps1 -MicrosoftEinrichten`) und Distill danach neu gestartet. Der Tenant blieb `common`.
 
-Eine falsch eingetragene, aber formal gültige ID merkt Distill nicht selbst; erst Microsoft lehnt sie ab. Antwortet Microsoft dabei mit `invalid_client` oder `unauthorized_client`, meldet Distill, Microsoft lehne die Anmeldung über Distill ab, und verweist auf Einstellungen › Konten › «Erweitert» (API: Status 412); bei jeder anderen Ablehnung meldet es nur, Microsoft habe die Anmeldung nicht gestartet. Dasselbe gilt für ein Postfach, das schon angemeldet ist: Lehnt Microsoft beim Erneuern der gespeicherten Anmeldung die ID so ab, zeigt die Kontenliste «Microsoft lehnt die Anwendungs-ID ab, siehe «Erweitert»» (`lastError` `MicrosoftSignInAppRejected`, Verbindungstest `SignInAppRejected`); eine neue Anmeldung verlangt Distill dafür nicht, denn die gespeicherte gilt wieder, sobald die ID stimmt. Welche Antwort Microsoft bei einer falschen ID wirklich gibt, ist **nicht geprüft**. Am einfachsten ersetzt du sie mit `start-distill.ps1 -MicrosoftEinrichten` (vorher die API mit Strg+C beenden): Das Skript fragt bei einer gespeicherten ID, ob es sie ersetzen soll. Der Befehl oben geht auch.
+Eine falsch eingetragene, aber formal gültige ID merkt Distill nicht selbst; erst Microsoft lehnt sie ab. Antwortet Microsoft dabei mit `invalid_client` oder `unauthorized_client`, meldet Distill, Microsoft lehne die Anmeldung über Distill ab, und verweist auf Einstellungen › Konten › «Erweitert» (API: Status 412); bei jeder anderen Ablehnung meldet er nur, Microsoft habe die Anmeldung nicht gestartet. Dasselbe gilt für ein Postfach, das schon angemeldet ist: Lehnt Microsoft beim Erneuern der gespeicherten Anmeldung die ID so ab, zeigt die Kontenliste «Microsoft lehnt die Anwendungs-ID ab, siehe «Erweitert»» (`lastError` `MicrosoftSignInAppRejected`, Verbindungstest `SignInAppRejected`); eine neue Anmeldung verlangt Distill dafür nicht, denn die gespeicherte gilt wieder, sobald die ID stimmt. Welche Antwort Microsoft bei einer falschen ID wirklich gibt, ist **nicht geprüft**. Am einfachsten ersetzt du sie mit `start-distill.ps1 -MicrosoftEinrichten` (vorher die API mit Strg+C beenden): Das Skript fragt bei einer gespeicherten ID, ob es sie ersetzen soll. Der Befehl oben geht auch.
 
 Eine Kennung aus `distill.env` oder den User-Secrets liest die API beim Start. Nach dem Eintragen dort die API also neu starten
 (Strg+C im Fenster der API, dann `start-distill.ps1`). Eine Kennung, die im Browser unter Einstellungen › Konten › «Erweitert»
@@ -386,14 +386,14 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
   Seite von Microsoft mit "Ihre Anforderung kann nicht abgeschlossen werden" und "invalid_request: The provided request must include a 'redirect_uri'
   input parameter." Der Benutzer ging danach **ein zweites Mal** durch die Seite von Microsoft, mit **demselben Code** (der Dialog in Distill war noch
   offen), und es klappte. Zwischen den beiden Versuchen wurde nichts geändert; vor allem wurde **keine Umleitungs-URI** in der Registrierung
-  nachgetragen. Die Ursache ist unbekannt. Rat: Erscheint die Meldung, lass den Distill-Dialog offen, öffne den Microsoft-Link noch einmal und gib
+  nachgetragen. Die Ursache ist unbekannt. Rat: Erscheint die Meldung, lass den Auditus-Dialog offen, öffne den Microsoft-Link noch einmal und gib
   denselben Code noch einmal ein. Trag **wegen dieser Meldung keine Umleitungs-URI ein**.
 - Bei Microsoft 365 kann die IT die Zustimmung für solche Anwendungen sperren oder IMAP für das Postfach ausschalten. Dann muss die
   IT die Anwendung freigeben beziehungsweise IMAP erlauben. **[laut Plan, vor dem ersten Versuch zu prüfen]**
 - Meldet sich Distill mit "Der Mailserver hat die Anmeldung abgelehnt", obwohl die Anmeldung bei Microsoft geklappt hat, sind es meist
   zwei Gründe: IMAP ist im Postfach aus, oder du hast dich bei Microsoft mit einem anderen Konto angemeldet als dem der Mail-Adresse.
   In diesem Fall speichert Distill nichts.
-- Der Code, den Distill anzeigt, ist kein Passwort und gilt nur kurz (höchstens 15 Minuten). Es laufen höchstens drei Anmeldungen
+- Der Code, den Auditus anzeigt, ist kein Passwort und gilt nur kurz (höchstens 15 Minuten). Es laufen höchstens drei Anmeldungen
   gleichzeitig. Distill schreibt den Code in keine Datei und in kein Protokoll.
 - Der Erneuerungs-Token liegt verschlüsselt in der Datenbank von Distill (der Schlüssel liegt ausserhalb der Datenbank), der
   Zugangs-Token nur im Arbeitsspeicher. Geht der Schlüssel verloren, kann Distill den Token nicht mehr lesen und verlangt eine neue
@@ -421,10 +421,10 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
   verlinkt) gilt für Arbeits- und Schulkonten. Bei einem Firmen- oder Schulkonto kann es auch die IT tun.
 - Distill merkt das beim nächsten Lauf oder Verbindungstest, überspringt das Postfach und zeigt "NEUE ANMELDUNG NÖTIG". Ob Microsoft
   den Erneuerungs-Token sofort oder erst später ablehnt, ist **nicht bekannt**.
-- Löschst du ein Postfach in Distill, entfernt das nur Distills Kopie des Tokens. **Die Zustimmung bei Microsoft bleibt bestehen**,
+- Löschst du ein Postfach in Distill, entfernt das nur Auditus' Kopie des Tokens. **Die Zustimmung bei Microsoft bleibt bestehen**,
   bis du sie dort zurückziehst.
 
-## Für andere, die Distill selbst betreiben
+## Für andere, die Auditus selbst betreiben
 
 - Distill liefert die Anwendungs-ID der Registrierung «Klacks Distill» mit (seit 2026-12-08, Standard in `appsettings.json`). Eine
   eigene Anwendungs-ID aus einer eigenen App-Registrierung (öffentlicher Client, kein Geheimnis, Berechtigungen wie oben) ist möglich,

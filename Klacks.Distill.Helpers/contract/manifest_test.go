@@ -40,7 +40,7 @@ func TestEveryCopiedFileMatchesTheManifest(t *testing.T) {
 	}
 }
 
-func TestEveryCopyHasDistillsGitBlobID(t *testing.T) {
+func TestEveryCopyHasAuditusGitBlobID(t *testing.T) {
 	blobs, err := Files.ReadFile("GITBLOBS")
 	if err != nil {
 		t.Fatal(err)

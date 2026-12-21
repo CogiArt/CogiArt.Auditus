@@ -1507,7 +1507,7 @@
   "mcp.connect.address-copy-failed": "Non è stato possibile copiare l'indirizzo. Selezionalo e premi Ctrl+C.",
   "mcp.connect.any-tool": "MCP è uno standard aperto. Per questo ogni strumento IA di oggi o di domani che parla MCP via HTTP si collega allo stesso modo: inserisci l'indirizzo nello strumento e invia il token come token Bearer nell'header «Authorization». È tutto ciò che serve a uno strumento senza una guida propria qui.",
   "mcp.connect.any-tool-title": "Come si collega ogni strumento",
-  "mcp.connect.code.command": "claude mcp add --transport http distill {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
+  "mcp.connect.code.command": "claude mcp add --transport http auditus {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
   "mcp.connect.code.key": "Metti il token in una variabile d'ambiente dell'utente chiamata DISTILL_MCP_KEY, mai in un file, poi riavvia il terminale.",
   "mcp.connect.code.run": "Esegui la riga in PowerShell o Bash, non in cmd.exe. Gli apici singoli tengono il token stesso fuori dalla riga.",
   "mcp.connect.code.scope": "Non usare mai --scope project: scrive la riga nel file .mcp.json di un progetto, che di solito finisce in Git.",

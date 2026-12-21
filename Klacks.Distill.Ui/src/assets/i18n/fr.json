@@ -1507,7 +1507,7 @@
   "mcp.connect.address-copy-failed": "L'adresse n'a pas pu être copiée. Sélectionnez-la et appuyez sur Ctrl+C.",
   "mcp.connect.any-tool": "MCP est un standard ouvert. Ainsi, tout outil d'IA actuel ou futur qui parle MCP par HTTP se connecte de la même façon : saisissez l'adresse dans l'outil et transmettez le jeton comme jeton Bearer dans l'en-tête « Authorization ». C'est tout ce qu'il faut à un outil sans guide propre ici.",
   "mcp.connect.any-tool-title": "Comment n'importe quel outil se connecte",
-  "mcp.connect.code.command": "claude mcp add --transport http distill {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
+  "mcp.connect.code.command": "claude mcp add --transport http auditus {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
   "mcp.connect.code.key": "Placez le jeton dans une variable d'environnement de l'utilisateur nommée DISTILL_MCP_KEY, jamais dans un fichier, puis redémarrez le terminal.",
   "mcp.connect.code.run": "Exécutez la ligne dans PowerShell ou Bash, pas dans cmd.exe. Les apostrophes gardent le jeton lui-même hors de la ligne.",
   "mcp.connect.code.scope": "N'utilisez jamais --scope project : cela inscrit la ligne dans le fichier .mcp.json d'un projet, qui finit le plus souvent dans Git.",

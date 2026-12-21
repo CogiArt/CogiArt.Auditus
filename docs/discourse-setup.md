@@ -14,7 +14,7 @@ Links, Änderungen, Gruppen-Zusammenfassungen und der Chat sind kein Thema für 
 - Ein Konto in einem Discourse-Forum, bei dem du dich im Browser anmelden kannst. In diesem Text heisst das Forum `forum.example`;
   setz dein eigenes ein.
 - Das Forum muss das Verbinden **mit einem Code** anbieten. Das kann nur ein neues Discourse (die Funktion gibt es seit Juni 2026). Bei
-  einem älteren Forum lehnt Distill das Verbinden ab, mit der Meldung, dass es eine neuere Version braucht. Ein Verbinden mit dem
+  einem älteren Forum lehnt Distill das Verbinden ab, mit der Meldung, dass er eine neuere Version braucht. Ein Verbinden mit dem
   Abtippen eines langen Textes baut Distill bewusst nicht.
 - Distill läuft und du bist angemeldet (siehe README, «Der erste Start»).
 - Eine KI eingestellt (README, Schritt «Zuerst die KI einstellen»), wenn das Konto mit KI laufen soll (Abschnitt 4). Ohne KI wählst du
@@ -105,7 +105,7 @@ sind. Sag Bescheid, wenn du es anders willst.
 2. **Ein Zitat erscheint als Erwähnung.** Wer deinen Beitrag zitiert, hat sich auf dich bezogen; das sagt eine Erwähnung auch. Eine
    eigene Bezeichnung «Zitat» gibt es nicht.
 3. **Distill widerruft den Schlüssel nicht selbst, wenn du das Forum in Distill entfernst.** Das wäre die einzige schreibende Anfrage,
-   die Distill je an dein Forum schicken würde; «nur lesen» gilt ohne Ausnahme. Du widerrufst den Schlüssel selbst (Abschnitt 6).
+   die Auditus je an dein Forum schicken würde; «nur lesen» gilt ohne Ausnahme. Du widerrufst den Schlüssel selbst (Abschnitt 6).
    Ein ungenutzter Schlüssel erlischt nach 180 Tagen ohnehin.
 4. **Ein Forum ohne Code-Verbinden wird abgelehnt.** Es gibt keinen Notweg, bei dem du einen langen Text aus dem Forum in Distill
    einfügst. Alle neun Foren, die zur Prüfung angefragt wurden, bieten den Code an; ein sehr altes Forum nicht.
@@ -128,8 +128,8 @@ sind. Sag Bescheid, wenn du es anders willst.
   Bereich **«Sicherheit»**, und widerrufe die Anwendung **«Klacks Distill (read-only)»** in der Liste deiner Anwendungs-Schlüssel (wie
   das bei deinem Forum heisst, kann abweichen; es steht dort in der Liste «Apps» oder «API-Schlüssel»). Tust du es nicht, erlischt er
   nach 180 Tagen ohne Nutzung von selbst.
-- **Ein Schlüssel, den Distill nie abgeholt hat:** Hast du im Forum bestätigt und das Fenster in Distill danach (innerhalb einer Minute)
-  geschlossen, oder war das Konto schon da («gibt es schon»), steht im Forum ein Schlüssel «Klacks Distill (read-only)», den Distill nie
+- **Ein Schlüssel, den Auditus nie abgeholt hat:** Hast du im Forum bestätigt und das Fenster in Distill danach (innerhalb einer Minute)
+  geschlossen, oder war das Konto schon da («gibt es schon»), steht im Forum ein Schlüssel «Klacks Distill (read-only)», den Auditus nie
   benutzt. Widerrufe ihn auf dieselbe Weise in den Einstellungen unter «Sicherheit».
 
 ## 7. Wenn etwas nicht klappt, und wohin du schaust
@@ -158,7 +158,7 @@ Ordnung; es wurde nichts gespeichert).
 
 Im Betrieb steht beim Konto in der Liste und auf der Seite «Abruf» einer dieser Werte:
 
-- `DiscourseRateLimited` (Warnung): Das Forum hat gebremst. Distill behält, was es gelesen hat, und macht beim nächsten Abruf weiter.
+- `DiscourseRateLimited` (Warnung): Das Forum hat gebremst. Distill behält, was er gelesen hat, und macht beim nächsten Abruf weiter.
   Das Forum erlaubt einem Schlüssel 50 Anfragen pro Minute und 4000 pro Tag; ein gewöhnlicher Abruf braucht eine.
 - `DiscourseTimeLimit` (Warnung): Das Lesen dieses Kontos hat in diesem Abruf sein Zeitlimit (zwei Minuten) erreicht; der nächste Abruf
   macht weiter. Traf eine Warnung oder ein Fehler das allererste Lesen, beginnt der nächste Abruf dieses erste Lesen von vorn (schon

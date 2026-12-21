@@ -26,7 +26,7 @@ public sealed partial class PreferenceUiMirrorTests
     }
 
     [Test]
-    public void Distills_ui_languages_are_the_languages_the_server_accepts()
+    public void Auditus_ui_languages_are_the_languages_the_server_accepts()
     {
         var path = RepositoryPaths.UiAppFile("domain", "models", "preferences", "ui-language.type.ts");
 
@@ -34,7 +34,7 @@ public sealed partial class PreferenceUiMirrorTests
     }
 
     [Test]
-    public void Distills_ui_languages_are_the_languages_of_the_library_ui()
+    public void Auditus_ui_languages_are_the_languages_of_the_library_ui()
     {
         var path = RepositoryPaths.UiAppFile("domain", "models", "preferences", "ui-language.type.ts");
 

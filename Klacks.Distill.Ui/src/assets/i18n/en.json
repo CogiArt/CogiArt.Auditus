@@ -1507,7 +1507,7 @@
   "mcp.connect.address-copy-failed": "The address could not be copied. Select it and press Ctrl+C.",
   "mcp.connect.any-tool": "MCP is an open standard. So any AI tool of today or tomorrow that speaks MCP over HTTP connects the same way: enter the address in the tool and send the token as a bearer token in the header «Authorization». That is all a tool without its own guide here needs.",
   "mcp.connect.any-tool-title": "How any tool connects",
-  "mcp.connect.code.command": "claude mcp add --transport http distill {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
+  "mcp.connect.code.command": "claude mcp add --transport http auditus {{url}} --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'",
   "mcp.connect.code.key": "Put the token into a user environment variable named DISTILL_MCP_KEY, never into a file, and restart the terminal.",
   "mcp.connect.code.run": "Run the line in PowerShell or Bash, not in cmd.exe. The single quotes keep the token itself out of the line.",
   "mcp.connect.code.scope": "Never add --scope project: that stores the line in the file .mcp.json of a project, which usually goes into git.",

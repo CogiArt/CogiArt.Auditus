@@ -5,7 +5,7 @@ Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pintere
 News und Discourse. Er besteht aus der Browser-Erweiterung «Distill Kanal-Tresor» (Chrome, Edge oder Opera am PC ab Chromium 121 bzw. Opera 107, Firefox ab Version 153; Manifest V3)
 und einem verschlüsselten Speicher in Distill. Distill sieht nur Verschlüsseltes und kann keine Anmeldung lesen.
 
-Dieses Dokument ist für dich als Owner geschrieben. Die technischen Teile (der Vertrag zwischen der Distill-Seite und der Erweiterung,
+Dieses Dokument ist für dich als Owner geschrieben. Die technischen Teile (der Vertrag zwischen der Auditus-Seite und der Erweiterung,
 die vor dem Bau geprüften Fakten) stehen weiter unten; die Sicht der Erweiterung steht in `Klacks.Distill.Extension/README.md`, die
 Routen in `docs/api.md`.
 
@@ -58,18 +58,18 @@ Die Erweiterung schickt bei jeder Anfrage ihre Manifest-Version im Kopf `X-Disti
 Mindestversion (`VaultExtensionVersions.MinimumSupported`, jetzt `0.2.1`; ein Guard-Test hält sie höchstens auf der Version in
 `Klacks.Distill.Extension/package.json`). Eine Geräte-Anfrage ohne diesen Kopf, mit einem missgebildeten oder mit einer älteren Version
 beantwortet er nach der Token-Prüfung mit **426** und dem Wort `ExtensionTooOld` (die Kopplung bleibt, ein 401 entsteht daraus nie).
-Das anonyme Koppeln und die Routen der Distill-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
+Das anonyme Koppeln und die Routen der Auditus-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
 Verwaltungsseite «Die Erweiterung ist zu alt für diesen Distill-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
 und füllt nichts aus. Die Liste «Gekoppelte Browser» zeigt je Browser die zuletzt gesehene Version («Erweiterung 0.2.0») und markiert
 eine zu alte; ein benutzter Browser, der nie eine Version geschickt hat, erscheint als «Erweiterung ohne Versionsangabe: zu alt»
-(direkt nach einem Distill-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 (die Version vor dieser Änderung; die Erweiterung mit der Prüfung ist 0.2.1) schickt den Kopf noch nicht und
+(direkt nach einem Auditus-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 (die Version vor dieser Änderung; die Erweiterung mit der Prüfung ist 0.2.1) schickt den Kopf noch nicht und
 bekommt deshalb 426, bis sie neu heruntergeladen ist; sie kennt die neue Meldung nicht und zeigt einen allgemeinen Fehler.
 
 ### Store-Pakete bauen (Owner-Entscheid 2026-12-16)
 
 Der Entwicklungsbau `npm run build` (Ordner `dist`) hat **ein** Manifest für alle Browser (darum meldet Opera dort «'background.scripts'
 requires manifest version of 2 or lower» und Firefox einen Hinweis zu `background.service_worker`). Der Store-Bau macht eigene Pakete,
-eines je Ziel; seit 2026-12-16 liefert auch das Distill-Release diese beiden Pakete aus statt der gemeinsamen ZIP-Datei. Im
+eines je Ziel; seit 2026-12-16 liefert auch das Auditus-Release diese beiden Pakete aus statt der gemeinsamen ZIP-Datei. Im
 Ordner `Klacks.Distill.Extension`:
 
 ```
@@ -172,7 +172,7 @@ Symbols zeigt denselben Zustand und ein Symbol zur Verwaltungsseite.
    erscheint in Distill erst, wenn sein Browser gekoppelt ist. Den Namen änderst du später in Distill mit dem Stift-Symbol neben
    dem Browser; Browser, die vor Version 0.2.0 der Erweiterung gekoppelt wurden, haben noch keinen Namen und zeigen einen Hinweis.
    Der Browser fragt, ob die
-   Erweiterung auf die Distill-Adresse zugreifen darf: erlauben. In den Einstellungen von Distill erscheint der Browser danach von selbst
+   Erweiterung auf die Auditus-Adresse zugreifen darf: erlauben. In den Einstellungen von Distill erscheint der Browser danach von selbst
    in der Liste «Gekoppelte Browser» (die Karte fragt nach, solange der Code angezeigt wird) und der verbrauchte Code verschwindet.
    Stand und die gespeicherten Zugangsdaten (für wie viele und welche Dienste) liest die Karte neu, wenn du zum Fenster von Distill zurückkehrst.
    Die Erweiterung füllt die Adresse nicht von selbst aus einem offenen Tab: Eine Seite, die sich als Distill ausgibt, bekäme sonst
@@ -301,7 +301,7 @@ Die Seiten eines Eintrags (`siteOrigins`) stehen verschlüsselt im Eintrag, nebe
 acht, der Login-Ursprung ist immer dabei. Vorgabe ist nur der Login-Ursprung; weitere trägt die Owner-Person in der Erweiterung ein.
 
 Was die Seite damit kann und was nicht: Sie schlägt eine Adresse vor, mehr nicht. Wo ausgefüllt wird (Ursprung und Pfad), bestimmt
-allein der entschlüsselte Eintrag. Die Adresse eines Notiz-Links baut der Distill-Server aus der Nachricht, und die Oberfläche prüft
+allein der entschlüsselte Eintrag. Die Adresse eines Notiz-Links baut der Auditus-Server aus der Nachricht, und die Oberfläche prüft
 sie pro Dienst gegen eine Host-Liste (`note-open-link.helper.ts`). Die Erweiterung verlässt sich darauf nicht: Die Adresse entscheidet
 nur, welche Seite sich öffnet.
 
@@ -381,7 +381,7 @@ Was die Erweiterung dem Server glauben muss (angenommene Risiken):
   Einstellungen der Erweiterung. Eine Freigabe gilt für alle Ports des Hosts.
 - Lokaler Betrieb: Distill leitet `http://localhost` bei jedem Aufruf (308, nicht gespeichert) auf seine eigene Adresse `http://127.0.0.1:5080` weiter. Die
   Erweiterung folgt keiner Weiterleitung; eine früher mit `http://localhost` gekoppelte Erweiterung erreicht Distill deshalb nicht
-  mehr (Netzwerkfehler) und erkennt die Distill-Seite nicht mehr. Abhilfe: in der Erweiterung «Verbindung trennen», in Distill einen
+  mehr (Netzwerkfehler) und erkennt die Auditus-Seite nicht mehr. Abhilfe: in der Erweiterung «Verbindung trennen», in Distill einen
   neuen Code erstellen und mit `http://127.0.0.1:5080` neu koppeln; den alten Eintrag unter «Gekoppelte Browser» widerrufen. Nur wenn
   Distill selbst unter dem Namen `localhost` lauscht (Einstellung `urls`), wird nichts weitergeleitet.
 - Lokaler Betrieb über `http://localhost` oder `http://127.0.0.1`: Übernimmt ein anderes Programm auf diesem Computer den Port von
@@ -444,7 +444,7 @@ Quelle ist jeweils die Seite unter `https://developer.chrome.com/docs/extensions
 
 Zu den Match-Mustern (für `hostPattern`): `develop/concepts/match-patterns`: "Match patterns match all ports unless an explicit
 port is specified." Ein Muster ohne Port gilt also für jeden Port des Hosts. Die Erweiterung vergleicht deshalb bei jeder Nachricht
-der Distill-Seite zusätzlich den vollständigen Origin samt Port.
+der Auditus-Seite zusätzlich den vollständigen Origin samt Port.
 
 ### F11 im Chromium-Quelltext
 

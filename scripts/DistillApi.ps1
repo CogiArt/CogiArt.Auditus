@@ -120,7 +120,7 @@ function Stop-DistillScript {
 
 function Get-DistillApiNotRunningText {
     $startScript = Join-Path $script:DistillScriptsDir 'start-distill.ps1'
-    return "Die Distill-API läuft nicht (unter $($script:DistillBaseUrl) antwortet niemand). " +
+    return "Die Auditus-API läuft nicht (unter $($script:DistillBaseUrl) antwortet niemand). " +
         "Öffne ein zweites PowerShell-Fenster und starte sie dort mit:  pwsh -File `"$startScript`"  " +
         "Warte, bis dort 'Now listening on' steht, und starte dieses Skript dann noch einmal."
 }
@@ -141,13 +141,13 @@ function Get-DistillFailureText {
 
     $code = $Response.StatusCode
     if ($code -ge 300 -and $code -lt 400) {
-        return "Fehler (Status $code): Die API hat auf eine andere Adresse verwiesen. Das Skript folgt keiner Weiterleitung, damit dein Passwort nie an eine andere Adresse geschickt wird. Prüfe, ob unter $($script:DistillBaseUrl) wirklich die Distill-API läuft."
+        return "Fehler (Status $code): Die API hat auf eine andere Adresse verwiesen. Das Skript folgt keiner Weiterleitung, damit dein Passwort nie an eine andere Adresse geschickt wird. Prüfe, ob unter $($script:DistillBaseUrl) wirklich die Auditus-API läuft."
     }
     if ($Messages.ContainsKey($code)) { return "Fehler (Status $code): $($Messages[$code])" }
 
     $common = switch ($code) {
         403 { 'Die API hat die Anfrage abgelehnt. Sie verlangt einen Schutz-Header, den dieses Skript sendet; vermutlich passen API und Skript nicht zusammen.' }
-        401 { 'Du bist bei Distill nicht (mehr) angemeldet. Starte das Skript noch einmal; es fragt dann nach deinem Distill-Passwort.' }
+        401 { 'Du bist bei Distill nicht (mehr) angemeldet. Starte das Skript noch einmal; es fragt dann nach deinem Auditus-Passwort.' }
         400 { 'Die API hat die Eingabe abgelehnt.' }
         404 { 'Die API kennt diese Adresse oder dieses Objekt nicht.' }
         409 { 'Die API meldet einen Konflikt mit dem aktuellen Zustand.' }

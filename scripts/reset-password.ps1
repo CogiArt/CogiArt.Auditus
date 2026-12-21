@@ -96,7 +96,7 @@ function Invoke-OwnerSql {
 
 Write-Host ''
 Write-Host '=== Distill: Passwort zurücksetzen ===' -ForegroundColor Cyan
-Write-Host 'Dieses Skript entfernt das Distill-Konto, also dein Distill-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «distill».'
+Write-Host 'Dieses Skript entfernt das Auditus-Konto, also dein Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «distill».'
 Write-Host 'Danach verlangt Distill beim nächsten Öffnen im Browser oder in smoke-setup.ps1, dass du ein neues Passwort festlegst.'
 Write-Host 'Unverändert bleiben: deine Postfächer, alle Notizen, die abgelegten und aufgegebenen Mails, die KI-Anbieter mit ihren Schlüsseln und alle Einstellungen; nur Farbschema und Sprache der Oberfläche übernimmt die nächste Anmeldung aus dem Browser, in dem du dich anmeldest.'
 Write-Host 'Wer gerade angemeldet ist (Browser, Skripte), ist danach sofort abgemeldet, und alle Anmeldesperren nach falschen Passwörtern sind aufgehoben.'
@@ -134,17 +134,17 @@ if (-not $script:psql) {
 
 $count = Invoke-OwnerSql $countSql
 if ($null -eq $count) {
-    Stop-DistillScript ("Die Datenbank «distill» auf {0}, Port {1}, war nicht erreichbar, oder die Tabelle für das Konto fehlt noch. Läuft PostgreSQL? Fehlt die Tabelle, starte die Distill-API einmal mit start-distill.ps1; sie richtet die Datenbank beim Start ein. Es wurde nichts geändert." -f $script:dbHost, $script:dbPort)
+    Stop-DistillScript ("Die Datenbank «distill» auf {0}, Port {1}, war nicht erreichbar, oder die Tabelle für das Konto fehlt noch. Läuft PostgreSQL? Fehlt die Tabelle, starte die Auditus-API einmal mit start-distill.ps1; sie richtet die Datenbank beim Start ein. Es wurde nichts geändert." -f $script:dbHost, $script:dbPort)
 }
 if ($count -eq 0) {
     Write-Host 'Es gibt im Moment kein Distill-Passwort. Du kannst gleich ein neues festlegen: im Browser oder mit smoke-setup.ps1.' -ForegroundColor Green
     exit 0
 }
 if ($Pruefen) {
-    Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Distill-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green
+    Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Auditus-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green
     exit 0
 }
-if (-not (Read-DistillYesNo 'Das Distill-Passwort jetzt zurücksetzen?' $false)) {
+if (-not (Read-DistillYesNo 'Das Auditus-Passwort jetzt zurücksetzen?' $false)) {
     Write-Host 'Abgebrochen. Es wurde nichts geändert.' -ForegroundColor Yellow
     exit 0
 }
@@ -154,7 +154,7 @@ $script:dbPassword = $null
 if ($null -eq $removed) {
     Stop-DistillScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
 }
-Write-Host 'Erledigt: Das Distill-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
+Write-Host 'Erledigt: Das Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
 Write-Host 'Den alten Eintrag «Distill» in deiner Authenticator-App kannst du löschen; er gilt nicht mehr.'
 Write-Host 'Als Nächstes: Öffne Distill im Browser oder starte smoke-setup.ps1 und lege ein neues Passwort fest (12 bis 128 Zeichen).'
 Write-Host 'Die API musst du dafür nicht neu starten.'

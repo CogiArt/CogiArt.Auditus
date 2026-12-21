@@ -238,7 +238,7 @@ public class TelegramMethodAllowListTests
     }
 
     [Test]
-    public void Every_request_the_library_sends_by_itself_on_distills_paths_is_allowed_for_every_purpose()
+    public void Every_request_the_library_sends_by_itself_on_auditus_paths_is_allowed_for_every_purpose()
     {
         var library = typeof(Client).Assembly;
         var reachable = IlRequestScanner.Reachable(library, WTelegramSpikeTests.DistillEntryNodes(), WTelegramSpikeTests.DeserializerMethods);

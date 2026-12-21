@@ -522,7 +522,7 @@ public class WTelegramConnectionTests
     }
 
     [Test]
-    public async Task A_flood_wait_becomes_distills_own_error_with_the_wait()
+    public async Task A_flood_wait_becomes_auditus_own_error_with_the_wait()
     {
         var script = Script().Fail<TL.Methods.Messages_GetHistory>(new RpcException(420, "FLOOD_WAIT_X", 30));
         await using var connection = Connection(script, TelegramConnectionPurpose.Pass);

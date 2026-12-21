@@ -227,7 +227,7 @@ public class McpTokensApiTests
     }
 
     [Test]
-    public async Task The_library_settings_name_distills_scopes_the_confirmation_and_the_call_count_window()
+    public async Task The_library_settings_name_auditus_scopes_the_confirmation_and_the_call_count_window()
     {
         var settings = JsonDocument.Parse(await _client.GetStringAsync(SettingsPath)).RootElement;
 

@@ -27,7 +27,7 @@ Renotes, Folgen, Umfrage-Enden und alles andere sind kein Thema für Distill: Si
 Du kopierst keinen Schlüssel und gibst Distill kein Passwort. Ein Feld zum Einfügen eines Schlüssels gibt es **absichtlich nicht**:
 Distill kann bei Misskey nicht prüfen, welche Rechte ein eingefügter Schlüssel hat (der Server verrät das nicht), und ein Schlüssel
 aus deiner eigenen Browser-Sitzung könnte sogar alles. Stattdessen stellt dein Server selbst einen Schlüssel aus, der nur die zwei
-Rechte hat, die Distill braucht. Der Dialog geht so:
+Rechte hat, die Auditus braucht. Der Dialog geht so:
 
 1. **Serveradresse eingeben.** Der Name ohne alles Weitere (`misskey.example`) oder die `https`-Adresse. Distill nimmt nur eine
    öffentliche Adresse: kein Port, kein Pfad (ein Server in einem Unterordner geht darum nicht), keine Zugangsdaten in der Adresse,
@@ -125,12 +125,12 @@ schon verdichtete Nachricht verdichtet. Mehr dazu, auch zum Tageslimit der KI: R
   Distill**. **Auf dem Server bleibt der Schlüssel gültig, bis du ihn entfernst:** Öffne in Misskey deine Einstellungen und dort die
   Liste der **autorisierten Anwendungen** (auf deutschen Servern «Authorisierte Anwendungen»; wie die Seite bei deinem Server
   heisst, kann abweichen) und entferne die Anwendung **«Klacks Distill (read-only)»**. Distill widerruft den Schlüssel nicht selbst:
-  Das wäre die einzige schreibende Anfrage, die Distill je an deinen Server schicken würde, und «nur lesen» gilt ohne Ausnahme.
+  Das wäre die einzige schreibende Anfrage, die Auditus je an deinen Server schicken würde, und «nur lesen» gilt ohne Ausnahme.
   **Beim Neu-Verbinden bleibt der alte Zugang bestehen, bis du ihn dort entfernst.** In der Liste kann deshalb mehr als ein Eintrag
   «Klacks Distill (read-only)» stehen; entferne die, die du nicht mehr brauchst. Welcher der aktuelle ist, siehst du nicht.
-- **Ein Schlüssel, den Distill nie abgeholt hat:** Hast du auf dem Server bestätigt und das Fenster in Distill vorher geschlossen,
+- **Ein Schlüssel, den Auditus nie abgeholt hat:** Hast du auf dem Server bestätigt und das Fenster in Distill vorher geschlossen,
   oder ist die Zeit abgelaufen, oder war das Konto schon da («gibt es schon»), steht auf dem Server ein Schlüssel «Klacks Distill
-  (read-only)», den Distill nie benutzt (oder nicht mehr kennt). Entferne ihn auf dieselbe Weise.
+  (read-only)», den Auditus nie benutzt (oder nicht mehr kennt). Entferne ihn auf dieselbe Weise.
 
 ## 6. Die Grenzen, ehrlich gesagt
 
@@ -193,7 +193,7 @@ Antwort war nicht in Ordnung; es wurde nichts gespeichert).
 **«Abgelaufen oder abgelehnt»:** Distill kann bei Misskey **nicht unterscheiden**, ob du noch nicht bestätigt hast oder ob du
 abgelehnt hast: Der Server antwortet in beiden Fällen mit demselben «noch nicht». Darum gibt es kein eigenes «abgelehnt»; nach zehn
 Minuten, oder wenn du abbrichst, meldet Distill «abgelaufen oder abgelehnt», und du startest neu. Drei seltene Folgen: Hat der Server
-einmal eine Antwort geschickt, die Distill nicht lesen konnte, ist der Schlüssel für diesen Versuch verbraucht (der Server gibt ihn nur
+einmal eine Antwort geschickt, die Auditus nicht lesen konnte, ist der Schlüssel für diesen Versuch verbraucht (der Server gibt ihn nur
 einmal heraus); das Fenster meldet dann ebenfalls nach zehn Minuten «abgelaufen». Schlägt **nach dem Abschluss** das Speichern in der
 Datenbank fehl (ein Datenbankfehler), **geht der Schlüssel verloren**: Distill hat ihn schon aus dem Wartezustand genommen, und der
 Server gibt ihn nicht ein zweites Mal heraus. Dann widerrufst du die Anwendung «Klacks Distill (read-only)» auf dem Server
@@ -204,7 +204,7 @@ oder nach Ablauf noch ausstellt, wird nicht gespeichert und bleibt auf dem Serve
 
 Im Betrieb steht beim Konto in der Liste und auf der Seite «Abruf» einer dieser Werte:
 
-- `MisskeyRateLimited` (Warnung): Der Server hat gebremst. Distill behält, was es gelesen hat, und macht beim nächsten Abruf weiter.
+- `MisskeyRateLimited` (Warnung): Der Server hat gebremst. Distill behält, was er gelesen hat, und macht beim nächsten Abruf weiter.
   Misskey erlaubt 30 Abfragen der Benachrichtigungen je 30 Sekunden und Benutzer, gemeinsam mit deinem eigenen Misskey-Programm; ein
   gewöhnlicher Abruf von Distill braucht davon eine (dazu eine Abfrage des Chats).
 - `MisskeyTimeLimit` (Warnung): Das Lesen dieses Kontos hat in diesem Abruf sein Zeitlimit (zwei Minuten) erreicht; der nächste Abruf

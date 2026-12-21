@@ -59,7 +59,7 @@ des Tokens; die Anleitungen unten und unter «Werkzeug verbinden» in Distill sa
    Variable ersetzt, damit der Token nicht in die Zeile getippt wird und nicht in deiner Terminal-Chronik steht.
 
 ```
-claude mcp add --transport http distill http://127.0.0.1:5080/mcp --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'
+claude mcp add --transport http auditus http://127.0.0.1:5080/mcp --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'
 ```
 
 3. Mit `claude mcp list` siehst du, ob `distill` verbunden ist.

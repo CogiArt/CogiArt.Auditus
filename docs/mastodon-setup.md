@@ -41,9 +41,9 @@ Die Schritte:
    Auf dem gesehenen Server standen die Rechte als Kästchen da, und `profile` war schon angehakt. Prüfe die ganze Liste: Es darf
    kein `write…`, kein `follow`, kein `push` und kein `admin…` angehakt sein. Distill **lehnt** den Schlüssel einer Anwendung ab,
    die mit einem solchen Recht angelegt wurde (Abschnitt 7, Meldung «Rechte»), auch wenn Distill es nie benutzen würde. Das Recht
-   `read` (alles lesen) nimmt Distill an, aber es ist mehr, als es braucht.
+   `read` (alles lesen) nimmt Distill an, aber es ist mehr, als er braucht.
 5. **Instanz älter als Mastodon 4.3?** Dort gibt es `profile` nicht. Nimm dann statt `profile` das Recht `read:accounts`. Hinweis:
-   Meldet Distill bei einer solchen Instanz «`profile` fehlt», meint es dasselbe: Die Meldung nennt immer `profile`.
+   Meldet Distill bei einer solchen Instanz «`profile` fehlt», meint er dasselbe: Die Meldung nennt immer `profile`.
 6. Das Feld für die Weiterleitung (Redirect) ist schon ausgefüllt; lass es, wie es ist.
 7. Speichere. Die Seite der Anwendung zeigt jetzt mehrere Werte, bei dem gesehenen Server «Client key», «Client secret» und «Your access
    token». **Kopiere nur den Zugangsschlüssel** («Your access token» oder wie deine Seite ihn nennt). Den Client key und das Client
@@ -141,12 +141,12 @@ Beim Verbinden meldet Distill (die Zahl ist der Statuscode der Schnittstelle):
 - **429:** Die Instanz bremst; es gibt eine Wartezeit. Versuch es nach ein paar Minuten noch einmal.
 - **502:** Die Instanz ist nicht erreichbar oder nicht verwendbar: nicht erreichbar, eine Weiterleitung, eine Fehlermeldung, eine
   Antwort, die nicht lesbar ist, ein Name, der auf eine private Adresse zeigt, oder ein Server, dessen Konto-Nummer nicht aus
-  Ziffern besteht. Bei einer Sperre durch eine Firewall (Antwort 403) meldet Distill ebenfalls 502, weil es sie nicht von einem
+  Ziffern besteht. Bei einer Sperre durch eine Firewall (Antwort 403) meldet Distill ebenfalls 502, weil er sie nicht von einem
   fehlenden Recht unterscheiden kann.
 
 Im Betrieb steht beim Konto in der Liste und auf der Seite «Abruf» einer dieser Werte:
 
-- `MastodonRateLimited` (Warnung): Die Instanz hat gebremst oder keine Aufrufe mehr frei gemeldet. Distill behält, was es gelesen hat,
+- `MastodonRateLimited` (Warnung): Die Instanz hat gebremst oder keine Aufrufe mehr frei gemeldet. Distill behält, was er gelesen hat,
   und macht beim nächsten Abruf weiter.
 - `MastodonTimeLimit` (Warnung): Das Lesen dieses Kontos hat in diesem Abruf sein Zeitlimit (zwei Minuten) erreicht; der nächste
   Abruf macht weiter. Traf eine dieser Warnungen oder ein Fehler das allererste Lesen, beginnt der nächste Abruf dieses erste Lesen
@@ -213,7 +213,7 @@ Instanz geprüft (nur lesend, mit dir zusammen). **Stand: dieser Lauf hat noch n
 - **Ältere Server:** Ob ein Server vor 4.3 bei der Prüfung der Anwendung die Rechte nennt. Wenn nicht, geht die Prüfung weiter, und
   allein die feste Liste erlaubter Anfragen sichert «nur lesen».
 - **Die Regeln für Mitteilungen:** Was deine Instanz standardmässig filtert oder verwirft (Abschnitt 9).
-- **Neue Version:** Ob Mastodon 5.0 an einer Antwortform etwas ändert, die Distill benutzt.
+- **Neue Version:** Ob Mastodon 5.0 an einer Antwortform etwas ändert, die Auditus benutzt.
 - **Dass die Mitteilungen in Mastodon «neu» bleiben**, nachdem Distill sie gelesen hat.
 
 ## Quellen

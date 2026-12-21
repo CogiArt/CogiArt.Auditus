@@ -49,7 +49,7 @@ public class TelegramRpcErrorsTests
     [TestCase(-503, "Timeout", -1, TelegramErrorKind.Unreachable, null)]
     [TestCase(400, "SOMETHING_NEW", -1, TelegramErrorKind.Other, null)]
     [TestCase(400, null, -1, TelegramErrorKind.Other, null)]
-    public void A_telegram_error_maps_to_distills_own_kind(int code, string? message, int x, TelegramErrorKind expected, int? retryAfter)
+    public void A_telegram_error_maps_to_auditus_own_kind(int code, string? message, int x, TelegramErrorKind expected, int? retryAfter)
     {
         var mapped = TelegramRpcErrors.Map(code, message, x);
 

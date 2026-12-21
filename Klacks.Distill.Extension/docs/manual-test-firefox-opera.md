@@ -1,7 +1,7 @@
 # Kanal-Tresor in Firefox und Opera prüfen (Anleitung zum Abhaken)
 
 Diese Anleitung ist für dich als Owner. Du brauchst keine Technik-Kenntnisse, nur Distill (angemeldet) und den Browser, den du prüfen
-willst. Plane pro Browser etwa 15 Minuten ein. Wichtig: Diese Version braucht auch ein **aktualisiertes Distill** (der Server muss
+willst. Plane pro Browser etwa 15 Minuten ein. Wichtig: Diese Version braucht auch einen **aktualisierten Auditus** (der Server muss
 Firefox-Erweiterungen annehmen). Mit dem alten Distill scheitert in Firefox schon das Koppeln mit «Das hat nicht geklappt. Bitte erneut versuchen.»
 
 ## Was du vorher brauchst
@@ -54,7 +54,7 @@ Gut zu wissen für Firefox:
    - Firefox: Das Feld ist **leer**, das ist gewollt (Firefox schickt nichts über Browser und Computer). Tippe einen eigenen Namen ein,
      zum Beispiel «Büro-PC Firefox».
 4. **Verbinden.** Adresse und Code aus Distill einfügen (Kopier-Symbole in Distill), dann das Ketten-Symbol **Verbinden** klicken.
-   Der Browser fragt nach der Erlaubnis für die Distill-Adresse: **Erlauben**.
+   Der Browser fragt nach der Erlaubnis für die Auditus-Adresse: **Erlauben**.
    - Erwartet: «Mit Distill verbunden». In Distill erscheint der Browser in der Liste «Gekoppelte Browser» mit deinem Namen. Bei
      Firefox steht dort nur dein Name, ohne Betriebssystem und Prozessor.
    - Falls in Firefox «Das hat nicht geklappt» kommt: vermutlich ist Distill noch nicht aktualisiert. Abbrechen und mir melden.

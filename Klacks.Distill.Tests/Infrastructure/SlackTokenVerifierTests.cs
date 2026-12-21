@@ -69,7 +69,7 @@ public class SlackTokenVerifierTests
     }
 
     [Test]
-    public async Task Missing_scopes_are_named_by_distills_own_method_map()
+    public async Task Missing_scopes_are_named_by_auditus_own_method_map()
     {
         _slack.Enqueue(SlackApiMethods.SearchMessages, FakeSlackAnswer.Error("missing_scope"));
         _slack.Enqueue(SlackApiMethods.UsersInfo, FakeSlackAnswer.Error("missing_scope"));

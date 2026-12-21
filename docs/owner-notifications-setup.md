@@ -116,7 +116,7 @@ Kanal ein Problem hat (Abschnitt 7), sonst farbig mit einer Zahl, wenn etwas off
 WhatsApp, Signal). Es schickt nichts an Dritte. Es fragt den Bot nur beim Verbinden nach neuen Nachrichten, um den Einmal-Code zu
 lesen, danach nie wieder.
 
-**Das Telegram-Konto, mit dem Distill deine Telegram-Nachrichten liest, ist etwas anderes.** Es hat mit dem Bot nichts zu tun: Du
+**Das Telegram-Konto, mit dem Auditus deine Telegram-Nachrichten liest, ist etwas anderes.** Es hat mit dem Bot nichts zu tun: Du
 kannst Benachrichtigungen ohne dieses Konto einrichten und umgekehrt, und der Bot liest keine deiner Nachrichten.
 
 ## 7. Wenn etwas nicht mehr geht

@@ -155,7 +155,7 @@ public class WindowsInstallScriptsWindowsTests
     }
 
     [Test]
-    public void The_port_counts_as_distills_only_when_every_listener_is_the_process_of_the_service()
+    public void The_port_counts_as_auditus_only_when_every_listener_is_the_process_of_the_service()
     {
         var output = RunCommon(
             "$l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0); $l.Start(); " +

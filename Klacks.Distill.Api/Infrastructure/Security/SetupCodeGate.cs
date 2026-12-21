@@ -12,7 +12,7 @@ namespace Klacks.Distill.Api.Infrastructure.Security;
 /// <summary>
 /// Holds the one-time setup code (internet mode, and the local mode of the Windows installation) in memory, only as its SHA-256, and
 /// writes the code itself only to the code file; the log only says where the owner gets the setup link: the server command
-/// <see cref="SetupCodeRules.LinkCommand"/> in the internet mode, the Start menu entry "Distill" in the local mode (never <c>sudo</c>
+/// <see cref="SetupCodeRules.LinkCommand"/> in the internet mode, the Start menu entry "Auditus" in the local mode (never <c>sudo</c>
 /// there). The code file is the code's only
 /// store at rest: the server command reads it to print the link, so it cannot hold a hash. On Linux and macOS it is written with the mode
 /// 0600 (owner: the service user; its folder, when it is new, with 0700), atomically through a temporary file, and a kept file gets 0600

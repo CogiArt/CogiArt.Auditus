@@ -11,7 +11,7 @@ func TestPrivateDACL(t *testing.T) {
 		allowInherited bool
 		ok             bool
 	}{
-		{"distill layout", "O:" + me + "D:P(A;OICI;FA;;;" + me + ")(A;OICI;FA;;;SY)", false, true},
+		{"auditus layout", "O:" + me + "D:P(A;OICI;FA;;;" + me + ")(A;OICI;FA;;;SY)", false, true},
 		{"read back form with auto-inherited flag", "D:PAI(A;OICI;FA;;;" + me + ")(A;OICI;FA;;;SY)", false, true},
 		{"not protected", "D:(A;OICI;FA;;;" + me + ")(A;OICI;FA;;;SY)", false, false},
 		{"users can read", "D:P(A;OICI;FA;;;" + me + ")(A;OICI;FR;;;BU)", false, false},

@@ -123,18 +123,18 @@ public class KlacksCommonSpeechAdoptionTests
     }
 
     [Test]
-    public void Every_port_the_library_leaves_to_the_application_resolves_to_distills_implementation_once()
+    public void Every_port_the_library_leaves_to_the_application_resolves_to_auditus_implementation_once()
     {
         using var scope = _factory.Services.CreateScope();
         var services = scope.ServiceProvider;
 
-        ShouldBeDistills<ISpeechCorrectionModelResolver, DistillSpeechCorrectionModelResolver>(services);
-        ShouldBeDistills<ICloudSpeechProviderSource, DistillCloudSpeechProviderSource>(services);
-        ShouldBeDistills<ISpeechGlossaryNameSource, SpeechGlossaryNameSource>(services);
-        ShouldBeDistills<ILlmUsageMeter, DistillLlmUsageMeter>(services);
-        ShouldBeDistills<ISpokenTextFilter, DistillSpokenTextFilter>(services);
-        ShouldBeDistills<ICurrentOwnerId, DistillOwnerId>(services);
-        ShouldBeDistills<IUiLanguageChangedHook, NoteLanguageFollowsUiLanguage>(services);
+        ShouldBeAuditus<ISpeechCorrectionModelResolver, DistillSpeechCorrectionModelResolver>(services);
+        ShouldBeAuditus<ICloudSpeechProviderSource, DistillCloudSpeechProviderSource>(services);
+        ShouldBeAuditus<ISpeechGlossaryNameSource, SpeechGlossaryNameSource>(services);
+        ShouldBeAuditus<ILlmUsageMeter, DistillLlmUsageMeter>(services);
+        ShouldBeAuditus<ISpokenTextFilter, DistillSpokenTextFilter>(services);
+        ShouldBeAuditus<ICurrentOwnerId, DistillOwnerId>(services);
+        ShouldBeAuditus<IUiLanguageChangedHook, NoteLanguageFollowsUiLanguage>(services);
         var speech = _factory.Services.GetRequiredService<IOptions<KlacksCommonOptions>>().Value.Speech;
         speech.RequireAppCorrectionResolver.ShouldBeTrue();
         speech.RequireAppCloudSpeechProviderSource.ShouldBeTrue();
@@ -177,7 +177,7 @@ public class KlacksCommonSpeechAdoptionTests
         speech.CleanupUrl.ShouldBe(cleanupAddress);
     }
 
-    private static void ShouldBeDistills<TPort, TDistill>(IServiceProvider services)
+    private static void ShouldBeAuditus<TPort, TDistill>(IServiceProvider services)
         where TPort : notnull
     {
         services.GetRequiredService<TPort>().ShouldBeOfType<TDistill>();

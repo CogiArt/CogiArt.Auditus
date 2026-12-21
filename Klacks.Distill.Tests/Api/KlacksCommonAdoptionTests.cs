@@ -98,7 +98,7 @@ public class KlacksCommonAdoptionTests
     }
 
     [Test]
-    public void The_composed_host_uses_distills_owner_and_note_language_hook()
+    public void The_composed_host_uses_auditus_owner_and_note_language_hook()
     {
         using var scope = _factory.Services.CreateScope();
 
