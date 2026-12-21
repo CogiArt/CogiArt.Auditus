@@ -12,7 +12,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// the run gate was taken, so a failure to create it (a wrong time zone) is recorded as a failed pass without hiding a pass that runs,
 /// and the failure then reaches the caller unchanged.
 /// </summary>
-/// <param name="createPipeline">Creates the read-and-distill pipeline from the request's scope</param>
+/// <param name="createPipeline">Creates the read-and-summarise pipeline from the request's scope</param>
 /// <param name="gate">Allows one pass at a time</param>
 /// <param name="failureRecorder">Records a pass that failed before the pipeline could begin</param>
 public sealed class RunPipelineCommandHandler(

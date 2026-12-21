@@ -171,14 +171,14 @@ public class CreateMastodonAccountCommandHandlerTests
     [Test]
     public async Task The_given_mode_is_stored_and_an_undefined_one_becomes_notify_only()
     {
-        var distillAccount = await Create(new MastodonAccountInput { Instance = Host, AccessToken = Token, ProcessingMode = SourceProcessingMode.Distill });
+        var distilledAccount = await Create(new MastodonAccountInput { Instance = Host, AccessToken = Token, ProcessingMode = SourceProcessingMode.Distill });
         _verifier.Result = MastodonTokenCheck.Valid(FakeMastodonTokenVerifier.DefaultIdentity with { AccountId = "1002" });
         var notifyOnly = await Create(new MastodonAccountInput { Instance = Host, AccessToken = Token, ProcessingMode = SourceProcessingMode.NotifyOnly });
         _verifier.Result = MastodonTokenCheck.Valid(FakeMastodonTokenVerifier.DefaultIdentity with { AccountId = "1003" });
         var undefined = await Create(
             new MastodonAccountInput { Instance = Host, AccessToken = Token, ProcessingMode = (SourceProcessingMode)UndefinedMode });
 
-        _repository.Read(distillAccount.Created!.AccountId).ProcessingMode.ShouldBe(SourceProcessingMode.Distill);
+        _repository.Read(distilledAccount.Created!.AccountId).ProcessingMode.ShouldBe(SourceProcessingMode.Distill);
         _repository.Read(notifyOnly.Created!.AccountId).ProcessingMode.ShouldBe(SourceProcessingMode.NotifyOnly);
         _repository.Read(undefined.Created!.AccountId).ProcessingMode.ShouldBe(SourceProcessingMode.NotifyOnly);
     }
