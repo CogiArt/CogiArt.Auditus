@@ -5,6 +5,25 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-21: library pin bb298af, the «Gespeichert» hint is back
+
+- Für dich: Beim Speichern der Spracheinstellungen (Erkennung, Stimme, Namensliste) erscheint der Hinweis «Gespeichert.» wieder; er
+  war seit der Umstellung auf die Bibliothek (D0) weg. Dasselbe gilt für das Erstellen und Widerrufen eines Zugriffs-Tokens (Zugang für
+  externe KI-Werkzeuge): «Token erstellt.» und «Token widerrufen.». Die Eingabeleiste «Giano» zeigt jetzt: das Mikrofon dreht sich beim
+  Starten und beim Erkennen, beim Mithören für das Unterbrechen steht «Hört auf eine Unterbrechung»; der Griff nennt im Hinweis die
+  Pfeiltasten und Pos1; Pfeiltasten mit Strg, Alt oder Meta verschieben die Leiste nicht mehr (sie bleiben dem Browser); Einklappen und
+  Gespräch melden ihren Zustand an Screenreader (aufgeklappt/zugeklappt). Der Name der Zeile für Screenreader lautet jetzt «Giano, Rolle
+  Distill» (vorher «Distill: Giano»).
+- Live prüfen: Spracheinstellung ändern, Hinweis «Gespeichert.» erscheint grün und verschwindet nach wenigen Sekunden; Token erstellen und
+  widerrufen; Mikrofon anklicken: Spinner beim Starten; Screenreader liest «Giano, Rolle Distill».
+- Dodi: ja, der Wissenstext `AssistantBar` ist angepasst (Name «Giano, role Distill», Pfeiltasten mit Strg/Alt/Meta, Spinner und
+  «Listening for an interruption»); das Wissen steckt im API-Bauteil, also erst mit dem nächsten Release sichtbar. Die Rückkehr der
+  Hinweise «Gespeichert» braucht kein Wissen.
+- Technical: Klacks.Common pin b07fec9 to bb298af (details and the list of closed library gaps in `docs/klacks-divergences.md`). `ToastKcNotifier`
+  implements `KcNotifier.success` (success toast of the translated key). `assistant-bar.component.spec.ts`: the conversation toggle asserts
+  `aria-expanded` (no `aria-pressed`), the specs for the listening state, the spinner, the grip keys, the modifier arrow key and the
+  fold/conversation aria now state the new behaviour; the RTL fold spec is removed (CSS only). No API contract, database or storage change.
+
 ### 2026-12-20: role icon of the bar in a fixed colour (library pin b07fec9)
 
 - Für dich: Das Ohr-Symbol am Anfang der Eingabeleiste «Giano» ist jetzt die Symbol-Komponente der Bibliothek und hat immer die feste Farbe seiner Rolle (Türkis, wie der Streifen der Leiste); es sieht sonst gleich aus. Live prüfen (nur du kannst es): Farbe und Grösse des Ohrs in hellem und dunklem Modus.
@@ -105,8 +124,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   Einstellungen (Mikrofon, Sprechpause, Unterbrechen, Sprechmodus) bleiben. Was sich ändert: Eine Aufnahme stoppt immer zuerst die
   vorgelesene Antwort. Antwortet der lokale Sprachdienst nicht, sagt die Leiste das mit dem Knopf «Modell wählen» (öffnet die
   Spracheinstellungen); es schaltet nie von selbst um. Kann die Stimme nicht sprechen, bleibt die Antwort Text und ein stiller Hinweis
-  nennt den Grund, einmal pro Sitzung. Beim Speichern der Spracheinstellungen erscheint kein Hinweis «Gespeichert» mehr (die
-  Bibliothek kennt ihn nicht). Einmalig: Die aufgeklappten Erklärungen der Sprachkarten (Ids mit neuem Präfix `kc-`) sind danach
+  nennt den Grund, einmal pro Sitzung. Einmalig: Die aufgeklappten Erklärungen der Sprachkarten (Ids mit neuem Präfix `kc-`) sind danach
   alle wieder zugeklappt; alle anderen Erklärungen behalten ihren Zustand. Die Karten behalten Lautsprecher und Erklär-Symbol.
 - Live prüfen: Echtes Mikrofon (Chrome oder Edge): Symbol anklicken, sprechen, Text erscheint; Leertaste halten in leerem Feld und
   in einem Feld mit Text (das Leerzeichen wird zurückgenommen); Aufnahme während einer vorgelesenen Antwort

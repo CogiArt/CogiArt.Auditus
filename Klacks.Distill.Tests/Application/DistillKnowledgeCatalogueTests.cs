@@ -356,7 +356,7 @@ public class DistillKnowledgeCatalogueTests
         _knowledge.NameOf(DistillKnowledgeTopic.AssistantBar).ShouldBe("assistant_bar");
         text.ShouldContain("called Giano");
         text.ShouldContain("its role in Distill is called \"Distill\"");
-        text.ShouldContain("Distill: Giano");
+        text.ShouldContain("Giano, role Distill");
         text.ShouldContain("The assistant's own name does not appear in the bar");
         text.ShouldContain("10 pixels per press");
         text.ShouldContain("Home on the grip or a double click puts the bar back");

@@ -412,7 +412,7 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
   `ALERTS_MISSING_SPEECH_ID`. The browser keys `distill.audio-input-device`, `distill.audio-input-label`, `distill.speech-pause-ms`,
   `distill.barge-in`, `distill.talk-mode` are unchanged but now owned by the library (guard `cookie-only-session`).
 - Known differences, all in `docs/release-notes.md`: the opened state of the speech explanations is lost once (ids with `kc-`); no
-  "Saved" toast after saving the speech settings (the library's notifier has no `success`). Two D0 differences are gone since the bar
+  "Saved" toast after saving the speech settings (back since 2026-12-21: `ToastKcNotifier.success`). Two D0 differences are gone since the bar
   steps: the library's "uncorrected" mark is shown by the bar (D2, "Nicht korrigiert"), and the held space is taken back whatever the
   field holds (D5, `kcBarRestore="always"`, as before the library).
 - Open: D0.8 (browser run with a fake microphone on a local Distill, then the owner's live test with a real microphone, space bar,

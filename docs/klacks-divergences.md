@@ -471,48 +471,53 @@ The pin moved from b2e34f4 to b07fec9 (library main of 2026-12-20, 2 commits, Ui
 - **New in the library:** the three role icons are the components kc-icon-ear, kc-icon-mouth and kc-icon-brain (stroke icons, inline SVG), each in the fixed colour of its role (kc-icon-ear: --kcRoleStripeListen, in Distill the turquoise of the theme). kc-bar, kc-bar-circle and kc-panel-frame draw the component of the role; there is no selected input, and oleListen, oleWrite and oleConduct are no longer in COMMAND_ICONS.
 - **What Distill needed:** nothing in the app code. The assistant bar passes only ole; it never used selected, COMMAND_ICONS.role* or the old FontAwesome definition. Only the spec helper BAR_FRAME changed: the ear is no longer an svg[data-icon] but the element kc-icon-ear with its class kc-icon-listen, which the assistant-bar frame spec now checks. The ontawesome-svg-core mapping of the Ui tsconfig files stays (the library's other files still import FontAwesome).
 
+### Pin bb298af3c7f360669acf236584ce5184e7b0ee31: the bar closes gaps, new outputs (2026-12-21)
+
+The pin moved from b07fec9 to bb298af (library main of 2026-12-20/21, 17 commits, Ui only: the bar area, the bar i18n files in four languages, the contrast guard and the README; no Api file, no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged; `kc-notifier.interface.ts` is unchanged, its optional `success` was already there). Reviewed by the diff and the README.
+
+- **What the pin forced in the app tests (no app code):** the pin changes visible behaviour that the spec pinned as "known gap": the microphone shows "listening" (own label, active tone) and a spinner with `aria-busy` while starting and sending (`2edef2e`); the grip carries `aria-keyshortcuts` and its hint names the arrow keys and Home (`a75c5ef`, hint text "Drag to move the bar. Arrow keys move it, Home resets its position"); an arrow key with Ctrl, Alt or Meta is neither handled nor swallowed (`d8dd019`); the fold button has `aria-expanded="true"` and `aria-controls` (the row) and the conversation toggle `aria-expanded` (its `aria-controls` needs the library directive on the transcript, see the list below) and no longer `aria-pressed` (`b503212`, `bb298af`). `assistant-bar.component.spec.ts` states these now as behaviour instead of gaps. The accessible name of the row changed in the library catalogue: `bar.role-label` is now "{{bar}}, role {{role}}" (all four languages), so the row reads "Giano, role Distill" (was "Distill: Giano"); the Dodi text `AssistantBar.md` and its catalogue test follow. Distill still overrides neither key (`i18n-catalogue.guard.spec.ts` passes unchanged).
+- **Fold icon in right-to-left:** the library now mirrors it with `.kc-bar-fold fa-icon:dir(rtl)` (`24dd5d7`). The spec that pinned the gap was removed; jsdom computes no `:dir()` style, so the mirror cannot be tested in the app.
+- **Offered by the library, not adopted by the assistant bar (a separate step, not forced):** `[microphoneLocked]` (a locked, `aria-disabled` microphone, `20939f7`), `moveStarted` with `clientX` and `clientY` (`5cecfa7`), the distinct outputs `moveHomeRequested` and `moveResetRequested` (`aff6a3b`; `moveReset` is deprecated but still emits for both), `textChange` with the origin runs, which also reports a paste (`00bd551`, `a439294`), the output `microphonePressed` (`7d0d36e`) and `[multiline]`. Because the bar does not use them yet, the specs "known gap of the shared bar" for the busy microphone (two), `moveStarted` and the input-event listener stay as they are; see the list below.
+- **The Saved toast is back (app change, not the pin):** `ToastKcNotifier` now implements `KcNotifier.success`: the key becomes a success toast in the current language. The library calls `success` after saving the speech settings, the voice, the name list and after creating or revoking an MCP token (and in cards Distill does not show).
+
 ## Library gaps of the shared bar (D2 to D5)
 
 The one list of what the assistant bar cannot do with the shared bar (`kc-bar`) as the old bar could, or does differently. Release notes and
 README point here and repeat none of it. The specs in `assistant-bar.component.spec.ts` whose titles start with "known gap of the shared
-bar" state the behaviour as it is today and must be changed when the shared bar closes the gap. These are requests to the library owner.
+bar" state the behaviour as it is today and must be changed when the assistant bar adopts what the library offers. Status at pin `bb298af`:
+the library closed the gaps listed under "Closed" (verified in its diff and in the app specs); the rest is offered by the library but not
+used by the assistant bar yet.
 
-Speech display of the microphone button:
-- No listening display: while the speech interruption (barge-in) listens, the microphone button keeps its idle look, label and tone; the
-  old bar showed an active tone and the label "Listening: speak to stop the voice". (Spec: "while the speech interruption listens ...".)
-- No starting or sending spinner: while the permission is asked ("starting") and while the audio is recognised ("sending"), the button
-  looks idle and stays clickable; the speech controller ignores the click. (Spec: "while the permission is asked ...".)
-- No input to switch the microphone button off while the assistant is busy: it stays clickable while an answer runs, and a click still
-  switches the talk mode (the old bar disabled it); a recording that an interruption started during an answer ends with a click and is
-  never switched off. (Specs: "while an answer runs ..." and "a recording that an interruption started ...".)
+Closed by the library at pin bb298af:
+- Listening display of the microphone (barge-in) and the starting and sending spinner (`aria-busy`, own labels).
+- Grip: the hint names the keys and the grip has `aria-keyshortcuts`; an arrow key or Home with Ctrl, Alt or Meta is left alone.
+- Fold and conversation: `aria-expanded` on both and `aria-controls` on the fold command (the toggle no longer has `aria-pressed`); the fold icon mirrors in a
+  right-to-left page (CSS only, not testable in jsdom). Still missing: `aria-disabled` (the fold keeps a native `disabled`).
 
-Grip and placement:
-- `moveStarted` carries no start coordinates (`pointerMoved` and `pointerEnded` carry the position): the bar reads the start from the
-  `pointerdown` of the same press at the frame (the frame's handler runs first and emits `moveStarted`, which marks the press as the
-  grip's) and cancels that `pointerdown`, as the old grip did, so a drag selects no text and takes no focus. (Spec: "moveStarted carries no
-  start position ...".)
+Offered by the library, not yet used by the assistant bar (the specs "known gap" stay):
+- The conversation toggle has no `aria-controls`: the library sets it only when the projected transcript element carries its directive
+  `KcBarTranscriptDirective` (the `kcBarTranscript` attribute is only a slot marker); the transcript `app-assistant-transcript` does not
+  import it yet. (Spec: "gives the fold command aria-expanded ... the toggle has no aria-controls".)
+- The microphone button stays clickable while an answer runs, and a click switches the talk mode (the old bar disabled it); a recording
+  that an interruption started during an answer ends with a click. The library offers `[microphoneLocked]` for this. (Specs: "while an
+  answer runs ..." and "a recording that an interruption started ...".)
+- `moveStarted` carries `clientX` and `clientY` now, but the bar still reads the start from the `pointerdown` of the same press and cancels
+  that `pointerdown`, as the old grip did, so a drag selects no text and takes no focus. (Spec: "moveStarted carries no start position ...".)
+- Home and a double click arrive as the distinct outputs `moveHomeRequested` and `moveResetRequested`, but the bar still listens to the
+  deprecated `moveReset`; its guard "two quick drags are no double click" is therefore a time window after the end of a drag
+  (`AssistantBarPosition.DOUBLE_CLICK_GUARD_MS`), and a Home pressed within that window does nothing.
+- `typedChange` still reports only typed edits (by design); the new `textChange` also reports a paste or a drop, but the bar keeps its
+  listener of the `input` event to follow the field's text, to close the greeting and to clear the microphone message. (Spec: "typedChange
+  does not report a paste ...".)
+
+Still open in the library:
 - A pointer that cannot be captured still drags (the frame emits `moveStarted` and the moves anyway); the old grip did not drag then.
   (Spec: "a pointer that cannot be captured still drags".)
-- An arrow key with Ctrl, Alt or Meta moves the bar (`movedBy` carries no event); the old grip left such keys alone. (Spec: "an arrow key
-  with a modifier moves the bar too".)
-- The grip hint names no keys and the grip carries no `aria-keyshortcuts` (the frame's hint reads "Drag to move the bar"; the old hint named
-  the arrow keys and Home).
-- Home and a double click both arrive as `moveReset` (one output), so the bar cannot tell them apart. The guard "two quick drags are no
-  double click" (old: a flag cleared at the next press) is therefore a time window after the end of a drag
-  (`AssistantBarPosition.DOUBLE_CLICK_GUARD_MS`), and a Home pressed within that window does nothing.
-
-Fold, conversation and field:
-- The fold command and the conversation toggle carry no `aria-expanded`, `aria-controls` or `aria-disabled` (the old commands had them; the
-  toggle has `aria-pressed`, the fold a native `disabled`). (Spec: "the fold command and the conversation toggle carry no aria-expanded ...".)
-- The fold icon (an angle pointing right) is not mirrored in a right-to-left language (the old icon was).
-- `typedChange` reports only typed edits, not a paste or a drop (the field then changes with no output), so the bar keeps a listener of the
-  `input` event to follow the field's text, to close the greeting and to clear the microphone message. (Spec: "typedChange does not report a
-  paste ...".)
 
 Name:
-- The name of the bar (`bar.label`, "Giano") and the pattern of the row's name (`bar.role-label`, "{{role}}: {{bar}}") come from the library
-  catalogue only; `kc-bar` has no input for either. An app can word the role (`roleName`) but not the pattern; Distill leaves both keys
-  alone and pins that in `i18n-catalogue.guard.spec.ts`.
+- The name of the bar (`bar.label`, "Giano") and the pattern of the row's name (`bar.role-label`, now "{{bar}}, role {{role}}") come from the
+  library catalogue only; `kc-bar` has no input for either. An app can word the role (`roleName`) but not the pattern; Distill leaves both
+  keys alone and pins that in `i18n-catalogue.guard.spec.ts`.
 
 Not a gap of the frame: Shift+Enter makes no new line because Distill's field is a single-line `input` (see "Decisions of D3 to D5").
 
@@ -521,7 +526,7 @@ Not a gap of the frame: Shift+Enter makes no new line because Distill's field is
 - Name of the bar (owner decision 2026-12-20): the shared bar is called Giano; its name (`bar.label`) comes from the library in all four
   languages (the D2 override with the assistant's name is removed), and the role of the bar is named like the app: `assistant.bar.role-name`
   is "Distill" in all four catalogues (the assistant's name Dodi stays in knowledge and docs, never in the bar). The row therefore reads in
-  the library's own pattern `bar.role-label` ("Distill: Giano"); Distill does not override the pattern (the circle's pattern
+  the library's own pattern `bar.role-label` ("Giano, role Distill" since pin bb298af; "Distill: Giano" before); Distill does not override the pattern (the circle's pattern
   `bar.circle-open` is "Giano, role Distill, open the bar", a different key).
 - Shift+Enter: the frame does not send and does not cancel the key, so a multi-line field would take a new line. Distill's field is a
   single-line `input`, where Shift+Enter does nothing visible; the spec "does not send on Shift+Enter and leaves the key to the field"

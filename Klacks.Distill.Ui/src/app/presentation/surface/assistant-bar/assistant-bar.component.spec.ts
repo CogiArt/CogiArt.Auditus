@@ -45,7 +45,7 @@ const WELCOME_URL = '/api/assistant/welcome';
 const GUIDE_AT_START_URL = '/api/channel-setup/auto-open?atStart=true';
 const PHONE_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
 const GRIP_LABEL = 'Move the bar';
-const GRIP_HINT = 'Drag to move the bar';
+const GRIP_HINT = 'Drag to move the bar. Arrow keys move it, Home resets its position';
 const DOUBLE_CLICK_GUARD_MS = 500;
 const COLLAPSE_LABEL = 'Fold the bar away';
 const EXPAND_LABEL = 'Expand the input';
@@ -381,11 +381,13 @@ describe('AssistantBarComponent', () => {
     await settle(fixture);
     expect(host.querySelector('app-assistant-transcript')).not.toBeNull();
     expect(toggle().getAttribute('aria-label')).toBe('Hide conversation');
-    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().hasAttribute('aria-pressed')).toBe(false);
 
     await press('Escape');
     expect(host.querySelector('app-assistant-transcript')).toBeNull();
     expect(toggle().getAttribute('aria-label')).toBe('Show conversation');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
 
     toggle().click();
     await settle(fixture);
@@ -599,7 +601,7 @@ describe('AssistantBarComponent', () => {
       expect(input().value).toBe('Show my notes.');
     });
 
-    it('known gap of the shared bar: while the speech interruption listens, the microphone looks like it is idle (no listening tone, label or meter)', async () => {
+    it('shows the listening state while the speech interruption listens: its own label and the active tone, no meter', async () => {
       storeSpeech(SpeechStorageKeys.BARGE_IN, 'on');
       await create();
       await recognitionReady();
@@ -611,9 +613,8 @@ describe('AssistantBarComponent', () => {
 
       expect(mic.listening()).toBe(true);
       expect(idleLabel).toBe('Talk mode off');
-      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
-      expect(micButton()?.classList.contains('tone-active')).toBe(false);
-      expect(micButton()?.classList.contains('tone-attention')).toBe(false);
+      expect(micButton()?.getAttribute('aria-label')).toBe('Listening for an interruption');
+      expect(micButton()?.classList.contains('tone-active')).toBe(true);
       expect(micButton()?.getAttribute('aria-pressed')).toBe('false');
       expect(textOf(micButton())).toBe('');
       expect(host.querySelector(BAR_FRAME.level)).toBeNull();
@@ -637,18 +638,17 @@ describe('AssistantBarComponent', () => {
       expect(micButton()?.disabled).toBe(false);
     });
 
-    it('known gap of the shared bar: while the permission is asked and while the audio is sent, the button looks idle (no spinner, not disabled) and a click is ignored', async () => {
+    it('shows a spinner with its own label and aria-busy while the permission is asked and while the audio is sent, and a click is ignored', async () => {
       await create();
       await recognitionReady();
-      const idleLabel = micButton()?.getAttribute('aria-label');
       const letGo = capture.opening();
 
       mic.toggle();
       await flush();
       expect(mic.phase()).toBe('starting');
-      expect(micButton()?.disabled).toBe(false);
-      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
-      expect(micButton()?.querySelector('.fa-spin')).toBeNull();
+      expect(micButton()?.getAttribute('aria-label')).toBe('Starting the microphone');
+      expect(micButton()?.getAttribute('aria-busy')).toBe('true');
+      expect(micButton()?.querySelector('.fa-spin')).not.toBeNull();
       micButton()?.click();
       await flush();
       expect(mic.phase()).toBe('starting');
@@ -661,9 +661,9 @@ describe('AssistantBarComponent', () => {
       mic.toggle();
       await flush();
       expect(mic.phase()).toBe('sending');
-      expect(micButton()?.disabled).toBe(false);
-      expect(micButton()?.getAttribute('aria-label')).toBe(idleLabel);
-      expect(micButton()?.querySelector('.fa-spin')).toBeNull();
+      expect(micButton()?.getAttribute('aria-label')).toBe('Recognising speech');
+      expect(micButton()?.getAttribute('aria-busy')).toBe('true');
+      expect(micButton()?.querySelector('.fa-spin')).not.toBeNull();
       micButton()?.click();
       await flush();
       expect(mic.phase()).toBe('sending');
@@ -936,30 +936,21 @@ describe('AssistantBarComponent', () => {
       expect(collapseButton().querySelector('svg[data-icon="robot"]')).toBeNull();
     });
 
-    it('known gap of the shared bar: the fold command and the conversation toggle carry no aria-expanded, aria-controls or aria-disabled (the old commands did)', async () => {
+    it('gives the fold command aria-expanded and aria-controls of the row and the conversation toggle aria-expanded; the toggle has no aria-controls because the transcript does not carry the library directive kcBarTranscript yet', async () => {
       await create();
+
+      expect(collapseButton().getAttribute('aria-expanded')).toBe('true');
+      expect(collapseButton().getAttribute('aria-controls')).toBe(host.querySelector(BAR_FRAME.row)?.id);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(toggle().hasAttribute('aria-controls')).toBe(false);
+
       toggle().click();
       await settle(fixture);
 
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(toggle().hasAttribute('aria-controls')).toBe(false);
       for (const command of [collapseButton(), toggle()]) {
-        expect(command.getAttribute('aria-expanded')).toBeNull();
-        expect(command.getAttribute('aria-controls')).toBeNull();
-        expect(command.getAttribute('aria-disabled')).toBeNull();
-      }
-    });
-
-    it('known gap of the shared bar: the fold icon is the same angle pointing right in a right-to-left page (the old icon was mirrored)', async () => {
-      const page = document.documentElement;
-      page.setAttribute('dir', 'rtl');
-      try {
-        await create();
-
-        const icon = collapseButton().querySelector('svg[data-icon="angle-right"]');
-        expect(icon).not.toBeNull();
-        expect(icon?.classList.contains('fa-flip-horizontal')).toBe(false);
-        expect(collapseButton().querySelector('svg[data-icon="angle-left"]')).toBeNull();
-      } finally {
-        page.removeAttribute('dir');
+        expect(command.hasAttribute('aria-pressed')).toBe(false);
       }
     });
 
@@ -1229,11 +1220,11 @@ describe('AssistantBarComponent', () => {
       expect(grip().querySelector('svg')).not.toBeNull();
     });
 
-    it('known gap of the shared bar: the grip hint names no keys and the grip has no aria-keyshortcuts (the old grip named the arrow keys and Home)', async () => {
+    it('announces the keys of the grip: aria-keyshortcuts and a hint that names the arrow keys and Home', async () => {
       await createWithGrip();
 
-      expect(grip().getAttribute('aria-keyshortcuts')).toBeNull();
-      expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).not.toMatch(/arrow|home|key/i);
+      expect(grip().getAttribute('aria-keyshortcuts')).toBe('ArrowLeft ArrowRight ArrowUp ArrowDown Home');
+      expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).toMatch(/arrow keys.*home/i);
     });
 
     it('starts at the default place and stores nothing', async () => {
@@ -1430,12 +1421,15 @@ describe('AssistantBarComponent', () => {
       expect(shift().x).toBe(100);
     });
 
-    it('known gap of the shared bar: an arrow key with a modifier moves the bar too (the old bar left it alone)', async () => {
+    it('leaves an arrow key with Ctrl, Alt or Meta alone (it does not move the bar)', async () => {
       await createWithGrip();
 
-      await press('ArrowRight', grip(), { ctrlKey: true });
+      for (const modifier of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+        await press('ArrowRight', grip(), modifier);
+      }
 
-      expect(shift()).toEqual({ x: KC_BAR_GRIP_STEP, y: 0 });
+      expect(shift()).toEqual({ x: 0, y: 0 });
+      expect(stored()).toBeNull();
     });
 
     it('returns to the default place with Home and with a double click, and forgets the stored place', async () => {
