@@ -557,3 +557,7 @@ Not a gap of the frame: Shift+Enter makes no new line because Auditus' field is 
 ### Pin e4ef60998fb15ac01028100a8bc04f8cb228d682: library renamed to CogiArt.Common, text contrast (2026-12-21)
 
 The pin moved from bb298af to e4ef609 (library main of 2026-12-21, 16 commits). Two kinds of change: the library carries its own rename (projects, packages and paths now carry the CogiArt family name; Auditus references the new names after its own rename in the same step) and the text tokens now reach WCAG AA in every theme (`989d03f`) with a shared contrast guard (`e4ef609`). The error, link and inactive text colours are slightly darker than before; The app specs and the screenshots of the rename step are the check; whether an Auditus spec pins one of these colours is settled by the Ui test run.
+
+### Pin ee00ce0e8a70b2c7e41d362762652f3d8222ee1a: Atrium registry schema with the optional shell object (2026-12-21)
+
+The pin moved from e4ef609 to ee00ce0 (one library commit). It only pins the Atrium registry schema with the optional `shell` object (schema file, sample and pin note in the library, plus one reader test there). Auditus does not read the registry, so nothing changed in Auditus code.
