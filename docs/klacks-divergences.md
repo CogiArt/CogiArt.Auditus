@@ -477,40 +477,42 @@ The pin moved from b07fec9 to bb298af (library main of 2026-12-20/21, 17 commits
 
 - **What the pin forced in the app tests (no app code):** the pin changes visible behaviour that the spec pinned as "known gap": the microphone shows "listening" (own label, active tone) and a spinner with `aria-busy` while starting and sending (`2edef2e`); the grip carries `aria-keyshortcuts` and its hint names the arrow keys and Home (`a75c5ef`, hint text "Drag to move the bar. Arrow keys move it, Home resets its position"); an arrow key with Ctrl, Alt or Meta is neither handled nor swallowed (`d8dd019`); the fold button has `aria-expanded="true"` and `aria-controls` (the row) and the conversation toggle `aria-expanded` (its `aria-controls` needs the library directive on the transcript, see the list below) and no longer `aria-pressed` (`b503212`, `bb298af`). `assistant-bar.component.spec.ts` states these now as behaviour instead of gaps. The accessible name of the row changed in the library catalogue: `bar.role-label` is now "{{bar}}, role {{role}}" (all four languages), so the row reads "Giano, role Distill" (was "Distill: Giano"); the Dodi text `AssistantBar.md` and its catalogue test follow. Distill still overrides neither key (`i18n-catalogue.guard.spec.ts` passes unchanged).
 - **Fold icon in right-to-left:** the library now mirrors it with `.kc-bar-fold fa-icon:dir(rtl)` (`24dd5d7`). The spec that pinned the gap was removed; jsdom computes no `:dir()` style, so the mirror cannot be tested in the app.
-- **Offered by the library, not adopted by the assistant bar (a separate step, not forced):** `[microphoneLocked]` (a locked, `aria-disabled` microphone, `20939f7`), `moveStarted` with `clientX` and `clientY` (`5cecfa7`), the distinct outputs `moveHomeRequested` and `moveResetRequested` (`aff6a3b`; `moveReset` is deprecated but still emits for both), `textChange` with the origin runs, which also reports a paste (`00bd551`, `a439294`), the output `microphonePressed` (`7d0d36e`) and `[multiline]`. Because the bar does not use them yet, the specs "known gap of the shared bar" for the busy microphone (two), `moveStarted` and the input-event listener stay as they are; see the list below.
+- **Offered by the library, not adopted by the assistant bar at this pin (taken over on 2026-12-21, see the next section):** `[microphoneLocked]` (a locked, `aria-disabled` microphone, `20939f7`), `moveStarted` with `clientX` and `clientY` (`5cecfa7`), the distinct outputs `moveHomeRequested` and `moveResetRequested` (`aff6a3b`; `moveReset` is deprecated but still emits for both), `textChange` with the origin runs, which also reports a paste (`00bd551`, `a439294`), the output `microphonePressed` (`7d0d36e`) and `[multiline]`.
+
+### Adoption of the offered bar inputs and outputs (2026-12-21, no pin change)
+
+- **Taken over:** `[microphoneLocked]` (true while an answer runs and no recording does, the condition of the pre-D2 bar: a recording that an interruption started during an answer still ends with a click); `moveHomeRequested` (Home resets at once, the 500 ms guard is gone for Home) and `moveResetRequested` (a double click keeps the guard `DOUBLE_CLICK_GUARD_MS`, because two quick drags still raise a `dblclick`); `textChange` (replaces the own `input` listener, a paste or drop reaches the bar, which closes the greeting and clears the microphone message as for typing); `microphonePressed` (replaces the click listener on the frame that looked the microphone button up in the DOM, and no longer fires for a locked microphone); `KcBarTranscriptDirective` on the transcript (the conversation toggle has `aria-controls` while the transcript is shown).
+- **Not taken over:** `moveStarted` with `clientX`/`clientY`: the press must be cancelled on its `pointerdown` anyway (no text selection, no focus), and only that event carries the `pointerId`, so the start position is read there too. `[multiline]`: the field is a single-line `input`.
+
 - **The Saved toast is back (app change, not the pin):** `ToastKcNotifier` now implements `KcNotifier.success`: the key becomes a success toast in the current language. The library calls `success` after saving the speech settings, the voice, the name list and after creating or revoking an MCP token (and in cards Distill does not show).
 
 ## Library gaps of the shared bar (D2 to D5)
 
 The one list of what the assistant bar cannot do with the shared bar (`kc-bar`) as the old bar could, or does differently. Release notes and
 README point here and repeat none of it. The specs in `assistant-bar.component.spec.ts` whose titles start with "known gap of the shared
-bar" state the behaviour as it is today and must be changed when the assistant bar adopts what the library offers. Status at pin `bb298af`:
-the library closed the gaps listed under "Closed" (verified in its diff and in the app specs); the rest is offered by the library but not
-used by the assistant bar yet.
+bar" state the behaviour as it is today (only the pointer-capture gap still has one). Status at pin `bb298af`:
+the library closed the gaps listed under "Closed" (verified in its diff and in the app specs); the assistant bar took over what the library
+offered on 2026-12-21.
 
 Closed by the library at pin bb298af:
 - Listening display of the microphone (barge-in) and the starting and sending spinner (`aria-busy`, own labels).
 - Grip: the hint names the keys and the grip has `aria-keyshortcuts`; an arrow key or Home with Ctrl, Alt or Meta is left alone.
 - Fold and conversation: `aria-expanded` on both and `aria-controls` on the fold command (the toggle no longer has `aria-pressed`); the fold icon mirrors in a
-  right-to-left page (CSS only, not testable in jsdom). Still missing: `aria-disabled` (the fold keeps a native `disabled`).
+  right-to-left page (CSS only, not testable in jsdom).
 
-Offered by the library, not yet used by the assistant bar (the specs "known gap" stay):
-- The conversation toggle has no `aria-controls`: the library sets it only when the projected transcript element carries its directive
-  `KcBarTranscriptDirective` (the `kcBarTranscript` attribute is only a slot marker); the transcript `app-assistant-transcript` does not
-  import it yet. (Spec: "gives the fold command aria-expanded ... the toggle has no aria-controls".)
-- The microphone button stays clickable while an answer runs, and a click switches the talk mode (the old bar disabled it); a recording
-  that an interruption started during an answer ends with a click. The library offers `[microphoneLocked]` for this. (Specs: "while an
-  answer runs ..." and "a recording that an interruption started ...".)
-- `moveStarted` carries `clientX` and `clientY` now, but the bar still reads the start from the `pointerdown` of the same press and cancels
-  that `pointerdown`, as the old grip did, so a drag selects no text and takes no focus. (Spec: "moveStarted carries no start position ...".)
-- Home and a double click arrive as the distinct outputs `moveHomeRequested` and `moveResetRequested`, but the bar still listens to the
-  deprecated `moveReset`; its guard "two quick drags are no double click" is therefore a time window after the end of a drag
-  (`AssistantBarPosition.DOUBLE_CLICK_GUARD_MS`), and a Home pressed within that window does nothing.
-- `typedChange` still reports only typed edits (by design); the new `textChange` also reports a paste or a drop, but the bar keeps its
-  listener of the `input` event to follow the field's text, to close the greeting and to clear the microphone message. (Spec: "typedChange
-  does not report a paste ...".)
+Closed in the assistant bar on 2026-12-21 (the library offered it, the bar took it over; the specs "known gap" for these are replaced by
+behaviour specs):
+- `aria-controls` of the conversation toggle (directive `KcBarTranscriptDirective` on the transcript).
+- The microphone is locked (`aria-disabled`, a click does nothing) while an answer runs; a recording that an interruption started during an
+  answer still ends with a click.
+- Home resets at once (`moveHomeRequested`); only a double click keeps the guard against two quick drags (`moveResetRequested`).
+- A pasted or dropped text reaches the bar through `textChange`; the own `input` listener is gone.
+
+Offered by the library, not used (one line each): `moveStarted` start position: the press must be cancelled on its own `pointerdown` (no
+selection, no focus), which also carries the `pointerId`, so the start is read there; `[multiline]`: the field is a single-line `input`.
 
 Still open in the library:
+- The fold command has no `aria-disabled` (it keeps a native `disabled`); the old bar set both.
 - A pointer that cannot be captured still drags (the frame emits `moveStarted` and the moves anyway); the old grip did not drag then.
   (Spec: "a pointer that cannot be captured still drags".)
 

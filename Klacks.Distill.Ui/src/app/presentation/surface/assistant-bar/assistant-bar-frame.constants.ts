@@ -3,7 +3,7 @@
 /**
  * The selector comes from the DOM of the shared bar: a spec that fails on it means the shared bar renamed the class.
  * What the assistant bar needs to know about the shared bar frame it sits in: its role (the assistant listens, so the stripe is
- * turquoise and the icon an ear) and the selector of the frame's microphone button, to give the focus back to the field after a click on it.
+ * turquoise and the icon an ear) and the selector of the frame's microphone button, which the specs use to find it.
  */
 import { KcBarRole } from '@klacks/common/bar';
 

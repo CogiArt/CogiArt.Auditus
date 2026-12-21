@@ -18,9 +18,9 @@
  * appears, when the window gets the focus and when the speech settings changed, and says when the local speech service does not answer
  * (the bar then shows the hint of the library with the model choice in the place of the microphone text). The bar can be moved: the grip of the
  * shared bar frame at its start is dragged with the mouse, a finger or a pen (the frame reports the pointer moves, so the text field and
- * the microphone never start a drag; the start of the press is read from its pointerdown, because the frame's moveStarted carries no
- * position) or moved with the arrow keys in the frame's step; double-click or Home returns it to its default place (a double click that
- * ends two quick drags is not taken for a reset). It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
+ * the microphone never start a drag; the start of the press is read from its pointerdown, because the press must be
+ * cancelled there anyway, so its start position is read there too) or moved with the arrow keys in the frame's step; Home returns it to its default place at once, and a double click does too (a double click that
+ * ends two quick drags is not taken for a reset, the frame reports the two as separate requests). It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
  * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
  * appears and forgotten when it goes away (sign-out), so a thread never stays in the memory of the page for the next owner.
  * An angle-right button next to the grip folds the bar to a round robot icon (so it covers little of a small screen); a click on the icon
@@ -38,7 +38,8 @@
  * below dialogs when the conversation closes, the dialog closes or another dialog opens (for example the confirmation of the bar's own
  * deletion of the history). Known limit: ng-bootstrap hides everything outside an open dialog from screen readers (aria-hidden)
  * and keeps the Tab key in the dialog, so the lifted answer is seen and scrolled with the mouse, not reached by a screen reader.
- * @param text - What the owner has typed so far
+ * @param text - What the owner has typed or pasted so far (the field's text change, whatever its origin)
+ * @param microphoneLocked - An answer runs and no recording does: the frame locks the microphone (a recording that an interruption started during an answer still ends with a click)
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param originalOffer - The field as the last smoothed recording left it and the field with the text before the smoothing; null
  *   when there is nothing to offer
@@ -48,7 +49,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarMove, KcBarOrigin, KcBarPointer } from '@klacks/common/bar';
+import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarMove, KcBarOrigin, KcBarPointer, KcBarTextChange, KcBarTranscriptDirective } from '@klacks/common/bar';
 import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@klacks/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -75,7 +76,7 @@ import { AssistantGreetingBubbleComponent } from '../assistant-greeting/assistan
 import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-transcript.component';
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
-import { ASSISTANT_BAR_MICROPHONE_SELECTOR, ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
+import { ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
 
 @Component({
   selector: 'app-assistant-bar',
@@ -85,6 +86,7 @@ import { ASSISTANT_BAR_MICROPHONE_SELECTOR, ASSISTANT_BAR_ROLE } from './assista
     IconCommandDirective,
     KcBarComponent,
     KcBarFieldDirective,
+    KcBarTranscriptDirective,
     KcSpeechLocalUnreachableHintComponent,
     AssistantTranscriptComponent,
     AssistantGreetingBubbleComponent,
@@ -129,6 +131,7 @@ export class AssistantBarComponent implements OnInit {
   protected readonly canSend = computed(() => !this.turns.running() && this.text().trim() !== '');
   protected readonly collapsed = this.collapseState.collapsed;
   protected readonly canCollapse = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
+  protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
   private readonly dialogCount = toSignal(this.modal.activeInstances.pipe(map((dialogs) => dialogs.length)), { initialValue: 0 });
   private readonly explainedInDialogs = signal<number | null>(null);
   protected readonly overDialog = computed(
@@ -224,6 +227,11 @@ export class AssistantBarComponent implements OnInit {
     this.position.commit();
   }
 
+  protected onMoveHome(): void {
+    this.dragEndedAt = null;
+    this.resetPosition();
+  }
+
   protected onMoveReset(): void {
     const afterDrag = this.dragEndedAt !== null && performance.now() - this.dragEndedAt < AssistantBarPosition.DOUBLE_CLICK_GUARD_MS;
     this.dragEndedAt = null;
@@ -236,9 +244,9 @@ export class AssistantBarComponent implements OnInit {
     this.place(BAR_HOME);
   }
 
-  protected onInput(value: string): void {
+  protected onTextChange(change: KcBarTextChange): void {
     this.greeting.dismiss();
-    this.text.set(value);
+    this.text.set(change.text);
     this.mic.clearMessage();
   }
 
@@ -247,9 +255,8 @@ export class AssistantBarComponent implements OnInit {
     this.turns.closeOverlay();
   }
 
-  protected onFrameClick(event: Event): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest(ASSISTANT_BAR_MICROPHONE_SELECTOR) !== null && this.mic.talkModeOffered) this.focusField();
+  protected onMicrophonePressed(): void {
+    if (this.mic.talkModeOffered) this.focusField();
   }
 
   protected onDictated(dictation: KcBarDictation): void {

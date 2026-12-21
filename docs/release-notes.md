@@ -5,6 +5,23 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-21: the bar takes over what the library offered (no pin change)
+
+- Für dich: In der Eingabeleiste «Giano» ist das Mikrofon-Symbol gesperrt, solange eine Antwort läuft (Screenreader: deaktiviert); ein
+  Klick schaltet dann den Sprechmodus nicht mehr um. Eine Aufnahme, die das Mithören während der Antwort gestartet hat, beendest du weiter
+  mit einem Klick. Pos1 auf dem Griff setzt die Leiste sofort zurück, auch gleich nach dem Ziehen (nur ein Doppelklick direkt nach zwei
+  schnellen Zügen zählt weiter nicht als Zurücksetzen). Ein eingefügter oder hineingezogener Text schliesst die Begrüssung und löscht den
+  Mikrofon-Hinweis wie getippter Text. Der Gesprächs-Knopf zeigt für Screenreader auf das Gespräch (`aria-controls`).
+- Live prüfen (nur du kannst es): Frage stellen, während die Antwort läuft das Mikrofon anklicken (gesperrt, kein Umschalten); nach dem
+  Ziehen sofort Pos1 auf dem Griff; Text einfügen, Begrüssung verschwindet.
+- Dodi: ja, `AssistantBar` nennt das gesperrte Mikrofon während einer Antwort und den Verweis des Gesprächs-Knopfs; das Wissen steckt im
+  API-Bauteil, also erst mit dem nächsten Release sichtbar.
+- Technical: no pin change. `assistant-bar.component`: `[microphoneLocked]` (answer runs and not recording), `moveHomeRequested` and
+  `moveResetRequested` instead of `moveReset` (guard only on the double click), `textChange` instead of the own `input` listener,
+  `microphonePressed` instead of the click listener with a DOM lookup, `KcBarTranscriptDirective` on the transcript. `moveStarted` start
+  position not taken (reason in `docs/klacks-divergences.md`). The specs "known gap" for the busy microphone (two), the paste and `moveStarted`
+  are replaced by behaviour specs; only the pointer-capture gap stays. No API contract, database or storage change.
+
 ### 2026-12-21: library pin bb298af, the «Gespeichert» hint is back
 
 - Für dich: Beim Speichern der Spracheinstellungen (Erkennung, Stimme, Namensliste) erscheint der Hinweis «Gespeichert.» wieder; er

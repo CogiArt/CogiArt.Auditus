@@ -24,6 +24,7 @@
       [ownSpeechMessage]="false"
       [canSend]="canSend()"
       [busy]="turns.running()"
+      [microphoneLocked]="microphoneLocked()"
       (submitted)="send()"
       (stopRequested)="stop()"
       (dictated)="onDictated($event)"
@@ -34,9 +35,10 @@
       (pointerMoved)="onPointerMoved($event)"
       (pointerEnded)="onPointerEnded()"
       (movedBy)="onMovedBy($event)"
-      (moveReset)="onMoveReset()"
+      (moveHomeRequested)="onMoveHome()"
+      (moveResetRequested)="onMoveReset()"
       (pointerdown)="onFramePointerDown($event)"
-      (click)="onFrameClick($event)"
+      (microphonePressed)="onMicrophonePressed()"
     >
       <div kcBarAbove class="bar-greeting" [class.bar-greeting-below]="overlaySide() === 'below'">
         <app-channel-setup-bubble />
@@ -63,9 +65,8 @@
         kcBarRestore="always"
         [placeholder]="(mic.available() && mic.talkMode() ? 'assistant.input.placeholder-talk' : 'assistant.input.placeholder') | translate"
         [attr.aria-label]="'assistant.input.label' | translate"
-        #field
         (textRestored)="text.set($event)"
-        (input)="onInput(field.value)"
+        (textChange)="onTextChange($event)"
       />
       @if (canInsertOriginal()) {
         <button

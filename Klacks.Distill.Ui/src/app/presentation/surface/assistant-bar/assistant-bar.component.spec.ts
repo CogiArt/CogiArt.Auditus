@@ -234,7 +234,7 @@ describe('AssistantBarComponent', () => {
       expect(bubble()).toBeNull();
     });
 
-    it('known gap of the shared bar: typedChange does not report a paste, so the bar listens to the input event itself and a pasted text closes the greeting', async () => {
+    it('closes when the owner pastes, because the field reports a paste as a text change too', async () => {
       await create([], SHORT);
 
       input().value = 'Pasted';
@@ -670,30 +670,45 @@ describe('AssistantBarComponent', () => {
       expect(mic.talkMode()).toBe(false);
     });
 
-    it('known gap of the shared bar: while an answer runs, the microphone button is not switched off and a click still switches the talk mode', async () => {
+    it('locks the microphone while an answer runs: aria-disabled, a click does nothing and the talk mode stays, and it works again afterwards', async () => {
       await create();
       await recognitionReady();
       turns.running.set(true);
       await settle(fixture);
 
-      expect(micButton()?.disabled).toBe(false);
+      expect(micButton()?.getAttribute('aria-disabled')).toBe('true');
       micButton()?.click();
       await flush();
 
-      expect(mic.talkMode()).toBe(true);
-      expect(micButton()?.getAttribute('aria-label')).toBe('Talk mode on');
+      expect(mic.talkMode()).toBe(false);
+      expect(micButton()?.getAttribute('aria-label')).toBe('Talk mode off');
       expect(mic.phase()).toBe('idle');
+      expect(document.activeElement).not.toBe(input());
+
       turns.running.set(false);
+      await settle(fixture);
+
+      expect(micButton()?.hasAttribute('aria-disabled')).toBe(false);
+      micButton()?.click();
+      await flush();
+      expect(mic.talkMode()).toBe(true);
     });
 
-    it('known gap of the shared bar: a recording that an interruption started while the answer still runs ends with a click, the button is never switched off', async () => {
+    it('does not lock the microphone while no answer runs', async () => {
+      await create();
+      await recognitionReady();
+
+      expect(micButton()?.hasAttribute('aria-disabled')).toBe(false);
+    });
+
+    it('stays usable for a recording that an interruption started while the answer still runs, so a click ends it', async () => {
       await create();
       await recognitionReady();
       await startRecording();
       turns.running.set(true);
       await settle(fixture);
 
-      expect(micButton()?.disabled).toBe(false);
+      expect(micButton()?.hasAttribute('aria-disabled')).toBe(false);
       micButton()?.click();
       await flush();
       expect(mic.phase()).toBe('sending');
@@ -773,6 +788,19 @@ describe('AssistantBarComponent', () => {
       expect(mic.uncorrected()).toBe(true);
     });
 
+    it('keeps the mark "Not corrected" when the owner pastes', async () => {
+      await create();
+      await recognitionReady();
+      await dictate('zeig mir die notizen', 'uncorrected-timeout');
+
+      input().value = 'zeig mir die notizen und mehr';
+      input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', data: ' und mehr', bubbles: true }));
+      await settle(fixture);
+
+      expect(mic.uncorrected()).toBe(true);
+      expect(textOf(host.querySelector(BAR_FRAME.uncorrectedMark))).toBe('Not corrected');
+    });
+
     it('offers the text before the smoothing as an icon command and puts it into the field behind what was typed', async () => {
       await create();
       await recognitionReady();
@@ -833,6 +861,20 @@ describe('AssistantBarComponent', () => {
 
       typeInto(input(), 'a');
       await settle(fixture);
+      expect(mic.messageKey()).toBeNull();
+      expect(hint()).toBeNull();
+    });
+
+    it('clears the hint of the microphone when the owner pastes', async () => {
+      await create();
+      await recognitionReady();
+      await dictate('   ');
+      expect(hint()).not.toBeNull();
+
+      input().value = 'Pasted';
+      input().dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', data: 'Pasted', bubbles: true }));
+      await settle(fixture);
+
       expect(mic.messageKey()).toBeNull();
       expect(hint()).toBeNull();
     });
@@ -936,7 +978,7 @@ describe('AssistantBarComponent', () => {
       expect(collapseButton().querySelector('svg[data-icon="robot"]')).toBeNull();
     });
 
-    it('gives the fold command aria-expanded and aria-controls of the row and the conversation toggle aria-expanded; the toggle has no aria-controls because the transcript does not carry the library directive kcBarTranscript yet', async () => {
+    it('gives the fold command aria-expanded and aria-controls of the row, and the conversation toggle aria-expanded and aria-controls of the transcript', async () => {
       await create();
 
       expect(collapseButton().getAttribute('aria-expanded')).toBe('true');
@@ -947,8 +989,11 @@ describe('AssistantBarComponent', () => {
       toggle().click();
       await settle(fixture);
 
+      const transcript = host.querySelector('app-assistant-transcript');
+      expect(transcript).not.toBeNull();
+      expect(transcript?.id).not.toBe('');
       expect(toggle().getAttribute('aria-expanded')).toBe('true');
-      expect(toggle().hasAttribute('aria-controls')).toBe(false);
+      expect(toggle().getAttribute('aria-controls')).toBe(transcript?.id);
       for (const command of [collapseButton(), toggle()]) {
         expect(command.hasAttribute('aria-pressed')).toBe(false);
       }
@@ -1234,7 +1279,7 @@ describe('AssistantBarComponent', () => {
       expect(stored()).toBeNull();
     });
 
-    it('known gap of the shared bar: moveStarted carries no start position, so the drag is measured from the pointerdown of the same press', async () => {
+    it('measures the drag from the pointerdown of the same press, which it must cancel anyway, and stores the place when the pointer is let go', async () => {
       await createWithGrip();
 
       pointer('pointerdown', grip(), 400, 700);
@@ -1463,13 +1508,14 @@ describe('AssistantBarComponent', () => {
       expect(host.style.transform).toBe('');
     });
 
-    it('takes Home right after a drag as a reset, once the double-click time has passed', async () => {
+    it('takes Home right after a drag as a reset at once, with no double-click window', async () => {
       await createWithGrip();
       const clock = vi.spyOn(performance, 'now');
       clock.mockReturnValue(1000);
       drag(grip(), [0, 0], [30, -30]);
+      expect(stored()).toBe('30,-30');
 
-      clock.mockReturnValue(1000 + DOUBLE_CLICK_GUARD_MS + 1);
+      clock.mockReturnValue(1000 + 1);
       await press('Home', grip());
 
       expect(host.style.transform).toBe('');
