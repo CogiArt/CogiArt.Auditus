@@ -1256,10 +1256,10 @@ public class SlackChatReaderTests
             Message(3, null, "first alert", subtype: "bot_message", botId: HookBot, botProfileName: "\u0007\r\n​", username: "\u0000\t"),
             Message(2, null, string.Empty, subtype: "bot_message", botId: HookBot, botProfileName: "\u0085", fileMimeType: "image/png"));
 
-        var auditus = await FetchAsync([MentionCursor(60)]);
+        var distilled = await FetchAsync([MentionCursor(60)]);
         var notifyOnly = await FetchAsync([MentionCursor(60)], SourceProcessingMode.NotifyOnly);
 
-        var messages = auditus.Messages.Concat(notifyOnly.Messages).ToList();
+        var messages = distilled.Messages.Concat(notifyOnly.Messages).ToList();
         messages.Count.ShouldBe(4);
         messages.ShouldAllBe(message => message.SenderName.Length == 0 && message.SenderAddress == HookBot);
         _slack.RequestsFor(SlackApiMethods.UsersInfo).ShouldAllBe(request => request.Form["user"] != HookBot);
@@ -1267,11 +1267,11 @@ public class SlackChatReaderTests
             .Concat(messages.Select(message => message.BodyText))
             .Concat(messages.Select(message => message.ContentLabel ?? string.Empty))
             .Concat(messages.SelectMany(message => message.Context!.Select(line => line.SenderName + line.Text)))
-            .Concat(auditus.Messages.Select(ChatDistillerPrompt.UserText))
-            .Concat(auditus.Cursors.Concat(notifyOnly.Cursors).Select(cursor => cursor.ConversationLabel))
+            .Concat(distilled.Messages.Select(ChatDistillerPrompt.UserText))
+            .Concat(distilled.Cursors.Concat(notifyOnly.Cursors).Select(cursor => cursor.ConversationLabel))
             .ToList();
         shown.ShouldAllBe(text => !text.Contains(HookBot) && !text.Contains(AppUser));
-        auditus.Messages.Select(ChatDistillerPrompt.UserText).ShouldAllBe(prompt => prompt.Contains("From: " + ChatDistillerPrompt.UnknownSender));
+        distilled.Messages.Select(ChatDistillerPrompt.UserText).ShouldAllBe(prompt => prompt.Contains("From: " + ChatDistillerPrompt.UnknownSender));
     }
 
     [Test]

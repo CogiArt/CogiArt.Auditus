@@ -10,7 +10,7 @@ using CogiArt.Auditus.Api.Domain.Services;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// One pass over all enabled source accounts: fetch what is new, store a reference, auditus, store the
+/// One pass over all enabled source accounts: fetch what is new, store a reference, distill, store the
 /// note. A message recognised as bulk first gets a relevance pre-check on sender and subject only: when it deserves a full look it
 /// takes the normal path, otherwise (or when no pre-check is possible: no usable LLM, budget used up, provider unavailable, no clean
 /// answer) it is stored as bulk and the pass goes on, so the pre-check never blocks a mailbox. A promoted bulk message keeps that

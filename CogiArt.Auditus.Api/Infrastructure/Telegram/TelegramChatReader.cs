@@ -355,12 +355,12 @@ public sealed class TelegramChatReader(
             return new ChatStoredFetch(ChatStoredStatus.Unavailable);
         }
 
-        var auditus = allowsText && !messageRef.ExcludedFromAi;
+        var distilling = allowsText && !messageRef.ExcludedFromAi;
         var includeBots = account.IncludeBotMessages && stored.IncludeBotMessages;
         var pass = new TelegramPass(
-            account.Id, selfUserId, includeBots, auditus, aiExcludedExternalIds, account, [], NoKnownIds, clock.UtcNow);
+            account.Id, selfUserId, includeBots, distilling, aiExcludedExternalIds, account, [], NoKnownIds, clock.UtcNow);
         var connection = connections.Create(new TelegramConnectionRequest(
-            account.Id, apiId, secret.ApiHash, secret.Session, TelegramConnectionPurpose.Pass, ReadModeOf(auditus, account, stored), selfUserId));
+            account.Id, apiId, secret.ApiHash, secret.Session, TelegramConnectionPurpose.Pass, ReadModeOf(distilling, account, stored), selfUserId));
         try
         {
             await connection.ConnectAsync(cancellationToken);
@@ -479,8 +479,8 @@ public sealed class TelegramChatReader(
         && SourceProcessingRules.EffectiveMode(account.Kind, account.ProcessingMode) == SourceProcessingMode.Distill
         && SourceProcessingRules.EffectiveMode(stored.Kind, stored.ProcessingMode) == SourceProcessingMode.Distill;
 
-    private static NotificationReadMode ReadModeOf(bool auditus, SourceAccount account, SourceAccount stored) =>
-        auditus ? NotificationReadMode.Text
+    private static NotificationReadMode ReadModeOf(bool distilling, SourceAccount account, SourceAccount stored) =>
+        distilling ? NotificationReadMode.Text
         : account.NotifyPreviewEnabled && stored.NotifyPreviewEnabled ? NotificationReadMode.Preview
         : NotificationReadMode.None;
 
@@ -528,11 +528,11 @@ public sealed class TelegramChatReader(
         }
 
         var includeBots = account.IncludeBotMessages && stored.IncludeBotMessages;
-        var auditus = AllowsText(mode, account, stored);
+        var distilling = AllowsText(mode, account, stored);
         var pass = new TelegramPass(
-            account.Id, selfUserId, includeBots, auditus, aiExcludedExternalIds, account, cursors, knownExternalIds, clock.UtcNow);
+            account.Id, selfUserId, includeBots, distilling, aiExcludedExternalIds, account, cursors, knownExternalIds, clock.UtcNow);
         var connection = connections.Create(new TelegramConnectionRequest(
-            account.Id, apiId, secret.ApiHash, secret.Session, TelegramConnectionPurpose.Pass, ReadModeOf(auditus, account, stored), selfUserId));
+            account.Id, apiId, secret.ApiHash, secret.Session, TelegramConnectionPurpose.Pass, ReadModeOf(distilling, account, stored), selfUserId));
         var usedSecret = stored.ProtectedSecret;
         try
         {
@@ -590,7 +590,7 @@ public sealed class TelegramChatReader(
             skippedBacklog,
             pass.BacklogWalked(),
             usedSecret,
-            auditus ? SourceProcessingMode.Distill : SourceProcessingMode.NotifyOnly,
+            distilling ? SourceProcessingMode.Distill : SourceProcessingMode.NotifyOnly,
             readState is null ? null : ReadStatesOf(pass, readState));
     }
 

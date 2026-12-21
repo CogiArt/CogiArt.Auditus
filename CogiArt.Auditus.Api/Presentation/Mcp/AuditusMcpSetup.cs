@@ -50,9 +50,9 @@ public static class AuditusMcpSetup
 
     public static IServiceCollection AddAuditusMcpServer(this IServiceCollection services)
     {
-        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>>((options, auditus) =>
+        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>>((options, mcpOptions) =>
         {
-            var origins = auditus.Value.AllowedOrigins;
+            var origins = mcpOptions.Value.AllowedOrigins;
             options.Mcp.OriginMode = origins.Length > 0 ? McpOriginMode.AllowList : McpOriginMode.RefuseAny;
             options.Mcp.AllowedOrigins = origins;
         });
