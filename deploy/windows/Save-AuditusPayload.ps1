@@ -2,7 +2,7 @@
 #
 # Stages the third-party parts an Auditus installation needs next to the bundle, so the elevated install script never downloads
 # anything itself (as in Klacks): PostgreSQL 19 for the runtime identifier from the pin file postgres.json (win-x64: the EDB binaries
-# zip, win-arm64: the engine zip of the Klacks.Api release postgres-engine-19.0-pgvector0.8.7-r2; both checked against their SHA-256
+# zip, win-arm64: the engine zip of the CogiArt.Atrium release postgres-engine-19.0-pgvector0.8.7-r2; both checked against their SHA-256
 # before anything is unpacked, only bin, lib and share are kept) and the Visual C++ redistributable of the architecture, which must
 # carry a valid Microsoft signature (Microsoft replaces the file in place, so a hash pin would break; the signature is the check).
 # Used by the CI install job now and by the package build of P4 later.

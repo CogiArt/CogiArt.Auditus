@@ -102,7 +102,7 @@ database service through `COPY ... PROGRAM`).
 ## Scripts (`deploy/windows`, Windows PowerShell 5.1)
 
 - `Save-AuditusPayload.ps1 -Rid win-x64|win-arm64 -OutputDirectory <dir>`: PostgreSQL 19 by the pin `postgres.json` (x64: EDB zip,
-  arm64: engine zip of the Klacks.Api release `postgres-engine-19.0-pgvector0.8.7-r2`, both SHA-256 checked) and `vc_redist.<arch>.exe`
+  arm64: engine zip of the CogiArt.Atrium release `postgres-engine-19.0-pgvector0.8.7-r2`, both SHA-256 checked) and `vc_redist.<arch>.exe`
   (valid Authenticode signature by Microsoft Corporation, original file name `VC_redist`). Build machines only; the install script never downloads.
 - `Install-Auditus.ps1 -BundleDirectory <bundle> -PostgresDirectory <pgsql> [-VcRedistPath <exe>] [-RuntimeMinimum 10.0.N]`
   (elevated): checks everything first (bundle, processor, .NET 10 and ASP.NET Core 10 runtime, ports 5080/5095, database version, key

@@ -1,5 +1,5 @@
 {
-  "origin": "Klacks.Api deploy/postgres/engine.json (win-x64) and the asset digest of the Klacks.Api release postgres-engine-19.0-pgvector0.8.7-r2 (win-arm64); never delete that release",
+  "origin": "the EnterpriseDB binaries (win-x64) and the PostgreSQL 19 engine with pgvector built for win-arm64, hosted in the CogiArt.Atrium release postgres-engine-19.0-pgvector0.8.7-r2; never delete that release",
   "major": 19,
   "version": "19.0",
   "win-x64": {
@@ -8,7 +8,7 @@
     "root": "pgsql"
   },
   "win-arm64": {
-    "url": "https://github.com/HeribertG/Klacks.Api/releases/download/postgres-engine-19.0-pgvector0.8.7-r2/klacks-postgres-19.0-win-arm64.zip",
+    "url": "https://github.com/CogiArt/CogiArt.Atrium/releases/download/postgres-engine-19.0-pgvector0.8.7-r2/cogiart-postgres-19.0-win-arm64.zip",
     "sha256": "ea24e3970da4eeb5f4fc79aada42ea8a6a2ed9bbbdca0a0d97d2591fe7f7d4de",
     "root": ""
   }
