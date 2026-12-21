@@ -1,4 +1,4 @@
-# Microsoft-Anmeldung für Distill einrichten (App-Registrierung)
+# Microsoft-Anmeldung für Auditus einrichten (App-Registrierung)
 
 > Stand 2026-11-27. **Diese Schritte wurden einmal am echten Portal durchgeführt, am 2026-11-27**, mit einem persönlichen
 > Microsoft-Konto (eine hotmail.com-Adresse, Microsoft 365 Family, kein Azure-Abonnement), das schon ein Verzeichnis besass. Was
@@ -13,20 +13,20 @@
 >   "Geprüft" heisst: so steht es in der Dokumentation, nicht: es wurde im Portal ausprobiert.
 > - **[Nebenquelle]**: kein Microsoft-Dokument, sondern zum Beispiel eine Antwort im Microsoft-Forum (Microsoft Q&A) oder eine
 >   Marketingseite. Ein Hinweis, kein Beleg.
-> - **[laut Plan, vor dem ersten Versuch am echten Portal zu prüfen]**: so steht es im Plan für Distill (Stufe 1a2), aber niemand hat es
+> - **[laut Plan, vor dem ersten Versuch am echten Portal zu prüfen]**: so steht es im Plan für Auditus (Stufe 1a2), aber niemand hat es
 >   im Portal gesehen. Menünamen, Knopfbeschriftungen und Einstellungen können abweichen. Wer die Anleitung durchgeht, korrigiert
 >   sie danach (Schritt 6 im Abschnitt "Erster Versuch"). Was der Durchlauf vom 2026-11-27 abgedeckt hat, ist schon korrigiert.
 > - **offen**: Die Dokumentation sagt dazu nichts oder widerspricht sich. Nicht raten, am echten Portal klären.
 
 ## Wozu das Ganze
 
-Distill liest Microsoft-Postfächer (Outlook.com, Hotmail, Live, Microsoft 365) über IMAP mit OAuth2 (SASL XOAUTH2) statt mit
+Auditus liest Microsoft-Postfächer (Outlook.com, Hotmail, Live, Microsoft 365) über IMAP mit OAuth2 (SASL XOAUTH2) statt mit
 einem Passwort. Dafür muss bei Microsoft einmalig eine Anwendung registriert sein. Ihre Anwendungs-ID (englisch "Application
-(client) ID" oder "Client-ID") schickt Distill bei der Anmeldung mit. Es gibt **kein Client-Geheimnis**: Distill ist ein
-öffentlicher Client und meldet sich per Gerätecode an (Distill zeigt dir einen kurzen Code, den du auf einer Seite von Microsoft
+(client) ID" oder "Client-ID") schickt Auditus bei der Anmeldung mit. Es gibt **kein Client-Geheimnis**: Auditus ist ein
+öffentlicher Client und meldet sich per Gerätecode an (Auditus zeigt dir einen kurzen Code, den du auf einer Seite von Microsoft
 eingibst).
 
-**[geprüft]** Für das Lesen des Postfachs verlangt Distill genau diese Berechtigungen: `https://outlook.office.com/IMAP.AccessAsUser.All` (IMAP-Zugriff auf das
+**[geprüft]** Für das Lesen des Postfachs verlangt Auditus genau diese Berechtigungen: `https://outlook.office.com/IMAP.AccessAsUser.All` (IMAP-Zugriff auf das
 Postfach) und `offline_access` (damit Microsoft einen Erneuerungs-Token ausgibt, mit dem Auditus nicht jedes Mal neu fragen muss).
 Quelle: [Authenticate an IMAP, POP or SMTP connection using OAuth](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth)
 (Stand 2021-09-21; die Seite wurde laut Seitenkopf zuletzt 2025-10-17 aktualisiert). Dort steht: Die Anmeldung per OAuth2 für IMAP, POP
@@ -41,23 +41,23 @@ Nur wenn du «Öffnen in Outlook einrichten» wählst, kommt eine dritte Berecht
 (undatiert). Die Anmeldeadressen für den Gerätecode liegen unter `login.microsoftonline.com/{tenant}/oauth2/v2.0/`
 ([OAuth 2.0 device authorization grant](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code), Stand 2025-01-04).
 
-## Was Distill mit der Berechtigung darf, und was nicht
+## Was Auditus mit der Berechtigung darf, und was nicht
 
-- Distill öffnet nur den Ordner INBOX und nur **lesend**, holt neue Mails und fasst sie zusammen. Es sendet nie eine Mail und ändert
+- Auditus öffnet nur den Ordner INBOX und nur **lesend**, holt neue Mails und fasst sie zusammen. Es sendet nie eine Mail und ändert
   nie etwas im Postfach (nichts löschen, verschieben, markieren, ablegen).
 - Ehrlich gesagt: Die Berechtigung `IMAP.AccessAsUser.All` heisst bei Microsoft technisch "IMAP-Zugriff als der Benutzer" und ist
-  **nicht auf Lesen beschränkt**. Die Zustimmungsseite von Microsoft sagt dir deshalb vermutlich nicht "nur lesen" zu (**[laut Plan, vor dem ersten Versuch am echten Portal zu prüfen]**). Dass Distill nur liest, sichert
-  Distill selbst: Der Ordner wird nur lesend geöffnet, der Code enthält keine Funktion zum Senden oder Ändern, und ein
+  **nicht auf Lesen beschränkt**. Die Zustimmungsseite von Microsoft sagt dir deshalb vermutlich nicht "nur lesen" zu (**[laut Plan, vor dem ersten Versuch am echten Portal zu prüfen]**). Dass Auditus nur liest, sichert
+  Auditus selbst: Der Ordner wird nur lesend geöffnet, der Code enthält keine Funktion zum Senden oder Ändern, und ein
   automatischer Test (`NoSendCodeGuardTests`) schlägt bei jedem Testlauf an, wenn so etwas auftaucht. Das ist ein Versprechen des
   Programms, keine Sperre bei Microsoft.
-- Eine Berechtigung zum Senden (zum Beispiel `SMTP.Send`) fordert Distill nicht an.
-- Was Microsoft von Distill erfährt: dass eine Anwendung mit dieser Anwendungs-ID im Namen deines Kontos angemeldet ist, und
-  wann sie sich anmeldet, ihren Token erneuert und auf das Postfach zugreift. Mail-Texte schickt Distill nicht an Microsoft; sie gehen nur an
+- Eine Berechtigung zum Senden (zum Beispiel `SMTP.Send`) fordert Auditus nicht an.
+- Was Microsoft von Auditus erfährt: dass eine Anwendung mit dieser Anwendungs-ID im Namen deines Kontos angemeldet ist, und
+  wann sie sich anmeldet, ihren Token erneuert und auf das Postfach zugreift. Mail-Texte schickt Auditus nicht an Microsoft; sie gehen nur an
   den KI-Anbieter, den du gewählt hast.
 
 ## Öffnen in Outlook (zusätzliche Berechtigung `Mail.ReadBasic`, freiwillig)
 
-- **Wozu.** Der Öffnen-Knopf einer Mail-Notiz soll die Mail direkt in Outlook im Web zeigen. Dafür muss Distill die Web-Adresse genau dieser
+- **Wozu.** Der Öffnen-Knopf einer Mail-Notiz soll die Mail direkt in Outlook im Web zeigen. Dafür muss Auditus die Web-Adresse genau dieser
   Mail bei Microsoft erfragen; aus den IMAP-Daten allein lässt sie sich nicht bauen. Im Plan heisst die Einrichtung «Öffnen in Outlook einrichten»; die
   Oberfläche dafür ist beim Schreiben dieses Abschnitts noch nicht gebaut, die Namen können sich ändern.
 - **[geprüft]** Microsofts Beschreibung der Berechtigung: Anzeigename «Read user basic mail», Beschreibung «Allows the app to read email in the signed-in
@@ -65,44 +65,44 @@ Nur wenn du «Öffnen in Outlook einrichten» wählst, kommt eine dritte Berecht
   Konten zur Zustimmung bereit. Quelle:
   [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference) (Stand 2026-09-14, gelesen 2026-11-28).
   Auf Deutsch: Die Berechtigung erlaubt das Lesen der Angaben deiner Mails (zum Beispiel Absender, Betreff, Datum), nicht aber den Text, die Vorschau
-  und die Anhänge. Sie erlaubt damit mehr, als Distill tut (siehe nächster Punkt); wie bei IMAP ist das, was Distill abfragt, ein Versprechen des
+  und die Anhänge. Sie erlaubt damit mehr, als Auditus tut (siehe nächster Punkt); wie bei IMAP ist das, was Auditus abfragt, ein Versprechen des
   Programms: Der Graph-Client sendet nur die eine unten genannte Abfrage und lehnt jede andere Anfrage vor dem Senden ab.
-- **Was Distill damit tut.** Nur wenn du den Knopf einer Notiz drückst: eine einzige Abfrage «welche Web-Adresse hat die Mail mit dieser Kennung (Message-ID)?»
-  (`GET /me/messages` mit `$select=id,webLink`), höchstens 20 pro Minute und Postfach. Distill fragt kein weiteres Feld ab, schreibt nichts ins Postfach und speichert die Adresse nicht.
+- **Was Auditus damit tut.** Nur wenn du den Knopf einer Notiz drückst: eine einzige Abfrage «welche Web-Adresse hat die Mail mit dieser Kennung (Message-ID)?»
+  (`GET /me/messages` mit `$select=id,webLink`), höchstens 20 pro Minute und Postfach. Auditus fragt kein weiteres Feld ab, schreibt nichts ins Postfach und speichert die Adresse nicht.
   Gespeichert wird seit dieser Stufe nur die Kennung (Message-ID) jeder neuen Mail, eine Kopfzeile wie der Betreff; bei Mails von vor dieser Stufe fehlt sie.
   Microsofts Dokumentation sagt, dass die Abfrage alle Ordner des Postfachs umfasst (**[geprüft]** «including the Deleted Items and Clutter folders»,
   [List messages](https://learn.microsoft.com/en-us/graph/api/user-list-messages?view=graph-rest-1.0)); dass eine später in einen anderen Ordner verschobene Mail
   gefunden wird, folgt daraus, ist aber **nicht getestet**.
 - **Gelesen-Zustand: nicht belegt.** Microsofts Dokumentation sagt nicht, dass die Abfrage die Mail ungelesen lässt. Das wird im beaufsichtigten ersten Durchlauf
   am echten Postfach des Besitzers vor der Freigabe geprüft; bis dahin wird es nicht behauptet. Dass das Öffnen der Adresse in Outlook im Web die Mail dort als gelesen
-  markieren kann, ist Verhalten von Outlook; Distill markiert nichts.
-- **Kein zweites Konto.** Distill speichert weiterhin genau einen Erneuerungs-Token pro Postfach; nach der Zustimmung dient er für beide Zwecke (**[geprüft]**
+  markieren kann, ist Verhalten von Outlook; Auditus markiert nichts.
+- **Kein zweites Konto.** Auditus speichert weiterhin genau einen Erneuerungs-Token pro Postfach; nach der Zustimmung dient er für beide Zwecke (**[geprüft]**
   «Refresh tokens are valid for all permissions that your client has already received consent for»,
   [Authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow);
   **[am echten Konto gesehen, 2026-11-27]** an einem persönlichen Konto diente der neue Erneuerungs-Token danach für Graph und für IMAP). Das Postfach wird während
-  der Einrichtung weiter gelesen. Distill ersetzt den gespeicherten Token erst, wenn die neue Anmeldung bewiesen hat, dass sie dieses Postfach bedient.
+  der Einrichtung weiter gelesen. Auditus ersetzt den gespeicherten Token erst, wenn die neue Anmeldung bewiesen hat, dass sie dieses Postfach bedient.
 - **Eigene Anmeldung.** Die Erlaubnis wird in einer eigenen Gerätecode-Anmeldung erteilt, nicht zusammen mit dem Postfach: Mit beiden Berechtigungen in
   einer Anfrage ist die Anmeldung eines persönlichen Kontos am 2026-11-27 gescheitert (**[am echten Konto gesehen, 2026-11-27]**, ein Versuch, nicht wiederholt).
   Mit nur `Mail.ReadBasic` ging sie durch (**[am echten Konto gesehen, 2026-11-27]**, ein Konto; die IMAP-Zustimmung war am selben Tag schon erteilt).
-  **Nicht getestet:** ob der schon gespeicherte, nur für IMAP ausgestellte Token ohne neue Anmeldung für Graph taugt; darum verlangt Distill die eigene Anmeldung.
+  **Nicht getestet:** ob der schon gespeicherte, nur für IMAP ausgestellte Token ohne neue Anmeldung für Graph taugt; darum verlangt Auditus die eigene Anmeldung.
   Dazu passt Microsofts Modell: Ein Zugriffs-Token gilt nur für eine Ressource (hier Outlook-IMAP `https://outlook.office.com` oder Microsoft Graph
   `https://graph.microsoft.com`); mehrere Ressourcen auf einmal erlaubt Microsoft nur über den Sammel-Scope `.default` mit vorab in der Registrierung
   eingetragenen Berechtigungen, und `.default` lässt sich nicht mit einzeln angefragten Scopes mischen (**[geprüft]**
-  [Scopes and permissions](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc), gelesen 2026-12-10). Distill trägt in der Registrierung
+  [Scopes and permissions](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc), gelesen 2026-12-10). Auditus trägt in der Registrierung
   nichts ein (siehe unten), darum bleibt es bei zwei Anmeldungen. **Nicht erneut getestet** (Stand 2026-12-10): eine Anmeldung mit beiden Scopes.
-- **Wie Distill die zweite Anmeldung anbietet** (seit 2026-12-10). Am Ende der Anmeldung eines neuen Microsoft-Postfachs (nur wenn der Mailserver sie
+- **Wie Auditus die zweite Anmeldung anbietet** (seit 2026-12-10). Am Ende der Anmeldung eines neuen Microsoft-Postfachs (nur wenn der Mailserver sie
   angenommen hat) fragt der Dialog «Jetzt einrichten», «Später» oder «Nicht mehr fragen». Solange die Erlaubnis fehlt oder neu eingerichtet werden muss,
   trägt das Öffnen-Symbol einer Notiz ein kleines Zahnrad; ein Klick zeigt dieselbe Frage und öffnet nach geglückter Einrichtung gleich diese Mail.
   «Nicht mehr fragen» gilt pro Postfach: Das Symbol öffnet dann Outlook im Web beim Posteingang (`outlook.live.com` für Adressen bei outlook, hotmail, live,
   msn, sonst `outlook.office.com`; ein privates Konto mit eigener Domain bekommt damit die Firmenadresse), ohne weitere Erlaubnis. Rückgängig mit dem
   Schalter «Bei Notizen anbieten, «Öffnen in Outlook» einzurichten» unter Einstellungen › Konten.
-- **Sicherung.** Distill speichert die neue Anmeldung erst, wenn sie beim Mailserver von Microsoft für genau dieses Postfach funktioniert hat. Hast du dich mit
+- **Sicherung.** Auditus speichert die neue Anmeldung erst, wenn sie beim Mailserver von Microsoft für genau dieses Postfach funktioniert hat. Hast du dich mit
   einem anderen Konto angemeldet, ändert sich nichts. Braucht das Postfach selbst eine neue Anmeldung («Neu anmelden»), startet die Einrichtung gar nicht.
   Grenze dieser Sicherung: Ein Exchange-Benutzer mit Vollzugriff (FullAccess) auf ein fremdes Postfach könnte die IMAP-Prüfung für dieses Postfach bestehen;
   die Öffnen-Knöpfe suchten dann im eigenen Postfach des angemeldeten Benutzers, nicht im geprüften.
-- **Stolperstein.** Zeigt die Seite von Microsoft beim ersten Durchgang «invalid_request … 'redirect_uri'», lass den Dialog in Distill offen, öffne die
+- **Stolperstein.** Zeigt die Seite von Microsoft beim ersten Durchgang «invalid_request … 'redirect_uri'», lass den Dialog in Auditus offen, öffne die
   Seite noch einmal und gib denselben Code noch einmal ein (bei zwei Gerätecodes so gesehen, Ursache unbekannt, siehe «Gut zu wissen»).
-- **Zurückziehen.** Ziehst du die Zustimmung bei Microsoft zurück, merkt Distill das bei der nächsten Abfrage und setzt den Zustand «neu einrichten nötig»; das Postfach
+- **Zurückziehen.** Ziehst du die Zustimmung bei Microsoft zurück, merkt Auditus das bei der nächsten Abfrage und setzt den Zustand «neu einrichten nötig»; das Postfach
   wird weiter gelesen.
 - **Firmen- und Schulkonten (Microsoft 365).** Microsoft verlangt für `Mail.ReadBasic` keine Administratorzustimmung (siehe oben); eine Firma kann aber
   Zustimmungen für nicht verifizierte Anwendungen sperren. Dann braucht es die IT. **Nicht getestet.**
@@ -221,7 +221,7 @@ stehen, wo sie gesehen wurden, auf Deutsch in Anführungszeichen; die englischen
    **[am echten Portal gesehen, 2026-11-27]** Stattdessen `https://portal.azure.com` geöffnet und mit dem persönlichen Konto angemeldet; das ging.
 2. **[geprüft]** Zu "App registrations" gehen und "New registration" wählen.
    **[am echten Portal gesehen, 2026-11-27]** Im deutschen Portal: in der Suche "App-Registrierungen" eingeben, dann "Neue Registrierung".
-3. Name: zum Beispiel `Klacks Distill`. **[am echten Portal gesehen, 2026-11-27]** Das Feld heisst "Name"; eingetragen wurde `Klacks Distill`.
+3. Name: zum Beispiel `CogiArt Auditus`. **[am echten Portal gesehen, 2026-11-27]** Das Feld heisst "Name"; eingetragen wurde `CogiArt Auditus`.
    Das Formular hat ausserdem "Umleitungs-URI (optional)" und "Service management reference (optional)" und unten den Knopf "Registrieren" mit
    dem Satz "Indem Sie den Vorgang fortsetzen, stimmen Sie den Microsoft-Plattformrichtlinien zu."
 4. **[geprüft]** Unter "Supported account types" (so heisst das Feld) gibt es laut Quickstart (Stand 2026-05-14) vier Auswahlen:
@@ -247,7 +247,7 @@ stehen, wo sie gesehen wurden, auf Deutsch in Anführungszeichen; die englischen
    [Configure desktop apps](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-configuration), Stand 2024-04-09).
    **[am echten Portal gesehen, 2026-11-27]** "Umleitungs-URI (optional)" blieb leer, und es wurde auch später keine nachgetragen. Die Anmeldung
    ging trotzdem durch (zu einer Meldung über `redirect_uri` siehe "Gut zu wissen").
-6. Registrieren. Auf der Übersichtsseite die "Application (client) ID" kopieren: das ist die Anwendungs-ID für Distill.
+6. Registrieren. Auf der Übersichtsseite die "Application (client) ID" kopieren: das ist die Anwendungs-ID für Auditus.
    **[am echten Portal gesehen, 2026-11-27]** Knopf "Registrieren"; die Übersichtsseite zeigt die "Anwendungs-ID (Client)".
 7. **[geprüft]** Öffentlicher Client einschalten: "Under **Manage**, select **Authentication**. Under **Advanced settings**, for **Allow public client flows**, select **Yes**.
    Select **Save**." (Quelle: [Configure desktop apps](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-configuration), Stand 2024-04-09).
@@ -258,16 +258,16 @@ stehen, wo sie gesehen wurden, auf Deutsch in Anführungszeichen; die englischen
    "Einstellungen". Dort steht "Öffentliche Clientflows zulassen", zuerst auf "Deaktiviert". Einschalten und "Speichern" wählen. Auf demselben
    Reiter steht auch "Live SDK-Unterstützung aktivieren", schon auf "Aktiviert"; das blieb unberührt.
 8. **[am echten Portal gesehen, 2026-11-27]** **Unter "API-Berechtigungen" wurde nichts hinzugefügt**, auch kein Eintrag `IMAP.AccessAsUser.All`. Die
-   Anmeldung eines persönlichen Kontos ging trotzdem durch: Es genügte, dass Distill die Berechtigung bei der Anmeldung anfordert. Damit ist die
+   Anmeldung eines persönlichen Kontos ging trotzdem durch: Es genügte, dass Auditus die Berechtigung bei der Anmeldung anfordert. Damit ist die
    frühere offene Frage für **persönliche Konten** geklärt (der Eintrag im Portal ist nicht nötig). Für ein Firmen- oder Schulkonto (Microsoft 365) wurde
    das nicht ausprobiert. Die Dokumentationsstelle dazu, nur zur Einordnung: Delegierte Berechtigungen können auch erst bei der Anmeldung angefordert werden
    ("Dynamic: request individual permissions at sign-in", [Overview of permissions and consent](https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview), Stand 2025-03-18);
-   `offline_access` fordert Distill bei der Anmeldung selbst an.
+   `offline_access` fordert Auditus bei der Anmeldung selbst an.
    Die früheren Überlegungen zum Eintrag, jetzt für persönliche Konten überholt, aber als Quellen stehen gelassen: Microsoft beschreibt den Weg
    ("APIs my organization uses" > "Office 365 Exchange Online") nur für *Anwendungs*-Berechtigungen ohne Benutzer (Seite "Authenticate an IMAP, POP or
    SMTP connection using OAuth"). [Nebenquelle] Im Forum (Microsoft Q&A, 2023-07-24, ohne Antwort) schreibt jemand ohne Verzeichnis, er sehe "APIs my organization uses"
    nicht und könne nur `https://graph.microsoft.com/IMAP.AccessAsUser.All` hinzufügen; ein anderer Beitrag (2024-03-08, ebenfalls ohne Antwort) berichtet, Tokens mit dem
-   Graph-Scope würden die IMAP-Anmeldung nicht bestehen, Tokens mit `https://outlook.office.com/IMAP.AccessAsUser.All` schon. Distill nutzt den Outlook-Scope, wie die offizielle Seite.
+   Graph-Scope würden die IMAP-Anmeldung nicht bestehen, Tokens mit `https://outlook.office.com/IMAP.AccessAsUser.All` schon. Auditus nutzt den Outlook-Scope, wie die offizielle Seite.
    Falls jemand den Eintrag dennoch von Hand anlegen will: nicht den Graph-Eintrag nehmen.
 9. **Kein** Client-Geheimnis und kein Zertifikat anlegen ("Certificates & secrets" bleibt leer).
    **[am echten Portal gesehen, 2026-11-27]** Es gab weder ein Client-Geheimnis noch ein Zertifikat, und die Anmeldung ging durch.
@@ -290,41 +290,41 @@ stehen, wo sie gesehen wurden, auf Deutsch in Anführungszeichen; die englischen
 - Was der Tenant-Wert bedeutet: `common` = persönliche **und** Firmenkonten; `consumers` = nur persönliche Konten; `organizations` = nur Firmenkonten
   (die Seite listet die drei Werte; die Erklärung folgt dem Plan, ausdrücklich erklärt wird es auf den gelesenen Seiten nicht). Welcher Kontotyp der Registrierung
   zu welchem Wert passt, ist **offen** (siehe Schritt 4 oben). Die ausgelieferte Einstellung `common` ändern wir nicht, solange nichts dagegen spricht.
-- Zusätzlich [geprüft]: Die Antwort enthält kein `verification_uri_complete`; Distill braucht es nicht (er nutzt `verification_uri` und `user_code`).
+- Zusätzlich [geprüft]: Die Antwort enthält kein `verification_uri_complete`; Auditus braucht es nicht (er nutzt `verification_uri` und `user_code`).
 
-## Die Anwendungs-ID in Distill eintragen
+## Die Anwendungs-ID in Auditus eintragen
 
-**Seit 2026-12-08 ist die Anmeldung bei Microsoft in Distill eingebaut.** Die Kennung der Registrierung «Klacks Distill» steht als
+**Seit 2026-12-08 ist die Anmeldung bei Microsoft in Auditus eingebaut.** Die Kennung der Registrierung «CogiArt Auditus» steht als
 Standard in `appsettings.json`. Sie ist kein Geheimnis: Die Anwendung ist ein öffentlicher Client ohne Client-Secret. Eine eigene
-Registrierung braucht nur, wer Distill mit einer eigenen Kennung betreiben will. Alles Folgende in diesem Abschnitt gilt für diese
+Registrierung braucht nur, wer Auditus mit einer eigenen Kennung betreiben will. Alles Folgende in diesem Abschnitt gilt für diese
 eigene Kennung.
 
 Eine eigene Kennung trägt man im Browser ein: Einstellungen › Konten › «Erweitert» (nur der Owner, mit frischer Bestätigung der
 Anmeldung). «Standard verwenden» stellt dort die eingebaute Kennung wieder her. Auf der PC-Installation geht es auch über die
 User Secrets des Api-Projekts:
 
-Der einfache Weg: `scripts\start-distill.ps1 -MicrosoftEinrichten` starten. Das Skript fragt dann nach der ID ("Anwendungs-ID von Microsoft")
+Der einfache Weg: `scripts\start-auditus.ps1 -MicrosoftEinrichten` starten. Das Skript fragt dann nach der ID ("Anwendungs-ID von Microsoft")
 und speichert sie so wie Zeitzone und Notizsprache. Enter überspringt die Frage (zum Beispiel solange du noch keine ID hast). Ohne den
-Schalter fragt das Skript nie nach der ID; fehlt sie, gilt der Standard von Distill. Ist schon eine ID gespeichert, fragt es mit dem Schalter
+Schalter fragt das Skript nie nach der ID; fehlt sie, gilt der Standard von Auditus. Ist schon eine ID gespeichert, fragt es mit dem Schalter
 zuerst, ob es sie ersetzen soll (Enter = behalten); ohne den Schalter fasst es sie nicht an.
 
 Von Hand geht es im Ordner des Repositorys (dort, wo `README.md` liegt) mit dem folgenden Befehl. Ersetze vorher
 `00000000-0000-0000-0000-000000000000` durch deine Anwendungs-ID; die Anführungszeichen bleiben stehen:
 
 ```powershell
-dotnet user-secrets set MicrosoftSignIn:ClientId "00000000-0000-0000-0000-000000000000" --project .\Klacks.Distill.Api
+dotnet user-secrets set MicrosoftSignIn:ClientId "00000000-0000-0000-0000-000000000000" --project .\CogiArt.Auditus.Api
 ```
 
 **[am echten Portal gesehen, 2026-11-27]** Im Durchlauf wurde die ID genau so mit `dotnet user-secrets set MicrosoftSignIn:ClientId …` gespeichert
-(dasselbe Ergebnis wie `start-distill.ps1 -MicrosoftEinrichten`) und Distill danach neu gestartet. Der Tenant blieb `common`.
+(dasselbe Ergebnis wie `start-auditus.ps1 -MicrosoftEinrichten`) und Auditus danach neu gestartet. Der Tenant blieb `common`.
 
-Eine falsch eingetragene, aber formal gültige ID merkt Distill nicht selbst; erst Microsoft lehnt sie ab. Antwortet Microsoft dabei mit `invalid_client` oder `unauthorized_client`, meldet Distill, Microsoft lehne die Anmeldung über Distill ab, und verweist auf Einstellungen › Konten › «Erweitert» (API: Status 412); bei jeder anderen Ablehnung meldet er nur, Microsoft habe die Anmeldung nicht gestartet. Dasselbe gilt für ein Postfach, das schon angemeldet ist: Lehnt Microsoft beim Erneuern der gespeicherten Anmeldung die ID so ab, zeigt die Kontenliste «Microsoft lehnt die Anwendungs-ID ab, siehe «Erweitert»» (`lastError` `MicrosoftSignInAppRejected`, Verbindungstest `SignInAppRejected`); eine neue Anmeldung verlangt Distill dafür nicht, denn die gespeicherte gilt wieder, sobald die ID stimmt. Welche Antwort Microsoft bei einer falschen ID wirklich gibt, ist **nicht geprüft**. Am einfachsten ersetzt du sie mit `start-distill.ps1 -MicrosoftEinrichten` (vorher die API mit Strg+C beenden): Das Skript fragt bei einer gespeicherten ID, ob es sie ersetzen soll. Der Befehl oben geht auch.
+Eine falsch eingetragene, aber formal gültige ID merkt Auditus nicht selbst; erst Microsoft lehnt sie ab. Antwortet Microsoft dabei mit `invalid_client` oder `unauthorized_client`, meldet Auditus, Microsoft lehne die Anmeldung über Auditus ab, und verweist auf Einstellungen › Konten › «Erweitert» (API: Status 412); bei jeder anderen Ablehnung meldet er nur, Microsoft habe die Anmeldung nicht gestartet. Dasselbe gilt für ein Postfach, das schon angemeldet ist: Lehnt Microsoft beim Erneuern der gespeicherten Anmeldung die ID so ab, zeigt die Kontenliste «Microsoft lehnt die Anwendungs-ID ab, siehe «Erweitert»» (`lastError` `MicrosoftSignInAppRejected`, Verbindungstest `SignInAppRejected`); eine neue Anmeldung verlangt Auditus dafür nicht, denn die gespeicherte gilt wieder, sobald die ID stimmt. Welche Antwort Microsoft bei einer falschen ID wirklich gibt, ist **nicht geprüft**. Am einfachsten ersetzt du sie mit `start-auditus.ps1 -MicrosoftEinrichten` (vorher die API mit Strg+C beenden): Das Skript fragt bei einer gespeicherten ID, ob es sie ersetzen soll. Der Befehl oben geht auch.
 
-Eine Kennung aus `distill.env` oder den User-Secrets liest die API beim Start. Nach dem Eintragen dort die API also neu starten
-(Strg+C im Fenster der API, dann `start-distill.ps1`). Eine Kennung, die im Browser unter Einstellungen › Konten › «Erweitert»
-eingetragen wird, gilt sofort und hat Vorrang. Reihenfolge: Browser («Erweitert») vor `distill.env`/User-Secrets/Umgebung vor dem
-Standard in `appsettings.json`. Nur wer die Kennung absichtlich leert (leerer Wert in `distill.env` oder den User-Secrets) schaltet
-die Anmeldung bei Microsoft aus; dann lehnt Distill jede Microsoft-Anmeldung ab und fragt Microsoft gar nicht erst.
+Eine Kennung aus `auditus.env` oder den User-Secrets liest die API beim Start. Nach dem Eintragen dort die API also neu starten
+(Strg+C im Fenster der API, dann `start-auditus.ps1`). Eine Kennung, die im Browser unter Einstellungen › Konten › «Erweitert»
+eingetragen wird, gilt sofort und hat Vorrang. Reihenfolge: Browser («Erweitert») vor `auditus.env`/User-Secrets/Umgebung vor dem
+Standard in `appsettings.json`. Nur wer die Kennung absichtlich leert (leerer Wert in `auditus.env` oder den User-Secrets) schaltet
+die Anmeldung bei Microsoft aus; dann lehnt Auditus jede Microsoft-Anmeldung ab und fragt Microsoft gar nicht erst.
 
 **Die ID oder den Tenant später ändern:** Das ist keine Kleinigkeit. Der gespeicherte Erneuerungs-Token gehört zur Anwendung, mit
 der er ausgestellt wurde. Wer die ID oder den Tenant wechselt, muss mit grosser Wahrscheinlichkeit jedes Microsoft-Postfach neu
@@ -353,7 +353,7 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
    Seite "Postfächer" > "Postfach hinzufügen" > Mail-Adresse und einen Namen eintragen > "Weiter". Es erscheint der Dialog "Bei Microsoft anmelden: <Name>"
    mit dem Link `https://login.microsoft.com/device`, dem Code, einem Knopf "Code kopieren", der Angabe, bis wann der Code gilt, und der Zeile
    "Warte auf deine Bestätigung bei Microsoft …". Den Link öffnen, den Code eingeben und mit **genau dem Microsoft-Konto dieses Postfachs** anmelden. Danach
-   zeigt Microsoft: "Geschafft! Sie sind jetzt bei "Klacks Distill" angemeldet. Sie können dieses Fenster schließen." und Distill meldet: "Fertig. Das
+   zeigt Microsoft: "Geschafft! Sie sind jetzt bei "CogiArt Auditus" angemeldet. Sie können dieses Fenster schließen." und Auditus meldet: "Fertig. Das
    Postfach ist angemeldet und die Verbindung geprüft." Den Dialog bis dahin offen lassen (siehe "Gut zu wissen", falls Microsoft zuerst eine Fehlerseite
    zeigt). [geprüft] Bei einem persönlichen Konto verlangt Microsoft dabei laut Protokollseite (Stand 2025-01-04) eine **zweite Anmeldung** auf der
    Gerätecode-Seite; das ist normal. (Ob sie im Durchlauf vorkam, wurde nicht festgehalten.)
@@ -384,19 +384,19 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
   um das Startdatum zu ändern) wurden nicht gebraucht. Während der Registrierung kam keine Aufforderung zur mehrstufigen Anmeldung.
 - **Meldung "invalid_request ... 'redirect_uri'" bei Microsoft.** **[am echten Portal gesehen, 2026-11-27]** Beim ersten Anmeldeversuch endete die
   Seite von Microsoft mit "Ihre Anforderung kann nicht abgeschlossen werden" und "invalid_request: The provided request must include a 'redirect_uri'
-  input parameter." Der Benutzer ging danach **ein zweites Mal** durch die Seite von Microsoft, mit **demselben Code** (der Dialog in Distill war noch
+  input parameter." Der Benutzer ging danach **ein zweites Mal** durch die Seite von Microsoft, mit **demselben Code** (der Dialog in Auditus war noch
   offen), und es klappte. Zwischen den beiden Versuchen wurde nichts geändert; vor allem wurde **keine Umleitungs-URI** in der Registrierung
   nachgetragen. Die Ursache ist unbekannt. Rat: Erscheint die Meldung, lass den Auditus-Dialog offen, öffne den Microsoft-Link noch einmal und gib
   denselben Code noch einmal ein. Trag **wegen dieser Meldung keine Umleitungs-URI ein**.
 - Bei Microsoft 365 kann die IT die Zustimmung für solche Anwendungen sperren oder IMAP für das Postfach ausschalten. Dann muss die
   IT die Anwendung freigeben beziehungsweise IMAP erlauben. **[laut Plan, vor dem ersten Versuch zu prüfen]**
-- Meldet sich Distill mit "Der Mailserver hat die Anmeldung abgelehnt", obwohl die Anmeldung bei Microsoft geklappt hat, sind es meist
+- Meldet sich Auditus mit "Der Mailserver hat die Anmeldung abgelehnt", obwohl die Anmeldung bei Microsoft geklappt hat, sind es meist
   zwei Gründe: IMAP ist im Postfach aus, oder du hast dich bei Microsoft mit einem anderen Konto angemeldet als dem der Mail-Adresse.
-  In diesem Fall speichert Distill nichts.
+  In diesem Fall speichert Auditus nichts.
 - Der Code, den Auditus anzeigt, ist kein Passwort und gilt nur kurz (höchstens 15 Minuten). Es laufen höchstens drei Anmeldungen
-  gleichzeitig. Distill schreibt den Code in keine Datei und in kein Protokoll.
-- Der Erneuerungs-Token liegt verschlüsselt in der Datenbank von Distill (der Schlüssel liegt ausserhalb der Datenbank), der
-  Zugangs-Token nur im Arbeitsspeicher. Geht der Schlüssel verloren, kann Distill den Token nicht mehr lesen und verlangt eine neue
+  gleichzeitig. Auditus schreibt den Code in keine Datei und in kein Protokoll.
+- Der Erneuerungs-Token liegt verschlüsselt in der Datenbank von Auditus (der Schlüssel liegt ausserhalb der Datenbank), der
+  Zugangs-Token nur im Arbeitsspeicher. Geht der Schlüssel verloren, kann Auditus den Token nicht mehr lesen und verlangt eine neue
   Anmeldung.
 
 ## Wie oft ist eine neue Anmeldung nötig?
@@ -405,34 +405,34 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
   Erneuerungs-Token ersetzt sich bei jeder Benutzung durch einen frischen ([Refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens), Stand 2025-11-05).
   Die Seite [Configurable token lifetimes](https://learn.microsoft.com/en-us/entra/identity-platform/configurable-token-lifetimes) (Stand 2026-04-08) nennt das als "Refresh Token Max
   Inactive Time: 90 days" (Höchstalter "Until-revoked") und sagt, dass diese Werte nicht einstellbar sind. Das heisst: **ein Token, der nie benutzt wird, läuft nach 90 Tagen ab; wer ihn
-  regelmässig benutzt, bekommt jedes Mal einen neuen** (Folgerung aus diesen Sätzen, so nicht wörtlich dokumentiert). Distill erneuert bei jedem Lauf und speichert den neuen Token
+  regelmässig benutzt, bekommt jedes Mal einen neuen** (Folgerung aus diesen Sätzen, so nicht wörtlich dokumentiert). Auditus erneuert bei jedem Lauf und speichert den neuen Token
   (im Code geprüft: `MailboxCredentialResolver` legt den von Microsoft zurückgegebenen neuen Erneuerungs-Token ab).
-- **Nicht dokumentiert** ist, ob für **persönliche** Konten andere Werte gelten: Beide Seiten unterscheiden das nicht. Ebenso nicht dokumentiert: wie lange Distill ohne Lauf
+- **Nicht dokumentiert** ist, ob für **persönliche** Konten andere Werte gelten: Beide Seiten unterscheiden das nicht. Ebenso nicht dokumentiert: wie lange Auditus ohne Lauf
   pausieren darf, bevor ein persönlicher Token abläuft.
 - [geprüft] Microsoft kann den Token jederzeit widerrufen; eine Passwortänderung durch den Nutzer widerruft "password-based" Token (Tabelle auf der Refresh-Token-Seite). Ob das für
-  per Gerätecode ausgestellte Token eines persönlichen Kontos gilt: **offen**. Distill meldet dann "NEUE ANMELDUNG NÖTIG".
+  per Gerätecode ausgestellte Token eines persönlichen Kontos gilt: **offen**. Auditus meldet dann "NEUE ANMELDUNG NÖTIG".
 
 ## Zugriff zurückziehen
 
-- Du kannst Distill den Zugriff jederzeit bei Microsoft entziehen, in den Einstellungen deines Microsoft-Kontos bei den Apps und
+- Du kannst Auditus den Zugriff jederzeit bei Microsoft entziehen, in den Einstellungen deines Microsoft-Kontos bei den Apps und
   Diensten mit Zugriff auf dein Konto. **[laut Plan, vor dem ersten Versuch am echten Portal zu prüfen: genaue Stelle und Namen]**
   [Nebenquelle] Eine Microsoft-Seite zum Trennen von LinkedIn nennt als Weg `account.microsoft.com` > "Privacy" > Übersicht > Apps mit Zugriff auf deine Daten; eine
   Seite für persönliche Konten, die das ausdrücklich beschreibt, habe ich nicht gefunden. Die Seite "My Apps portal" von Microsoft (`myapps.microsoft.com`, auch im Zustimmungsfenster
   verlinkt) gilt für Arbeits- und Schulkonten. Bei einem Firmen- oder Schulkonto kann es auch die IT tun.
-- Distill merkt das beim nächsten Lauf oder Verbindungstest, überspringt das Postfach und zeigt "NEUE ANMELDUNG NÖTIG". Ob Microsoft
+- Auditus merkt das beim nächsten Lauf oder Verbindungstest, überspringt das Postfach und zeigt "NEUE ANMELDUNG NÖTIG". Ob Microsoft
   den Erneuerungs-Token sofort oder erst später ablehnt, ist **nicht bekannt**.
-- Löschst du ein Postfach in Distill, entfernt das nur Auditus' Kopie des Tokens. **Die Zustimmung bei Microsoft bleibt bestehen**,
+- Löschst du ein Postfach in Auditus, entfernt das nur Auditus' Kopie des Tokens. **Die Zustimmung bei Microsoft bleibt bestehen**,
   bis du sie dort zurückziehst.
 
 ## Für andere, die Auditus selbst betreiben
 
-- Distill liefert die Anwendungs-ID der Registrierung «Klacks Distill» mit (seit 2026-12-08, Standard in `appsettings.json`). Eine
+- Auditus liefert die Anwendungs-ID der Registrierung «CogiArt Auditus» mit (seit 2026-12-08, Standard in `appsettings.json`). Eine
   eigene Anwendungs-ID aus einer eigenen App-Registrierung (öffentlicher Client, kein Geheimnis, Berechtigungen wie oben) ist möglich,
   aber nicht nötig; sie wird im Browser unter Einstellungen › Konten › «Erweitert» eingetragen oder über die Konfiguration gesetzt.
-- Einstellungen (Konfigurationsschlüssel `MicrosoftSignIn`): `ClientId` (ausgeliefert mit der Kennung von «Klacks Distill») und `Tenant` (`common`). Möglich sind
+- Einstellungen (Konfigurationsschlüssel `MicrosoftSignIn`): `ClientId` (ausgeliefert mit der Kennung von «CogiArt Auditus») und `Tenant` (`common`). Möglich sind
   User Secrets, Umgebungsvariablen (`MicrosoftSignIn__ClientId`) oder eine lokale, nicht eingecheckte Konfigurationsdatei. Achtung: User Secrets
-  lädt .NET nur in der Umgebung `Development` (so startet `start-distill.ps1` die API). Wer die API anders startet, zum Beispiel als `Production`, muss
-  die ID über eine Umgebungsvariable oder eine Konfigurationsdatei setzen; sonst wird sie ohne Warnung ignoriert, und Distill antwortet mit 409. Die ID gehört nie
+  lädt .NET nur in der Umgebung `Development` (so startet `start-auditus.ps1` die API). Wer die API anders startet, zum Beispiel als `Production`, muss
+  die ID über eine Umgebungsvariable oder eine Konfigurationsdatei setzen; sonst wird sie ohne Warnung ignoriert, und Auditus antwortet mit 409. Die ID gehört nie
   in eine eingecheckte Datei.
 - Ohne gültige ID antwortet die API auf die Anmeldeaufrufe mit 409 und sendet nichts an Microsoft.
 
@@ -454,7 +454,7 @@ Tenant-Adresse" oben. Erlaubt sind für den Tenant nur Buchstaben, Ziffern, Punk
 7. Welche Tenant-Adresse (`common`, `consumers`) gehört zu "Nur persönliche Konten"? (`common` mit "Alle Konten von Entra ID-Mandanten und persönliche
    Microsoft-Konten" ging durch; die andere Kombination wurde nicht ausprobiert.)
 8. Gelten für persönliche Konten andere Token-Laufzeiten als die 90 Tage?
-9. Wo genau entzieht man Distill den Zugriff im persönlichen Konto? Und: Widerruft eine Passwortänderung auch einen per Gerätecode ausgestellten Token?
+9. Wo genau entzieht man Auditus den Zugriff im persönlichen Konto? Und: Widerruft eine Passwortänderung auch einen per Gerätecode ausgestellten Token?
 10. Ist der Eintrag unter "API-Berechtigungen" für ein **Firmen- oder Schulkonto** (Microsoft 365) nötig? Und: Gibt es bei Microsoft 365 Sperren durch die IT
     (Zustimmung, IMAP)? Beides wurde nicht ausprobiert.
 11. Öffnen in Outlook mit einem Firmen- oder Schulkonto (`Mail.ReadBasic`, Host `outlook.office.com`/`outlook.office365.com`): nicht getestet.

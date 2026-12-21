@@ -1,9 +1,9 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# Signs the channel plugin packages in Klacks.Distill.Plugins/packages of the commit on main with the publisher key (secret
-# DISTILL_PLUGIN_SIGNING_KEY, checked against deploy/distill-plugin-signing.pub) and hands them over as an artifact together with the
+# Signs the channel plugin packages in CogiArt.Auditus.Plugins/packages of the commit on main with the publisher key (secret
+# AUDITUS_PLUGIN_SIGNING_KEY, checked against deploy/auditus-plugin-signing.pub) and hands them over as an artifact together with the
 # updated index.json. It commits nothing: the signed files are reviewed and committed by hand. Manual only; a run waits in the
-# environment distill-plugin-signing for the owner's approval (only runs of main). The tool is built before the key is in reach; it
-# references the API, so the checkout brings the Klacks.Common submodule (common/Klacks.Common).
+# environment auditus-plugin-signing for the owner's approval (only runs of main). The tool is built before the key is in reach; it
+# references the API, so the checkout brings the CogiArt.Common submodule (common/CogiArt.Common).
 name: plugin-sign
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     # The signing key is an environment secret; the environment admits only runs of main and waits for the owner's approval
     # (scripts/new-plugin-signing-key.ps1).
-    environment: distill-plugin-signing
+    environment: auditus-plugin-signing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,14 +29,14 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: build the tool
-        run: dotnet build Klacks.Distill.PluginKit/cli/Klacks.Distill.PluginKit.Cli.csproj -c Release -o "$RUNNER_TEMP/plugin-cli"
+        run: dotnet build CogiArt.Auditus.PluginKit/cli/CogiArt.Auditus.PluginKit.Cli.csproj -c Release -o "$RUNNER_TEMP/plugin-cli"
       - name: sign the packages
         env:
-          DISTILL_PLUGIN_SIGNING_KEY: ${{ secrets.DISTILL_PLUGIN_SIGNING_KEY }}
-        run: bash Klacks.Distill.Plugins/sign-packages.sh Klacks.Distill.Plugins/packages deploy/distill-plugin-signing.pub "$RUNNER_TEMP/plugin-cli/distill-plugin.dll"
+          AUDITUS_PLUGIN_SIGNING_KEY: ${{ secrets.AUDITUS_PLUGIN_SIGNING_KEY }}
+        run: bash CogiArt.Auditus.Plugins/sign-packages.sh CogiArt.Auditus.Plugins/packages deploy/auditus-plugin-signing.pub "$RUNNER_TEMP/plugin-cli/auditus-plugin.dll"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-plugin-packages
-          path: Klacks.Distill.Plugins/packages
+          path: CogiArt.Auditus.Plugins/packages
           if-no-files-found: error
           retention-days: 14

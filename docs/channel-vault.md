@@ -1,12 +1,12 @@
 # Kanal-Tresor
 
-Der Kanal-Tresor bewahrt die Web-Anmeldungen (Benutzername und Passwort) der Dienste auf, deren Nachrichten Distill zeigt: GitHub,
+Der Kanal-Tresor bewahrt die Web-Anmeldungen (Benutzername und Passwort) der Dienste auf, deren Nachrichten Auditus zeigt: GitHub,
 Facebook, Instagram, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, Meta-Konto, Slack, Mastodon, Misskey, Hacker
-News und Discourse. Er besteht aus der Browser-Erweiterung «Distill Kanal-Tresor» (Chrome, Edge oder Opera am PC ab Chromium 121 bzw. Opera 107, Firefox ab Version 153; Manifest V3)
-und einem verschlüsselten Speicher in Distill. Distill sieht nur Verschlüsseltes und kann keine Anmeldung lesen.
+News und Discourse. Er besteht aus der Browser-Erweiterung «Auditus Kanal-Tresor» (Chrome, Edge oder Opera am PC ab Chromium 121 bzw. Opera 107, Firefox ab Version 153; Manifest V3)
+und einem verschlüsselten Speicher in Auditus. Auditus sieht nur Verschlüsseltes und kann keine Anmeldung lesen.
 
 Dieses Dokument ist für dich als Owner geschrieben. Die technischen Teile (der Vertrag zwischen der Auditus-Seite und der Erweiterung,
-die vor dem Bau geprüften Fakten) stehen weiter unten; die Sicht der Erweiterung steht in `Klacks.Distill.Extension/README.md`, die
+die vor dem Bau geprüften Fakten) stehen weiter unten; die Sicht der Erweiterung steht in `CogiArt.Auditus.Extension/README.md`, die
 Routen in `docs/api.md`.
 
 ## Was er ist und was nicht
@@ -14,29 +14,29 @@ Routen in `docs/api.md`.
 - **Ist:** ein kleiner Tresor nur für die Web-Anmeldungen deiner Kanäle. Ein Klick auf «Öffnen» in einer Notiz öffnet den Dienst, und
   ist die Sitzung dort abgelaufen, ist das Anmeldeformular schon ausgefüllt. Auf «Anmelden» klickst du selbst.
 - **Ist nicht:** ein allgemeiner Passwortmanager. Es gibt keinen Passwort-Generator, kein Teilen, keinen Import aus anderen
-  Programmen, keine Version fürs Handy, keine Einmalcodes (TOTP) und keine Passkeys. Distill drückt nie selbst auf «Anmelden» und
-  füllt nie beim Laden einer Seite aus. Ein Passwort tippst du nie in Distill, nur in die Erweiterung.
+  Programmen, keine Version fürs Handy, keine Einmalcodes (TOTP) und keine Passkeys. Auditus drückt nie selbst auf «Anmelden» und
+  füllt nie beim Laden einer Seite aus. Ein Passwort tippst du nie in Auditus, nur in die Erweiterung.
 
 ## Die Erweiterung beschaffen
 
-Es gibt keinen Eintrag in einem Store. Ein installiertes Distill-Release bringt die Erweiterung als zwei ZIP-Dateien aus dem
-Store-Bau mit (Owner-Entscheid 2026-12-16): `distill-channel-vault-chromium.zip` für Chrome, Edge, Opera und andere Chromium-Browser
-(Manifest nur mit `background.service_worker`) und `distill-channel-vault-firefox.zip` für Firefox (nur `background.scripts`);
+Es gibt keinen Eintrag in einem Store. Ein installiertes Auditus-Release bringt die Erweiterung als zwei ZIP-Dateien aus dem
+Store-Bau mit (Owner-Entscheid 2026-12-16): `auditus-channel-vault-chromium.zip` für Chrome, Edge, Opera und andere Chromium-Browser
+(Manifest nur mit `background.service_worker`) und `auditus-channel-vault-firefox.zip` für Firefox (nur `background.scripts`);
 `deploy/build-release.sh` und `deploy/windows/build-windows-bundle.ps1` legen sie in den Ordner `vault-extension` neben der API,
-ausserhalb des Web-Ordners. Du lädst sie in Distill herunter: Einstellungen, Karte «Kanal-Tresor», Symbol «Erweiterung herunterladen
+ausserhalb des Web-Ordners. Du lädst sie in Auditus herunter: Einstellungen, Karte «Kanal-Tresor», Symbol «Erweiterung herunterladen
 (ZIP)» (nur angemeldet; eine Entwicklungsinstallation hat kein Paket und sagt das). Das Symbol holt das Paket für den Browser, in dem
-Distill gerade offen ist (Firefox bekommt das Firefox-Paket, jeder andere Browser das Chromium-Paket); der kleine Link darunter holt
+Auditus gerade offen ist (Firefox bekommt das Firefox-Paket, jeder andere Browser das Chromium-Paket); der kleine Link darunter holt
 das andere. Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen»:
 
 1. Die ZIP-Datei in einen Ordner entpacken, den du behältst (der Browser lädt die Erweiterung bei jedem Start von dort).
 2. In Chrome die Seite `chrome://extensions` öffnen (Edge: `edge://extensions`) und oben rechts den **Entwicklermodus** einschalten.
 3. Die Schaltfläche «Entpackte Erweiterung laden» anklicken (nicht ins Suchfeld tippen) und den entpackten Ordner wählen, in dem
    `manifest.json` liegt. Es soll kein Fehler erscheinen.
-4. Die Erweiterung über das Puzzle-Symbol neben der Adresszeile anheften; ihr Symbol ist der Trichter von Distill.
+4. Die Erweiterung über das Puzzle-Symbol neben der Adresszeile anheften; ihr Symbol ist der Trichter von Auditus.
 5. Rechtsklick auf das Symbol, «Optionen»: Das ist die Verwaltungsseite.
 
-Nach einem Update von Distill lädst du die ZIP-Datei neu herunter, ersetzt den Inhalt des Ordners und klickst auf
-`chrome://extensions` bei der Erweiterung auf «Neu laden». Die Kopplung bleibt dabei. Wer aus dem Quellcode baut: im Ordner `Klacks.Distill.Extension`
+Nach einem Update von Auditus lädst du die ZIP-Datei neu herunter, ersetzt den Inhalt des Ordners und klickst auf
+`chrome://extensions` bei der Erweiterung auf «Neu laden». Die Kopplung bleibt dabei. Wer aus dem Quellcode baut: im Ordner `CogiArt.Auditus.Extension`
 `npm ci` und `npm run build` (Node.js 22.22.3+ oder 24.14.0+), dann den Ordner `dist` laden.
 
 **Opera** (ab Version 107): das Chromium-Paket und dieselben Schritte unter `opera://extensions` (Entwicklermodus, «Entpackte
@@ -45,21 +45,21 @@ Erweiterung laden»).
 **Firefox** (ab Version 153): das Firefox-Paket. `about:debugging` öffnen, «Dieser Firefox», «Temporäres Add-on laden», die Datei
 `manifest.json` im entpackten Ordner wählen. Eine nicht von Mozilla signierte Erweiterung bleibt nur bis zum Schliessen von Firefox
 geladen; danach neu laden und, falls sie nicht mehr verbunden ist, den alten Firefox-Eintrag unter «Gekoppelte Browser» widerrufen und
-neu koppeln (Distill bindet einen Browser an die interne Adresse `moz-extension://…` der Erweiterung, die Firefox pro Installation neu
+neu koppeln (Auditus bindet einen Browser an die interne Adresse `moz-extension://…` der Erweiterung, die Firefox pro Installation neu
 vergibt). Eine dauerhafte Installation braucht ein von Mozilla signiertes Paket; das gibt es noch nicht. Unterschiede zu Chrome: Firefox
 meldet keine Bildschirmsperre (der Tresor sperrt nach 15 Minuten ohne Nutzung bzw. Leerlauf) und kennt `setAccessLevel` nicht (siehe
 Risiken). Beim Koppeln schlägt Firefox keinen Namen vor, und die Erweiterung schreibt weder Browser noch Betriebssystem noch Prozessor in die
-Anfrage (die übliche Browser-Kennung im Kopf jeder Anfrage speichert Distill dafür nicht); du gibst dem
-Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine technischen Daten als übertragen ausweist). Schritt-für-Schritt-Prüfung: `Klacks.Distill.Extension/docs/manual-test-firefox-opera.md`.
+Anfrage (die übliche Browser-Kennung im Kopf jeder Anfrage speichert Auditus dafür nicht); du gibst dem
+Computer selbst einen Namen (Owner-Entscheid 2026-12-15, damit Mozilla keine technischen Daten als übertragen ausweist). Schritt-für-Schritt-Prüfung: `CogiArt.Auditus.Extension/docs/manual-test-firefox-opera.md`.
 
 ### Versionsprüfung zwischen Erweiterung und Server (Owner-Entscheid 2026-12-16)
 
-Die Erweiterung schickt bei jeder Anfrage ihre Manifest-Version im Kopf `X-Distill-Extension-Version`. Der Server kennt eine
+Die Erweiterung schickt bei jeder Anfrage ihre Manifest-Version im Kopf `X-Auditus-Extension-Version`. Der Server kennt eine
 Mindestversion (`VaultExtensionVersions.MinimumSupported`, jetzt `0.2.1`; ein Guard-Test hält sie höchstens auf der Version in
-`Klacks.Distill.Extension/package.json`). Eine Geräte-Anfrage ohne diesen Kopf, mit einem missgebildeten oder mit einer älteren Version
+`CogiArt.Auditus.Extension/package.json`). Eine Geräte-Anfrage ohne diesen Kopf, mit einem missgebildeten oder mit einer älteren Version
 beantwortet er nach der Token-Prüfung mit **426** und dem Wort `ExtensionTooOld` (die Kopplung bleibt, ein 401 entsteht daraus nie).
 Das anonyme Koppeln und die Routen der Auditus-Oberfläche prüfen die Version nicht. Die Erweiterung zeigt dann in Popup und
-Verwaltungsseite «Die Erweiterung ist zu alt für diesen Distill-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
+Verwaltungsseite «Die Erweiterung ist zu alt für diesen Auditus-Server» mit dem nächsten Schritt (neu herunterladen), sperrt den Tresor
 und füllt nichts aus. Die Liste «Gekoppelte Browser» zeigt je Browser die zuletzt gesehene Version («Erweiterung 0.2.0») und markiert
 eine zu alte; ein benutzter Browser, der nie eine Version geschickt hat, erscheint als «Erweiterung ohne Versionsangabe: zu alt»
 (direkt nach einem Auditus-Update auch ein aktueller Browser bis zu seiner nächsten Anfrage). Folge für bestehende Installationen: Eine Erweiterung 0.2.0 (die Version vor dieser Änderung; die Erweiterung mit der Prüfung ist 0.2.1) schickt den Kopf noch nicht und
@@ -70,20 +70,20 @@ bekommt deshalb 426, bis sie neu heruntergeladen ist; sie kennt die neue Meldung
 Der Entwicklungsbau `npm run build` (Ordner `dist`) hat **ein** Manifest für alle Browser (darum meldet Opera dort «'background.scripts'
 requires manifest version of 2 or lower» und Firefox einen Hinweis zu `background.service_worker`). Der Store-Bau macht eigene Pakete,
 eines je Ziel; seit 2026-12-16 liefert auch das Auditus-Release diese beiden Pakete aus statt der gemeinsamen ZIP-Datei. Im
-Ordner `Klacks.Distill.Extension`:
+Ordner `CogiArt.Auditus.Extension`:
 
 ```
 npm ci
 npm run build:store
 ```
 
-Das schreibt in `Klacks.Distill.Extension/store/` (nicht eingecheckt):
+Das schreibt in `CogiArt.Auditus.Extension/store/` (nicht eingecheckt):
 
 | Datei | Wofür |
 |-------|-------|
-| `distill-channel-vault-<Version>-chromium.zip` | Chrome Web Store, Edge Add-ons, Opera addons. Manifest nur mit `background.service_worker`, ohne Firefox-Angaben. |
-| `distill-channel-vault-<Version>-firefox.zip` | addons.mozilla.org (AMO). Manifest nur mit `background.scripts`, gleiche Add-on-ID, `strict_min_version` 153.0 und Datenangabe `authenticationInfo` wie bisher. |
-| `distill-channel-vault-<Version>-firefox-source.zip` | Der Quellcode, den AMO zusätzlich verlangt, weil das ausgelieferte JavaScript aus TypeScript übersetzt ist. Enthält eine `AMO-SOURCE-README.md` mit den genauen Bauschritten und den Node-/npm-Versionen des Baus. |
+| `auditus-channel-vault-<Version>-chromium.zip` | Chrome Web Store, Edge Add-ons, Opera addons. Manifest nur mit `background.service_worker`, ohne Firefox-Angaben. |
+| `auditus-channel-vault-<Version>-firefox.zip` | addons.mozilla.org (AMO). Manifest nur mit `background.scripts`, gleiche Add-on-ID, `strict_min_version` 153.0 und Datenangabe `authenticationInfo` wie bisher. |
+| `auditus-channel-vault-<Version>-firefox-source.zip` | Der Quellcode, den AMO zusätzlich verlangt, weil das ausgelieferte JavaScript aus TypeScript übersetzt ist. Enthält eine `AMO-SOURCE-README.md` mit den genauen Bauschritten und den Node-/npm-Versionen des Baus. |
 | `chromium/`, `firefox/` | Dieselben Pakete entpackt, zum Probeladen und für die Signierung. |
 
 Die Version im Dateinamen ist die aus `package.json` (sie muss mit `static/manifest.json` übereinstimmen, sonst bricht der Bau ab).
@@ -101,7 +101,7 @@ Eine Versionsnummer nimmt AMO pro Add-on nur **einmal** an, egal ob gelistet ode
 vorsichtshalber so behandeln). Wer eine Version unlisted signiert hat, braucht für die öffentliche Einreichung die nächste Nummer:
 `version` in `package.json` **und** `static/manifest.json` gemeinsam erhöhen.
 
-Was Distill heute zum Herunterladen anbietet, bleibt das gemeinsame Paket aus `npm run build` (`deploy/build-release.sh`). Ob Distill
+Was Auditus heute zum Herunterladen anbietet, bleibt das gemeinsame Paket aus `npm run build` (`deploy/build-release.sh`). Ob Auditus
 später stattdessen das Chromium-ZIP und die signierte Firefox-Datei anbietet, ist offen und noch nicht umgesetzt.
 
 ### Firefox dauerhaft: nicht gelistet signieren (AMO unlisted)
@@ -111,9 +111,9 @@ signierte `.xpi`-Datei bleibt nach dem Neustart installiert. Sie aktualisiert si
 gelistete AMO-Eintrag gedacht (automatische Updates).
 
 **Einmalig: AMO-Zugang anlegen und in einer geschützten GitHub-Umgebung hinterlegen.** Die Werte tippst du nie in einen Chat und
-speicherst sie in keiner Datei. Sie gehören als **Umgebungs-Secrets** in die Umgebung `distill-amo-signing`, **nicht** als
+speicherst sie in keiner Datei. Sie gehören als **Umgebungs-Secrets** in die Umgebung `auditus-amo-signing`, **nicht** als
 Repository-Secrets: so kommt nur ein Lauf von `main` an sie heran, und erst nachdem du ihn freigegeben hast (gleiches Muster wie
-`distill-plugin-signing` beim Plugin-Signieren).
+`auditus-plugin-signing` beim Plugin-Signieren).
 
 1. Auf addons.mozilla.org mit deinem Entwicklerkonto anmelden, «Developer Hub» öffnen, dort «Tools», «Manage API Keys»
    (Seite `https://addons.mozilla.org/developers/addon/api/key/`). Die Vereinbarung bestätigen, falls gefragt, und
@@ -121,7 +121,7 @@ Repository-Secrets: so kommt nur ein Lauf von `main` an sie heran, und erst nach
 2. Mozilla zeigt zwei Werte: «JWT issuer» (beginnt mit `user:`) und «JWT secret». Wer das Secret hat, handelt als dein AMO-Konto;
    bei Verdacht auf ein Leck dort neue Zugangsdaten erzeugen und beide Secrets auf GitHub ersetzen. (Die Knopf-Namen sind Stand
    2026-12-16 nicht im Browser geprüft und können abweichen.)
-3. Auf GitHub im Repository `Klacks.Distill`: «Settings», «Environments», «New environment», Name `distill-amo-signing`,
+3. Auf GitHub im Repository `CogiArt.Auditus`: «Settings», «Environments», «New environment», Name `auditus-amo-signing`,
    «Configure environment». Dort:
    - «Required reviewers» anhaken, dich selbst eintragen, «Save protection rules».
    - «Deployment branches and tags»: «Selected branches and tags», «Add deployment branch or tag rule», Muster `main`.
@@ -134,7 +134,7 @@ Repository-Secrets: so kommt nur ein Lauf von `main` an sie heran, und erst nach
 anderer Zweig wird übersprungen). Der Lauf wartet auf deine Freigabe («Review deployments», «Approve and deploy»). Er baut die Pakete, prüft sie
 mit dem AMO-Linter, schickt das Firefox-Paket samt Quellcode-ZIP mit `web-ext sign --channel=unlisted` an Mozilla und wartet bis zu
 30 Minuten auf die Signatur (meist sind es wenige Minuten). Die signierte Datei liegt danach beim Lauf unter «Artifacts»
-(`distill-channel-vault-firefox-signed`, 7 Tage aufbewahrt: rechtzeitig herunterladen). Fehlen die beiden Umgebungs-Secrets,
+(`auditus-channel-vault-firefox-signed`, 7 Tage aufbewahrt: rechtzeitig herunterladen). Fehlen die beiden Umgebungs-Secrets,
 endet der Lauf sofort mit einer Fehlermeldung, die das sagt. Lokal geht dasselbe mit `npm run build:store`, `npm ci --prefix signing` und `npm run sign:firefox`, wenn `AMO_JWT_ISSUER` und
 `AMO_JWT_SECRET` als Umgebungsvariablen gesetzt sind; die Datei landet in `store/signed/` (der nächste `npm run build:store`
 leert `store/` wieder, die Datei also vorher wegkopieren).
@@ -142,13 +142,13 @@ leert `store/` wieder, die Datei also vorher wegkopieren).
 **Installieren.** Die `.xpi`-Datei aus dem ZIP des Artefakts nehmen und in Firefox auf `about:addons` über das Zahnrad «Add-on aus
 Datei installieren…» wählen (oder die Datei ins Firefox-Fenster ziehen). Eine temporär geladene Version vorher unter
 `about:debugging` entfernen. Ob die Kopplung dabei erhalten bleibt (gleiche Add-on-ID), ist nicht geprüft; meldet die Erweiterung
-«Nicht mit Distill verbunden», den alten Firefox-Eintrag unter «Gekoppelte Browser» trennen und neu koppeln.
+«Nicht mit Auditus verbunden», den alten Firefox-Eintrag unter «Gekoppelte Browser» trennen und neu koppeln.
 
 ## Die Verwaltungsseite
 
-Oben steht der Zustand mit dem einen nächsten Schritt: «Nicht mit Distill verbunden», «Mit Distill verbunden, noch kein
+Oben steht der Zustand mit dem einen nächsten Schritt: «Nicht mit Auditus verbunden», «Mit Auditus verbunden, noch kein
 Tresor-Passwort», «Tresor gesperrt» oder «Tresor entsperrt» (dann mit dem Schloss-Symbol zum Sperren). Darunter drei Karten mit je
-einer zugeklappten Hilfe «Was ist das?»: «Verbindung zu Distill» (Kopplung in drei Schritten, oder die gekoppelte Adresse mit dem
+einer zugeklappten Hilfe «Was ist das?»: «Verbindung zu Auditus» (Kopplung in drei Schritten, oder die gekoppelte Adresse mit dem
 Symbol zum Trennen), «Tresor-Passwort» (festlegen, entsperren, oder zugeklappt «Tresor-Passwort ändern») und «Anmeldungen» (Liste mit
 Dienst, Benutzername und Login-Adresse, nie ein Passwort; Bearbeiten und Löschen je Zeile; das Plus-Symbol «Anmeldung hinzufügen»
 öffnet das Formular, nach dem Speichern bestätigt eine grüne Zeile). Trennen und Löschen fragen auf der Seite nach. Das Fenster des
@@ -156,28 +156,28 @@ Symbols zeigt denselben Zustand und ein Symbol zur Verwaltungsseite.
 
 ## Einrichten
 
-1. **Kopplungscode erzeugen.** In Distill: Einstellungen, Abschnitt «Kanal-Tresor», «Kopplungscode erzeugen». Verlangt Distill eine
+1. **Kopplungscode erzeugen.** In Auditus: Einstellungen, Abschnitt «Kanal-Tresor», «Kopplungscode erzeugen». Verlangt Auditus eine
    frische Anmeldung, meldest du dich noch einmal an. Eine Sitzung, die mit einem Wiederherstellungscode geöffnet wurde, darf keinen
    Code erzeugen. Der Code besteht aus zwei Vierergruppen, gilt **10 Minuten** und nur **einmal**. Ein neuer Code ersetzt den
-   wartenden. Ein Neustart von Distill (auch durch ein Update) beendet einen wartenden Code ebenfalls; dann erzeugst du einen
+   wartenden. Ein Neustart von Auditus (auch durch ein Update) beendet einen wartenden Code ebenfalls; dann erzeugst du einen
    neuen. Nach **fünf falschen Eingaben** ist der wartende Code verbraucht, auch wenn danach der richtige eingegeben wird; das
-   gilt auch, wenn viele Eingaben gleichzeitig eintreffen. Sind schon **10 Browser** gekoppelt, lehnt Distill das Koppeln ab, ohne den
+   gilt auch, wenn viele Eingaben gleichzeitig eintreffen. Sind schon **10 Browser** gekoppelt, lehnt Auditus das Koppeln ab, ohne den
    Code zu verbrauchen: Nach dem Widerrufen eines Browsers funktioniert derselbe Code noch, solange er gilt. Neben dem Code und neben
-   der Adresse von Distill steht je ein Kopier-Symbol; ein Klick legt den Text in die Zwischenablage (kurz erscheint ein Häkchen).
+   der Adresse von Auditus steht je ein Kopier-Symbol; ein Klick legt den Text in die Zwischenablage (kurz erscheint ein Häkchen).
 2. **Verbinden.** In der Erweiterung die Optionen öffnen (Rechtsklick auf das Symbol, «Optionen», oder im Fenster des Symbols das
-   Symbol «Verwaltung öffnen»). Dort die Adresse von Distill (`https`; auf demselben PC `http://127.0.0.1:5080`), den Code und einen
+   Symbol «Verwaltung öffnen»). Dort die Adresse von Auditus (`https`; auf demselben PC `http://127.0.0.1:5080`), den Code und einen
    Namen dieses Computers eintragen (vorgeschlagen sind Browser, Betriebssystem und Prozessor, zum Beispiel «Edge · Windows · arm64»;
    ein Browser kann den Namen seines Computers nicht lesen, darum ersetzt du den Vorschlag am besten durch «Büro-PC» oder «PC 2»)
    und das Ketten-Symbol «Verbinden» wählen. Jeder Browser auf jedem Computer wird einmal gekoppelt; ein weiterer Computer
-   erscheint in Distill erst, wenn sein Browser gekoppelt ist. Den Namen änderst du später in Distill mit dem Stift-Symbol neben
+   erscheint in Auditus erst, wenn sein Browser gekoppelt ist. Den Namen änderst du später in Auditus mit dem Stift-Symbol neben
    dem Browser; Browser, die vor Version 0.2.0 der Erweiterung gekoppelt wurden, haben noch keinen Namen und zeigen einen Hinweis.
    Der Browser fragt, ob die
-   Erweiterung auf die Auditus-Adresse zugreifen darf: erlauben. In den Einstellungen von Distill erscheint der Browser danach von selbst
+   Erweiterung auf die Auditus-Adresse zugreifen darf: erlauben. In den Einstellungen von Auditus erscheint der Browser danach von selbst
    in der Liste «Gekoppelte Browser» (die Karte fragt nach, solange der Code angezeigt wird) und der verbrauchte Code verschwindet.
-   Stand und die gespeicherten Zugangsdaten (für wie viele und welche Dienste) liest die Karte neu, wenn du zum Fenster von Distill zurückkehrst.
-   Die Erweiterung füllt die Adresse nicht von selbst aus einem offenen Tab: Eine Seite, die sich als Distill ausgibt, bekäme sonst
+   Stand und die gespeicherten Zugangsdaten (für wie viele und welche Dienste) liest die Karte neu, wenn du zum Fenster von Auditus zurückkehrst.
+   Die Erweiterung füllt die Adresse nicht von selbst aus einem offenen Tab: Eine Seite, die sich als Auditus ausgibt, bekäme sonst
    den Code. Nur nach einer abgelehnten Kopplung steht die zuletzt gekoppelte Adresse schon im Feld.
-3. **Tresor-Passwort festlegen.** Mindestens 12 Zeichen, eigenes Passwort, nicht das Passwort von Distill. Es wird nie gesendet und nie
+3. **Tresor-Passwort festlegen.** Mindestens 12 Zeichen, eigenes Passwort, nicht das Passwort von Auditus. Es wird nie gesendet und nie
    gespeichert; mit ihm entschlüsselt die Erweiterung den Tresor. Das Entsperren kann einen Moment dauern (die Ableitung
    des Schlüssels ist absichtlich rechenintensiv; die Abnahme misst die Dauer).
 4. **Anmeldungen anlegen.** Plus-Symbol «Anmeldung hinzufügen», Dienst wählen, Login-Adresse (`https`; für Instagram, Discord, Hacker News und GitHub schlägt die
@@ -200,7 +200,7 @@ haben), höchstens **100 Anmeldungen** und **10 gekoppelte Browser**. Benutzerna
 - **Gibt es keine Anmeldung, die Adresse ist eine andere oder der Tresor ist gesperrt:** der Link öffnet wie immer, ungefüllt. Ist
   der Tresor gesperrt und gibt es eine Anmeldung für den Dienst, zeigt das Symbol der Erweiterung ein «!»; du entsperrst im Fenster
   des Symbols und klickst erneut.
-- **Dienst-Mails.** Hat Distill eine Mail als wirklich von GitHub, Instagram usw. bestätigt, öffnet «Öffnen» die feste Einstiegsseite
+- **Dienst-Mails.** Hat Auditus eine Mail als wirklich von GitHub, Instagram usw. bestätigt, öffnet «Öffnen» die feste Einstiegsseite
   des Dienstes, nicht die Mail. Ist der Absender ein bestätigter Sicherheits-Absender des Dienstes (heute Facebook
   `security@facebookmail.com` und Meta-Konto `noreply@account.meta.com`), öffnet er stattdessen die feste Sicherheitsseite des
   Dienstes («Sicherheitsseite von {Dienst} öffnen»). Daneben steht ein kleines Briefumschlag-Symbol «Mail öffnen», das die Mail öffnet (wie bisher). Eine
@@ -214,7 +214,7 @@ haben), höchstens **100 Anmeldungen** und **10 gekoppelte Browser**. Benutzerna
   steht in der Konsole des Service Workers (`chrome://extensions`, bei der Erweiterung «Service Worker»): Ergebnis, Ursprung der
   Seite und, wenn keine Anmeldung passte, wie viele Anmeldungen es gibt und ihre Login-Ursprünge; nie ein Benutzername oder Passwort.
 - **Was nie geschieht:** Ausfüllen ohne deinen Klick, auf einer anderen Adresse als der gespeicherten (auch nicht nach einer
-  Weiterleitung), in eingebetteten Rahmen, ein zweites Mal, Absenden des Formulars, Anzeige eines Passworts in Distill.
+  Weiterleitung), in eingebetteten Rahmen, ein zweites Mal, Absenden des Formulars, Anzeige eines Passworts in Auditus.
 
 ## Sperren
 
@@ -225,36 +225,36 @@ falschen Passwort doppelt so lang, höchstens eine Stunde; nur das richtige Pass
 
 ## Passwort vergessen, PC verloren, «Tresor löschen»
 
-- **Tresor-Passwort vergessen = Tresor verloren.** Niemand, auch nicht Distill, kann ihn wiederherstellen. Du löschst ihn in den
-  Einstellungen von Distill («Tresor löschen», frische Anmeldung nötig), legst in der Erweiterung ein neues Tresor-Passwort fest und
+- **Tresor-Passwort vergessen = Tresor verloren.** Niemand, auch nicht Auditus, kann ihn wiederherstellen. Du löschst ihn in den
+  Einstellungen von Auditus («Tresor löschen», frische Anmeldung nötig), legst in der Erweiterung ein neues Tresor-Passwort fest und
   legst die Anmeldungen neu an. Die Passwörter der Dienste selbst setzt du beim jeweiligen Dienst zurück, falls du sie nicht mehr
   weisst. «Tresor löschen» löscht alle gespeicherten Anmeldungen; die gekoppelten Browser bleiben gekoppelt, sehen einen neuen, leeren
   Tresor und verlangen ein neues Tresor-Passwort.
-- **PC verloren oder nicht mehr benutzt:** in den Einstellungen von Distill beim Browser das Trennen wählen. Ab der nächsten Anfrage
-  kann dieser Browser keine Anmeldungen mehr laden; die Erweiterung dort meldet «Die Verbindung zu Distill gilt nicht mehr». Das
-  «Verbindung trennen» in der Erweiterung selbst vergisst die Kopplung nur im Browser und widerruft sie in Distill nicht; bei einem
-  verlorenen PC trennst du also immer in Distill. Ein getrennter Browser bleibt als «Getrennt» in der Liste, bis du ihn dort mit dem
+- **PC verloren oder nicht mehr benutzt:** in den Einstellungen von Auditus beim Browser das Trennen wählen. Ab der nächsten Anfrage
+  kann dieser Browser keine Anmeldungen mehr laden; die Erweiterung dort meldet «Die Verbindung zu Auditus gilt nicht mehr». Das
+  «Verbindung trennen» in der Erweiterung selbst vergisst die Kopplung nur im Browser und widerruft sie in Auditus nicht; bei einem
+  verlorenen PC trennst du also immer in Auditus. Ein getrennter Browser bleibt als «Getrennt» in der Liste, bis du ihn dort mit dem
   Papierkorb-Symbol entfernst (die Karte fragt vorher nach); ein aktiver Browser lässt sich so nicht entfernen, nur trennen.
-  Wer den PC hat, bekommt von Distill nie Klartext, aber Verschlüsseltes; hast du ein
+  Wer den PC hat, bekommt von Auditus nie Klartext, aber Verschlüsseltes; hast du ein
   schwaches Tresor-Passwort gewählt, ändere zusätzlich die Passwörter der wichtigen Dienste.
 - **Tresor-Passwort ändern:** in der Erweiterung; nur der Schlüssel wird neu eingepackt, die Anmeldungen bleiben.
 - **Eine Anmeldung löschen:** in der Erweiterung, bei der Anmeldung (zweimal klicken zum Bestätigen).
 
 ## Angenommene Risiken in einfachen Worten
 
-- Ein **bösartiger Distill-Server** (oder wer ihn übernimmt) kann Klartext nicht lesen, aber er kann einen **älteren Stand** des Tresors
+- Ein **bösartiger Auditus-Server** (oder wer ihn übernimmt) kann Klartext nicht lesen, aber er kann einen **älteren Stand** des Tresors
   zurückgeben (ein altes Passwort oder eine alte Login-Adresse). Das wird bewusst hingenommen (Entscheid im Design). Wer das Geräte-Token
   hat, kann den Tresor zerstören und das Tresor-Passwort offline raten; deshalb ist ein langes Tresor-Passwort wichtig.
 - Eine **verseuchte Login-Seite eines Dienstes**, ein **übernommener Browser oder Browser-Profil** oder ein Schadprogramm auf deinem
   PC liegen ausserhalb dessen, was ein Passwortmanager schützen kann. Das gilt für jeden Passwortmanager.
-- Eine **manipulierte Distill-Seite** (zum Beispiel nach einem Fehler, der fremdes Skript einschleust) könnte dich bei einem Klick auf
+- Eine **manipulierte Auditus-Seite** (zum Beispiel nach einem Fehler, der fremdes Skript einschleust) könnte dich bei einem Klick auf
   eine Seite des Dienstes leiten und dort einmal ausfüllen lassen, aber nur auf der gespeicherten Login-Adresse, und sie liest das
   Ausgefüllte nicht (Einzelheiten im technischen Teil unten).
 - **Das Koppeln braucht keine Anmeldung.** Die Prüfung auf die Herkunft «Browser-Erweiterung» hält Webseiten fern, aber kein Programm
-  ausserhalb eines Browsers: Es kann jede Herkunft angeben. Wer Distill erreicht, kann den Code darum nicht erraten (40 Bit, höchstens
+  ausserhalb eines Browsers: Es kann jede Herkunft angeben. Wer Auditus erreicht, kann den Code darum nicht erraten (40 Bit, höchstens
   fünf Versuche), aber mit fünf falschen Eingaben einen wartenden Code verbrauchen; du erzeugst dann einen neuen. Im Internet-Betrieb
-  bremst Distill zu viele Anfragen einer Adresse (429), und auf deinem Internet-Server lässt die Adressliste von Caddy ohnehin nur
-  deine eigenen Adressen zu Distill durch.
+  bremst Auditus zu viele Anfragen einer Adresse (429), und auf deinem Internet-Server lässt die Adressliste von Caddy ohnehin nur
+  deine eigenen Adressen zu Auditus durch.
 - Host-Freigaben des Browsers bleiben nach dem Trennen und nach dem Löschen einer Anmeldung bestehen; du entziehst sie in den
   Einstellungen der Erweiterung.
 - Der Tresor hat **noch keinen Blick von aussen** erhalten. Vor wirklich wichtigen Passwörtern ist eine externe Prüfung offen (Owner-Entscheid
@@ -266,15 +266,15 @@ Die Abnahme im echten Browser (Laden, Koppeln, PBKDF2-Dauer, Ausfüllen, gesperr
 Ergebnisse trägt eine spätere Sitzung hier unter «Abnahme <Datum>» ein, aus deinen Notizen. Bis dahin gilt der Abschnitt «Offen für
 die Abnahme» am Ende dieses Dokuments.
 
-## Technischer Vertrag: ein Knopf zwischen Distill-Seite und Erweiterung (Owner-Entscheid 2026-12-07)
+## Technischer Vertrag: ein Knopf zwischen Auditus-Seite und Erweiterung (Owner-Entscheid 2026-12-07)
 
 Es gibt keinen eigenen Schlüssel-Knopf. Der vorhandene "Öffnen"-Link einer Notiz trägt zusätzlich das Attribut
-`data-distill-vault-service="<Dienstschlüssel>"` (einer der 17 Schlüssel aus `vault-service-keys.ts`). Mehr braucht die Seite nicht:
+`data-auditus-vault-service="<Dienstschlüssel>"` (einer der 17 Schlüssel aus `vault-service-keys.ts`). Mehr braucht die Seite nicht:
 die Adresse nimmt die Erweiterung aus dem `href` des Links.
 
 | Schritt | Wer | Was |
 |---|---|---|
-| 1 | Seite | `<a href="https://…" target="_blank" rel="noopener noreferrer" data-distill-vault-service="instagram">` |
+| 1 | Seite | `<a href="https://…" target="_blank" rel="noopener noreferrer" data-auditus-vault-service="instagram">` |
 | 2 | Content-Script | Nur echter Klick (`isTrusted`), linke Taste, ohne Zusatztaste, nur `<a>` mit `https://`-Adresse: Klick anhalten, `{ type: 'open-entry', serviceKey, url }` senden |
 | 3 | Service Worker | Öffnet den Link nur selbst, wenn alles gilt: Tresor entsperrt, Eintrag für den Dienst entschlüsselt, Ursprung der Adresse steht genau in den Seiten des Eintrags (`siteOrigins`), Host-Freigabe für den Login-Host vorhanden, Entscheid innert 1,5 s |
 | 4 | Service Worker | Antwort `{ handled: true }`: neuer Tab, wartendes Ausfüllen für 60 s. Sonst `{ handled: false }` |
@@ -305,7 +305,7 @@ allein der entschlüsselte Eintrag. Die Adresse eines Notiz-Links baut der Audit
 sie pro Dienst gegen eine Host-Liste (`note-open-link.helper.ts`). Die Erweiterung verlässt sich darauf nicht: Die Adresse entscheidet
 nur, welche Seite sich öffnet.
 
-Stand der Oberfläche am 2026-12-08: Der Öffnen-Knopf hat drei Formen. Das Attribut `data-distill-vault-service` trägt nur der
+Stand der Oberfläche am 2026-12-08: Der Öffnen-Knopf hat drei Formen. Das Attribut `data-auditus-vault-service` trägt nur der
 direkte `https`-Link (`<a target="_blank">`) und erreicht so den Tresor. Nie tragen es der Programm-Link (`tg://`), der Knopf, der die
 Adresse erst auf Anfrage holt (`<button>`, Outlook, samt seinem Ersatzlink), und das Briefumschlag-Symbol der Mail. Bei einer
 bestätigten Dienst-Mail (`serviceAuthenticity` `Verified`) ist der Hauptlink die feste Einstiegsseite des Dienstes (`serviceEntryUrl`
@@ -328,7 +328,7 @@ Erweiterung und Oberfläche dieselben Schlüssel, Zahlen und Hosts führen, sich
 Ehrlich zu den Grenzen ("echter Klick"):
 
 - "Echt" heisst für den Browser: irgendein Klick oder die Eingabetaste auf irgendeinem Link mit dem Attribut. Eine manipulierte
-  Distill-Seite (zum Beispiel nach einem Fehler, der fremdes Skript einschleust) kann einen unsichtbaren Link über die Seite legen.
+  Auditus-Seite (zum Beispiel nach einem Fehler, der fremdes Skript einschleust) kann einen unsichtbaren Link über die Seite legen.
   Jeder Klick der Person kann dann eine von der Seite gewählte Adresse auf einer Seite des Dienstes öffnen und das wartende
   Ausfüllen starten. Das erste Ausfüllen geschieht trotzdem nur auf der gespeicherten Login-Adresse (der Passwort-Schritt einer
   zweistufigen Anmeldung auf dem Login-Ursprung, siehe oben); die Seite liest das Ausgefüllte nicht und wählt weder Ursprung noch
@@ -336,13 +336,13 @@ Ehrlich zu den Grenzen ("echter Klick"):
 - Die Seite erfährt pro Klick ein Bit und die Dauer: ob die Erweiterung den Link selbst geöffnet hat. Daraus lässt sich ablesen, ob
   der Tresor offen ist und ob es für (Dienst, Ursprung) einen Eintrag gibt.
 - Ein Klick, den die Erweiterung übernimmt, zählt als Benutzung und verlängert die Zeit bis zur automatischen Sperre.
-- Bei gesperrtem Tresor fragt die Erweiterung pro Klick einmal bei Distill nach, ob es für den Dienst einen Eintrag gibt (für das "!").
+- Bei gesperrtem Tresor fragt die Erweiterung pro Klick einmal bei Auditus nach, ob es für den Dienst einen Eintrag gibt (für das "!").
 
 Automatische Sperre: Neben dem Wecker (Alarm) steht beim Schlüssel ein Ablaufzeitpunkt. Er wird bei jedem Lesen geprüft, der
 Schlüssel wird also auch dann nicht mehr benutzt, wenn der Wecker ausbleibt. Lässt sich der Wecker nicht stellen, bleibt der Tresor
 gesperrt. Nach dem Lesen des Tresors, nach dem Reservieren eines Eintrags und vor jedem aufgelisteten Eintrag wird der Schlüssel
 neu gelesen; ist er inzwischen weg oder ein anderer, wird nichts entschlüsselt, gespeichert oder aufgelistet. (Nach einem
-Passwortwechsel wird bewusst mit dem neuen Schlüssel wieder entsperrt.) Jede Anfrage an Distill endet nach 15 Sekunden.
+Passwortwechsel wird bewusst mit dem neuen Schlüssel wieder entsperrt.) Jede Anfrage an Auditus endet nach 15 Sekunden.
 
 Weitere Regeln seit der Sicherheitsprüfung:
 
@@ -363,7 +363,7 @@ Weitere Regeln seit der Sicherheitsprüfung:
 - Längen sind fest: Salt 16, Nonce 12, gewickelter Schlüssel 48 Bytes, Chiffrat eines Eintrags 17 bis 4096 Bytes. Ein Tresor mit
   anderen Schlüssel-Längen gilt als Server-Fehler. Ein Eintrag mit anderen Längen bleibt sichtbar ("nicht lesbar") und lässt sich
   ersetzen oder löschen. Gesendet wird nie etwas mit anderen Längen. Eine Anmeldung, die zu gross für einen Eintrag ist, wird
-  abgelehnt, bevor bei Distill ein Platz reserviert wird. Nicht begrenzt: Anzahl der Einträge und Gesamtgrösse einer Antwort.
+  abgelehnt, bevor bei Auditus ein Platz reserviert wird. Nicht begrenzt: Anzahl der Einträge und Gesamtgrösse einer Antwort.
 - Liegen für einen Dienst zwei Einträge vor, wird nicht gespeichert, bis einer gelöscht ist. Gelesen wird weiter der erste.
 
 Was die Erweiterung dem Server glauben muss (angenommene Risiken):
@@ -379,13 +379,13 @@ Was die Erweiterung dem Server glauben muss (angenommene Risiken):
   Verschlüsseltes, kann den Tresor aber zerstören und das Tresor-Passwort offline raten.
 - Host-Freigaben bleiben nach "Verbindung trennen" und nach dem Löschen einer Anmeldung bestehen; die Person entzieht sie in den
   Einstellungen der Erweiterung. Eine Freigabe gilt für alle Ports des Hosts.
-- Lokaler Betrieb: Distill leitet `http://localhost` bei jedem Aufruf (308, nicht gespeichert) auf seine eigene Adresse `http://127.0.0.1:5080` weiter. Die
-  Erweiterung folgt keiner Weiterleitung; eine früher mit `http://localhost` gekoppelte Erweiterung erreicht Distill deshalb nicht
-  mehr (Netzwerkfehler) und erkennt die Auditus-Seite nicht mehr. Abhilfe: in der Erweiterung «Verbindung trennen», in Distill einen
+- Lokaler Betrieb: Auditus leitet `http://localhost` bei jedem Aufruf (308, nicht gespeichert) auf seine eigene Adresse `http://127.0.0.1:5080` weiter. Die
+  Erweiterung folgt keiner Weiterleitung; eine früher mit `http://localhost` gekoppelte Erweiterung erreicht Auditus deshalb nicht
+  mehr (Netzwerkfehler) und erkennt die Auditus-Seite nicht mehr. Abhilfe: in der Erweiterung «Verbindung trennen», in Auditus einen
   neuen Code erstellen und mit `http://127.0.0.1:5080` neu koppeln; den alten Eintrag unter «Gekoppelte Browser» widerrufen. Nur wenn
-  Distill selbst unter dem Namen `localhost` lauscht (Einstellung `urls`), wird nichts weitergeleitet.
+  Auditus selbst unter dem Namen `localhost` lauscht (Einstellung `urls`), wird nichts weitergeleitet.
 - Lokaler Betrieb über `http://localhost` oder `http://127.0.0.1`: Übernimmt ein anderes Programm auf diesem Computer den Port von
-  Distill, erhält es das Geräte-Token und gilt für die Erweiterung als Distill-Seite. Es bekommt damit Verschlüsseltes und kann Links
+  Auditus, erhält es das Geräte-Token und gilt für die Erweiterung als Auditus-Seite. Es bekommt damit Verschlüsseltes und kann Links
   vorschlagen, aber keine Anmeldung lesen.
 
 Für die Abnahme (E3) zusätzlich offen:
@@ -460,7 +460,7 @@ Mindestversion Chrome 120 (Tag `120.0.6099.109`).
   `SetCorsFlagIfNeeded` kehrt zurück, ohne `fetch_cors_flag_` zu setzen, wenn `HasSpecialAccessToDestination()` gilt, und das gilt
   bei `OriginAccessList::AccessState::kAllowed`. Zeilen 1305–1311: `CheckPreflightRequired` liefert
   `needs_preflight.has_value() && fetch_cors_flag_`. Ohne Kennzeichen gibt es keinen Preflight, auch nicht wegen der Kopfzeilen
-  `Authorization` und `X-Distill-Request` oder des JSON-Körpers.
+  `Authorization` und `X-Auditus-Request` oder des JSON-Körpers.
 - **`Origin` bei Schreibzugriffen (F11a).** Dieselbe Datei, Zeilen 1198–1254: `ShouldIncludeOriginHeader` liefert true, wenn die
   Methode weder `GET` noch `HEAD` ist; `MaybeSetOriginHeader` setzt dann `request_.request_initiator->Serialize()`, bei einem
   Service Worker der Erweiterung also `chrome-extension://<id>`.

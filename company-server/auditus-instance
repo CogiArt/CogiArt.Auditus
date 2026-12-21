@@ -1,0 +1,911 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# auditus-instance: the IT tool of an Auditus company server (docs/company-server.md). Run as root. It drives the Docker Compose
+# project "auditus" (Caddy, PostgreSQL, the shared speech service and one API container per instance).
+#
+#   create <name> <host> [--ai-provider <id>] [--unlocked]   new instance (asks for the AI key when a provider is named)
+#   list                                                      instances, addresses, AI lock, state, version
+#   setup-link <name>                                         the one-time setup link while the setup is open
+#   reset-owner <name> [--confirm [--clear-recipient]]        reset every way into an instance (then a new setup link)
+#   set-ai-key <provider> [--endpoint <url>] (--all | <name>...)  the company's AI key (asked, never an argument); --endpoint
+#                                                             names the address of a provider that is no preset
+#   lock-ai <name> on|off                                     lock or unlock the AI provider settings of an instance
+#   allow (<address/prefix>... | --nobody | --everyone)       who reaches Auditus at all (until gate L7: --nobody or the company's ranges)
+#   backup (<name> | --all) [nightly|manual|pre-remove]       encrypted dump + key ring of an instance (age, public key only)
+#   remove <name> [--discard]                                 backup first (unless --discard), then delete the instance
+#   update <version>                                          switch every instance to a release; rolls back all on a failure
+#   drop-preupdate <name>                                     remove a copy left by an interrupted update (asks for the name)
+#   logs <name> | restart <name>                              container log / restart of one instance
+#   firewall [--remove]                                       egress rules: no instance reaches another, the host or 169.254/16
+#                                                             (AUDITUS_EGRESS_BLOCK_PRIVATE=1 in server.env: no private range either)
+#
+# Never prints a secret except the setup link. Never writes a plaintext dump. Only with AUDITUS_TEST_MODE=1 (tests) are the root check
+# skipped and the overrides honoured: AUDITUS_COMPANY_ETC, AUDITUS_COMPANY_OPT, AUDITUS_COMPANY_BACKUPS (never under /etc or /opt),
+# AUDITUS_DOCKER, AUDITUS_IPTABLES, AUDITUS_PROJECT (Compose project), AUDITUS_RELEASE_DIR, AUDITUS_RELEASE_BASE and AUDITUS_HEALTH_PAUSE_SECONDS (default 0).
+
+set -euo pipefail
+shopt -s inherit_errexit
+umask 077
+
+test_mode="${AUDITUS_TEST_MODE:-0}"
+etc_dir="/etc/auditus-company"
+opt_dir="/opt/auditus-company"
+backup_dir="/srv/auditus-company/backups"
+docker_bin="docker"
+iptables_bin="iptables"
+project="auditus"
+release_dir=""
+release_base="https://github.com/CogiArt/CogiArt.Auditus/releases/download"
+health_pause_seconds=2
+if [[ "$test_mode" == "1" ]]; then
+  system_dirs=(/etc /opt "$etc_dir" "$opt_dir" "${backup_dir%/*}")
+  etc_dir="${AUDITUS_COMPANY_ETC:?test mode needs AUDITUS_COMPANY_ETC}"
+  opt_dir="${AUDITUS_COMPANY_OPT:?test mode needs AUDITUS_COMPANY_OPT}"
+  backup_dir="${AUDITUS_COMPANY_BACKUPS:?test mode needs AUDITUS_COMPANY_BACKUPS}"
+  docker_bin="${AUDITUS_DOCKER:?test mode needs AUDITUS_DOCKER (the stub, or docker on purpose)}"
+  project="${AUDITUS_PROJECT:-$project}"
+  iptables_bin="${AUDITUS_IPTABLES:?test mode needs AUDITUS_IPTABLES (the stub, or iptables on purpose)}"
+  release_dir="${AUDITUS_RELEASE_DIR:-}"
+  release_base="${AUDITUS_RELEASE_BASE:-$release_base}"
+  health_pause_seconds="${AUDITUS_HEALTH_PAUSE_SECONDS:-0}"
+  [[ "$health_pause_seconds" =~ ^(0|[1-9][0-9]{0,2})$ ]] || { echo "AUDITUS_HEALTH_PAUSE_SECONDS must be whole seconds (0-999)." >&2; exit 1; }
+  for moved in "$etc_dir" "$opt_dir" "$backup_dir"; do
+    [[ "$moved" == /* ]] || { echo "Test mode needs an absolute path, not $moved." >&2; exit 1; }
+    resolved="$(realpath -m -- "$moved")"
+    while [[ "$resolved" == //* ]]; do resolved="${resolved#/}"; done
+    for system_dir in "${system_dirs[@]}"; do
+      [[ "$resolved" != "$system_dir" && "$resolved" != "$system_dir"/* ]] || { echo "Test mode refuses $moved (it is $system_dir or below)." >&2; exit 1; }
+    done
+  done
+fi
+readonly test_mode etc_dir opt_dir backup_dir docker_bin iptables_bin project release_dir release_base health_pause_seconds
+
+readonly app_uid=1654
+readonly name_shape='^[a-z][a-z0-9]{1,19}$'
+readonly reserved_names="stt caddy postgres models"
+readonly host_shape='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+readonly provider_shape='^[a-z0-9][a-z0-9._-]{0,63}$'
+readonly code_shape='^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){3}$'
+readonly setup_open='"state":"SetupRequired"'
+readonly api_port=8080
+readonly max_index=1023
+readonly index_shape='^(0|[1-9][0-9]{0,3})$'
+readonly subnet_base_shape='^(10\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.0\.0$'
+readonly health_attempts=60
+readonly backup_retention_days=14
+readonly line="=============================================================================="
+readonly private_ranges="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10"
+readonly lock_wait_seconds=3600
+readonly firewall_lock_wait_seconds=300
+
+die() { echo "$*" >&2; exit 1; }
+need_root() { [[ "$test_mode" == "1" || $EUID -eq 0 ]] || die "Run as root."; }
+own() { [[ "$test_mode" == "1" && $EUID -ne 0 ]] || chown "$@"; }
+valid_name() { [[ "$1" =~ $name_shape && " $reserved_names " != *" $1 "* ]]; }
+valid_host() { [[ ${#1} -le 253 && "$1" =~ $host_shape ]]; }
+setting() { [[ -f "$1" ]] && sed -n "s|^$2=||p" "$1" | tail -n1 | tr -d '\r'; }
+instance_dir() { echo "$etc_dir/instances/$1"; }
+instance_env() { echo "$etc_dir/instances/$1/instance.env"; }
+instance_names() {
+  local file name
+  for file in "$etc_dir"/instances/*/instance.env; do
+    [[ -f "$file" ]] || continue
+    name="$(basename "$(dirname "$file")")"
+    if valid_name "$name"; then echo "$name"; fi
+  done
+  return 0
+}
+known() { valid_name "${1:-}" && [[ -f "$(instance_env "$1")" ]] || die "No instance '${1:-}' (auditus-instance list)."; }
+
+subnet_of() {
+  local prefix="${1%.*.*}" offset=$(( $2 * 64 + $3 * 16 ))
+  echo "$prefix.$(( offset / 256 )).$(( offset % 256 ))/28"
+}
+
+address_in() {
+  local network="${1%/*}"
+  echo "${network%.*}.$(( ${network##*.} + $2 ))"
+}
+
+free_index() {
+  local used=" " name index
+  for name in $(instance_names); do used+="$(setting "$(instance_env "$name")" INDEX) "; done
+  for (( index = 0; index <= max_index; index++ )); do
+    [[ "$used" == *" $index "* ]] || { echo "$index"; return 0; }
+  done
+  die "No free instance slot."
+}
+
+instance_values() {
+  local env index base proxy db stt egress
+  env="$(instance_env "$1")"
+  index="$(setting "$env" INDEX)"
+  base="$(setting "$etc_dir/server.env" AUDITUS_SUBNET_BASE)"
+  proxy="$(subnet_of "$base" "$index" 0)"; db="$(subnet_of "$base" "$index" 1)"
+  stt="$(subnet_of "$base" "$index" 2)"; egress="$(subnet_of "$base" "$index" 3)"
+  printf '%s\n' "NAME=$1" "HOST=$(setting "$env" HOST)" "LOCKED=$(setting "$env" LOCKED)" "API_PORT=$api_port" \
+    "PROXY_SUBNET=$proxy" "CADDY_PROXY_IP=$(address_in "$proxy" 2)" "API_PROXY_IP=$(address_in "$proxy" 3)" \
+    "DB_SUBNET=$db" "PG_DB_IP=$(address_in "$db" 2)" "API_DB_IP=$(address_in "$db" 3)" \
+    "STT_SUBNET=$stt" "STT_IP=$(address_in "$stt" 2)" "API_STT_IP=$(address_in "$stt" 3)" \
+    "EGRESS_SUBNET=$egress"
+}
+
+value_of() { local pair; for pair in "${@:2}"; do [[ "${pair%%=*}" == "$1" ]] && { echo "${pair#*=}"; return 0; }; done; return 1; }
+
+render() {
+  local template="$1" output="$2" content pair
+  shift 2
+  content="$(<"$template")"
+  for pair in "$@"; do content="${content//@@${pair%%=*}@@/${pair#*=}}"; done
+  [[ "$content" != *@@* ]] || die "A placeholder of $(basename "$template") has no value."
+  printf '%s\n' "$content" > "$output.partial"
+  mv -f "$output.partial" "$output"
+}
+
+render_instance() {
+  local -a values
+  mapfile -t values < <(instance_values "$1")
+  render "$opt_dir/current/templates/instance.compose.yaml" "$opt_dir/instances/$1.yaml" "${values[@]}"
+  render "$opt_dir/current/templates/site.caddy" "$etc_dir/caddy/conf/sites/$1.caddy" "${values[@]}"
+  chmod 0644 "$etc_dir/caddy/conf/sites/$1.caddy"
+}
+
+compose() {
+  local -a files=(-f "$opt_dir/current/templates/compose.base.yaml")
+  local file
+  for file in "$opt_dir"/instances/*.yaml; do [[ -f "$file" ]] && files+=(-f "$file"); done
+  AUDITUS_COMPANY_ETC="$etc_dir" "$docker_bin" compose --project-name "$project" --project-directory "$opt_dir" \
+    --env-file "$etc_dir/server.env" "${files[@]}" "$@"
+}
+
+write_secret() {
+  ( umask 077; printf '%s' "$2" > "$1.partial" )
+  mv -f "$1.partial" "$1"
+}
+
+seal_instance_files() {
+  local dir; dir="$(instance_dir "$1")"
+  own -R "$app_uid:$app_uid" "$dir/secrets" "$dir/keyring"
+  chmod 0400 "$dir"/secrets/* "$dir"/keyring/*
+  chmod 0500 "$dir/secrets" "$dir/keyring"
+}
+
+create_keyring_certificate() (
+  local dir work password
+  dir="$(instance_dir "$1")"
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  password="$(openssl rand -hex 32)"
+  openssl req -x509 -newkey rsa:4096 -sha256 -nodes -days 7300 -subj "/CN=CogiArt Auditus key ring" \
+    -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+  PASSWORD="$password" openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -out "$dir/keyring/keyring-certificate.pfx" \
+    -passout env:PASSWORD -certpbe AES-256-CBC -keypbe AES-256-CBC -macalg sha256
+  write_secret "$dir/secrets/Security__KeyRingCertificatePassword" "$password"
+)
+
+instance_sql() {
+  local role="auditus_$1"
+  printf '%s\n' \
+    "CREATE ROLE $role LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD '$2';" \
+    "CREATE DATABASE $role OWNER $role ENCODING 'UTF8' TEMPLATE template0;" \
+    "REVOKE ALL ON DATABASE $role FROM PUBLIC;"
+}
+
+superuser_sql() { compose exec -T -u postgres postgres psql -q -v ON_ERROR_STOP=1 -d postgres; }
+
+render_pg_hba() {
+  local file="$etc_dir/postgres/hba/pg_hba.conf" base name index
+  base="$(setting "$etc_dir/server.env" AUDITUS_SUBNET_BASE)"
+  {
+    echo "# Generated by auditus-instance; do not edit. One line per instance: its role, its database, its own subnet."
+    echo "local all postgres peer"
+    for name in $(instance_names); do
+      index="$(setting "$(instance_env "$name")" INDEX)"
+      echo "host auditus_$name auditus_$name $(subnet_of "$base" "$index" 1) scram-sha-256"
+    done
+    echo "host all all 0.0.0.0/0 reject"
+    echo "host all all ::/0 reject"
+  } > "$file.partial"
+  chmod 0644 "$file.partial"
+  mv -f "$file.partial" "$file"
+}
+
+render_stt_keys() {
+  local file="$etc_dir/stt/clients/client-keys" name key
+  {
+    echo "# Generated by auditus-instance: one line per instance, the SHA-256 of its speech key."
+    for name in $(instance_names); do
+      key="$(instance_dir "$name")/secrets/Auditus__Speech__ApiKey"
+      [[ -s "$key" ]] || continue
+      printf '%s %s\n' "$name" "$(sha256sum < "$key" | cut -d' ' -f1)"
+    done
+  } > "$file.partial"
+  own "$app_uid:$app_uid" "$file.partial"
+  chmod 0400 "$file.partial"
+  mv -f "$file.partial" "$file"
+}
+
+reload_postgres() { echo "SELECT pg_reload_conf();" | superuser_sql > /dev/null; }
+
+firewall_forward_chain() { echo "AUDITUS-$project-F"; }
+firewall_input_chain() { echo "AUDITUS-$project-I"; }
+firewall() { "$iptables_bin" -w "$@"; }
+
+write_firewall_rules() {
+  local base forward input name index block range
+  local -a blocks=() damaged=()
+  base="$(setting "$etc_dir/server.env" AUDITUS_SUBNET_BASE)"
+  [[ "$base" =~ $subnet_base_shape ]] || die "AUDITUS_SUBNET_BASE in $etc_dir/server.env is no address; the egress rules were not changed."
+  for name in $(instance_names); do
+    index="$(setting "$(instance_env "$name")" INDEX)" || continue
+    if [[ "$index" =~ $index_shape ]] && (( index <= max_index )); then
+      block="$(subnet_of "$base" "$index" 0)"
+      blocks+=("${block%/*}/26")
+    else
+      damaged+=("$name")
+    fi
+  done
+  forward="$(firewall_forward_chain)"; input="$(firewall_input_chain)"
+  firewall -N "$forward" 2>/dev/null || true
+  firewall -F "$forward"
+  firewall -A "$forward" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+  firewall -A "$forward" -s "$base/16" -d 169.254.0.0/16 -j DROP
+  for block in "${blocks[@]}"; do
+    firewall -A "$forward" -s "$block" -d "$block" -j RETURN
+    firewall -A "$forward" -s "$block" -d "$base/16" -j DROP
+  done
+  firewall -A "$forward" -s "$base/16" -d "$base/16" -j DROP
+  if [[ "$(setting "$etc_dir/server.env" AUDITUS_EGRESS_BLOCK_PRIVATE)" == "1" ]]; then
+    for range in $private_ranges; do firewall -A "$forward" -s "$base/16" -d "$range" -j DROP; done
+  fi
+  firewall -C DOCKER-USER -j "$forward" 2>/dev/null || firewall -I DOCKER-USER 1 -j "$forward"
+  firewall -N "$input" 2>/dev/null || true
+  firewall -F "$input"
+  firewall -A "$input" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+  firewall -A "$input" -s "$base/16" -j DROP
+  firewall -C INPUT -j "$input" 2>/dev/null || firewall -I INPUT 1 -j "$input"
+  (( ${#damaged[@]} == 0 )) || echo "No valid INDEX in instance.env of: ${damaged[*]}; these instances reach no instance network, not even their own." >&2
+}
+
+delete_firewall_rules() {
+  local hook chain
+  for hook in "DOCKER-USER $(firewall_forward_chain)" "INPUT $(firewall_input_chain)"; do
+    chain="${hook#* }"
+    if firewall -C "${hook%% *}" -j "$chain" 2>/dev/null; then firewall -D "${hook%% *}" -j "$chain"; fi
+    firewall -F "$chain" 2>/dev/null || true
+    firewall -X "$chain" 2>/dev/null || true
+  done
+}
+
+# The firewall lock serialises every write of the egress rules and is held only around the iptables calls, in a subshell, so it is
+# released on every way out and never inherited by compose. Lock order: the tool lock first, then the firewall lock, never the other
+# way. create and remove hold the tool lock and take the firewall lock for their rewrite; the firewall command takes only the firewall
+# lock, so the rules are applied at boot without waiting for a backup or an update.
+with_firewall_lock() (
+  exec 8>> "$etc_dir/auditus-firewall.lock"
+  if ! flock -n 8; then
+    echo "Waiting up to $firewall_lock_wait_seconds seconds for another change of the egress rules." >&2
+    flock -w "$firewall_lock_wait_seconds" 8 || die "Another change of the egress rules ran for more than $firewall_lock_wait_seconds seconds; nothing was done."
+  fi
+  "$@"
+)
+
+apply_firewall() { with_firewall_lock write_firewall_rules; }
+remove_firewall() { with_firewall_lock delete_firewall_rules; }
+
+cmd_firewall() {
+  need_root
+  case "${1:-}" in
+    "") apply_firewall; echo "Egress rules are in force (an instance named in a warning above has no instance network at all)." ;;
+    --remove) remove_firewall; echo "The egress rules are removed." ;;
+    *) die "Usage: auditus-instance firewall [--remove]" ;;
+  esac
+}
+
+reload_caddy() {
+  compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null \
+    && compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null
+}
+
+api_session() {
+  local -a values
+  mapfile -t values < <(instance_values "$1")
+  compose exec -T caddy wget -q -O - -T 5 --header "Host: $(value_of HOST "${values[@]}")" \
+    "http://$(value_of API_PROXY_IP "${values[@]}"):$api_port/api/session"
+}
+
+healthy() {
+  local attempt
+  for (( attempt = 0; attempt < health_attempts; attempt++ )); do
+    api_session "$1" > /dev/null 2>&1 && return 0
+    (( health_pause_seconds == 0 )) || sleep "$health_pause_seconds"
+  done
+  return 1
+}
+
+read_secret() {
+  local value=""
+  if [[ -t 0 ]]; then read -rsp "$1" value; echo >&2; else IFS= read -r value || true; fi
+  [[ -n "$value" ]] || die "No key given; nothing was changed."
+  printf '%s' "$value"
+}
+
+set_key_in() {
+  local -a expected=()
+  [[ -z "${3:-}" ]] || expected=(--endpoint "$3")
+  compose exec -T "auditus-$1" dotnet /app/CogiArt.Auditus.Api.dll --set-ai-key "$2" "${expected[@]}"
+}
+
+show_setup_link() {
+  local host session code
+  host="$(setting "$(instance_env "$1")" HOST)"
+  session="$(api_session "$1" 2>/dev/null)" || die "No setup link yet: does auditus-$1 run? (auditus-instance list)"
+  if [[ "$session" != *"$setup_open"* ]]; then
+    echo "Instance $1 is set up already; sign in at https://$host."
+    return 0
+  fi
+  code="$(compose exec -T "auditus-$1" cat /var/lib/auditus/setup-code.txt 2>/dev/null | tr -d '[:space:]')" || true
+  [[ "$code" =~ $code_shape ]] || die "The setup is open, but there is no valid setup code. Run: auditus-instance restart $1, then auditus-instance setup-link $1."
+  printf '\n%s\n  Instance %s is ready. Give this link to its person only (it works once):\n\n%s\n\n%s\n\n' \
+    "$line" "$1" "https://$host/setup#code=$code" "$line"
+}
+
+cmd_create() {
+  need_root
+  local name="${1:-}" host="${2:-}" provider="" locked="true" key="" other dir index db_password stt_key
+  shift 2 2>/dev/null || die "Usage: auditus-instance create <name> <host> [--ai-provider <id>] [--unlocked]"
+  while (( $# )); do
+    case "$1" in
+      --ai-provider) (( $# >= 2 )) || die "--ai-provider needs a provider id."; provider="$2"; shift 2 ;;
+      --unlocked) locked="false"; shift ;;
+      *) die "Unknown option $1." ;;
+    esac
+  done
+  valid_name "$name" || die "An instance name has 2 to 20 small letters and digits and starts with a letter."
+  valid_host "$host" || die "'$host' is not a host name."
+  [[ -z "$provider" || "$provider" =~ $provider_shape ]] || die "'$provider' is not a provider id."
+  [[ ! -e "$(instance_dir "$name")" ]] || die "Instance $name exists already."
+  for other in $(instance_names); do
+    [[ "$(setting "$(instance_env "$other")" HOST)" != "$host" ]] || die "$host belongs to instance $other."
+  done
+  if [[ -n "$provider" ]]; then key="$(read_secret "AI key of $provider (input hidden): ")"; fi
+
+  dir="$(instance_dir "$name")"
+  created_name="$name"
+  trap undo_create EXIT
+  install -d -m 0700 "$dir" "$dir/secrets" "$dir/keyring"
+  index="$(free_index)"
+  printf 'INDEX=%s\nHOST=%s\nLOCKED=%s\n' "$index" "$host" "$locked" > "$dir/instance.env.partial"
+  mv -f "$dir/instance.env.partial" "$dir/instance.env"
+  db_password="$(openssl rand -hex 32)"
+  stt_key="$(openssl rand -hex 32)"
+  write_secret "$dir/secrets/ConnectionStrings__Default" \
+    "Host=postgres;Port=5432;Database=auditus_$name;Username=auditus_$name;Password=$db_password"
+  write_secret "$dir/secrets/Auditus__Speech__ApiKey" "$stt_key"
+  create_keyring_certificate "$name"
+  instance_sql "$name" "$db_password" | superuser_sql
+  unset db_password stt_key
+  render_stt_keys
+  seal_instance_files "$name"
+  render_pg_hba
+  render_instance "$name"
+  reload_postgres
+  apply_firewall
+  compose up -d --remove-orphans > /dev/null
+  reload_caddy
+  healthy "$name" || die "Instance $name does not answer; it is removed again (its last log lines are above)."
+  trap - EXIT
+  if [[ -n "$key" ]]; then
+    printf '%s\n' "$key" | set_key_in "$name" "$provider" > /dev/null || echo "The AI key could not be stored; run: auditus-instance set-ai-key $provider $name" >&2
+  fi
+  unset key
+  echo "Instance $name created (AI provider settings locked: $locked)."
+  echo "Keep a copy of $dir/keyring/keyring-certificate.pfx and of $dir/secrets/Security__KeyRingCertificatePassword in the company's password manager, never next to the backups."
+  show_setup_link "$name"
+}
+
+readonly cidr_shape='^(([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])|[0-9a-fA-F:]+:[0-9a-fA-F:]*/([0-9]{1,2}|1[01][0-9]|12[0-8]))$'
+readonly endpoint_shape='^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]*)?$'
+
+cmd_list() {
+  need_root
+  local name state
+  printf '%-20s %-45s %-8s %s\n' NAME ADDRESS AI-LOCK STATE
+  for name in $(instance_names); do
+    state="$(compose ps --format '{{.State}}' "auditus-$name" 2>/dev/null || true)"
+    printf '%-20s %-45s %-8s %s\n' "$name" "https://$(setting "$(instance_env "$name")" HOST)" \
+      "$(setting "$(instance_env "$name")" LOCKED)" "${state:-unknown}"
+  done
+  echo "Version: $(setting "$etc_dir/server.env" AUDITUS_VERSION)"
+}
+
+cmd_reset_owner() {
+  need_root
+  local name="${1:-}"
+  known "$name"
+  shift
+  case "${1:-} ${2:-}" in
+    " "|"--confirm "|"--confirm --clear-recipient") ;;
+    *) die "Usage: auditus-instance reset-owner <name> [--confirm [--clear-recipient]]" ;;
+  esac
+  (( $# <= 2 )) || die "Usage: auditus-instance reset-owner <name> [--confirm [--clear-recipient]]"
+  compose exec -T "auditus-$name" dotnet /app/CogiArt.Auditus.Api.dll --reset-owner "$@"
+  if [[ "${1:-}" == "--confirm" ]]; then
+    compose restart "auditus-$name" > /dev/null
+    healthy "$name" || die "auditus-$name does not answer after the restart (auditus-instance logs $name)."
+    show_setup_link "$name"
+  fi
+}
+
+cmd_set_ai_key() {
+  need_root
+  local provider="${1:-}" endpoint="" key name
+  local -a targets=() failed=()
+  local usage_text="Usage: auditus-instance set-ai-key <provider> [--endpoint <url>] (--all | <name>...)"
+  [[ "$provider" =~ $provider_shape ]] || die "$usage_text"
+  shift
+  if [[ "${1:-}" == "--endpoint" ]]; then
+    (( $# >= 2 )) || die "$usage_text"
+    [[ "$2" =~ $endpoint_shape ]] || die "'$2' is not an address (https://llm.firma.ch/v1)."
+    endpoint="$2"
+    shift 2
+  fi
+  if [[ "${1:-}" == "--all" ]]; then
+    (( $# == 1 )) || die "$usage_text"
+    mapfile -t targets < <(instance_names)
+  else
+    targets=("$@")
+  fi
+  (( ${#targets[@]} > 0 )) || die "Name the instances or --all."
+  for name in "${targets[@]}"; do known "$name"; done
+  key="$(read_secret "AI key of $provider (input hidden): ")"
+  for name in "${targets[@]}"; do
+    printf '%s\n' "$key" | set_key_in "$name" "$provider" "$endpoint" > /dev/null || failed+=("$name")
+  done
+  unset key
+  (( ${#failed[@]} == 0 )) || die "The key could not be stored in: ${failed[*]} (is the instance running? is $provider a provider there? a provider that is no preset needs --endpoint <url>)."
+  echo "The key of $provider is stored in ${#targets[@]} instance(s); each keeps its own daily budget."
+}
+
+cmd_lock_ai() {
+  need_root
+  local name="${1:-}" value
+  known "$name"
+  case "${2:-}" in on) value="true" ;; off) value="false" ;; *) die "Usage: auditus-instance lock-ai <name> on|off" ;; esac
+  sed -i "s/^LOCKED=.*/LOCKED=$value/" "$(instance_env "$name")"
+  render_instance "$name"
+  compose up -d "auditus-$name" > /dev/null
+  healthy "$name" || die "auditus-$name does not answer after the change (auditus-instance logs $name)."
+  echo "AI provider settings of $name: $([[ "$value" == "true" ]] && echo locked || echo unlocked)."
+}
+
+own_networks() {
+  local base edge
+  base="$(setting "$etc_dir/server.env" AUDITUS_SUBNET_BASE)"
+  edge="$("$docker_bin" network inspect "${project}_edge" --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}' 2>/dev/null)" \
+    || die "Caddy's network ${project}_edge is not there; is the server installed (docker compose -p $project ps)?"
+  echo "$base/16 $edge"
+}
+
+ip4_number() {
+  local a b c d
+  IFS=. read -r a b c d <<< "$1"
+  (( a <= 255 && b <= 255 && c <= 255 && d <= 255 )) || return 1
+  echo $(( (a << 24) | (b << 16) | (c << 8) | d ))
+}
+
+ip4_overlap() {
+  local first second shorter
+  first="$(ip4_number "${1%/*}")"; second="$(ip4_number "${2%/*}")"
+  shorter=$(( ${1#*/} < ${2#*/} ? ${1#*/} : ${2#*/} ))
+  (( shorter == 0 || (first >> (32 - shorter)) == (second >> (32 - shorter)) ))
+}
+
+cmd_allow() {
+  need_root
+  local file="$etc_dir/caddy/conf/allowlist.caddy" content allowed entry network networks usage_text
+  local -a own=()
+  usage_text="Usage: auditus-instance allow (<address/prefix>... | --nobody | --everyone)"
+  case "${1:-}" in
+    --nobody)
+      (( $# == 1 )) || die "$usage_text"
+      allowed="nobody"
+      content="@allowed not remote_ip 0.0.0.0/0 ::/0" ;;
+    --everyone)
+      (( $# == 1 )) || die "$usage_text"
+      networks="$(own_networks)"
+      read -ra own <<< "$networks"
+      echo "Warning: every address of the internet reaches the sign-in pages now. Only after the release of the internet mode (gate L7)." >&2
+      allowed="everyone"
+      content="$(printf '@allowed {\n\tremote_ip 0.0.0.0/0 ::/0\n\tnot remote_ip %s\n}' "${own[*]}")" ;;
+    ""|--*) die "$usage_text" ;;
+    *)
+      networks="$(own_networks)"
+      read -ra own <<< "$networks"
+      for entry in "$@"; do
+        [[ "$entry" =~ $cidr_shape ]] || die "'$entry' is not an address with a prefix (203.0.113.0/24, 2001:db8::/48)."
+        [[ "${entry#*/}" != "0" ]] || die "'$entry' lets everybody in; that is: auditus-instance allow --everyone."
+        [[ "$entry" == *:* ]] && continue
+        ip4_number "${entry%/*}" > /dev/null || die "'$entry' is not an address with a prefix."
+        for network in "${own[@]}"; do
+          [[ "$network" == *:* ]] || ! ip4_overlap "$entry" "$network" \
+            || die "'$entry' overlaps the server's own network $network; those addresses never get in."
+        done
+      done
+      allowed="$*"
+      content="$(printf '@allowed {\n\tremote_ip %s\n\tnot remote_ip %s\n}' "$*" "${own[*]}")" ;;
+  esac
+  [[ ! -f "$file" ]] || cp -p "$file" "$file.previous"
+  printf '# Generated by auditus-instance allow; do not edit.\n%s\n' "$content" > "$file.partial"
+  chmod 0644 "$file.partial"
+  mv -f "$file.partial" "$file"
+  if ! reload_caddy; then
+    if [[ -f "$file.previous" ]]; then
+      mv -f "$file.previous" "$file"
+      reload_caddy || true
+      die "Caddy refused the list; the previous list is in force again."
+    fi
+    install -m 0644 "$opt_dir/current/templates/allowlist-closed.caddy" "$file"
+    reload_caddy || true
+    die "Caddy refused the list; there was no previous list, so the closed list (nobody) is in force."
+  fi
+  rm -f "$file.previous"
+  if (( ${#own[@]} > 0 )); then allowed+=" (never the own networks ${own[*]})"; fi
+  echo "Allowed: $allowed"
+}
+
+backup_written=""
+
+backup_one() {
+  local name="$1" kind="$2" stamp image recipient="$etc_dir/backup-recipient.txt" target keyring dir
+  [[ -s "$recipient" ]] || { echo "The backup public key $recipient is missing." >&2; return 1; }
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  target="$backup_dir/$name-$kind-$stamp.dump.age"
+  keyring="$backup_dir/$name-$kind-$stamp.keyring.tar.age"
+  image="$(setting "$etc_dir/server.env" AUDITUS_IMAGE)"
+  dir="$(instance_dir "$name")"
+  install -d -m 0700 "$backup_dir"
+  if ! compose exec -T -u postgres postgres pg_dump --format=custom --no-owner --no-privileges --dbname="auditus_$name" \
+    | age --encrypt --recipients-file "$recipient" --output "$target.partial"; then
+    rm -f "$target.partial"
+    echo "The database of $name could not be backed up." >&2
+    return 1
+  fi
+  if ! "$docker_bin" run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+      -v "${project}_data_$name:/backup/data:ro" -v "$dir/keyring:/backup/certificate:ro" \
+      -v "$dir/secrets/Security__KeyRingCertificatePassword:/backup/certificate-password:ro" \
+      --entrypoint tar "$image" -C /backup -cf - data/keyring certificate certificate-password \
+    | age --encrypt --recipients-file "$recipient" --output "$keyring.partial"; then
+    rm -f "$target.partial" "$keyring.partial"
+    echo "The key ring of $name could not be backed up." >&2
+    return 1
+  fi
+  mv -f "$keyring.partial" "$keyring" && mv -f "$target.partial" "$target" || return 1
+  backup_written="$target"
+}
+
+cmd_backup() {
+  need_root
+  local target="${1:-}" kind="${2:-manual}" name
+  local -a names failed=()
+  case "$kind" in nightly|manual|pre-remove) ;; *) die "Kind: nightly, manual or pre-remove." ;; esac
+  if [[ "$target" == "--all" ]]; then mapfile -t names < <(instance_names); else known "$target"; names=("$target"); fi
+  [[ -s "$etc_dir/backup-recipient.txt" ]] || die "The backup public key $etc_dir/backup-recipient.txt is missing."
+  install -d -m 0700 "$backup_dir"
+  for name in "${names[@]}"; do
+    if backup_one "$name" "$kind"; then echo "Backup written: $backup_written"; else failed+=("$name"); fi
+  done
+  find "$backup_dir" -maxdepth 1 -type f -name '*.partial' -mmin +60 -delete
+  (( ${#failed[@]} == 0 )) || die "No backup of: ${failed[*]}; no older backup was deleted (auditus-instance list; auditus-instance logs <name>)."
+  if [[ "$kind" == "nightly" ]]; then
+    find "$backup_dir" -maxdepth 1 -type f -name '*-nightly-*.age' -mtime "+$(( backup_retention_days - 1 ))" -delete
+  fi
+}
+
+delete_instance() {
+  local name="$1" kind
+  compose stop "auditus-$name" > /dev/null 2>&1 || true
+  compose rm -f -v "auditus-$name" > /dev/null 2>&1 || true
+  printf '%s\n' "DROP DATABASE IF EXISTS auditus_$name WITH (FORCE);" "DROP DATABASE IF EXISTS auditus_$name$copy_suffix WITH (FORCE);" \
+    "DROP ROLE IF EXISTS auditus_$name;" | superuser_sql
+  rm -f "$opt_dir/instances/$name.yaml" "$etc_dir/caddy/conf/sites/$name.caddy"
+  if [[ -d "$(instance_dir "$name")" ]]; then chmod -R u+w "$(instance_dir "$name")"; fi
+  rm -rf "$(instance_dir "$name")"
+  render_stt_keys
+  render_pg_hba
+  reload_postgres
+  apply_firewall
+  compose up -d --remove-orphans > /dev/null
+  reload_caddy
+  "$docker_bin" volume rm "${project}_data_$name" > /dev/null 2>&1 || true
+  for kind in proxy db stt egress; do "$docker_bin" network rm "${project}_${name}_$kind" > /dev/null 2>&1 || true; done
+}
+
+created_name=""
+
+undo_create() {
+  set +e
+  trap '' INT TERM HUP
+  echo "Instance $created_name could not be created; everything made for it is removed again." >&2
+  compose logs --tail 50 "auditus-$created_name" >&2 2>/dev/null
+  delete_instance "$created_name"
+}
+
+confirm_name() {
+  local answer=""
+  if [[ -t 0 ]]; then read -rp "Type the instance name to remove it for good: " answer; else answer="${AUDITUS_CONFIRM:-}"; fi
+  [[ "$answer" == "$1" ]] || die "Not removed (the name did not match; without a terminal set AUDITUS_CONFIRM=$1)."
+}
+
+cmd_remove() {
+  need_root
+  local name="${1:-}" discard="${2:-}" backup=""
+  known "$name"
+  [[ -z "$discard" || "$discard" == "--discard" ]] || die "Usage: auditus-instance remove <name> [--discard]"
+  confirm_name "$name"
+  if [[ "$discard" != "--discard" ]]; then
+    ! copy_exists "$name" || die "auditus_$name$copy_suffix exists (an interrupted update); its state is not in a backup. Check it first (docs/company-server.md, \"Interrupted update\"), then remove it with auditus-instance drop-preupdate $name, or remove the instance with --discard."
+    compose stop "auditus-$name" > /dev/null
+    if ! backup_one "$name" pre-remove; then
+      compose up -d "auditus-$name" > /dev/null 2>&1 || true
+      die "Instance $name was not removed: its backup failed. It runs again."
+    fi
+    backup="$backup_written"
+  fi
+  delete_instance "$name"
+  echo "Instance $name removed.${backup:+ Its encrypted backup: $backup (and the .keyring.tar.age next to it, with the key ring certificate and its password); the company decides who receives it.}"
+}
+
+readonly version_shape='^[0-9]{4}\.[0-9]{2}\.[0-9]+$'
+readonly copy_suffix="_preupdate"
+readonly failed_suffix="_failedupdate"
+readonly image_shape='^[A-Za-z0-9._:/@-]+$'
+readonly release_max_bytes=104857600
+release_work=""
+readonly copy_margin_percent=20
+readonly copy_margin_minimum_bytes=1073741824
+copies_made=()
+update_names=()
+update_version=""
+update_current=""
+update_previous=""
+update_saved_env=""
+
+fetch_release() {
+  local version="$1" folder="$opt_dir/releases/$1" bundle="auditus-company-$1.tar.gz"
+  [[ ! -L "$folder" ]] || die "$folder is a link; remove it. Nothing was changed."
+  [[ ! -d "$folder" ]] || { echo "$folder"; return 0; }
+  release_work="$(mktemp -d)"
+  trap 'rm -rf "$release_work"' EXIT
+  if [[ -n "$release_dir" ]]; then
+    cp "$release_dir/$bundle" "$release_work/"; cp "$release_dir/SHA256SUMS-$version" "$release_work/SHA256SUMS"
+  else
+    curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --max-filesize "$release_max_bytes" \
+      -o "$release_work/SHA256SUMS" "$release_base/auditus-v$version/SHA256SUMS"
+    curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --max-filesize "$release_max_bytes" \
+      -o "$release_work/$bundle" "$release_base/auditus-v$version/$bundle"
+  fi
+  ( cd "$release_work" && grep -E "  $bundle\$" SHA256SUMS | sha256sum --check --quiet - ) > /dev/null 2>&1 \
+    || die "$bundle does not match SHA256SUMS. Nothing was changed."
+  [[ "$(tar -tvzf "$release_work/$bundle" | cut -c1 | sort -u | tr -d '\n')" =~ ^[-d]*$ ]] \
+    || die "$bundle holds links or special files. Nothing was changed."
+  tar -xzf "$release_work/$bundle" -C "$release_work" --no-same-owner --no-same-permissions
+  [[ -f "$release_work/auditus-company-$version/images.env" ]] || die "$bundle is no release bundle. Nothing was changed."
+  install -d -m 0755 "$opt_dir/releases"
+  mv "$release_work/auditus-company-$version" "$folder"
+  own -R root:root "$folder"
+  chmod -R go-w,ug-s "$folder"
+  echo "$folder"
+}
+
+postgres_major() { sed -n 's|^AUDITUS_POSTGRES_IMAGE=postgres:\([0-9]*\).*|\1|p' "$1" | tail -n1; }
+
+set_server_setting() {
+  local file="$etc_dir/server.env"
+  { grep -v "^$1=" "$file" || true; echo "$1=$2"; } > "$file.partial"
+  mv -f "$file.partial" "$file"
+}
+
+switch_current() { ln -sfn "$1" "$opt_dir/current.next"; mv -T "$opt_dir/current.next" "$opt_dir/current"; }
+
+render_all() {
+  local name
+  install -m 0644 "$opt_dir/current/templates/Caddyfile" "$etc_dir/caddy/conf/Caddyfile"
+  for name in $(instance_names); do render_instance "$name"; done
+}
+
+check_release() {
+  local old new
+  local key
+  for key in AUDITUS_VERSION AUDITUS_IMAGE AUDITUS_STT_IMAGE AUDITUS_CADDY_IMAGE AUDITUS_POSTGRES_IMAGE; do
+    [[ "$(setting "$1/images.env" "$key")" =~ $image_shape ]] || die "images.env of this release has no valid $key. Nothing was changed."
+  done
+  old="$(postgres_major "$etc_dir/server.env")"; new="$(postgres_major "$1/images.env")"
+  [[ -z "$old" || "$old" == "$new" ]] || die "This release changes PostgreSQL from $old to $new; a major upgrade is not done by auditus-instance update. Nothing was changed."
+}
+
+superuser_value() { compose exec -T -u postgres postgres psql -tAq -d postgres -c "$1" | tr -d '[:space:]'; }
+
+copy_exists() { [[ "$(superuser_value "SELECT count(*) FROM pg_database WHERE datname = 'auditus_$1$copy_suffix'")" == "1" ]]; }
+
+check_no_copy_left() {
+  local name
+  for name in "$@"; do
+    if copy_exists "$name"; then
+      die "auditus_$name$copy_suffix exists: an earlier update of $name was interrupted. Nothing was changed. If $name runs correctly now, remove the copy with: auditus-instance drop-preupdate $name. If not, return to it as described in docs/company-server.md, \"Interrupted update\"."
+    fi
+  done
+}
+
+check_space_for_copies() {
+  local list bytes free_kb needed margin
+  (( $# > 0 )) || return 0
+  list="$(printf "'auditus_%s'," "$@")"
+  bytes="$(superuser_value "SELECT coalesce(sum(pg_database_size(datname)), 0) FROM pg_database WHERE datname IN (${list%,})")"
+  free_kb="$(compose exec -T postgres df -Pk /var/lib/postgresql | awk 'NR == 2 { print $4 }')"
+  [[ "$bytes" =~ ^[0-9]+$ && "$free_kb" =~ ^[0-9]+$ ]] || die "The database sizes or the free space could not be read. Nothing was changed."
+  margin=$(( bytes * copy_margin_percent / 100 ))
+  (( margin >= copy_margin_minimum_bytes )) || margin=$copy_margin_minimum_bytes
+  needed=$(( bytes + margin ))
+  (( free_kb * 1024 >= needed )) \
+    || die "The update copies every database first: it needs $(( needed / 1048576 )) MiB free on the PostgreSQL volume, $(( free_kb / 1024 )) MiB are free. Nothing was changed."
+}
+
+drop_copies_made() {
+  local name
+  for name in "${copies_made[@]}"; do
+    echo "DROP DATABASE IF EXISTS auditus_$name$copy_suffix;" | superuser_sql || echo "Could not remove auditus_$name$copy_suffix; remove it with: auditus-instance drop-preupdate $name" >&2
+  done
+  copies_made=()
+}
+
+resume_after_abort() {
+  set +e
+  trap '' INT TERM HUP
+  echo "The update stopped before the switch; the instances are started again on the installed version." >&2
+  drop_copies_made
+  compose up -d --remove-orphans > /dev/null 2>&1
+}
+
+copy_database() {
+  printf '%s\n' "CREATE DATABASE auditus_$1$copy_suffix TEMPLATE auditus_$1 OWNER auditus_$1;" \
+    "REVOKE ALL ON DATABASE auditus_$1$copy_suffix FROM PUBLIC;" | superuser_sql
+}
+
+take_copy_back() {
+  copy_exists "$1" || return 1
+  printf '%s\n' "DROP DATABASE IF EXISTS auditus_$1$failed_suffix WITH (FORCE);" "BEGIN;" \
+    "ALTER DATABASE auditus_$1 RENAME TO auditus_$1$failed_suffix;" \
+    "ALTER DATABASE auditus_$1$copy_suffix RENAME TO auditus_$1;" "COMMIT;" | superuser_sql || return 1
+  echo "DROP DATABASE auditus_$1$failed_suffix WITH (FORCE);" | superuser_sql \
+    || echo "auditus_$1$failed_suffix (the database of the failed version) is left; remove it by hand." >&2
+}
+
+apply_release() {
+  local key
+  switch_current "$1"
+  for key in AUDITUS_VERSION AUDITUS_IMAGE AUDITUS_STT_IMAGE AUDITUS_CADDY_IMAGE AUDITUS_POSTGRES_IMAGE; do
+    if [[ "$key" == AUDITUS_CADDY_IMAGE && "$(setting "$etc_dir/server.env" AUDITUS_CADDY_OWN_IMAGE)" == "true" ]]; then
+      echo "Caddy stays on the company's own image; compare it with $(setting "$1/images.env" "$key") of this release." >&2
+      continue
+    fi
+    set_server_setting "$key" "$(setting "$1/images.env" "$key")"
+  done
+  render_all
+}
+
+all_healthy() { local name; for name in "$@"; do healthy "$name" || { echo "auditus-$name does not answer." >&2; return 1; }; done; }
+
+roll_back_update() {
+  set +e
+  trap '' INT TERM HUP
+  local name failed=()
+  local -a services=("${update_names[@]/#/auditus-}")
+  echo "Version $update_version failed; switching every instance back to $update_current." >&2
+  (( ${#services[@]} == 0 )) || compose stop "${services[@]}" > /dev/null
+  for name in "${update_names[@]}"; do take_copy_back "$name" || failed+=("$name"); done
+  printf '%s\n' "$update_saved_env" > "$etc_dir/server.env.partial" && mv -f "$etc_dir/server.env.partial" "$etc_dir/server.env"
+  switch_current "$update_previous"
+  render_all
+  compose up -d --remove-orphans > /dev/null
+  reload_caddy
+  (( ${#failed[@]} == 0 )) || die "Switched back to $update_current, but the copy of ${failed[*]} could not be taken back; it is still there as auditus_<name>$copy_suffix (docs/company-server.md, \"Interrupted update\")."
+  all_healthy "${update_names[@]}" || die "Switched back to $update_current with the databases from before the update, but an instance still does not answer (auditus-instance logs <name>)."
+  die "Version $update_version failed; every instance runs $update_current again with its database from before the update."
+}
+
+cmd_update() {
+  need_root
+  local version="${1:-}" release name
+  local -a services
+  [[ "$version" =~ $version_shape ]] || die "Usage: auditus-instance update <version> (for example 2027.01.1)."
+  update_version="$version"
+  update_current="$(setting "$etc_dir/server.env" AUDITUS_VERSION)"
+  [[ "$version" != "$update_current" ]] || die "Version $version is installed already."
+  release="$(fetch_release "$version")"
+  check_release "$release"
+  mapfile -t update_names < <(instance_names)
+  services=("${update_names[@]/#/auditus-}")
+  check_no_copy_left "${update_names[@]}"
+  check_space_for_copies "${update_names[@]}"
+
+  update_saved_env="$(<"$etc_dir/server.env")"
+  update_previous="$(readlink -f "$opt_dir/current")"
+  trap '' INT TERM HUP
+  trap resume_after_abort EXIT
+  (( ${#services[@]} == 0 )) || compose stop "${services[@]}" > /dev/null
+  for name in "${update_names[@]}"; do
+    copies_made+=("$name")
+    copy_database "$name" || die "The copy of $name failed; the copies made so far are removed and the instances run on $update_current again."
+  done
+  trap roll_back_update EXIT
+  apply_release "$release"
+  compose pull --quiet --policy missing > /dev/null
+  compose up -d --remove-orphans > /dev/null
+  reload_caddy
+  all_healthy "${update_names[@]}"
+  trap - EXIT
+  for name in "${update_names[@]}"; do
+    echo "DROP DATABASE auditus_$name$copy_suffix;" | superuser_sql || echo "Could not remove auditus_$name$copy_suffix; remove it with: auditus-instance drop-preupdate $name" >&2
+  done
+  copies_made=()
+  trap - INT TERM HUP
+  echo "Every instance runs version $version."
+}
+
+cmd_drop_preupdate() {
+  need_root
+  local name="${1:-}"
+  known "$name"
+  confirm_name "$name"
+  echo "DROP DATABASE IF EXISTS auditus_$name$copy_suffix;" | superuser_sql
+  echo "The pre-update copy of $name is removed."
+}
+
+usage() { sed -n '4,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+# The tool lock serialises every changing command. It is always taken before the firewall lock (with_firewall_lock), never after.
+take_lock() {
+  local wait="${1:-}"
+  exec 9>> "$etc_dir/auditus-instance.lock"
+  if [[ -n "$wait" ]]; then
+    flock -n 9 && return 0
+    echo "Waiting up to $wait seconds for another auditus-instance command to finish." >&2
+    flock -w "$wait" 9 || die "Another auditus-instance command ran for more than $wait seconds; nothing was done."
+  else
+    flock -n 9 || die "Another auditus-instance command runs; try again when it is done."
+  fi
+}
+
+main() {
+  local command="${1:-}"
+  shift || true
+  case "$command" in
+    create|reset-owner|set-ai-key|lock-ai|allow|remove|update|drop-preupdate|restart) need_root; take_lock ;;
+    backup) need_root; take_lock "$lock_wait_seconds" ;;
+    *) ;;
+  esac
+  case "$command" in
+    create) cmd_create "$@" ;;
+    setup-link) need_root; known "${1:-}"; show_setup_link "$1" ;;
+    list) cmd_list ;;
+    reset-owner) cmd_reset_owner "$@" ;;
+    set-ai-key) cmd_set_ai_key "$@" ;;
+    lock-ai) cmd_lock_ai "$@" ;;
+    allow) cmd_allow "$@" ;;
+    backup) cmd_backup "$@" ;;
+    remove) cmd_remove "$@" ;;
+    update) cmd_update "$@" ;;
+    drop-preupdate) cmd_drop_preupdate "$@" ;;
+    firewall) cmd_firewall "$@" ;;
+    logs) need_root; known "${1:-}"; compose logs --tail 200 "auditus-$1" ;;
+    restart)
+      need_root; known "${1:-}"; compose restart "auditus-$1" > /dev/null
+      healthy "$1" || die "auditus-$1 does not answer after the restart (auditus-instance logs $1)."
+      echo "auditus-$1 runs." ;;
+    *) usage; [[ -z "$command" ]] || exit 2 ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

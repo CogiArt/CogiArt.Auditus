@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Shows the one-time setup link of Auditus (installed as /usr/local/sbin/auditus-setup-link by server-setup.sh, run as root; called by
+# auditus-install-release at the end of an install while the setup is open). The link is <PublicOrigin>/setup#code=<code>: the code
+# stays in the fragment, which a browser never sends to the server. Reads PublicOrigin and the code file (SetupCodePath, default
+# /var/lib/auditus/setup-code.txt) from auditus.env. It first asks the API over its unix socket (with the public Host header) whether
+# the setup is still open, so it never shows a dead link: "not running", "set up already" and "restart needed" (after
+# auditus-reset-owner) get their own answer. Asking the state also makes the API replace a code older than its maximum age (7 days), so
+# the file read next always holds the current code. The link is printed only when the code has the shape of a setup code; nothing else
+# secret is printed. The paths can be overridden for a test run (AUDITUS_ENV_FILE, AUDITUS_SETUP_CODE_FILE, AUDITUS_API_SOCKET).
+#
+# Usage (as root): auditus-setup-link
+
+set -euo pipefail
+
+readonly env_file="${AUDITUS_ENV_FILE:-/etc/auditus/auditus.env}"
+readonly default_code_file="/var/lib/auditus/setup-code.txt"
+readonly api_socket="${AUDITUS_API_SOCKET:-/run/auditus/api.sock}"
+readonly api_session="http://auditus/api/session"
+readonly setup_path="setup"
+readonly code_shape='^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}){3}$'
+readonly origin_shape='^https://([a-z0-9.-]+)(:[0-9]+)?$'
+readonly setup_open='"state":"SetupRequired"'
+readonly line="=============================================================================="
+
+[[ $EUID -eq 0 ]] || { echo "Run as root: sudo auditus-setup-link" >&2; exit 1; }
+[[ -r "$env_file" ]] || { echo "Auditus is not installed here ($env_file is missing)." >&2; exit 1; }
+
+setting() {
+  sed -n "s|^$1=||p" "$env_file" | tail -n1 | tr -d '\r'
+}
+
+origin="$(setting Auditus__Deployment__PublicOrigin | tr -d '[:space:]')"
+origin="${origin%/}"
+[[ "$origin" =~ $origin_shape ]] || { echo "No valid public address in $env_file." >&2; exit 1; }
+host="${BASH_REMATCH[1]}"
+configured_code_file="$(setting Auditus__Deployment__SetupCodePath)"
+code_file="${AUDITUS_SETUP_CODE_FILE:-${configured_code_file:-$default_code_file}}"
+
+if ! session="$(curl -fs --max-time 5 --unix-socket "$api_socket" -H "Host: $host" "$api_session" 2>/dev/null)"; then
+  echo "No setup link yet: is auditus-api running? (systemctl status auditus-api)"
+  exit 1
+fi
+
+if [[ "$session" != *"$setup_open"* ]]; then
+  echo "Auditus is set up already; sign in at $origin."
+  exit 0
+fi
+
+if [[ ! -f "$code_file" ]]; then
+  echo "The setup is open, but there is no setup link yet. Run: systemctl restart auditus-api, then auditus-setup-link again."
+  exit 1
+fi
+
+code="$(tr -d '[:space:]' < "$code_file")"
+[[ "$code" =~ $code_shape ]] || { echo "The setup code file is damaged. Run: systemctl restart auditus-api, then auditus-setup-link again." >&2; exit 1; }
+echo
+echo "$line"
+echo "  Auditus is ready. Open this link to set up your account:"
+echo
+echo "$origin/$setup_path#code=$code"
+echo
+echo "  The link works once. Keep it to yourself."
+echo "$line"
+echo

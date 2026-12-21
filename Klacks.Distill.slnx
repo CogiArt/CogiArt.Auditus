@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="Klacks.Distill.Api/Klacks.Distill.Api.csproj" />
-  <Project Path="Klacks.Distill.FakeHelper/Klacks.Distill.FakeHelper.csproj" />
-  <Project Path="Klacks.Distill.PluginKit/cli/Klacks.Distill.PluginKit.Cli.csproj" />
-  <Project Path="Klacks.Distill.Tests/Klacks.Distill.Tests.csproj" />
-</Solution>

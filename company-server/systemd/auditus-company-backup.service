@@ -1,0 +1,15 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Nightly encrypted backup of every Auditus instance of this company server (auditus-instance backup --all nightly). Starts after the
+# egress rules, so the host is protected before anything else of Auditus runs at boot (the two use different locks).
+
+[Unit]
+Description=Encrypted backup of every Auditus instance
+After=docker.service auditus-company-firewall.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/auditus-instance backup --all nightly
+Nice=10
+IOSchedulingClass=idle

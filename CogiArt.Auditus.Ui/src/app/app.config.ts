@@ -1,0 +1,73 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Composition root of the Auditus web UI: router, HTTP client with its four interceptors (the request-guard header is
+ * added before the 401 check sees the request; the step-up on a 403 for a stale sign-in comes after it, so its single repeat carries
+ * the header and a 401 of the repeat still ends the session; the recovery way comes last, so the repeat's 202 or restricted 403 is
+ * also turned into its toast), the CogiArt.Common library for the colour theme, the UI language and the open explanations (AUDITUS_COGIART_COMMON_CONFIG, and the
+ * language of the notification messages following a UI language chosen in the profile), translations from the
+ * library's texts merged with Auditus' static language files (Auditus' text wins; only the chosen language, with the build key of
+ * src/build-info.ts) and the start of the theme and language preferences. The first page waits until the language file is loaded.
+ * The hint of the library that the local speech service does not answer opens the speech section of the settings (SpeechSettingsOpenerService).
+ * Before the router starts, the setup code of a setup link leaves the address (SetupLinkCodeService).
+ */
+import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideCogiArtCommon } from '@cogiart/common/core';
+import { LanguageService } from '@cogiart/common/language';
+import { ThemeService } from '@cogiart/common/theme';
+import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
+import { BUILD_INFO_VALUE } from '../build-info';
+import { routes } from './app.routes';
+import { OwnerNotificationLanguageSyncService } from './application/owner-notifications/owner-notification-language-sync.service';
+import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
+import { setupPlaybookRefreshInterceptor } from './application/setup-playbook/setup-playbook-refresh.interceptor';
+import { SetupLinkCodeService } from './application/session/setup-link-code.service';
+import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
+import { AuditusTranslateLoader } from './infrastructure/i18n/auditus-translate-loader';
+import { AUDITUS_COGIART_COMMON_CONFIG } from './cogiart-common.config';
+import { auditusRequestInterceptor } from './infrastructure/http/auditus-request.interceptor';
+import { recoveryWayInterceptor } from './presentation/shared/recovery-way/recovery-way.interceptor';
+import { freshSignInInterceptor } from './presentation/shared/step-up-dialog/fresh-sign-in.interceptor';
+
+const createTranslateLoader = (): TranslateLoader =>
+  kcTranslateLoader(new AuditusTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
+
+const notificationLanguageHooks = (): KcLanguageHooks => {
+  const notificationLanguage = inject(OwnerNotificationLanguageSyncService);
+  return { changed: (language) => notificationLanguage.follow(language) };
+};
+
+const speechSettingsOpener = (): (() => void) => {
+  const opener = inject(SpeechSettingsOpenerService);
+  return () => opener.open();
+};
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes, withComponentInputBinding()),
+    provideHttpClient(
+      withInterceptors([
+        auditusRequestInterceptor,
+        sessionExpiredInterceptor,
+        freshSignInInterceptor,
+        recoveryWayInterceptor,
+        setupPlaybookRefreshInterceptor,
+      ]),
+    ),
+    provideCogiArtCommon(AUDITUS_COGIART_COMMON_CONFIG),
+    { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
+    { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
+    importProvidersFrom(
+      TranslateModule.forRoot({
+        loader: { provide: TranslateLoader, useFactory: createTranslateLoader },
+      }),
+    ),
+    provideAppInitializer(() => {
+      inject(SetupLinkCodeService).capture();
+      inject(ThemeService).start();
+      return inject(LanguageService).start();
+    }),
+  ],
+};

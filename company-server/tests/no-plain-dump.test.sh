@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# Guard (owner decision O10): distill-instance never writes a plaintext dump. Every pg_dump is piped into "age --encrypt" on the same
+# Guard (owner decision O10): auditus-instance never writes a plaintext dump. Every pg_dump is piped into "age --encrypt" on the same
 # or the next line; no pg_dump output is redirected into a file; no update/dump folder is named.
 # shellcheck source=company-server/tests/lib.sh
 source "$(dirname "$0")/lib.sh"
-tool="${DISTILL_GUARD_TOOL:-$repo/company-server/distill-instance}"
+tool="${AUDITUS_GUARD_TOOL:-$repo/company-server/auditus-instance}"
 
 test_every_pg_dump_goes_into_age() (
   local offenders
@@ -14,7 +14,7 @@ test_every_pg_dump_goes_into_age() (
 
 test_no_dump_is_redirected_into_a_file() (
   assert_eq "$(grep -nE 'pg_dump[^|]*>' "$tool" || true)" "" "pg_dump redirected"
-  assert_eq "$(grep -nE '\.dump"?( |$)|distill-company/update|state_dir' "$tool" | grep -v '\.dump\.age' || true)" "" "plaintext dump paths"
+  assert_eq "$(grep -nE '\.dump"?( |$)|auditus-company/update|state_dir' "$tool" | grep -v '\.dump\.age' || true)" "" "plaintext dump paths"
 )
 
 test_every_pg_dump_goes_into_age

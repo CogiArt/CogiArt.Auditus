@@ -1,19 +1,19 @@
-# Writing a channel plugin for Klacks.Distill
+# Writing a channel plugin for CogiArt.Auditus
 
-A channel plugin teaches Distill to read one more channel: a forum, a code host, a chat service. Distill is an inbox butler that
+A channel plugin teaches Auditus to read one more channel: a forum, a code host, a chat service. Auditus is an inbox butler that
 only reads. A plugin keeps it that way: it can ask for things, it can never write, send, vote or mark anything.
 
 This guide is for people who write plugins. The design decisions behind it are in
-`docs/superpowers/specs/2026-12-15-klacks-distill-channel-plugins-design.md`. The kit is in `Klacks.Distill.PluginKit/`,
-two finished examples are in `Klacks.Distill.Plugins/` (`hacker-news`, `github`). The `hacker-news` plugin is called "Hacker News (example)":
-Distill has a built-in Hacker News channel and refuses a plugin that takes the name of a built-in channel, so this one only serves as a
+`docs/superpowers/specs/2026-12-15-cogiart-auditus-channel-plugins-design.md`. The kit is in `CogiArt.Auditus.PluginKit/`,
+two finished examples are in `CogiArt.Auditus.Plugins/` (`hacker-news`, `github`). The `hacker-news` plugin is called "Hacker News (example)":
+Auditus has a built-in Hacker News channel and refuses a plugin that takes the name of a built-in channel, so this one only serves as a
 runnable example that needs no account, no key and no sign-in. `packages/index.json` marks it with `"example": true`, so that a download
 page can leave it out or label it. Use the built-in channel for real use.
 
 ## 1. What a plugin can and cannot do
 
 A plugin is a ZIP with a manifest and one JavaScript module. You write it in TypeScript; the kit checks the types and bundles it.
-Distill runs the module in a sandbox inside the server process.
+Auditus runs the module in a sandbox inside the server process.
 
 **A plugin can**
 
@@ -33,30 +33,30 @@ Distill runs the module in a sandbox inside the server process.
 - use `eval`, the `Function` constructor, imports or any host object. Each run starts a fresh engine.
 
 **The honest limit.** A plugin can pass on what it reads to the hosts it declares, inside a path, a query or a body value.
-The host cannot tell this from a normal request. Distill says so in the install preview and on the download page, and shows the
+The host cannot tell this from a normal request. Auditus says so in the install preview and on the download page, and shows the
 fixed hosts that are not the channel's own server first. **Declare as few hosts as you can**, and never declare a host you do not need.
 
 ## 2. Your first plugin in ten minutes
 
 You need Node.js 22.22 or newer (or 24.14 or newer) and the .NET 10 SDK. Nothing else is installed globally. The tool is built once
-from the Distill repository:
+from the Auditus repository:
 
 ```
-dotnet build Klacks.Distill.PluginKit/cli -c Release
+dotnet build CogiArt.Auditus.PluginKit/cli -c Release
 ```
 
-The program is `distill-plugin` (`distill-plugin.exe` on Windows) in `Klacks.Distill.PluginKit/cli/bin/Release/net10.0/`; `dotnet
-distill-plugin.dll` works on every system. Put the folder on your `PATH` or call the program by its path. Section 11 lists every command, option and exit code.
+The program is `auditus-plugin` (`auditus-plugin.exe` on Windows) in `CogiArt.Auditus.PluginKit/cli/bin/Release/net10.0/`; `dotnet
+auditus-plugin.dll` works on every system. Put the folder on your `PATH` or call the program by its path. Section 11 lists every command, option and exit code.
 
 1. Create the project:
 
    ```
-   distill-plugin new my-channel
+   auditus-plugin new my-channel
    cd my-channel
    npm ci
    ```
 
-   This copies the template. Without the tool, copy `Klacks.Distill.PluginKit/template/` by hand.
+   This copies the template. Without the tool, copy `CogiArt.Auditus.PluginKit/template/` by hand.
 2. Edit `manifest.json`: set `id` (`my-channel`), `name`, `description`, `author`, the `fields` the owner fills in and the `routes` you need.
 3. Edit `src/plugin.ts`: write `check`, `read` and `readOne` (section 5).
 4. Write a recording of one run (section 8): the settings, the answers of the channel, the messages you expect.
@@ -64,18 +64,18 @@ distill-plugin.dll` works on every system. Put the folder on your `PATH` or call
 
    ```
    npm run build
-   distill-plugin validate .
-   distill-plugin run . --replay recordings
+   auditus-plugin validate .
+   auditus-plugin run . --replay recordings
    ```
 
 6. Try it against the real channel. Settings are `--set key=value`; a secret goes into an environment variable, never onto the
    command line:
 
    ```
-   DISTILL_PLUGIN_SECRET_TOKEN=... distill-plugin run . --live read --set user=anna
+   AUDITUS_PLUGIN_SECRET_TOKEN=... auditus-plugin run . --live read --set user=anna
    ```
 
-7. Pack it (section 9) and install it in Distill: Settings, Plugins, choose the ZIP, read the preview, confirm.
+7. Pack it (section 9) and install it in Auditus: Settings, Plugins, choose the ZIP, read the preview, confirm.
 
 The folder after `npm run build` holds `dist/` with exactly what goes into the package: `plugin.js`, `plugin.ts` (the readable
 source), `manifest.json`, `i18n/`, `README.md` and `LICENSE`.
@@ -89,7 +89,7 @@ tricks. Allowed entries and nothing else:
 |---|---|
 | `manifest.json` | required, at most 64 KiB |
 | `plugin.js` | required, UTF-8, at most 256 KiB, one ES2022 module |
-| `plugin.ts` | optional readable source, at most 256 KiB. Distill never runs or compiles it |
+| `plugin.ts` | optional readable source, at most 256 KiB. Auditus never runs or compiles it |
 | `i18n/de.json`, `en.json`, `fr.json`, `it.json` | optional translations, at most 64 KiB each |
 | `README.md`, `LICENSE` | optional, shown to the owner |
 | `signature.sig` | optional publisher signature, at most 1 KiB |
@@ -112,7 +112,7 @@ sources give the same bytes and the same SHA-256 on every machine (section 9).
   "author": "Your name",
   "homepage": "https://example.org",
   "licence": "AGPL-3.0-only",
-  "minDistillApi": 1,
+  "minAuditusApi": 1,
   "fields": [
     { "key": "server", "type": "host", "label": "Server", "required": true },
     { "key": "user", "type": "text", "label": "User name", "required": true, "maxLength": 100 },
@@ -127,8 +127,8 @@ sources give the same bytes and the same SHA-256 on every machine (section 9).
 }
 ```
 
-`Klacks.Distill.PluginKit/manifest.schema.json` is a JSON Schema (draft-07) for this file. Point your editor at it. Rules that
-need two parts of the manifest at once (unique keys, at most one host field, secrets that exist) are checked by `distill-plugin validate`.
+`CogiArt.Auditus.PluginKit/manifest.schema.json` is a JSON Schema (draft-07) for this file. Point your editor at it. Rules that
+need two parts of the manifest at once (unique keys, at most one host field, secrets that exist) are checked by `auditus-plugin validate`.
 
 | Key | Rule |
 |---|---|
@@ -139,7 +139,7 @@ need two parts of the manifest at once (unique keys, at most one host field, sec
 | `name` (required), `description`, `author` | plain text: no `<`, no `>`, no control characters, no direction or invisible format characters (the host removes them from every other text, so a manifest that holds one is refused; only the zero-width joiner and non-joiner are allowed), no leading or trailing space. Name at most 60 characters, description 300, author 80. The name may not be the name of a built-in channel (Slack, Telegram, Hacker News, Mail, Signal ...): it is compared by letters and digits only and without regard to case, so "Hacker-News" and "hacker news" are refused too; "Hacker News (example)" is not. The same holds for the name in every `i18n/*.json`. Give an author anyway: the install preview shows it. The same rule holds for every field label (80), field help (400), POST `reason` (300) and every text in `i18n/*.json` |
 | `homepage` | optional, `https` only, no user name in the address, at most 300 characters |
 | `licence` | optional, a short licence name, at most 60 characters |
-| `minDistillApi` | the script API the plugin needs. Only `1` exists; a higher number is refused (`apiTooNew`) |
+| `minAuditusApi` | the script API the plugin needs. Only `1` exists; a higher number is refused (`apiTooNew`) |
 | `openLink` | optional. `https` only. The host part is a fixed host name or exactly `{key}` of your host field (in the example `{server}`, because the field is called `server`). The rest may only use the placeholders `{id}` and `{conversation}`, which the host replaces and percent-encodes. At most 300 characters |
 
 ### Fields
@@ -149,8 +149,8 @@ At most 8. A field has `key`, `type`, `label`, optional `help`, `required` and `
 | `type` | Meaning |
 |---|---|
 | `host` | The address of a server the owner runs. At most one. Checked as a public host name: lower case after normalising, at least two labels, a top level of letters only (or `xn--`), no IP address, no port, and no name ending in `.local`, `.localhost`, `.internal`, `.lan`, `.home.arpa`, `.test` or `.invalid` |
-| `text` | A value stored in the clear. It reaches the script in `ctx.settings`, so the plugin can see it, and Distill tells the owner so when the account is set up. **Never ask for a key, token or password in a text field; use `secret`** |
-| `secret` | Stored encrypted. **It never reaches the script.** It is only used for the credential of a route. Distill refuses a value shorter than 8 characters (the host could not recognise it when an answer repeats it) |
+| `text` | A value stored in the clear. It reaches the script in `ctx.settings`, so the plugin can see it, and Auditus tells the owner so when the account is set up. **Never ask for a key, token or password in a text field; use `secret`** |
+| `secret` | Stored encrypted. **It never reaches the script.** It is only used for the credential of a route. Auditus refuses a value shorter than 8 characters (the host could not recognise it when an answer repeats it) |
 
 Label at most 80 characters, help at most 400. `maxLength` (1 to 2,000) is not allowed on a `host` field. Keys are a lower-case letter followed by letters, digits and underscores, at most 32 characters; keys are unique.
 
@@ -167,7 +167,7 @@ At most 20. A route is the only way the script reaches the world.
 | `query` | the allowed query keys (GET only; at most 16, each 1 to 40 of `A-Za-z0-9._~[]-`) |
 | `body` | the allowed keys of the JSON body (POST only, optional, at most 16, each a letter or `_` followed by letters, digits and `_`) |
 | `auth` | `none` or the name of an entry of `auth` |
-| `reason` | POST only, required: why this POST only reads. The install preview lists every POST route as "Distill cannot prove that this only reads" |
+| `reason` | POST only, required: why this POST only reads. The install preview lists every POST route as "Auditus cannot prove that this only reads" |
 
 ### Credentials (`auth`)
 
@@ -196,10 +196,10 @@ The text in `manifest.json` is the fallback. A translation may only name fields 
 
 ## 5. The script
 
-The script is one module with three exported functions. The types are in `distill-plugin.d.ts`; the template has a copy in `types/`.
+The script is one module with three exported functions. The types are in `auditus-plugin.d.ts`; the template has a copy in `types/`.
 
 ```ts
-import type { CheckCtx, CheckResult, Message, ReadCtx, ReadResult } from '../types/distill-plugin';
+import type { CheckCtx, CheckResult, Message, ReadCtx, ReadResult } from '../types/auditus-plugin';
 
 export function check(ctx: CheckCtx): CheckResult | null { /* ... */ }
 export function read(ctx: ReadCtx): ReadResult { /* ... */ }
@@ -213,10 +213,10 @@ of a template, so the host refuses the package as `scriptInvalid`. You still wri
 (`scripts/build.mjs`, `npm run build`) lowers them to string concatenation with esbuild (`supported: { 'template-literal': false }`), and the
 bundles of the template and both reference plugins contain none. Keep that option if you change the build, and never ship a `plugin.js`
 from another tool. `scriptInvalid` also means that `plugin.js` does not parse as an ES module or is nested too deeply to be read.
-`distill-plugin validate` names the line of the first offending template and says that the kit's build solves it; the kit's tests do
+`auditus-plugin validate` names the line of the first offending template and says that the kit's build solves it; the kit's tests do
 the same for the bundles of the projects. There is no `fetch`, `console`, `setTimeout`, `URL`, `process` or
 `require`; the template's `tsconfig.json` has no DOM and no Node types, so using them does not compile. The one global object is
-`distill`.
+`auditus`.
 
 ### `ctx`
 
@@ -263,7 +263,7 @@ Every other status (2xx, 403, 404, ...) reaches the script. Decide yourself what
 
 Called when the owner connects an account. Use one or a few calls to find out who the credential belongs to.
 
-- Return `{ userId, userName }` when the account is accepted. `userId` is the stable id at the channel; Distill stores a keyed hash of it.
+- Return `{ userId, userName }` when the account is accepted. `userId` is the stable id at the channel; Auditus stores a keyed hash of it.
 - Return an explicit `null` when the channel does not accept the account (returning nothing, `undefined`, is a failed run, not "not accepted"): an unknown user, a refused token, a name that is invalid. The host then ends the run as "sign-in required"; a recording says `"result": null` for this.
 - `userId` uses the characters `A-Za-z0-9._~:@!$+=-` (1 to 200, not `.` or `..`); `userName` is cleaned and cut to 100 characters, and is the `userId` when it comes out empty.
 - Throw an error when your plugin cannot decide (an unexpected status). The run ends with `pluginFailed`.
@@ -280,7 +280,7 @@ return { messages, state, complete };
 |---|---|
 | `messages` | the new messages for the owner, oldest first, at most `ctx.maxMessages`. Never return more: the surplus is lost, not delivered in the next run |
 | `state` | a string of at most 2,000 characters that your next run receives as `ctx.state`; `null` keeps the stored one. The host stores it only after it stored the messages |
-| `complete` | `true` when the run reached the end of what was available and the next run only looks for newer things; `false` when a limit cut work the run knew about or had begun, so Distill should read again soon. Missing means `true`. Anything but a boolean fails the run |
+| `complete` | `true` when the run reached the end of what was available and the next run only looks for newer things; `false` when a limit cut work the run knew about or had begun, so Auditus should read again soon. Missing means `true`. Anything but a boolean fails the run |
 
 The host also fails the run when `messages` is not an array, has more than 1,000 items or when the state is not a string of at most 2,000 characters.
 
@@ -312,12 +312,12 @@ its own rules (control characters removed, lone surrogates replaced; `senderName
 messages older than `ctx.sinceUtc`, messages from the future and messages beyond `ctx.maxMessages` (the last one also sets `complete` to `false`).
 A message the host drops is counted, so the dev tool shows it as a difference. A `read` result in which one of these happens is a plugin
 that relies on the host's clean-up; fix the plugin instead. Mode (notify only or distill), preview, bot switch, backlog and
-retention are applied by Distill as for every chat source. A new plugin account starts in "notify only".
+retention are applied by Auditus as for every chat source. A new plugin account starts in "notify only".
 
 The `id` must be stable and unique. If one thing at the channel can change and should be reported again (a thread that gets a new
 comment), put the change into the id, as the GitHub plugin does with the update time.
 
-### `distill.htmlToText(html)`
+### `auditus.htmlToText(html)`
 
 Turns HTML into plain text with the host's own tokenizer: tags are dropped and their text kept, a `p` start tag after some text starts a
 paragraph (a blank line), `br` starts a line, `script` and `style` are skipped with what they hold, all HTML character references are
@@ -344,7 +344,7 @@ cleaned like every text and cut at 3,000 characters. What this function returns 
 | one array, one string a built-in builds (`repeat`, `join`, `padStart` ...) | 100,000 items, 4 MiB |
 | the value a script returns or passes to `ctx.call` | 16 levels, 10,000 items, 4 MiB |
 
-Distill runs at most **two plugin runs at once** in the whole process; further runs wait for a free place, and the wait counts as neither
+Auditus runs at most **two plugin runs at once** in the whole process; further runs wait for a free place, and the wait counts as neither
 script time nor wall time. A run that is stuck in one native call past its time limit is abandoned and its place is freed; while two
 abandoned runs are still alive, new runs end as `pluginUnavailable` without running.
 
@@ -369,16 +369,16 @@ An account shows one fixed code, never a text of the plugin:
 The account shows the code in PascalCase (`PluginFailed`); recordings and the replay use the same code in camelCase (`pluginFailed`). A 401 asks the owner to sign in again. When a run ends in any of these ways, the messages it found are lost and the state stays as it
 was, so the next run repeats the work. Design for that: do not rely on a half-finished run.
 
-Distill never shows the text of a thrown error to the owner, and neither does the dev tool: the runner records only the plugin id, the
+Auditus never shows the text of a thrown error to the owner, and neither does the dev tool: the runner records only the plugin id, the
 outcome and the **type name** of the exception (for example `JavaScriptException`), and the tool prints that line as "Host log" under a
 difference or a failed live run. To find the cause, use `ctx.note` with short codes in the dev tool.
 
 ## 8. Recordings (replay tests)
 
 A recording is a JSON file that plays one run without a network, an account or a secret. Put recordings in `recordings/`.
-`Klacks.Distill.PluginKit/recording.schema.json` describes the format. `distill-plugin run <plugin> --replay <file|folder>` plays them in
+`CogiArt.Auditus.PluginKit/recording.schema.json` describes the format. `auditus-plugin run <plugin> --replay <file|folder>` plays them in
 the **real sandbox of the server** (the same runner, the same limits, the same output rules); only the network is replaced by the recorded
-answers. A recording therefore shows what Distill would do, not what you hoped it would do.
+answers. A recording therefore shows what Auditus would do, not what you hoped it would do.
 
 ```json
 {
@@ -427,17 +427,17 @@ Write at least these recordings: a first run, a follow-up run that starts from t
 foreign items in the answer, a 404, and one for every host-ended status. Recorded answers must come from the real channel's
 documentation or from a real answer with the private parts removed.
 
-`distill-plugin run . --replay recordings/first-run.json` plays one recording, `--replay recordings` plays them all and prints PASS or FAIL
-for each, with one sentence per difference (the exit code is 1 when there is any). `distill-plugin run . --live read --set user=anna`
+`auditus-plugin run . --replay recordings/first-run.json` plays one recording, `--replay recordings` plays them all and prints PASS or FAIL
+for each, with one sentence per difference (the exit code is 1 when there is any). `auditus-plugin run . --live read --set user=anna`
 runs the real script against the real channel and prints the messages without storing anything. Secret fields come from the environment
-variable `DISTILL_PLUGIN_SECRET_<FIELD KEY IN CAPITALS>` or, when somebody can type, from a hidden prompt; giving a secret field as
+variable `AUDITUS_PLUGIN_SECRET_<FIELD KEY IN CAPITALS>` or, when somebody can type, from a hidden prompt; giving a secret field as
 `--set` is refused and the value is never printed (section 11).
 
 ## 9. Packing and signing
 
 ```
-distill-plugin pack .
-distill-plugin sign my-channel-1.0.0.zip --key signing-key.pem
+auditus-plugin pack .
+auditus-plugin sign my-channel-1.0.0.zip --key signing-key.pem
 ```
 
 `pack` runs the project's `npm run build` (type check and bundle), reads the result with the server's own package reader, and writes
@@ -446,14 +446,14 @@ folder entries, stored without compression, the fixed time 1980-01-01, CR LF tur
 same SHA-256 on every machine, so a published hash can be checked against the source.
 `sign` adds `signature.sig` and rewrites the ZIP in the same form. The signature (ECDSA P-256, SHA-256, DER encoded as in RFC 3279) covers the list of `name + "\n" + sha256 hex (lower case) + "\n"`, sorted by name (ordinal),
 of every entry except `signature.sig`, so changing any file breaks it. The tool checks the signature with the public half of your key before it writes.
-An unsigned plugin installs too, with a clear warning; a signature only says who published the package. Distill shows a package as signed
-only when its own publisher key is built in; **a build without that key shows every package as unsigned, also a signed one** (`deploy/distill-plugin-signing.pub`; an empty file means no key).
+An unsigned plugin installs too, with a clear warning; a signature only says who published the package. Auditus shows a package as signed
+only when its own publisher key is built in; **a build without that key shows every package as unsigned, also a signed one** (`deploy/auditus-plugin-signing.pub`; an empty file means no key).
 **A build with that key refuses a package that is signed with any other key** (`signatureInvalid`). So do not sign a plugin of your own for
-other people with your own key: hand it out unsigned. `sign` is for the publisher of a Distill build.
+other people with your own key: hand it out unsigned. `sign` is for the publisher of an Auditus build.
 
-The publisher key of Distill itself is made once with `scripts/new-plugin-signing-key.ps1`. The private half exists only as the secret
-`DISTILL_PLUGIN_SIGNING_KEY` of the GitHub environment `distill-plugin-signing` (runs of `main` only, each approved by the owner). The
-workflow `plugin-sign` signs the packages in `Klacks.Distill.Plugins/packages/` and hands them over as an artifact with the updated
+The publisher key of Auditus itself is made once with `scripts/new-plugin-signing-key.ps1`. The private half exists only as the secret
+`AUDITUS_PLUGIN_SIGNING_KEY` of the GitHub environment `auditus-plugin-signing` (runs of `main` only, each approved by the owner). The
+workflow `plugin-sign` signs the packages in `CogiArt.Auditus.Plugins/packages/` and hands them over as an artifact with the updated
 `index.json`; they are checked and committed by hand. `signed` in `index.json` says for each package whether it carries a signature.
 
 Installing, updating, enabling and removing a plugin need an unrestricted session and write a security alert, because foreign code
@@ -471,14 +471,14 @@ uses; when it adds a host, a POST route or a new use of a secret, the install pr
 - [ ] The state is under 2,000 characters in the worst case and a run that stops early skips nothing.
 - [ ] No more than 20 calls in the worst case, and a plan for what happens when the limit stops a run.
 - [ ] Message ids are stable, characters are valid, `conversation` and `id` together are at most 98 characters.
-- [ ] `distill-plugin validate .` is clean and `distill-plugin run . --replay recordings` passes with no difference.
+- [ ] `auditus-plugin validate .` is clean and `auditus-plugin run . --replay recordings` passes with no difference.
 - [ ] The README says what the plugin reads, which hosts it reaches, which credential it needs, what it cannot do, and, if you did not run it against the real service, says so.
 - [ ] Translations exist for `de`, `en`, `fr`, `it` (or you accept the English fallback).
 - [ ] You ran it against the real channel (`--live`) at least once with your own account.
 
 ## 11. The tool: commands, options and exit codes
 
-`distill-plugin` is one program with five commands. It uses the classes of the Distill server (package reader, sandbox, guarded HTTP
+`auditus-plugin` is one program with five commands. It uses the classes of the Auditus server (package reader, sandbox, guarded HTTP
 client), so what it says is what the server will do.
 
 | Command | What it does |
@@ -493,7 +493,7 @@ client), so what it says is what the server will do.
 A package may be a project folder (its `dist/` is used; the tool warns when `dist/` differs from the sources, then run `npm run build`),
 a folder that already holds a built package, or a ZIP file.
 
-**Secrets.** A secret field is read from the environment variable `DISTILL_PLUGIN_SECRET_<KEY>` (the field key in capitals), or typed at a
+**Secrets.** A secret field is read from the environment variable `AUDITUS_PLUGIN_SECRET_<KEY>` (the field key in capitals), or typed at a
 hidden prompt when a person can type. When nobody can type and the variable is missing, the tool stops with exit code 7 and never
 prompts. A secret given as `--set` stops the tool with exit code 7 before anything is sent. No message and no log line contains a secret,
 and an option that is not known is named without its value.

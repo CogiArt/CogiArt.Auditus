@@ -5,17 +5,17 @@
 <#
 .SYNOPSIS
 Creates the signing key of the Signal helper releases (ECDSA P-256), stores the private key ONLY as the secret
-DISTILL_SM_SIGNING_KEY of the GitHub environment distill-sm-signing and writes the public key into deploy/distill-sm-signing.pub,
-which is compiled into Distill.
+AUDITUS_SM_SIGNING_KEY of the GitHub environment auditus-sm-signing and writes the public key into deploy/auditus-sm-signing.pub,
+which is compiled into Auditus.
 
 .DESCRIPTION
-When the environment distill-sm-signing does not exist yet, creates it (through `gh api`): the repository owner as required reviewer
+When the environment auditus-sm-signing does not exist yet, creates it (through `gh api`): the repository owner as required reviewer
 (every signing run waits for his approval) and deployment branches limited to main, so a branch pushed by anyone with write access
 cannot reach the key. An existing environment is never changed: its rules are only read, and a missing reviewer or branch rule is
 reported as a warning. The private key goes straight from memory to `gh secret set` on standard input; it is never written to a
 file and never printed. Prints only the public key (base64 SubjectPublicKeyInfo). Commit and push the changed
-deploy/distill-sm-signing.pub afterwards, then sign releases with the workflow sm-sign-release (or sm-build with release_tag), both
-started on main. A new key makes every manifest signed with the old one worthless: Distill then accepts no release signed before, so
+deploy/auditus-sm-signing.pub afterwards, then sign releases with the workflow sm-sign-release (or sm-build with release_tag), both
+started on main. A new key makes every manifest signed with the old one worthless: Auditus then accepts no release signed before, so
 the script refuses to replace an existing key or secret unless -Replace is given. Needs gh signed in with admin rights on the
 repository.
 
@@ -26,16 +26,16 @@ The GitHub repository that holds the environment and the secret.
 Allows replacing an existing key and secret (key rotation).
 #>
 param(
-    [string] $Repository = 'HeribertG/Klacks.Distill',
+    [string] $Repository = 'CogiArt/CogiArt.Auditus',
     [switch] $Replace
 )
 
 $ErrorActionPreference = 'Stop'
-$secretName = 'DISTILL_SM_SIGNING_KEY'
-$environmentName = 'distill-sm-signing'
+$secretName = 'AUDITUS_SM_SIGNING_KEY'
+$environmentName = 'auditus-sm-signing'
 $mainBranch = 'main'
 $environmentPath = "repos/$Repository/environments/$environmentName"
-$publicKeyFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy/distill-sm-signing.pub'
+$publicKeyFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy/auditus-sm-signing.pub'
 
 if ((Test-Path -LiteralPath $publicKeyFile) -and -not [string]::IsNullOrWhiteSpace([string](Get-Content -Raw -LiteralPath $publicKeyFile)) -and -not $Replace) {
     throw "$publicKeyFile already holds a key. Use -Replace to rotate it (manifests signed with the old key are then refused)."
@@ -79,7 +79,7 @@ try {
     $publicKey = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo())
     [System.IO.File]::WriteAllText($publicKeyFile, "$publicKey`n")
     Write-Output "Secret $secretName set in the environment $environmentName of $Repository."
-    Write-Output "Public key (written to deploy/distill-sm-signing.pub):"
+    Write-Output "Public key (written to deploy/auditus-sm-signing.pub):"
     Write-Output $publicKey
 }
 finally {

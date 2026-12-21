@@ -1,0 +1,374 @@
+{
+  "extName": {
+    "message": "Auditus Channel Vault"
+  },
+  "extDescription": {
+    "message": "Keeps the web logins of the services Auditus shows, encrypted with your vault password, and fills a login form only when you ask."
+  },
+  "commandFill": {
+    "message": "Fill the login form of this tab"
+  },
+  "badgeFilled": {
+    "message": "Login filled. Check it and click Sign in yourself."
+  },
+  "badgeLocked": {
+    "message": "Channel vault locked: nothing was filled. Click the icon, unlock, then try again"
+  },
+  "badgeRefused": {
+    "message": "Not filled: this page does not match the stored address, or it has no login form."
+  },
+  "badgeMissingPermission": {
+    "message": "The channel vault may not fill this page yet: save the login once in the extension"
+  },
+  "stateUnpaired": {
+    "message": "Not connected to Auditus"
+  },
+  "statePairingInvalid": {
+    "message": "The connection to Auditus is no longer valid: please connect again"
+  },
+  "stateTooOld": {
+    "message": "The extension is too old for this Auditus server"
+  },
+  "stateLocked": {
+    "message": "Vault locked"
+  },
+  "stateUnlocked": {
+    "message": "Vault unlocked"
+  },
+  "unlock": {
+    "message": "Unlock"
+  },
+  "unlockDuration": {
+    "message": "Unlocked in $1 ms"
+  },
+  "unlockBackoff": {
+    "message": "Too many wrong attempts. Next attempt in $1 s"
+  },
+  "lock": {
+    "message": "Lock"
+  },
+  "fillTab": {
+    "message": "Fill this tab"
+  },
+  "manage": {
+    "message": "Open the manage page: connection, vault password and logins"
+  },
+  "sectionConnection": {
+    "message": "Connection to Auditus"
+  },
+  "auditusAddress": {
+    "message": "Address of Auditus"
+  },
+  "pairingCode": {
+    "message": "Pairing code from Auditus"
+  },
+  "deviceName": {
+    "message": "Name of this computer (how you recognise it in Auditus)"
+  },
+  "pair": {
+    "message": "Connect"
+  },
+  "forget": {
+    "message": "Disconnect from Auditus"
+  },
+  "sectionPassword": {
+    "message": "Vault password"
+  },
+  "vaultPassword": {
+    "message": "Vault password"
+  },
+  "passwordNew": {
+    "message": "New vault password (at least 12 characters)"
+  },
+  "passwordRepeat": {
+    "message": "Repeat the new vault password"
+  },
+  "passwordTooShort": {
+    "message": "The vault password needs at least 12 characters."
+  },
+  "passwordMismatch": {
+    "message": "The two entries do not match."
+  },
+  "passwordLostWarning": {
+    "message": "If you forget the vault password, nobody can recover the logins. You then delete the vault in Auditus and enter them again."
+  },
+  "createVault": {
+    "message": "Set the vault password"
+  },
+  "changePassword": {
+    "message": "Change the vault password"
+  },
+  "sectionEntries": {
+    "message": "Logins"
+  },
+  "service": {
+    "message": "Service"
+  },
+  "loginUrl": {
+    "message": "Login address (https)"
+  },
+  "siteOrigins": {
+    "message": "Further addresses of the service (one per line, optional)"
+  },
+  "siteOriginsHint": {
+    "message": "The vault opens a link from Auditus itself only when it points exactly to the login address or to one of these addresses, for example https://www.instagram.com. It only ever fills on the login address."
+  },
+  "username": {
+    "message": "Username"
+  },
+  "password": {
+    "message": "Password"
+  },
+  "showPassword": {
+    "message": "Show password"
+  },
+  "hidePassword": {
+    "message": "Hide password"
+  },
+  "save": {
+    "message": "Save login"
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "deleteConfirm": {
+    "message": "Yes, delete"
+  },
+  "entryUnreadable": {
+    "message": "Not readable: please save it again"
+  },
+  "errorNetwork": {
+    "message": "Auditus cannot be reached."
+  },
+  "errorUnauthorized": {
+    "message": "The connection to Auditus is no longer valid. Please connect again."
+  },
+  "errorTooOld": {
+    "message": "The extension is too old for this Auditus server. Download it again in Auditus."
+  },
+  "errorConflict": {
+    "message": "The vault was changed or locked in the meantime. Please unlock and try again."
+  },
+  "errorInvalid": {
+    "message": "The input is not valid."
+  },
+  "errorCodeInvalid": {
+    "message": "The pairing code is wrong, expired or already used."
+  },
+  "errorTooManyDevices": {
+    "message": "Too many browsers are connected already. Remove one in Auditus first."
+  },
+  "errorTooManyEntries": {
+    "message": "The vault is full."
+  },
+  "errorServiceTaken": {
+    "message": "There is already a login for this service."
+  },
+  "errorAddress": {
+    "message": "The address is not valid. Allowed is https, and for Auditus on this computer also http://127.0.0.1."
+  },
+  "errorPermission": {
+    "message": "This does not work without the permission for this address."
+  },
+  "errorWrongPassword": {
+    "message": "The vault password is wrong."
+  },
+  "errorFailed": {
+    "message": "That did not work. Please try again."
+  },
+  "service_github": {
+    "message": "GitHub"
+  },
+  "service_facebook": {
+    "message": "Facebook"
+  },
+  "service_instagram": {
+    "message": "Instagram"
+  },
+  "service_linkedin": {
+    "message": "LinkedIn"
+  },
+  "service_reddit": {
+    "message": "Reddit"
+  },
+  "service_discord": {
+    "message": "Discord"
+  },
+  "service_tiktok": {
+    "message": "TikTok"
+  },
+  "service_snapchat": {
+    "message": "Snapchat"
+  },
+  "service_quora": {
+    "message": "Quora"
+  },
+  "service_pinterest": {
+    "message": "Pinterest"
+  },
+  "service_tumblr": {
+    "message": "Tumblr"
+  },
+  "service_teams": {
+    "message": "Microsoft Teams"
+  },
+  "service_meta": {
+    "message": "Meta account"
+  },
+  "service_slack": {
+    "message": "Slack"
+  },
+  "service_mastodon": {
+    "message": "Mastodon"
+  },
+  "service_misskey": {
+    "message": "Misskey"
+  },
+  "service_hackernews": {
+    "message": "Hacker News"
+  },
+  "service_discourse": {
+    "message": "Discourse"
+  },
+  "errorDuplicate": {
+    "message": "There are two logins for this service. Delete one of them first."
+  },
+  "errorPasswordRequired": {
+    "message": "Enter the password again when you change the login address or the further addresses."
+  },
+  "passwordDroppedHint": {
+    "message": "New address: please enter the password again."
+  },
+  "manageSubtitle": {
+    "message": "Connection to Auditus, vault password and stored logins"
+  },
+  "stateNoVault": {
+    "message": "Connected to Auditus, no vault password yet"
+  },
+  "nextUnpaired": {
+    "message": "Next step: connect the extension to Auditus. The steps are below under \"Connection to Auditus\"."
+  },
+  "nextPairingInvalid": {
+    "message": "Next step: create a new pairing code in Auditus and connect the extension again below."
+  },
+  "nextTooOld": {
+    "message": "Next step: download the extension again in Auditus (Settings, Channel vault), replace the extension folder with it and reload it in the browser. The pairing stays."
+  },
+  "nextNoVault": {
+    "message": "Next step: set a vault password below (at least 12 characters). Keep it safe, nobody can recover it."
+  },
+  "nextLocked": {
+    "message": "Next step: enter your vault password below and unlock the vault."
+  },
+  "nextUnlocked": {
+    "message": "Ready. Add logins below. The vault locks after 15 minutes without use, when the computer is locked or idle, or with the lock icon."
+  },
+  "popupNextUnpaired": {
+    "message": "Open the manage page (icon below) and connect the extension to Auditus."
+  },
+  "popupNextPairingInvalid": {
+    "message": "Open the manage page (icon below) and connect the extension with a new pairing code."
+  },
+  "popupNextTooOld": {
+    "message": "Download it again in Auditus (Settings, Channel vault). Until then it fills nothing."
+  },
+  "popupNextNoVault": {
+    "message": "Open the manage page (icon below) and set a vault password."
+  },
+  "popupNextLocked": {
+    "message": "Enter your vault password to unlock the vault."
+  },
+  "popupNextUnlocked": {
+    "message": "Ready. \"Open\" in Auditus fills the login, or fill this tab with the key icon."
+  },
+  "helpTitle": {
+    "message": "What is this?"
+  },
+  "helpConnection": {
+    "message": "The extension fetches the encrypted logins from your Auditus and stores new ones there. You pair it once: in Auditus you create a pairing code, here you enter it together with the address of Auditus. The browser asks once whether the extension may access that address. \"Disconnect\" forgets the pairing in this browser only; the logins stay in Auditus, and in Auditus you disconnect the browser completely under Settings › Channel vault."
+  },
+  "helpPassword": {
+    "message": "The vault password encrypts your logins here in the browser. It is not your Auditus password, and Auditus does not know it. Once unlocked, the vault stays open until you lock it, nothing happens for 15 minutes, or the computer is locked or idle. If you forget the password, nobody can recover the logins: you then delete the vault in Auditus and enter them again."
+  },
+  "helpEntries": {
+    "message": "One login per service: user name, password and the login address. When you click \"Open\" on a note in Auditus, the extension opens the login page and fills user name and password once; you click \"Sign in\" yourself. When you edit a login, its stored password stands masked in the field; the eye icon shows it. On the first save the browser asks whether the extension may access the login address."
+  },
+  "pairedWith": {
+    "message": "Connected to"
+  },
+  "forgetQuestion": {
+    "message": "Disconnect this browser? The vault is locked; the logins stay stored in Auditus."
+  },
+  "forgetConfirm": {
+    "message": "Yes, disconnect"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "pairStep1": {
+    "message": "In Auditus: Settings › Channel vault › Create a pairing code."
+  },
+  "pairStep2": {
+    "message": "Enter the address of Auditus and the code here (the code is valid for 10 minutes and only once)."
+  },
+  "pairStep3": {
+    "message": "Click the chain icon \"Connect\" and allow access to the address."
+  },
+  "auditusAddressHint": {
+    "message": "The address at which you open Auditus in the browser, for example https://auditus.example.ch. On this computer: http://127.0.0.1:5080 (not localhost)."
+  },
+  "addEntry": {
+    "message": "Add a login"
+  },
+  "editEntry": {
+    "message": "Edit login: $1"
+  },
+  "entrySaved": {
+    "message": "Login for $1 saved. \"Open\" in Auditus fills it from now on."
+  },
+  "entryDeleted": {
+    "message": "Login for $1 deleted."
+  },
+  "deleteQuestion": {
+    "message": "Delete the login for $1? This cannot be undone."
+  },
+  "entriesEmpty": {
+    "message": "No login stored yet. Add the first one with the plus icon."
+  },
+  "loginUrlHint": {
+    "message": "The page on which you sign in to the service. Filling happens only there."
+  },
+  "passwordChanged": {
+    "message": "Vault password changed."
+  },
+  "vaultCreated": {
+    "message": "Vault password set, the vault is unlocked. Now add your logins."
+  },
+  "pairedDone": {
+    "message": "Connected to Auditus."
+  },
+  "forgottenDone": {
+    "message": "Disconnected in this browser."
+  },
+  "lockedDone": {
+    "message": "Vault locked."
+  },
+  "fillNoEntry": {
+    "message": "Not filled: no login is stored for this site. Check the login address of the service on the manage page."
+  },
+  "fillWrongAddress": {
+    "message": "Not filled: the page is not on the address of the stored login."
+  },
+  "fillNoForm": {
+    "message": "Not filled: no login form was found on this page."
+  },
+  "fillForeignForm": {
+    "message": "Not filled: the form would send the login to another address."
+  },
+  "fillNotAllowed": {
+    "message": "Not filled: the browser did not let the extension access this page. Save the login once more on the manage page and allow the access."
+  }
+}

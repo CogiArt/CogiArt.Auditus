@@ -1,23 +1,23 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# Compose base of a Distill company server (docs/company-server.md). distill-instance adds one file per instance
-# (/opt/distill-company/instances/<name>.yaml) and passes the values of /etc/distill-company/server.env. Never edit by hand.
+# Compose base of an Auditus company server (docs/company-server.md). auditus-instance adds one file per instance
+# (/opt/auditus-company/instances/<name>.yaml) and passes the values of /etc/auditus-company/server.env. Never edit by hand.
 # Only caddy publishes ports (80/443 TCP; HTTP/3 is off). Docker bypasses UFW for published ports, so nothing else may publish one.
 services:
   caddy:
-    image: ${DISTILL_CADDY_IMAGE:?set in server.env}
+    image: ${AUDITUS_CADDY_IMAGE:?set in server.env}
     restart: unless-stopped
     ports:
-      - "${DISTILL_PUBLISH_PREFIX:-}${DISTILL_HTTP_PORT:-80}:80/tcp"
-      - "${DISTILL_PUBLISH_PREFIX:-}${DISTILL_HTTPS_PORT:-443}:443/tcp"
+      - "${AUDITUS_PUBLISH_PREFIX:-}${AUDITUS_HTTP_PORT:-80}:80/tcp"
+      - "${AUDITUS_PUBLISH_PREFIX:-}${AUDITUS_HTTPS_PORT:-443}:443/tcp"
     environment:
-      DISTILL_ACME_EMAIL: ${DISTILL_ACME_EMAIL:?set in server.env}
+      AUDITUS_ACME_EMAIL: ${AUDITUS_ACME_EMAIL:?set in server.env}
     env_file:
-      - path: ${DISTILL_COMPANY_ETC:?}/caddy/dns.env
+      - path: ${AUDITUS_COMPANY_ETC:?}/caddy/dns.env
         required: false
     volumes:
-      - ${DISTILL_COMPANY_ETC:?}/caddy/conf:/etc/caddy:ro
-      - ${DISTILL_COMPANY_ETC:?}/caddy/certificates:/etc/caddy-certificates:ro
+      - ${AUDITUS_COMPANY_ETC:?}/caddy/conf:/etc/caddy:ro
+      - ${AUDITUS_COMPANY_ETC:?}/caddy/certificates:/etc/caddy-certificates:ro
       - caddy_data:/data
       - caddy_config:/config
     read_only: true
@@ -30,15 +30,15 @@ services:
       edge: {}
 
   postgres:
-    image: ${DISTILL_POSTGRES_IMAGE:?set in server.env}
+    image: ${AUDITUS_POSTGRES_IMAGE:?set in server.env}
     restart: unless-stopped
-    command: ["postgres", "-c", "hba_file=/etc/distill-postgres/hba/pg_hba.conf", "-c", "password_encryption=scram-sha-256", "-c", "listen_addresses=*"]
+    command: ["postgres", "-c", "hba_file=/etc/auditus-postgres/hba/pg_hba.conf", "-c", "password_encryption=scram-sha-256", "-c", "listen_addresses=*"]
     environment:
-      POSTGRES_PASSWORD_FILE: /run/distill-postgres/password
+      POSTGRES_PASSWORD_FILE: /run/auditus-postgres/password
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ${DISTILL_COMPANY_ETC:?}/postgres/hba:/etc/distill-postgres/hba:ro
-      - ${DISTILL_COMPANY_ETC:?}/postgres/superuser:/run/distill-postgres:ro
+      - ${AUDITUS_COMPANY_ETC:?}/postgres/hba:/etc/auditus-postgres/hba:ro
+      - ${AUDITUS_COMPANY_ETC:?}/postgres/superuser:/run/auditus-postgres:ro
     shm_size: 256m
     read_only: true
     tmpfs: [/tmp, /var/run/postgresql]
@@ -52,19 +52,19 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 10s
 
-  distill-stt:
-    image: ${DISTILL_STT_IMAGE:?set in server.env}
+  auditus-stt:
+    image: ${AUDITUS_STT_IMAGE:?set in server.env}
     restart: unless-stopped
     env_file:
-      - path: ${DISTILL_COMPANY_ETC:?}/stt/stt.env
+      - path: ${AUDITUS_COMPANY_ETC:?}/stt/stt.env
     environment:
-      AllowedHosts: "distill-stt;localhost;127.0.0.1"
-      Stt__ClientKeyFile: /run/distill-stt/client-keys
+      AllowedHosts: "auditus-stt;localhost;127.0.0.1"
+      Stt__ClientKeyFile: /run/auditus-stt/client-keys
       Stt__IdleUnloadSeconds: "300"
     volumes:
       - stt_models:/models
-      - ${DISTILL_COMPANY_ETC:?}/stt/clients:/run/distill-stt:ro
-    mem_limit: ${DISTILL_STT_MEMORY:-3g}
+      - ${AUDITUS_COMPANY_ETC:?}/stt/clients:/run/auditus-stt:ro
+    mem_limit: ${AUDITUS_STT_MEMORY:-3g}
     pids_limit: 256
     read_only: true
     tmpfs: [/tmp]

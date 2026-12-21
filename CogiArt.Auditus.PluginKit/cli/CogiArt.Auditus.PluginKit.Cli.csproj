@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>auditus-plugin</AssemblyName>
+    <RootNamespace>CogiArt.Auditus.PluginKit.Cli</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\CogiArt.Auditus.Api\CogiArt.Auditus.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\template\**\*" Exclude="..\template\node_modules\**;..\template\dist\**" Link="template\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,12 +1,12 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Origin: copy of Klacks.Api deploy/native/Assert-PeMachine.ps1 at Klacks.Api commit 72944bdb4a51 (2026-11-21, unchanged on
-# origin/main on 2026-12-15). Changed for Distill: runs under
+# origin/main on 2026-12-15). Changed for Auditus: runs under
 # Windows PowerShell 5.1 (no #Requires -Version 7; the file list is filtered by extension instead of -LiteralPath with -Include),
 # only the Windows runtime identifiers (no osx-arm64, so no early return for it). The check itself is unchanged; a fix there
 # belongs into both copies.
 #
-# PE gate of a Distill bundle: every .exe/.dll/.node file below Root must run on the machine of the runtime identifier.
+# PE gate of an Auditus bundle: every .exe/.dll/.node file below Root must run on the machine of the runtime identifier.
 # Accepted are native files of exactly that machine (win-x64 0x8664, win-arm64 0xAA64) and managed files that are pure IL
 # (CLR header, machine 0x014C = AnyCPU) or compiled for that machine (ReadyToRun). Anything else - an x64 DLL in an arm64
 # bundle, an arm64EC or x86 native file - is listed and throws, so build-windows-bundle.ps1 never hands such a bundle on.

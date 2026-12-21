@@ -1,13 +1,13 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# Builds one unsigned Distill bundle folder for Windows (spec docs/superpowers/specs/2026-12-14-klacks-distill-windows-installer-design.md
+# Builds one unsigned Auditus bundle folder for Windows (spec docs/superpowers/specs/2026-12-14-cogiart-auditus-windows-installer-design.md
 # in the super repository, section 3.1), the Windows counterpart of deploy/build-release.sh. Runs under Windows PowerShell 5.1 and
 # PowerShell 7, from a checkout of this repository (never from a copy of the script alone):
-#   - the UI (npm ci --ignore-scripts, npm run build) into Klacks.Distill.Api\wwwroot, as on Linux;
+#   - the UI (npm ci --ignore-scripts, npm run build) into CogiArt.Auditus.Api\wwwroot, as on Linux;
 #   - app\  the API, dotnet publish -r <Rid> --self-contained false -p:Version=<Version> (framework-dependent: the PC needs the
-#           .NET and ASP.NET Core runtimes 10.0, the installer checks them), with the apphost Klacks.Distill.Api.exe the Windows
+#           .NET and ASP.NET Core runtimes 10.0, the installer checks them), with the apphost CogiArt.Auditus.Api.exe the Windows
 #           service runs; the published product version must equal -Version;
-#   - app\vault-extension\distill-channel-vault-chromium.zip and -firefox.zip  the channel vault's browser extension from the
+#   - app\vault-extension\auditus-channel-vault-chromium.zip and -firefox.zip  the channel vault's browser extension from the
 #           store build (npm ci --ignore-scripts, npm run build:store into the work folder), one package per browser family with
 #           its own manifest, manifest.json at the top of each zip, outside wwwroot as on Linux;
 #   - stt\  Klacks.Stt at the tag v<deploy/stt-version>, which must be exactly the commit of deploy/stt-commit (a moved tag stops
@@ -15,20 +15,20 @@
 #   - app\ and stt\ keep only appsettings.json: every other appsettings*.json (appsettings.Development.json, and any local file
 #           that git ignores but the publish would copy) is removed, so a local setting never ships;
 #   - RELEASE  version, commit, whether the source tree had changes, rid, Stt tag and commit, the minimum runtime versions (from
-#           the runtimeconfig files), SHA-256 of both extension zips, and "common <commit>" when the commit pins Klacks.Common.
-# The Klacks.Common library (git submodule common/Klacks.Common, compiled into UI and API from its sources): when HEAD pins it, an
+#           the runtimeconfig files), SHA-256 of both extension zips, and "common <commit>" when the commit pins CogiArt.Common.
+# The CogiArt.Common library (git submodule common/CogiArt.Common, compiled into UI and API from its sources): when HEAD pins it, an
 # uninitialised submodule is initialised (git submodule update --init), the checked-out library must be exactly the gitlink commit of
-# HEAD, and the published API must carry Klacks.Common.Api.dll.
-# Not in the bundle: the WhatsApp helper and distill-sm (no WhatsApp on the PC; the Signal helper keeps its own download button),
-# INSTALL-WITH-AI.md (a guide for the Linux server), and updater\ (Klacks.Distill.Updater comes with package P7).
+# HEAD, and the published API must carry CogiArt.Common.Api.dll.
+# Not in the bundle: the WhatsApp helper and auditus-sm (no WhatsApp on the PC; the Signal helper keeps its own download button),
+# INSTALL-WITH-AI.md (a guide for the Linux server), and updater\ (CogiArt.Auditus.Updater comes with package P7).
 # Before RELEASE is written, Assert-PeMachine.ps1 checks that every PE file matches -Rid or is pure IL. The result is a folder,
 # not a ZIP: the ZIP and its SHA-256 are made after the Authenticode signing (spec 8.3, package P6).
 # A source tree with uncommitted changes stops the build unless -AllowModifiedTree is given; RELEASE then says "tree modified".
 #
 # Parameters: Rid = win-x64 or win-arm64; Version = SemVer of the product (X.Y.Z or X.Y.Z-label); OutputDirectory = where the
-# folder distill-<Version>-<Rid> is written (an existing one is replaced); AllowModifiedTree = build from a tree with changes.
+# folder auditus-<Version>-<Rid> is written (an existing one is replaced); AllowModifiedTree = build from a tree with changes.
 #
-# Example: powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-windows-bundle.ps1 -Rid win-x64 -Version 1.0.0 -OutputDirectory C:\build\distill
+# Example: powershell -NoProfile -ExecutionPolicy Bypass -File deploy\windows\build-windows-bundle.ps1 -Rid win-x64 -Version 1.0.0 -OutputDirectory C:\build\auditus
 
 #Requires -Version 5.1
 
@@ -46,7 +46,7 @@ Set-StrictMode -Version Latest
 $SttRepository = 'https://github.com/HeribertG/Klacks.Stt.git'
 $SttVersionPattern = '^\d+\.\d+\.\d+\z'
 $CommitPattern = '^[0-9a-f]{40}\z'
-$CommonPath = 'common/Klacks.Common'
+$CommonPath = 'common/CogiArt.Common'
 $GitlinkMode = '160000'
 $ShippedSettingsFile = 'appsettings.json'
 $BuildMetadataSeparator = '+'
@@ -140,10 +140,10 @@ function Get-RuntimeMinimums([string[]]$RuntimeConfigFiles) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$apiProject = Join-Path $repoRoot 'Klacks.Distill.Api\Klacks.Distill.Api.csproj'
-$uiFolder = Join-Path $repoRoot 'Klacks.Distill.Ui'
-$extensionFolder = Join-Path $repoRoot 'Klacks.Distill.Extension'
-$builtUiIndex = Join-Path $repoRoot 'Klacks.Distill.Api\wwwroot\index.html'
+$apiProject = Join-Path $repoRoot 'CogiArt.Auditus.Api\CogiArt.Auditus.Api.csproj'
+$uiFolder = Join-Path $repoRoot 'CogiArt.Auditus.Ui'
+$extensionFolder = Join-Path $repoRoot 'CogiArt.Auditus.Extension'
+$builtUiIndex = Join-Path $repoRoot 'CogiArt.Auditus.Api\wwwroot\index.html'
 
 $sttVersion = Read-Pin (Join-Path $repoRoot 'deploy\stt-version') $SttVersionPattern 'X.Y.Z'
 $sttCommit = Read-Pin (Join-Path $repoRoot 'deploy\stt-commit') $CommitPattern 'a full commit hash'
@@ -156,7 +156,7 @@ if ($changes -and -not $AllowModifiedTree) {
 }
 
 $commonCommit = ''
-$commonEntry = Read-NativeLine 'git ls-tree of the Klacks.Common gitlink' { git -C $repoRoot ls-tree HEAD $CommonPath }
+$commonEntry = Read-NativeLine 'git ls-tree of the CogiArt.Common gitlink' { git -C $repoRoot ls-tree HEAD $CommonPath }
 if ($commonEntry) {
     $commonFields = $commonEntry -split '\s+'
     if ($commonFields.Count -ne 4 -or $commonFields[0] -ne $GitlinkMode -or $commonFields[2] -notmatch $CommitPattern) {
@@ -165,17 +165,17 @@ if ($commonEntry) {
     $commonCommit = $commonFields[2]
     $commonFolder = Join-Path $repoRoot $CommonPath
     if (-not (Test-Path -LiteralPath (Join-Path $commonFolder '.git'))) {
-        Write-Host "== Klacks.Common: initialising the submodule $CommonPath"
+        Write-Host "== CogiArt.Common: initialising the submodule $CommonPath"
         Invoke-Native 'git submodule update --init' { git -C $repoRoot submodule update --init -- $CommonPath }
     }
-    $commonHead = Read-NativeLine 'git rev-parse of Klacks.Common' { git -C $commonFolder rev-parse HEAD }
+    $commonHead = Read-NativeLine 'git rev-parse of CogiArt.Common' { git -C $commonFolder rev-parse HEAD }
     if ($commonHead -ne $commonCommit) { throw "$CommonPath is $commonHead, not the pinned commit $commonCommit of the gitlink." }
-    Write-Host "== Klacks.Common $commonCommit"
+    Write-Host "== CogiArt.Common $commonCommit"
 }
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $output = (Resolve-Path -LiteralPath $OutputDirectory).Path
-$stage = Join-Path $output "distill-$Version-$Rid"
+$stage = Join-Path $output "auditus-$Version-$Rid"
 $work = Join-Path $output "work-$Rid"
 foreach ($folder in @($stage, $work)) {
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
@@ -185,7 +185,7 @@ New-Item -ItemType Directory -Force -Path $stage, $work | Out-Null
 try {
     Write-Host '== UI'
     Invoke-NpmBuild $uiFolder
-    Assert-File $builtUiIndex 'The UI build left no index.html in Klacks.Distill.Api\wwwroot.'
+    Assert-File $builtUiIndex 'The UI build left no index.html in CogiArt.Auditus.Api\wwwroot.'
 
     Write-Host "== API $Version $Rid"
     $app = Join-Path $stage 'app'
@@ -193,25 +193,25 @@ try {
         dotnet publish $apiProject -c Release -r $Rid --self-contained false "-p:Version=$Version" -o $app -v quiet -nologo
     }
     Remove-LocalSettings $app
-    Assert-File (Join-Path $app 'Klacks.Distill.Api.exe') 'The API publish has no Klacks.Distill.Api.exe (the Windows service needs the apphost).'
+    Assert-File (Join-Path $app 'CogiArt.Auditus.Api.exe') 'The API publish has no CogiArt.Auditus.Api.exe (the Windows service needs the apphost).'
     Assert-File (Join-Path $app 'wwwroot\index.html') 'The API publish carries no wwwroot\index.html.'
-    if ($commonCommit) { Assert-File (Join-Path $app 'Klacks.Common.Api.dll') 'The API publish carries no Klacks.Common.Api.dll.' }
-    $published = (Get-Item -LiteralPath (Join-Path $app 'Klacks.Distill.Api.dll')).VersionInfo.ProductVersion
+    if ($commonCommit) { Assert-File (Join-Path $app 'CogiArt.Common.Api.dll') 'The API publish carries no CogiArt.Common.Api.dll.' }
+    $published = (Get-Item -LiteralPath (Join-Path $app 'CogiArt.Auditus.Api.dll')).VersionInfo.ProductVersion
     $publishedVersion = $published.Split($BuildMetadataSeparator)[0]
     if ($publishedVersion -ne $Version) { throw "The published API reports version '$published', expected '$Version'." }
 
     Write-Host '== Vault extension'
     $extensionVersion = (Get-Content -Raw -LiteralPath (Join-Path $extensionFolder 'package.json') | ConvertFrom-Json).version
-    if ($extensionVersion -notmatch '^\d+\.\d+\.\d+\z') { throw 'Klacks.Distill.Extension\package.json has no X.Y.Z version.' }
+    if ($extensionVersion -notmatch '^\d+\.\d+\.\d+\z') { throw 'CogiArt.Auditus.Extension\package.json has no X.Y.Z version.' }
     $extensionStore = Join-Path $work 'extension-store'
     Invoke-NpmStoreBuild $extensionFolder $extensionStore
     $extensionTarget = Join-Path $app 'vault-extension'
     New-Item -ItemType Directory -Force -Path $extensionTarget | Out-Null
     $extensionSha = @{}
     foreach ($family in $ExtensionFamilies) {
-        $package = Join-Path $extensionStore "distill-channel-vault-$extensionVersion-$family.zip"
+        $package = Join-Path $extensionStore "auditus-channel-vault-$extensionVersion-$family.zip"
         Assert-File $package "The store build left no $family package."
-        $packed = Join-Path $extensionTarget "distill-channel-vault-$family.zip"
+        $packed = Join-Path $extensionTarget "auditus-channel-vault-$family.zip"
         Copy-Item -LiteralPath $package -Destination $packed
         $extensionSha[$family] = (Get-FileHash -Algorithm SHA256 -LiteralPath $packed).Hash.ToLowerInvariant()
     }

@@ -2,25 +2,25 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # End-to-end run of a company server in real containers (Task 21), isolated from everything else on the machine: Compose project
-# distill-d1e2e, every path in the work folder, its own subnet base, Caddy published only on 127.0.0.1:18080/18443, instance names
+# auditus-d1e2e, every path in the work folder, its own subnet base, Caddy published only on 127.0.0.1:18080/18443, instance names
 # that start with d1e2e (their container names are not project-scoped). The egress rules use chains named after the project and
 # match only the e2e subnet base. Everything is torn down on every exit (also Ctrl-C), and the teardown is proved at the end.
 #
-# Usage (as root): e2e.sh <distill-image> <stt-image> <work-folder> [<subnet-base> [<client-subnet>]]
+# Usage (as root): e2e.sh <auditus-image> <stt-image> <work-folder> [<subnet-base> [<client-subnet>]]
 #   The work folder must not exist. age and age-keygen must be in PATH. Set E2E_BIG_DATABASE_MB (for example 1024) to time the
 #   in-cluster copy of a database of that size (the [check] of Task 19); 0 (default) skips it.
 set -uo pipefail
 
-readonly image="${1:?distill image}" stt_image="${2:?stt image}" work_given="${3:?work folder}"
+readonly image="${1:?auditus image}" stt_image="${2:?stt image}" work_given="${3:?work folder}"
 readonly base="${4:-10.247.0.0}" client_subnet="${5:-10.248.0.0/24}"
-readonly project="distill-d1e2e"
+readonly project="auditus-d1e2e"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 readonly here repo
 readonly anna="d1e2eanna" bob="d1e2ebob" carol="d1e2ecarol"
-readonly domain="distill.test"
+readonly domain="auditus.test"
 readonly label="com.docker.compose.project=$project"
-readonly own_label="distill-d1e2e.test=1"
+readonly own_label="auditus-d1e2e.test=1"
 readonly client_network="${project}_client"
 client_prefix="${client_subnet%/*}"
 readonly caddy_client_ip="${client_prefix%.*}.10"
@@ -39,7 +39,7 @@ expect_not() { local what="$1"; shift; if "$@"; then fail "$what"; else pass "$w
 work="$(realpath -m -- "$work_given")"
 readonly work
 [[ "$work" == /*/* ]] || { note "The work folder must not be / or a folder right below it."; exit 2; }
-for system_dir in /etc /opt /root /usr /srv/distill-company; do
+for system_dir in /etc /opt /root /usr /srv/auditus-company; do
   [[ "$work" != "$system_dir" && "$work" != "$system_dir"/* ]] || { note "The work folder must not be $system_dir or below."; exit 2; }
 done
 [[ ! -e "$work" && ! -L "$work" ]] || { note "$work exists; give a new work folder."; exit 2; }
@@ -50,16 +50,16 @@ done
 [[ -z "$(docker ps -aq --filter "label=$label")$(docker volume ls -q --filter "label=$label")$(docker network ls -q --filter "label=$label")$(docker ps -aq --filter "label=$own_label")$(docker network ls -q --filter "label=$own_label")" ]] \
   || { note "Something of the project $project exists already; nothing was started."; exit 2; }
 for name in "$anna" "$bob" "$carol"; do
-  ! docker inspect "distill-$name" > /dev/null 2>&1 || { note "A container distill-$name exists already."; exit 2; }
+  ! docker inspect "auditus-$name" > /dev/null 2>&1 || { note "A container auditus-$name exists already."; exit 2; }
 done
 ! grep -qE "^(${base%.*.*}\.|${client_subnet%.*.*}\.)" <<< "$(ip -4 route)" || { note "$base or $client_subnet is routed already."; exit 2; }
 ! grep -qE ':(18080|18443) ' <<< "$(ss -ltn)" || { note "18080 or 18443 is in use."; exit 2; }
 
-export DISTILL_TEST_MODE=1 DISTILL_PROJECT="$project" DISTILL_DOCKER=docker DISTILL_IPTABLES=iptables
-export DISTILL_COMPANY_ETC="$work/etc" DISTILL_COMPANY_OPT="$work/opt" DISTILL_COMPANY_BACKUPS="$work/backups"
-export DISTILL_BACKUP_IDENTITY="$work/backup-identity.txt" DISTILL_INSTALL_HOST_INTEGRATION=0 DISTILL_RELEASE_DIR="$work/releases"
-export DISTILL_HEALTH_PAUSE_SECONDS=2 DISTILL_PUBLISH_PREFIX="127.0.0.1:" DISTILL_HTTP_PORT=18080 DISTILL_HTTPS_PORT=18443 DISTILL_API_MEMORY=768m DISTILL_STT_MEMORY=1g
-tool="$work/opt/current/distill-instance"
+export AUDITUS_TEST_MODE=1 AUDITUS_PROJECT="$project" AUDITUS_DOCKER=docker AUDITUS_IPTABLES=iptables
+export AUDITUS_COMPANY_ETC="$work/etc" AUDITUS_COMPANY_OPT="$work/opt" AUDITUS_COMPANY_BACKUPS="$work/backups"
+export AUDITUS_BACKUP_IDENTITY="$work/backup-identity.txt" AUDITUS_INSTALL_HOST_INTEGRATION=0 AUDITUS_RELEASE_DIR="$work/releases"
+export AUDITUS_HEALTH_PAUSE_SECONDS=2 AUDITUS_PUBLISH_PREFIX="127.0.0.1:" AUDITUS_HTTP_PORT=18080 AUDITUS_HTTPS_PORT=18443 AUDITUS_API_MEMORY=768m AUDITUS_STT_MEMORY=1g
+tool="$work/opt/current/auditus-instance"
 
 teardown() {
   set +e
@@ -68,7 +68,7 @@ teardown() {
   [[ -n "${caddy_attacher:-}" ]] && { kill "$caddy_attacher"; wait "$caddy_attacher"; } 2> /dev/null
   [[ -x "$tool" ]] && bash "$tool" firewall --remove > /dev/null 2>&1
   local chain hook
-  for chain in "DISTILL-$project-F:DOCKER-USER" "DISTILL-$project-I:INPUT"; do
+  for chain in "AUDITUS-$project-F:DOCKER-USER" "AUDITUS-$project-I:INPUT"; do
     hook="${chain#*:}"; chain="${chain%%:*}"
     while iptables -w -D "$hook" -j "$chain" 2> /dev/null; do :; done
     iptables -w -F "$chain" 2> /dev/null; iptables -w -X "$chain" 2> /dev/null
@@ -76,7 +76,7 @@ teardown() {
   docker ps -aq --filter "label=$own_label" | xargs -r docker rm -fv > /dev/null 2>&1
   docker ps -aq --filter "label=$label" | xargs -r docker rm -fv > /dev/null 2>&1
   local name
-  for name in "$anna" "$bob" "$carol"; do docker rm -fv "distill-$name" > /dev/null 2>&1; done
+  for name in "$anna" "$bob" "$carol"; do docker rm -fv "auditus-$name" > /dev/null 2>&1; done
   docker volume ls -q --filter "label=$label" | xargs -r docker volume rm > /dev/null 2>&1
   docker network rm "$client_network" "${project}_models_egress" > /dev/null 2>&1
   docker network ls -q --filter "label=$own_label" | xargs -r docker network rm > /dev/null 2>&1
@@ -85,8 +85,8 @@ teardown() {
   local left
   left="$(docker ps -aq --filter "label=$label"; docker ps -aq --filter "label=$own_label"; docker volume ls -q --filter "label=$label"
     docker network ls -q --filter "label=$label"; docker network ls -q --filter "label=$own_label"
-    for name in "$anna" "$bob" "$carol"; do docker ps -aq --filter "name=^distill-$name$"; done
-    iptables -w -S | grep -- "DISTILL-$project"; [[ ! -e "$work" ]] || echo "$work")"
+    for name in "$anna" "$bob" "$carol"; do docker ps -aq --filter "name=^auditus-$name$"; done
+    iptables -w -S | grep -- "AUDITUS-$project"; [[ ! -e "$work" ]] || echo "$work")"
   if [[ -n "$left" ]]; then note "LEFT OVER:"; note "$left"; teardown_status=1; else note "nothing of the run is left"; fi
 }
 teardown_status=0
@@ -106,11 +106,11 @@ compose() {
   docker compose --project-name "$project" --project-directory "$work/opt" --env-file "$work/etc/server.env" "${files[@]}" "$@"
 }
 superuser() { compose exec -T -u postgres postgres psql -tAq -v ON_ERROR_STOP=1 -d "${2:-postgres}" -c "$1"; }
-ids() { local service; for service in caddy postgres distill-stt; do printf '%s=%s ' "$service" "$(compose ps -q "$service" | cut -c1-12)"; done; }
-from_api() { docker exec "distill-$1" timeout 3 bash -c "exec 3<>/dev/tcp/$2/$3" > /dev/null 2>&1; }
+ids() { local service; for service in caddy postgres auditus-stt; do printf '%s=%s ' "$service" "$(compose ps -q "$service" | cut -c1-12)"; done; }
+from_api() { docker exec "auditus-$1" timeout 3 bash -c "exec 3<>/dev/tcp/$2/$3" > /dev/null 2>&1; }
 stt_status() {
-  docker exec -i "distill-$1" bash -c 'read -r key; exec 3<>/dev/tcp/distill-stt/8000 || exit 1
-    printf "%s %s HTTP/1.1\r\nHost: distill-stt\r\nAuthorization: Bearer %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" "$1" "$2" "$key" >&3
+  docker exec -i "auditus-$1" bash -c 'read -r key; exec 3<>/dev/tcp/auditus-stt/8000 || exit 1
+    printf "%s %s HTTP/1.1\r\nHost: auditus-stt\r\nAuthorization: Bearer %s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" "$1" "$2" "$key" >&3
     head -n1 <&3 | cut -d" " -f2' _ "$2" "$3"
 }
 https_status() { docker run --rm --label "$own_label" --network "$1" --add-host "$3.$domain:$2" "$caddy_image" \
@@ -127,13 +127,13 @@ check_published() {
 loopback_status() { curl -sk -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$1.$domain:18443:127.0.0.1" "https://$1.$domain:18443/api/session"; }
 
 note "== Release bundle 2027.01.1"
-bundle="$work/bundle/distill-company-2027.01.1"
+bundle="$work/bundle/auditus-company-2027.01.1"
 mkdir -p "$bundle"
-cp -R "$repo/company-server/templates" "$repo/company-server/systemd" "$repo/company-server/distill-instance" "$repo/company-server/install-server.sh" "$bundle/"
-chmod 0755 "$bundle/distill-instance" "$bundle/install-server.sh"
-caddy_image="$(value_of "$repo/company-server/images.lock" DISTILL_CADDY_IMAGE)"
-postgres_image="$(value_of "$repo/company-server/images.lock" DISTILL_POSTGRES_IMAGE)"
-printf 'DISTILL_VERSION=2027.01.1\nDISTILL_IMAGE=%s\nDISTILL_STT_IMAGE=%s\nDISTILL_CADDY_IMAGE=%s\nDISTILL_POSTGRES_IMAGE=%s\n' \
+cp -R "$repo/company-server/templates" "$repo/company-server/systemd" "$repo/company-server/auditus-instance" "$repo/company-server/install-server.sh" "$bundle/"
+chmod 0755 "$bundle/auditus-instance" "$bundle/install-server.sh"
+caddy_image="$(value_of "$repo/company-server/images.lock" AUDITUS_CADDY_IMAGE)"
+postgres_image="$(value_of "$repo/company-server/images.lock" AUDITUS_POSTGRES_IMAGE)"
+printf 'AUDITUS_VERSION=2027.01.1\nAUDITUS_IMAGE=%s\nAUDITUS_STT_IMAGE=%s\nAUDITUS_CADDY_IMAGE=%s\nAUDITUS_POSTGRES_IMAGE=%s\n' \
   "$image" "$stt_image" "$caddy_image" "$postgres_image" > "$bundle/images.env"
 openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 2 -subj "/CN=*.$domain" -addext "subjectAltName=DNS:*.$domain" \
   -keyout "$work/privkey.pem" -out "$work/fullchain.pem" 2> /dev/null
@@ -166,10 +166,10 @@ anna_db_ip="$(instance_ip "$anna" PG_DB_IP)"
 password_of() { sed -n 's/.*;Password=//p' "$work/etc/instances/$1/secrets/ConnectionStrings__Default"; }
 psql_from() {
   PGPASSWORD="$(password_of "$2")" docker run --rm --label "$own_label" --network "${project}_$1_db" -e PGPASSWORD "$postgres_image" \
-    psql -h "$anna_db_ip" -U "distill_$2" -d "distill_$3" -tAc 'select 1' > /dev/null 2>&1
+    psql -h "$anna_db_ip" -U "auditus_$2" -d "auditus_$3" -tAc 'select 1' > /dev/null 2>&1
 }
-expect "anna's role reaches distill_anna" psql_from "$anna" "$anna" "$anna"
-expect_not "anna's role does not reach distill_bob" psql_from "$anna" "$anna" "$bob"
+expect "anna's role reaches auditus_anna" psql_from "$anna" "$anna" "$anna"
+expect_not "anna's role does not reach auditus_bob" psql_from "$anna" "$anna" "$bob"
 expect_not "bob's role does not get in from anna's network" psql_from "$anna" "$bob" "$bob"
 
 note "== 4 network isolation and egress rules"
@@ -179,7 +179,7 @@ expect "all addresses known ($anna_db_ip $bob_api_ip $bob_db_ip $bob_stt_ip $gat
 expect "control: bob reaches postgres on his network" from_api "$bob" "$bob_db_ip" 5432
 expect "control: bob reaches the speech service on his network" from_api "$bob" "$bob_stt_ip" 8000
 expect "control: bob reaches his own API port" from_api "$bob" "$bob_api_ip" 8080
-forward_chain="DISTILL-$project-F"; input_chain="DISTILL-$project-I"
+forward_chain="AUDITUS-$project-F"; input_chain="AUDITUS-$project-I"
 drops() { iptables -w -nvxL "$1" | awk '$3 == "DROP" { sum += $1 } END { print sum + 0 }'; }
 blocked_by() { local chain="$1" before; shift; before="$(drops "$chain")"; ! "$@" && (( $(drops "$chain") > before )); }
 expect "anna does not reach bob's API $bob_api_ip:8080 (dropped by $forward_chain)" blocked_by "$forward_chain" from_api "$anna" "$bob_api_ip" 8080
@@ -192,7 +192,7 @@ iptables -w -nvL "$forward_chain"; iptables -w -nvL "$input_chain"
 
 note "== 4b the egress rules never wait for the tool lock (a backup or an update)"
 lock_held="$work/tool-lock-held"; lock_released="$work/tool-lock-released"
-flock "$work/etc/distill-instance.lock" bash -c 'touch "$1"; for _ in $(seq 600); do [[ -e "$2" ]] && break; sleep 0.2; done' \
+flock "$work/etc/auditus-instance.lock" bash -c 'touch "$1"; for _ in $(seq 600); do [[ -e "$2" ]] && break; sleep 0.2; done' \
   _ "$lock_held" "$lock_released" &
 lock_holder=$!
 for _ in $(seq 100); do [[ -e "$lock_held" ]] && break; sleep 0.1; done
@@ -205,7 +205,7 @@ expect "after the new apply anna still does not reach the host (dropped by $inpu
 touch "$lock_released"; wait "$lock_holder"
 
 note "== 5 speech keys"
-stt_key() { cat "$work/etc/instances/$1/secrets/Distill__Speech__ApiKey"; }
+stt_key() { cat "$work/etc/instances/$1/secrets/Auditus__Speech__ApiKey"; }
 expect "anna's key lists the models (200)" test "$(stt_key "$anna" | stt_status "$anna" GET /v1/models)" = 200
 status="$(stt_key "$anna" | stt_status "$anna" POST /v1/models/x)"
 expect "anna's key cannot install a model ($status)" test "$status" = 401 -o "$status" = 403
@@ -246,41 +246,41 @@ expect "key ring tar holds key ring, certificate and password ($listing)" \
   grep -q 'data/keyring.*certificate/keyring-certificate.pfx.*certificate-password' <<< "$listing"
 
 note "== 8 update: failure rolls back, leftover copy, success"
-superuser "CREATE TABLE e2e_marker (note text); INSERT INTO e2e_marker VALUES ('written before the update');" "distill_$anna" > /dev/null
+superuser "CREATE TABLE e2e_marker (note text); INSERT INTO e2e_marker VALUES ('written before the update');" "auditus_$anna" > /dev/null
 make_release() {
-  local version="$1" api_image="$2" folder="$work/releases/distill-company-$1"
+  local version="$1" api_image="$2" folder="$work/releases/auditus-company-$1"
   cp -R "$bundle" "$folder"
-  sed -i "s|^DISTILL_VERSION=.*|DISTILL_VERSION=$version|; s|^DISTILL_IMAGE=.*|DISTILL_IMAGE=$api_image|" "$folder/images.env"
-  ( cd "$work/releases" && tar -czf "distill-company-$version.tar.gz" "distill-company-$version" \
-      && sha256sum "distill-company-$version.tar.gz" > "SHA256SUMS-$version" && rm -rf "distill-company-$version" )
+  sed -i "s|^AUDITUS_VERSION=.*|AUDITUS_VERSION=$version|; s|^AUDITUS_IMAGE=.*|AUDITUS_IMAGE=$api_image|" "$folder/images.env"
+  ( cd "$work/releases" && tar -czf "auditus-company-$version.tar.gz" "auditus-company-$version" \
+      && sha256sum "auditus-company-$version.tar.gz" > "SHA256SUMS-$version" && rm -rf "auditus-company-$version" )
 }
 make_release 2027.01.2 "$caddy_image"
 started="$(date +%s)"
 expect_not "update to a release whose API never answers fails" bash "$tool" update 2027.01.2
 note "failed update took $(( $(date +%s) - started )) s"
-expect "anna runs the old image again" test "$(docker inspect "distill-$anna" -f '{{.Config.Image}}')" = "$image"
-expect "bob runs the old image again" test "$(docker inspect "distill-$bob" -f '{{.Config.Image}}')" = "$image"
-expect "server.env names 2027.01.1 again" grep -q '^DISTILL_VERSION=2027.01.1$' "$work/etc/server.env"
-expect "anna's rows from before the update are there" test "$(superuser 'SELECT note FROM e2e_marker' "distill_$anna")" = "written before the update"
+expect "anna runs the old image again" test "$(docker inspect "auditus-$anna" -f '{{.Config.Image}}')" = "$image"
+expect "bob runs the old image again" test "$(docker inspect "auditus-$bob" -f '{{.Config.Image}}')" = "$image"
+expect "server.env names 2027.01.1 again" grep -q '^AUDITUS_VERSION=2027.01.1$' "$work/etc/server.env"
+expect "anna's rows from before the update are there" test "$(superuser 'SELECT note FROM e2e_marker' "auditus_$anna")" = "written before the update"
 expect "no copy and no failed database left" test -z "$(superuser "SELECT datname FROM pg_database WHERE datname LIKE '%\_preupdate' OR datname LIKE '%\_failedupdate'")"
 expect "no plaintext dump under the work folder" test -z "$(find "$work" -type f \( -name '*.dump' -o -name '*.sql' \))"
 expect "anna answers after the rollback" bash -c "source '$tool' 2>/dev/null; healthy $anna"
 
-compose stop "distill-$anna" > /dev/null 2>&1
-superuser "CREATE DATABASE distill_${anna}_preupdate TEMPLATE distill_$anna OWNER distill_$anna;" > /dev/null
-compose start "distill-$anna" > /dev/null 2>&1
+compose stop "auditus-$anna" > /dev/null 2>&1
+superuser "CREATE DATABASE auditus_${anna}_preupdate TEMPLATE auditus_$anna OWNER auditus_$anna;" > /dev/null
+compose start "auditus-$anna" > /dev/null 2>&1
 out="$(bash "$tool" update 2027.01.2 2>&1)"
-expect "update refuses while a copy is left" grep -q "distill_${anna}_preupdate exists" <<< "$out"
-DISTILL_CONFIRM="$anna" bash "$tool" drop-preupdate "$anna" < /dev/null > /dev/null 2>&1
-expect "drop-preupdate removed it" test -z "$(superuser "SELECT datname FROM pg_database WHERE datname = 'distill_${anna}_preupdate'")"
+expect "update refuses while a copy is left" grep -q "auditus_${anna}_preupdate exists" <<< "$out"
+AUDITUS_CONFIRM="$anna" bash "$tool" drop-preupdate "$anna" < /dev/null > /dev/null 2>&1
+expect "drop-preupdate removed it" test -z "$(superuser "SELECT datname FROM pg_database WHERE datname = 'auditus_${anna}_preupdate'")"
 
 make_release 2027.01.3 "$image"
 started="$(date +%s)"
 expect "update to a good release" bash "$tool" update 2027.01.3
 note "good update took $(( $(date +%s) - started )) s"
-expect "server.env names 2027.01.3" grep -q '^DISTILL_VERSION=2027.01.3$' "$work/etc/server.env"
+expect "server.env names 2027.01.3" grep -q '^AUDITUS_VERSION=2027.01.3$' "$work/etc/server.env"
 expect "no copy left after the good update" test -z "$(superuser "SELECT datname FROM pg_database WHERE datname LIKE '%\_preupdate'")"
-expect "anna's rows survived the good update" test "$(superuser 'SELECT note FROM e2e_marker' "distill_$anna")" = "written before the update"
+expect "anna's rows survived the good update" test "$(superuser 'SELECT note FROM e2e_marker' "auditus_$anna")" = "written before the update"
 
 if (( big_database_mb > 0 )); then
   note "== 8b copy time of a ${big_database_mb} MB database"
@@ -298,7 +298,7 @@ if (( big_database_mb > 0 )); then
 fi
 
 note "== 5b a removed instance's speech key is refused"
-expect "remove $bob" bash -c "DISTILL_CONFIRM='$bob' bash '$tool' remove '$bob' --discard < /dev/null > /dev/null 2>&1"
+expect "remove $bob" bash -c "AUDITUS_CONFIRM='$bob' bash '$tool' remove '$bob' --discard < /dev/null > /dev/null 2>&1"
 removed_key_status() {
   local status=""
   for _ in $(seq 20); do
@@ -311,11 +311,11 @@ removed_key_status() {
 status="$(removed_key_status)"
 expect "bob's key after remove: $status" test "$status" = 401
 expect "anna's key still lists the models (200)" test "$(stt_key "$anna" | stt_status "$anna" GET /v1/models)" = 200
-expect "bob's container is gone" test -z "$(docker ps -aq --filter name="^distill-$bob\$")"
+expect "bob's container is gone" test -z "$(docker ps -aq --filter name="^auditus-$bob\$")"
 expect "bob's volume is gone" test -z "$(docker volume ls -q --filter name="^${project}_data_${bob}\$")"
 expect "bob's networks are gone" test -z "$(docker network ls -q --filter name="^${project}_${bob}_")"
-expect "bob's database and role are gone" test "$(superuser "SELECT count(*) FROM pg_database WHERE datname = 'distill_$bob'")$(superuser "SELECT count(*) FROM pg_roles WHERE rolname = 'distill_$bob'")" = 00
-expect "bob's pg_hba line and site are gone" bash -c "! grep -q 'distill_$bob' '$work/etc/postgres/hba/pg_hba.conf' && [[ ! -e '$work/etc/caddy/conf/sites/$bob.caddy' ]]"
+expect "bob's database and role are gone" test "$(superuser "SELECT count(*) FROM pg_database WHERE datname = 'auditus_$bob'")$(superuser "SELECT count(*) FROM pg_roles WHERE rolname = 'auditus_$bob'")" = 00
+expect "bob's pg_hba line and site are gone" bash -c "! grep -q 'auditus_$bob' '$work/etc/postgres/hba/pg_hba.conf' && [[ ! -e '$work/etc/caddy/conf/sites/$bob.caddy' ]]"
 
 note "== 9 interruption of anna while carol is created"
 note "Compose recreates Caddy when carol's network is added; the e2e client network is no Compose network, so it is attached to the new Caddy again at once; the gap through Caddy below includes that attach (polled every 0.2 s), so it is an upper bound."

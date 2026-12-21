@@ -2,7 +2,7 @@
 
 Owner decision of 2026-12-13. This file holds the rule, the token scale and the record of the migration, which ended with
 package P4 on 2026-12-13 (no file is exempt any more beyond the named exceptions below); the guard
-`Klacks.Distill.Ui/src/app/style-tokens-only.guard.spec.ts` enforces the rule. The final token list is at the end.
+`CogiArt.Auditus.Ui/src/app/style-tokens-only.guard.spec.ts` enforces the rule. The final token list is at the end.
 
 ## Rule
 
@@ -13,7 +13,7 @@ package P4 on 2026-12-13 (no file is exempt any more beyond the named exceptions
   `outline`/`outline-width`/`outline-offset`, `box-shadow`, `text-shadow`, `font-family` (`--fontFamilyBase`, `--fontFamilyMono`),
   `font-size`, `letter-spacing`, `stroke-width`, `background-image` (no literal `url()` or gradient) and the colours (`color`,
   `background`, `background-color`, `border*-color`, `outline-color`, `fill`, `stroke`).
-- **A look repeated in several components becomes a global class** in `Klacks.Distill.Ui/src/assets/standard-styles/`, loaded
+- **A look repeated in several components becomes a global class** in `CogiArt.Auditus.Ui/src/assets/standard-styles/`, loaded
   once by `src/styles.scss` (a global class has no attribute selector, so a component rule still wins where it must).
 - **No formatting in HTML or TypeScript:** no `style=` attribute, no `[ngStyle]`/`[style]`, no `[style.*]` binding except the
   permitted runtime bindings below, no inline `styles:` in `@Component`, no host style binding.
@@ -32,7 +32,7 @@ files (`standard-tokens.scss`, `typography.scss`, `color-themes.scss`); the Boot
 `standard-bootstrap-accents.scss`; a custom property defined in the same stylesheet; and the named list
 `FOREIGN_CUSTOM_PROPERTIES` in `src/app/testing/style-tokens.testing.ts` (properties written at runtime by TypeScript or inherited
 from an ancestor component, each with the file that defines it and its reason). Any other `--bs-*` (for example `--bs-danger`,
-`--bs-tertiary-bg`) is Bootstrap's own constant and does not follow the Distill theme, so it is not allowed. A name built by Sass
+`--bs-tertiary-bg`) is Bootstrap's own constant and does not follow the Auditus theme, so it is not allowed. A name built by Sass
 interpolation (`var(#{$name})`, `var(--#{$name})`, `var(--x-#{$name})`) cannot be checked and counts as a finding. A property
 counts as defined when any theme or rule of those files defines it (the guard does not check that a theme or a selector scope
 covers every use).
@@ -55,7 +55,7 @@ units and is not scanned; a unitless `stroke-width` in a stylesheet is allowed a
 | `src/assets/standard-styles/colors.scss` | Sass colour variables that feed `color-themes.scss` |
 
 All `:root` token files are global-only partials (`color-themes-global-only.guard.spec.ts`), loaded once by `src/styles.scss`.
-Since 2026-12-13 every file in `standard-styles` is Distill's own (derived from Klacks.Ui, no longer byte-identical).
+Since 2026-12-13 every file in `standard-styles` is Auditus' own (derived from Klacks.Ui, no longer byte-identical).
 
 ### Named exceptions (permanent)
 
@@ -246,7 +246,7 @@ decision). The calc cases that remain:
 
 The overlay gap of the assistant bar is the local custom property `--assistantOverlayGap` on its host (used by the
 transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the assistant bar: block padding `--spaceMd` of the bar host (`assistant-bar.component.scss`), row padding
-`--spaceMd` of the shared bar frame (the row itself belongs to Klacks.Common, which also gives it the role stripe and the corner
+`--spaceMd` of the shared bar frame (the row itself belongs to CogiArt.Common, which also gives it the role stripe and the corner
 radius), input height `--controlHeight`. Changing one of them means changing the shell sum too (the Sass variables that used to
 compute it are gone, because the guard does not allow Sass values in guarded properties). The stripe colour of the bar is the token
 `--kcRoleStripeListen` of `standard-tokens.scss` (the teal of the theme).
@@ -423,7 +423,7 @@ and every declaration whose value changed listed. All other P4 replacements are 
 
 ### Removed without a visible change
 
-- `standard-styles/standard-home-page.scss`: the address nav, info and invoice container rules (no Distill template uses them,
+- `standard-styles/standard-home-page.scss`: the address nav, info and invoice container rules (no Auditus template uses them,
   including the collapsible nav with its `1060px`-style margins); with them the `nav-collapse.scss` partial was deleted.
 - `standard-styles/modal-buttons.scss`: the declarations the six dialog buttons share are written once in a selector list (the
   effective declarations per selector were compared before and after: identical). The partial is emitted into every dialog, and

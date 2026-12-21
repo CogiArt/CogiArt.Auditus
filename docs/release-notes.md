@@ -1,13 +1,13 @@
 # Release notes
 
 One dated section per deploy, with a short German summary for the owner (plan
-`docs/plans/2026-12-17-klacks-common-adoption.md`, decision D6). A change the user sees is also told to Dodi; an entry says so.
+`docs/plans/2026-12-17-cogiart-common-adoption.md`, decision D6). A change the user sees is also told to Dodi; an entry says so.
 
 ## Not yet deployed
 
 ### 2026-12-21: the bar takes over what the library offered (no pin change)
 
-- Für dich: In der Eingabeleiste «Giano» ist das Mikrofon-Symbol gesperrt, solange eine Antwort läuft (Screenreader: deaktiviert); ein
+- Für dich: In der Eingabeleiste «Ianus» ist das Mikrofon-Symbol gesperrt, solange eine Antwort läuft (Screenreader: deaktiviert); ein
   Klick schaltet dann den Sprechmodus nicht mehr um. Eine Aufnahme, die das Mithören während der Antwort gestartet hat, beendest du weiter
   mit einem Klick. Pos1 auf dem Griff setzt die Leiste sofort zurück, auch gleich nach dem Ziehen (nur ein Doppelklick direkt nach zwei
   schnellen Zügen zählt weiter nicht als Zurücksetzen). Ein eingefügter oder hineingezogener Text schliesst die Begrüssung und löscht den
@@ -26,31 +26,31 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: Beim Speichern der Spracheinstellungen (Erkennung, Stimme, Namensliste) erscheint der Hinweis «Gespeichert.» wieder; er
   war seit der Umstellung auf die Bibliothek (D0) weg. Dasselbe gilt für das Erstellen und Widerrufen eines Zugriffs-Tokens (Zugang für
-  externe KI-Werkzeuge): «Token erstellt.» und «Token widerrufen.». Die Eingabeleiste «Giano» zeigt jetzt: das Mikrofon dreht sich beim
+  externe KI-Werkzeuge): «Token erstellt.» und «Token widerrufen.». Die Eingabeleiste «Ianus» zeigt jetzt: das Mikrofon dreht sich beim
   Starten und beim Erkennen, beim Mithören für das Unterbrechen steht «Hört auf eine Unterbrechung»; der Griff nennt im Hinweis die
   Pfeiltasten und Pos1; Pfeiltasten mit Strg, Alt oder Meta verschieben die Leiste nicht mehr (sie bleiben dem Browser); Einklappen und
-  Gespräch melden ihren Zustand an Screenreader (aufgeklappt/zugeklappt). Der Name der Zeile für Screenreader lautet jetzt «Giano, Rolle
-  Distill» (vorher «Distill: Giano»).
+  Gespräch melden ihren Zustand an Screenreader (aufgeklappt/zugeklappt). Der Name der Zeile für Screenreader lautet jetzt «Ianus, Rolle
+  Auditus» (vorher «Auditus: Ianus»).
 - Live prüfen: Spracheinstellung ändern, Hinweis «Gespeichert.» erscheint grün und verschwindet nach wenigen Sekunden; Token erstellen und
-  widerrufen; Mikrofon anklicken: Spinner beim Starten; Screenreader liest «Giano, Rolle Distill».
-- Dodi: ja, der Wissenstext `AssistantBar` ist angepasst (Name «Giano, role Distill», Pfeiltasten mit Strg/Alt/Meta, Spinner und
+  widerrufen; Mikrofon anklicken: Spinner beim Starten; Screenreader liest «Ianus, Rolle Auditus».
+- Dodi: ja, der Wissenstext `AssistantBar` ist angepasst (Name «Ianus, role Auditus», Pfeiltasten mit Strg/Alt/Meta, Spinner und
   «Listening for an interruption»); das Wissen steckt im API-Bauteil, also erst mit dem nächsten Release sichtbar. Die Rückkehr der
   Hinweise «Gespeichert» braucht kein Wissen.
-- Technical: Klacks.Common pin b07fec9 to bb298af (details and the list of closed library gaps in `docs/klacks-divergences.md`). `ToastKcNotifier`
+- Technical: CogiArt.Common pin b07fec9 to bb298af (details and the list of closed library gaps in `docs/klacks-divergences.md`). `ToastKcNotifier`
   implements `KcNotifier.success` (success toast of the translated key). `assistant-bar.component.spec.ts`: the conversation toggle asserts
   `aria-expanded` (no `aria-pressed`), the specs for the listening state, the spinner, the grip keys, the modifier arrow key and the
   fold/conversation aria now state the new behaviour; the RTL fold spec is removed (CSS only). No API contract, database or storage change.
 
 ### 2026-12-20: role icon of the bar in a fixed colour (library pin b07fec9)
 
-- Für dich: Das Ohr-Symbol am Anfang der Eingabeleiste «Giano» ist jetzt die Symbol-Komponente der Bibliothek und hat immer die feste Farbe seiner Rolle (Türkis, wie der Streifen der Leiste); es sieht sonst gleich aus. Live prüfen (nur du kannst es): Farbe und Grösse des Ohrs in hellem und dunklem Modus.
+- Für dich: Das Ohr-Symbol am Anfang der Eingabeleiste «Ianus» ist jetzt die Symbol-Komponente der Bibliothek und hat immer die feste Farbe seiner Rolle (Türkis, wie der Streifen der Leiste); es sieht sonst gleich aus. Live prüfen (nur du kannst es): Farbe und Grösse des Ohrs in hellem und dunklem Modus.
 - Dodi: nein, keine Änderung am Wissen (die Leiste wird dort ohne Farbangabe erklärt).
-- Technical: Klacks.Common pin b2e34f4 to b07fec9 (details in docs/klacks-divergences.md); no app code, API, database or storage change. Only the spec helper BAR_FRAME.earIcon is now the element kc-icon-ear and the frame spec checks its role class.
+- Technical: CogiArt.Common pin b2e34f4 to b07fec9 (details in docs/klacks-divergences.md); no app code, API, database or storage change. Only the spec helper BAR_FRAME.earIcon is now the element kc-icon-ear and the frame spec checks its role class.
 
-### 2026-12-20: the unified bar «Giano», phone, docs and Dodi knowledge (D6)
+### 2026-12-20: the unified bar «Ianus», phone, docs and Dodi knowledge (D6)
 
-- Für dich: Die Eingabeleiste von Dodi ist jetzt durchgehend die gemeinsame Leiste «Giano» der Klacks-Apps; ihre Rolle in Distill heisst
-  «Distill», die Zeile heisst «Distill: Giano» (Dodi steht nicht in der Leiste). Die Einträge dazu stehen unten in dieser Reihenfolge, neuester
+- Für dich: Die Eingabeleiste von Dodi ist jetzt durchgehend die gemeinsame Leiste «Ianus» der Klacks-Apps; ihre Rolle in Auditus heisst
+  «Auditus», die Zeile heisst «Auditus: Ianus» (Dodi steht nicht in der Leiste). Die Einträge dazu stehen unten in dieser Reihenfolge, neuester
   zuerst: D5 (Leertaste und Symbole), D4 (Einklappen, Gespräch, Blasen), D3 (Verschieben), D2 (Leiste im Rahmen), D0 (Sprache auf der
   Bibliothek); D1 war nur ein Basislauf und hat keinen Eintrag. Neu in D6: Dodi kann die Leiste erklären (Name und Rolle, Verschieben mit
   Ziehen, Pfeiltasten (10 Pixel) und Pos1, Einklappen, Gespräch ein-/ausblenden, die Markierung «Nicht korrigiert», Leertaste halten zum
@@ -62,10 +62,10 @@ One dated section per deploy, with a short German summary for the owner (plan
   «Was heisst Nicht korrigiert?».
 - Dodi: ja, neuer Wissenstext `AssistantBar` (Thema `assistant_bar`); `WhatTheAssistantCanDo` verweist nur noch darauf (dort gekürzt),
   `MicrophoneInput` verweist auf ihn. Das Wissen steckt im API-Bauteil: erst mit dem nächsten Release sichtbar.
-- Technical: no database, storage-key or API contract change. New `DistillKnowledgeTopic.AssistantBar` with embedded `AssistantBar.md` (2.7k
+- Technical: no database, storage-key or API contract change. New `AuditusKnowledgeTopic.AssistantBar` with embedded `AssistantBar.md` (2.7k
   chars; the catalogue tests need no other registration). New spec "on a phone the icon records itself ..." and known-gap pins for the fold
   icon in a right-to-left page and the grip hint without keys; `no-local-hold-to-talk.guard.spec.ts` also matches double-quoted key
-  comparisons; the bar spec takes `KC_BAR_GRIP_STEP` from `@klacks/common/bar`. The list of library gaps is one section of
+  comparisons; the bar spec takes `KC_BAR_GRIP_STEP` from `@cogiart/common/bar`. The list of library gaps is one section of
   `docs/klacks-divergences.md`.
 
 ### 2026-12-20: hold-to-talk restore and icon set of the assistant bar (D5)
@@ -106,12 +106,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: the grip, its hint and the pointer handlers of `AssistantBarComponent` are the frame's (`moveStarted`, `pointerMoved`,
   `pointerEnded`, `movedBy`, `moveReset`; `rowElement` places the row); `moveOfKey`, `AssistantBarMoveKeys`, `KEY_STEP_PX`, `PRIMARY_BUTTON`
   and `RESET_KEY` and the keys `assistant.bar.move` and `assistant.bar.move-hint` are deleted. The role name of the bar is
-  `assistant.bar.role-name` ("Distill"); the D2 override of `bar.label` is gone, so the row reads "Distill: Giano".
+  `assistant.bar.role-name` ("Auditus"); the D2 override of `bar.label` is gone, so the row reads "Auditus: Ianus".
 
 ### 2026-12-20: assistant bar on the shared bar frame (D2)
 
-- Für dich: Die Eingabeleiste von Dodi sitzt jetzt im gemeinsamen Leistenrahmen, wie in Pennino. Was du siehst: links ein türkiser
-  Streifen mit einem Ohr-Symbol (Dodi hört zu); der Name der Leiste für Screenreader und Tooltip lautet «Distill: Giano» (Rolle Distill, Leiste Giano; Dodi steht nicht in der Leiste). Hat die
+- Für dich: Die Eingabeleiste von Dodi sitzt jetzt im gemeinsamen Leistenrahmen, wie in Dictor. Was du siehst: links ein türkiser
+  Streifen mit einem Ohr-Symbol (Dodi hört zu); der Name der Leiste für Screenreader und Tooltip lautet «Auditus: Ianus» (Rolle Auditus, Leiste Ianus; Dodi steht nicht in der Leiste). Hat die
   KI-Korrektur einen erkannten Text nicht erreicht, steht neben dem Mikrofon die Markierung «Nicht korrigiert», bis du den Text
   sendest. Die Beschriftungen des Mikrofons sind jetzt die der Bibliothek: «Sprechen», «Sprechmodus ein», «Sprechmodus aus»,
   «Aufnahme beenden» (Mikrofonpegel: «Mikrofonpegel»); Senden heisst «Senden», Stopp «Stopp». Der Hinweis des Mikrofons (zum Beispiel
@@ -123,21 +123,21 @@ One dated section per deploy, with a short German summary for the owner (plan
   gemeinsamen Leiste (zum Beispiel: beim Mithören für das Unterbrechen zeigt das Mikrofon keine eigene Anzeige, beim Öffnen des Mikrofons
   gibt es keinen Spinner, das Mikrofon bleibt während einer Antwort klickbar) stehen einmal in `docs/klacks-divergences.md`, Abschnitt
   «Library gaps of the shared bar (D2 to D5)».
-- Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Distill: Giano»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
+- Live prüfen: Leiste sehen (Streifen, Ohr, Tooltip «Auditus: Ianus»); Sprechmodus ein-/ausschalten (Beschriftung wechselt); Leertaste
   halten, sprechen, loslassen; Aufnahme mit Esc abbrechen; Text mit Zeitüberschreitung der KI-Korrektur: Markierung «Nicht korrigiert»
   erscheint und verschwindet nach dem Senden; Shift+Enter sendet nicht (und macht im einzeiligen Feld keine neue Zeile); Unterbrechen nur live prüfbar; Handy: Symbol nimmt selbst auf.
-- Dodi: ja, Wissenstexte `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile) und `AssistantBar` (Name Giano, Rolle Distill, Markierung «Nicht korrigiert»; die Lücken sind kein Thema für Nutzer).
+- Dodi: ja, Wissenstexte `MicrophoneInput` (neue Beschriftungen und Markierung, Esc, Hinweis in der Zeile) und `AssistantBar` (Name Ianus, Rolle Auditus, Markierung «Nicht korrigiert»; die Lücken sind kein Thema für Nutzer).
 - Technical: `AssistantBarComponent` renders `kc-bar` (role listen, own grip, fold, hint, field actions and transcript projected;
   `showGrip`, `showFold`, `showConversation` and `ownSpeechMessage` off); the own send/stop/microphone/meter markup and styles and the
   keys `assistant.send`, `assistant.stop` and `assistant.microphone.{level,listening,sending,start,starting,stop,talk-mode-*}` are
-  deleted; the app catalogues leave `bar.label` ("Giano") to the library and word only the role name `assistant.bar.role-name` ("Distill"); `.kc-bar-microphone` is one constant
+  deleted; the app catalogues leave `bar.label` ("Ianus") to the library and word only the role name `assistant.bar.role-name` ("Auditus"); `.kc-bar-microphone` is one constant
   (`ASSISTANT_BAR_MICROPHONE_SELECTOR`); `--kcRoleStripeListen` in `standard-tokens.scss`; `.shell-main` bottom padding recomputed (16 + 38 + 32 = 86px, `docs/style-tokens.md`).
   Library gaps: `docs/klacks-divergences.md`, section "Library gaps of the shared bar (D2 to D5)". No API, database or storage-key change.
 
-### 2026-12-20: speech on the controllers of Klacks.Common (D0)
+### 2026-12-20: speech on the controllers of CogiArt.Common (D0)
 
 - Für dich: Mikrofon, Leertaste, Vorlesen und die vier Karten im Bereich «Sprache» (Spracherkennung, Sprachausgabe, Namensliste,
-  Mikrofon & Spracherkennung Test) laufen jetzt auf der gemeinsamen Bibliothek, wie in Pennino. Bedienung und gespeicherte
+  Mikrofon & Spracherkennung Test) laufen jetzt auf der gemeinsamen Bibliothek, wie in Dictor. Bedienung und gespeicherte
   Einstellungen (Mikrofon, Sprechpause, Unterbrechen, Sprechmodus) bleiben. Was sich ändert: Eine Aufnahme stoppt immer zuerst die
   vorgelesene Antwort. Antwortet der lokale Sprachdienst nicht, sagt die Leiste das mit dem Knopf «Modell wählen» (öffnet die
   Spracheinstellungen); es schaltet nie von selbst um. Kann die Stimme nicht sprechen, bleibt die Antwort Text und ein stiller Hinweis
@@ -153,29 +153,29 @@ One dated section per deploy, with a short German summary for the owner (plan
   (`kcHoldToTalk` until D2, since then the field directive `kcBarField`; `kc-speech-local-unreachable-hint`), `AssistantSpeechService` is a thin facade over `SpeechOutputController`, the cards
   are the library's `kc-speech-*-card` components, `KC_SPEECH_SETTINGS_OPENER` navigates to `/settings#speech`, the seven pseudonym
   token prefixes are `spokenTokenPrefixes`. New `ExplanationExtrasComponent` (config `explanationExtras`) gives the library's
-  explanations Distill's speaker and explain icon. No API, database or storage-key change.
+  explanations Auditus' speaker and explain icon. No API, database or storage-key change.
   The initial budget warning in `angular.json` is raised from 1.00 MB to 1.05 MB (shared speech code of D0 plus app growth, about 18 kB, no
   defect); the 1.5 MB error limit stays.
 
-### 2026-12-19: external AI tools (MCP) on Klacks.Common
+### 2026-12-19: external AI tools (MCP) on CogiArt.Common
 
-- Für dich: Die Karte «Externe KI-Werkzeuge (MCP)» sieht jetzt aus und funktioniert wie in Pennino. Statt «Schlüssel» heisst es
+- Für dich: Die Karte «Externe KI-Werkzeuge (MCP)» sieht jetzt aus und funktioniert wie in Dictor. Statt «Schlüssel» heisst es
   «Token»; du erstellst ihn direkt in der Karte (Name, Bereich «Platzhalter» oder «Echte Daten»), ohne eigenen Dialog. «Echte Daten»
   verlangt weiterhin ein angekreuztes Kästchen, die Liste zeigt Warnsymbol und Aufrufe der letzten 30 Tage wie bisher. Deine
   bestehenden Schlüssel funktionieren als Token weiter, angeschlossene Werkzeuge musst du nicht neu einrichten. Neu: Ein abgelaufener
   oder widerrufener Token verschwindet 30 Tage nach seinem Ende aus der Liste; jedes Ergebnis kommt als fremde Daten markiert an.
 - Live prüfen: Einstellungen, Bereich MCP: Schalter, Token mit Platzhaltern erstellen, Token mit echten Daten (Kästchen nötig),
-  Liste, Widerrufen; ein verbundenes Werkzeug (Claude Code oder Regista) listet die Werkzeuge und ruft eines auf. Regista meldet die
-  Distill-Werkzeuge einmal als geändert (neue Hinweise «nicht destruktiv», «idempotent»): dort einmal neu freigeben.
+  Liste, Widerrufen; ein verbundenes Werkzeug (Claude Code oder Ratio) listet die Werkzeuge und ruft eines auf. Ratio meldet die
+  Auditus-Werkzeuge einmal als geändert (neue Hinweise «nicht destruktiv», «idempotent»): dort einmal neu freigeben.
 - Dodi: ja, Wissenstext `ExternalAiTools` (Token statt Schlüssel, Bestätigung, Liste, 30 Tage) ist angepasst.
-- Technical: Distill's own token store, sign-in handler, throttle, rate limiter, endpoint handlers and key dialog replaced by the MCP
-  area of Klacks.Common (`DistillMcpSetup`); Distill keeps its tools (tool source over the read skills), resources, masking, call
+- Technical: Auditus' own token store, sign-in handler, throttle, rate limiter, endpoint handlers and key dialog replaced by the MCP
+  area of CogiArt.Common (`AuditusMcpSetup`); Auditus keeps its tools (tool source over the read skills), resources, masking, call
   gate, timeout, call log (SDK request filters) and main switch (moved to `api/mcp-access`). New library extension points (result
   limit, tool source, confirm scopes, call counter). Migration `LibraryMcpTokens` converts the table in place (scope from masking).
 
 ### 2026-12-18: outbound HTTP clients keep no cookies
 
-- Für dich: Distill schickt einem Dienst (KI-Anbieter, Microsoft, Slack, Sprachdienst) kein Cookie mehr zurück, das dieser bei einer
+- Für dich: Auditus schickt einem Dienst (KI-Anbieter, Microsoft, Slack, Sprachdienst) kein Cookie mehr zurück, das dieser bei einer
   früheren Antwort gesetzt hat. So kann ein Anbieter Auditus' Anfragen nicht über ein Cookie verknüpfen oder einen Zustand
   unterschieben. Bedienung und Einstellungen bleiben gleich.
 - Live prüfen: Eine Frage an Dodi, ein Modell-Update beim KI-Anbieter, eine Spracheingabe; falls eingerichtet ein Abruf von Slack
@@ -183,7 +183,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: nicht nötig (keine sichtbare Änderung).
 - Technical: `UseCookies = false` on the primary handlers of the Graph, Microsoft sign-in, Slack and all LLM clients (stored
   endpoint and discovery); the library's `local-stt` and `local-cleanup` clients get it through `CommonSpeechHttpClients` after
-  `AddKlacksCommon` (Klacks.Common itself still registers them with cookies; fix belongs in the library). Guard
+  `AddCogiArtCommon` (CogiArt.Common itself still registers them with cookies; fix belongs in the library). Guard
   `OutboundHttpClientCookieGuardTests` resolves the handler of every named client of the running application in the local and the
   internet mode.
 
@@ -197,25 +197,25 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: `KnownLlmProviderCatalog.QwenCloudEndpoint` is the Token Plan endpoint; migration `QwenTokenPlanPreset` updates
   `llm_provider_setting.base_url` of `qwen` only where it equals the former pay-as-you-go preset address (Down is a no-op).
 
-### 2026-12-18: Klacks.Common, hosting guards on per setup
+### 2026-12-18: CogiArt.Common, hosting guards on per setup
 
 - Für dich: Auf dem Büro-PC, im lokalen Netz und auf dem Firmenserver prüft jetzt zusätzlich die gemeinsame Bibliothek jede Anfrage:
   Nur die eigenen Adressnamen werden angenommen, und Änderungen mit deiner Anmeldung kommen nur noch von Auditus' eigener Seite.
-  Bedienung, Browser-Erweiterung und Einstellungen bleiben gleich. Neu: Wer Distill im lokalen Netz betreibt, muss in `AllowedHosts`
-  jeden Namen und jede Adresse einzeln eintragen (ohne `*`, ohne Port), sonst startet Distill nicht und sagt, welche Einstellung fehlt.
+  Bedienung, Browser-Erweiterung und Einstellungen bleiben gleich. Neu: Wer Auditus im lokalen Netz betreibt, muss in `AllowedHosts`
+  jeden Namen und jede Adresse einzeln eintragen (ohne `*`, ohne Port), sonst startet Auditus nicht und sagt, welche Einstellung fehlt.
   Der Server im Internet bleibt genau wie bisher.
 - Live prüfen: Büro-PC: anmelden, eine Änderung speichern, ein Eintrag aus der Browser-Erweiterung, Aufruf über `localhost`. Firmenserver
   (falls vorhanden): anmelden und speichern über `https://<öffentlicher Name>`, ein Eintrag aus der Erweiterung.
 - Dodi: nicht nötig (für Anwender ändert sich nur der Fehlerfall einer falschen Netz-Einstellung, und der steht in der Startmeldung).
-- Technical: `DistillHostingProfile` derives the library's local-mode options per setup (owner's computer, local network, company
+- Technical: `AuditusHostingProfile` derives the library's local-mode options per setup (owner's computer, local network, company
   server; native server unchanged); extension origins without cookie, session and passkey cookies declared, `/mcp` exempt, the UI's
   development server only in Development. Details in `docs/klacks-divergences.md`, "Hosting guards on per setup".
 
-### 2026-12-18: Klacks.Common, new pin `2384c72` (hosting, MCP, installation key, D1, D2)
+### 2026-12-18: CogiArt.Common, new pin `2384c72` (hosting, MCP, installation key, D1, D2)
 
 - Für dich: In einer funktionierenden Installation ändert sich nichts (Server, Firmenserver, Büro-PC, lokales Netz und die
-  Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Distill bewusst aus, Auditus'
-  eigene gelten weiter; überholt durch den Eintrag "hosting guards on per setup" oben). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Distill, dass nur
+  Browser-Erweiterung laufen wie bisher; die neuen Schutzregeln der Bibliothek für den Betrieb sind in Auditus bewusst aus, Auditus'
+  eigene gelten weiter; überholt durch den Eintrag "hosting guards on per setup" oben). Neu nur im Fehlerfall auf dem Firmenserver: Fehlt dort ein gewähltes Sprachmodell, sagt Auditus, dass nur
   der Admin-Schlüssel des Sprachdienstes es installieren kann, statt endlos neu zu versuchen.
 - Live prüfen: Anmelden und eine Änderung über `https://<öffentlicher Name>`, ein Eintrag aus der Browser-Erweiterung, eine
   Spracheingabe, ein Wechsel auf Ribbon 1 auf dem nativen Server (das Modell muss sich von selbst installieren).
@@ -224,10 +224,10 @@ One dated section per deploy, with a short German summary for the owner (plan
   areas off; the speech key is also the installation key (as before); `errorHandledByApp` marks `RecoveryWayHandledError`; initial
   bundle 1.00 MB (1,003.51 kB, budget warning by 3.51 kB). Details in `docs/klacks-divergences.md`, "Pin 2384c72".
 
-### 2026-12-18: Klacks.Common, slice 2 (speech API)
+### 2026-12-18: CogiArt.Common, slice 2 (speech API)
 
 - Für dich: Spracherkennung, Namensliste, KI-Korrektur, Glätten, Stimme und das automatische Laden der Sprachmodelle laufen auf
-  dem Server jetzt über die gemeinsame Bibliothek Klacks.Common. Gleiche Einstellungen, gleiche Namensliste, keine
+  dem Server jetzt über die gemeinsame Bibliothek CogiArt.Common. Gleiche Einstellungen, gleiche Namensliste, keine
   Datenbank-Änderung. Spürbar neu: Glätten und KI-Korrektur teilen sich zusammen 3 Sekunden statt je 3 Sekunden; ist das Glätten
   langsam, entfällt die Korrektur eher (der Text bleibt dann wie erkannt). Bei einem Cloud-Modell sieht die Korrektur weiterhin nur
   die pseudonymisierten Namen und Adressen.
@@ -238,11 +238,11 @@ One dated section per deploy, with a short German summary for the owner (plan
   `Speech.InstallKey` is not used, see `docs/klacks-divergences.md`); the transcribe answer gains `correction`, the settings answer
   `localModelsAvailable` (both ignored by the UI).
 
-### 2026-12-18: Klacks.Common, slice 1 (theme, UI language, explanations)
+### 2026-12-18: CogiArt.Common, slice 1 (theme, UI language, explanations)
 
 - Für dich: Farbschema, Sprache der Oberfläche und die geöffneten Erklärungen laufen jetzt über die gemeinsame Bibliothek
-  Klacks.Common (wie in Pennino). Sichtbar ändert sich nichts: gleiche Karte in "Mein Profil", gleiche Texte, gleiche gespeicherten
+  CogiArt.Common (wie in Dictor). Sichtbar ändert sich nichts: gleiche Karte in "Mein Profil", gleiche Texte, gleiche gespeicherten
   Werte; deine Wahl auf dem Server und im Browser bleibt erhalten, es gibt keine Datenbank-Änderung.
 - Dodi: nichts Neues zu erzählen (sein Wissen zur Notizsprache stimmt weiter).
-- Technical: library pinned at `d158698`; its speech and LLM areas are switched off in Distill; the next deploy must ship the
+- Technical: library pinned at `d158698`; its speech and LLM areas are switched off in Auditus; the next deploy must ship the
   submodule at this commit (`deploy.ps1` bundles it as in slice 0).

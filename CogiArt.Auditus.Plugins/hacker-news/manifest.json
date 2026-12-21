@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "type": "channel",
+  "id": "hacker-news",
+  "version": "1.0.0",
+  "name": "Hacker News (example)",
+  "description": "Replies of other people to your own Hacker News stories, comments and polls",
+  "author": "Klacks",
+  "homepage": "https://github.com/CogiArt/CogiArt.Auditus",
+  "licence": "AGPL-3.0-only",
+  "minAuditusApi": 1,
+  "fields": [
+    { "key": "user", "type": "text", "label": "User name", "help": "Your Hacker News user name, spelled exactly as there; capital letters count", "required": true, "maxLength": 32 }
+  ],
+  "routes": [
+    { "name": "user", "method": "GET", "host": "hacker-news.firebaseio.com", "path": "/v0/user/{user}.json", "query": [], "auth": "none" },
+    { "name": "item", "method": "GET", "host": "hacker-news.firebaseio.com", "path": "/v0/item/{id}.json", "query": [], "auth": "none" }
+  ],
+  "openLink": "https://news.ycombinator.com/item?id={id}"
+}

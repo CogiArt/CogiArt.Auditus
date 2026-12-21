@@ -1,0 +1,19 @@
+# Speech models
+
+Speech input and spoken replies need two models in the local speech service (Klacks.Stt): one turns speech into text (Parakeet unless the owner chose another), Supertonic is the voice. Nobody installs them by hand: when Auditus starts and speech is not switched off, it asks Klacks.Stt which models are there and has it download the missing ones, the recognition model first.
+
+Choosing the recognition model: Settings, section "Sprache", card "Spracherkennung", menu "Modell"; the choice is saved at once. Parakeet is the default, writes numbers as digits ("24", "15.30") and needs less memory. Ribbon 1 writes numbers the way they are spoken ("vierundzwanzig") and needs about 400 MB more memory. In a small test with German recordings both understood equally well, so neither is the better one in general. Both run only in the owner's own speech service. Auditus downloads a newly chosen model once (about 500 MB) and listens with Parakeet until it is there; the menu shows a hint meanwhile.
+
+Cloud models in the same menu: OpenAI, Mistral and Groq. One can be chosen only when that provider is set up, switched on and has its key (settings, section "KI"). Consequences: every recording then leaves the owner's server and goes to that provider unchanged, names are not masked, the provider decides how long it keeps it, bills it to the owner's key, and it does not count towards the daily token limit. Auditus never switches between local and cloud by itself: when the provider fails, the owner sees an error. The spoken replies stay local. The cloud models were not tested with real recordings yet (December 2026).
+
+How long: on the first start this takes a few minutes, depending on the internet connection (several hundred megabytes in total). Meanwhile the microphone and the voice say "Sprachmodelle werden geladen …" instead of an error, and the speech settings page shows the same in the state of the voice. When the models are there, speech works without a restart; the speech settings page shows "ready" after a refresh.
+
+Without internet, or when Klacks.Stt is not running yet: the download fails, the page says that Auditus tries again automatically, and Auditus does try again by itself, first after 30 seconds, then with a growing wait of at most 6 hours, until it works. A restart of Auditus starts a new attempt at once. Once the models are there Auditus stops checking until another recognition model is chosen; if they are deleted later, restart Auditus. With speech switched off nothing is downloaded; switching it on starts the download within about five minutes.
+
+Parakeet and Supertonic come from the sherpa-onnx project (converted from the originals), Ribbon 1 from its author; all are checked against a fixed checksum and stay on the owner's own server or computer; with a local model recordings and spoken text never leave it. Nothing about the models goes to the model provider.
+
+Licences: the models are not part of Auditus and come with their own licences. Parakeet TDT 0.6B v3 is by NVIDIA under CC-BY-4.0. Ribbon 1 is by OpenWhispr under AGPL-3.0. Supertonic 3 is by Supertone under the BigScience OpenRAIL-M licence, which contains use-based restrictions (Attachment A of the licence); they apply to every use of the voice, and speech made with it is computer-generated. Whoever runs Auditus with speech uses the models under these licences. All licences, with links to the full texts, are on the page "Lizenzen der verwendeten Bausteine" (footer link "Lizenz", then "Lizenzen der verwendeten Bausteine"), section "Sprachmodelle".
+
+On a company server only the speech service's admin key may install a model: if a chosen one is missing there, the page says so, whoever runs the server installs it, and Auditus stops trying (also when the service refuses a model for good).
+
+For an administrator: the manual installation is still possible as a fallback; it is described in the deployment guide of Auditus.

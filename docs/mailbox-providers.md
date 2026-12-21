@@ -1,8 +1,8 @@
 # Mailbox provider table
 
-The table in `Klacks.Distill.Api/Application/Constants/KnownMailProviders.cs` backs `POST /api/mailbox-settings/proposal`. Every entry was
+The table in `CogiArt.Auditus.Api/Application/Constants/KnownMailProviders.cs` backs `POST /api/mailbox-settings/proposal`. Every entry was
 checked on **2026-11-27** against the provider's own current documentation (fetched page text). For a domain in this table (and for the
-Microsoft consumer domains) Distill makes no network request. For any other domain it reads the domain's MX records (see "Recognised from
+Microsoft consumer domains) Auditus makes no network request. For any other domain it reads the domain's MX records (see "Recognised from
 the mail exchanger records" below; since 2026-12-10, owner finding F19); only when they name no known provider does the address get the guess
 `imap.<domain>` on port 993, marked `source = Derived`.
 
@@ -24,10 +24,10 @@ may still demand an app password once two-factor authentication is on (noted bel
 
 ## Recognised from the mail exchanger records (since 2026-12-10)
 
-`Klacks.Distill.Api/Application/Constants/KnownMailExchangers.cs`. Why: a wildcard DNS entry made the guess `imap.klacks-software.ch`
+`CogiArt.Auditus.Api/Application/Constants/KnownMailExchangers.cs`. Why: a wildcard DNS entry made the guess `imap.klacks-software.ch`
 point at an unrelated server ("server not reachable") although the domain's mail is at Hostpoint. The lookup asks the system's DNS
 resolvers only for the domain's MX records (DnsClient.NET 1.8.0, Apache-2.0; 2 s per try, one retry, at most 10 records); the address never
-leaves Distill and neither the address nor the domain is logged. The exchanger names are matched exactly or by an ending at a label
+leaves Auditus and neither the address nor the domain is logged. The exchanger names are matched exactly or by an ending at a label
 boundary, and only the fixed server of the table goes into the proposal (`source = MailExchanger`). All entries checked **2026-12-10** on
 the provider's own pages (fetched page text):
 
@@ -63,7 +63,7 @@ password field and again after a rejected sign-in (owner finding F17). Checked *
 
 Outlook.com, Hotmail and Microsoft 365 take no password: "Basic Authentication no longer available to access any Outlook account" since
 16 September 2024 (<https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d>);
-Distill uses its Microsoft sign-in. No hint for Posteo and Telekom: their pages could not be fetched on 2026-12-10 (Posteo 403, Telekom
+Auditus uses its Microsoft sign-in. No hint for Posteo and Telekom: their pages could not be fetched on 2026-12-10 (Posteo 403, Telekom
 behind a login).
 
 ## Removed because it could not be verified from the provider's own documentation
@@ -91,9 +91,9 @@ address; since 2026-12-10 it is recognised from its MX records when they point t
 
 ## Webmail start pages (open links)
 
-The table in `Klacks.Distill.Api/Application/Constants/KnownWebmails.cs` gives a mail note an open link of kind `Mailbox`: the provider's webmail
+The table in `CogiArt.Auditus.Api/Application/Constants/KnownWebmails.cs` gives a mail note an open link of kind `Mailbox`: the provider's webmail
 start page, **never a single message**. None of these providers documents a link to one message (research of 2026-11-27,
-`docs/superpowers/specs/2026-11-27-klacks-distill-open-in-source-research.md` in the parent repository, section 3; absence of documentation is not proof
+`docs/superpowers/specs/2026-11-27-cogiart-auditus-open-in-source-research.md` in the parent repository, section 3; absence of documentation is not proof
 that no such link exists). The link applies to a password mailbox only. An entry needs both its address domain and its IMAP server from the table
 above, because `gmx.net` and `gmx.ch` share `imap.gmx.net` but have different webmail pages. The host of every start page must also be in the
 allow-list `MailOpenLinkAllowList`; a test fails when a table entry is missing there.

@@ -1,32 +1,32 @@
 # Externe KI-Werkzeuge (MCP) einrichten: Schritt für Schritt
 
 **Stand: gebaut und mit automatischen Tests geprüft, aber noch nicht mit einem echten Werkzeug ausprobiert.** Die Beschriftungen von
-Distill unten stammen aus der Oberfläche, wie sie gebaut ist. Ob die Zeilen für Claude Code und Claude Desktop in der echten Umgebung
+Auditus unten stammen aus der Oberfläche, wie sie gebaut ist. Ob die Zeilen für Claude Code und Claude Desktop in der echten Umgebung
 laufen, hat noch niemand geprüft; den ersten Lauf machen wir zusammen. Die Technik dahinter steht in [`api.md`](api.md), Abschnitt
 «External AI tools (MCP)».
 
-Das Einrichten ist freiwillig und **aus, solange du es nicht einschaltest**. Distill kann damit einem Werkzeug wie Claude Code erlauben,
-deine Notizen und den Zustand von Distill zu **lesen**. Mehr kann das Werkzeug nicht: Es kann nichts ändern, nichts senden und nichts
-löschen. Das ist nicht der Assistent in der Eingabeleiste von Distill; ein Werkzeug hat seinen eigenen Token, eigene Regeln und
+Das Einrichten ist freiwillig und **aus, solange du es nicht einschaltest**. Auditus kann damit einem Werkzeug wie Claude Code erlauben,
+deine Notizen und den Zustand von Auditus zu **lesen**. Mehr kann das Werkzeug nicht: Es kann nichts ändern, nichts senden und nichts
+löschen. Das ist nicht der Assistent in der Eingabeleiste von Auditus; ein Werkzeug hat seinen eigenen Token, eigene Regeln und
 sein eigenes Aufrufprotokoll.
 
 ## 1. Was du vorher brauchst
 
-- Distill läuft auf diesem Computer und du bist angemeldet (siehe README, «Der erste Start»).
+- Auditus läuft auf diesem Computer und du bist angemeldet (siehe README, «Der erste Start»).
 - Ein Werkzeug, das auf **demselben Computer** läuft: Claude Code, oder Claude Desktop mit dem Hilfsprogramm `mcp-remote` (es setzt
-  Node.js voraus). Distill lauscht nur auf diesem Computer (`127.0.0.1`). **ChatGPT und claude.ai erreichen Distill deshalb nicht**, auch
+  Node.js voraus). Auditus lauscht nur auf diesem Computer (`127.0.0.1`). **ChatGPT und claude.ai erreichen Auditus deshalb nicht**, auch
   mit einem Token nicht; dafür bräuchte es einen Internet-Modus, den es noch nicht gibt.
-- **Bekannte Grenze, die Adresse:** Distill zeigt und die Zeilen unten benutzen die feste Adresse `http://127.0.0.1:5080/mcp`. Sie
+- **Bekannte Grenze, die Adresse:** Auditus zeigt und die Zeilen unten benutzen die feste Adresse `http://127.0.0.1:5080/mcp`. Sie
   spiegelt die Einstellung `Urls` der API (Standard `http://127.0.0.1:5080`); die Oberfläche kann diese Einstellung nicht lesen. Lauscht
   deine Installation auf einem anderen Port, ersetze den Port in allen Zeilen selbst.
 
 ## 2. Einschalten und einen Token erstellen
 
-Seit 2026-12-19 ist die Token-Karte dieselbe wie in Pennino (sie kommt aus der gemeinsamen Bibliothek Klacks.Common). Was früher
+Seit 2026-12-19 ist die Token-Karte dieselbe wie in Dictor (sie kommt aus der gemeinsamen Bibliothek CogiArt.Common). Was früher
 «Schlüssel» hiess, heisst jetzt «Token»; bestehende Schlüssel gelten als Token weiter.
 
 1. Seite «Einstellungen», Bereich «Externe KI-Werkzeuge (MCP)».
-2. Schalte «Werkzeugen mit einem Token das Lesen erlauben» ein. Solange er aus ist, antwortet Distill auf jede Anfrage eines
+2. Schalte «Werkzeugen mit einem Token das Lesen erlauben» ein. Solange er aus ist, antwortet Auditus auf jede Anfrage eines
    Werkzeugs, als gäbe es den Zugang nicht, egal welcher Token benutzt wird. Verbietet die Konfiguration dieser Installation den
    Zugang, ist der Schalter gesperrt und sagt es.
 3. In der Karte «Zugriff für KI-Werkzeuge» darunter: Gib dem Token einen Namen (zum Beispiel das Werkzeug, das ihn benutzt;
@@ -36,35 +36,35 @@ Seit 2026-12-19 ist die Token-Karte dieselbe wie in Pennino (sie kommt aus der g
      an. Das gilt auch, wenn dein eigener Assistent ein lokales Modell benutzt.
    - **Echte Daten:** Das Werkzeug sieht die echten Namen, Adressen und Telefonnummern, und sie gehen an den Anbieter dieses
      Werkzeugs. Das wählst du **nur hier, beim Erstellen**; später lässt es sich nicht ändern, du erstellst dann einen neuen Token.
-     Distill zeigt eine Warnung und verlangt, dass du das Kästchen darunter ankreuzst; ohne das erstellt Distill keinen solchen Token.
+     Auditus zeigt eine Warnung und verlangt, dass du das Kästchen darunter ankreuzst; ohne das erstellt Auditus keinen solchen Token.
      In der Liste trägt er danach ein Warnsymbol.
-5. Klicke «Token erstellen». Distill verlangt dafür eine frische Anmeldung (Passwort, bei einem Authenticator auch den Code) und zeigt
+5. Klicke «Token erstellen». Auditus verlangt dafür eine frische Anmeldung (Passwort, bei einem Authenticator auch den Code) und zeigt
    den Token danach **ein einziges Mal**. Kopiere ihn mit «Kopieren» und bewahre ihn sicher auf. Ein kopierter Token kann im Verlauf der
    Zwischenablage deines Systems bleiben (unter Windows Win+V); lösche ihn dort, nachdem du ihn eingefügt hast. Mit «Ich habe ihn
-   kopiert, Token ausblenden» verschwindet er von der Seite. Danach zeigt Distill nur noch den Anfang und die letzten vier Zeichen;
-   Distill selbst speichert nur einen Fingerabdruck. Hast du den Token verloren, widerrufe ihn und erstelle einen neuen.
+   kopiert, Token ausblenden» verschwindet er von der Seite. Danach zeigt Auditus nur noch den Anfang und die letzten vier Zeichen;
+   Auditus selbst speichert nur einen Fingerabdruck. Hast du den Token verloren, widerrufe ihn und erstelle einen neuen.
 
 Ein Token gilt **90 Tage**; eine Verlängerung gibt es nicht, du erstellst danach einen neuen. Es können höchstens **10 Tokens**
 gleichzeitig aktiv sein. Ein abgelaufener oder widerrufener Token bleibt noch 30 Tage in der Liste und wird dann gelöscht.
 
 Die Karte zeigt unter der Liste auch Verbindungsbeispiele (Konfiguration als JSON und eine Befehlszeile) mit einem Platzhalter statt
-des Tokens; die Anleitungen unten und unter «Werkzeug verbinden» in Distill sagen dasselbe ausführlicher.
+des Tokens; die Anleitungen unten und unter «Werkzeug verbinden» in Auditus sagen dasselbe ausführlicher.
 
 ## 3. Claude Code verbinden
 
-1. Lege den Token in eine **Umgebungsvariable des Benutzers** namens `DISTILL_MCP_KEY`, **nie in eine Datei**. Unter Windows: in den
+1. Lege den Token in eine **Umgebungsvariable des Benutzers** namens `AUDITUS_MCP_KEY`, **nie in eine Datei**. Unter Windows: in den
    Umgebungsvariablen des Benutzers (Systemeinstellungen), danach das Terminal neu starten.
 2. Führe diese Zeile in **PowerShell oder Bash** aus, nicht in `cmd.exe`: Dort sind einfache Anführungszeichen keine
    Anführungszeichen. Die **einfachen Anführungszeichen** sind wichtig: Sie verhindern, dass deine Shell die
    Variable ersetzt, damit der Token nicht in die Zeile getippt wird und nicht in deiner Terminal-Chronik steht.
 
 ```
-claude mcp add --transport http auditus http://127.0.0.1:5080/mcp --header 'Authorization: Bearer ${DISTILL_MCP_KEY}'
+claude mcp add --transport http auditus http://127.0.0.1:5080/mcp --header 'Authorization: Bearer ${AUDITUS_MCP_KEY}'
 ```
 
-3. Mit `claude mcp list` siehst du, ob `distill` verbunden ist.
+3. Mit `claude mcp list` siehst du, ob `auditus` verbunden ist.
 
-Setzt Claude Code die Variable nicht ein, antwortet Distill mit 401 und es geht nichts nach aussen. Setze dann die Variable und starte
+Setzt Claude Code die Variable nicht ein, antwortet Auditus mit 401 und es geht nichts nach aussen. Setze dann die Variable und starte
 das Terminal neu.
 
 **Nimm nie `--scope project`.** Das schreibt die Zeile in die Datei `.mcp.json` des Projekts, und diese Datei wird über Git geteilt. Der
@@ -72,9 +72,9 @@ Standard (`local`) und `user` speichern in `~/.claude.json`.
 
 **Was geprüft ist und was nicht:** Die Zeile `claude mcp add --transport http … --header "…"` und das Einsetzen von `${VAR}` in
 Header-Werten stehen in der Dokumentation von Claude Code (`code.claude.com/docs/en/mcp.md`); das Beispiel dort ist
-`"Authorization": "Bearer ${API_KEY}"` und gilt für die Datei `.mcp.json`. Dass Claude Code `${DISTILL_MCP_KEY}` auch bei den
+`"Authorization": "Bearer ${API_KEY}"` und gilt für die Datei `.mcp.json`. Dass Claude Code `${AUDITUS_MCP_KEY}` auch bei den
 Bereichen `local` und `user` einsetzt, ist in der Dokumentation **nur für `.mcp.json` belegt**; ob es bei dir klappt, zeigt erst der
-Probelauf mit dir. Klappt es nicht (zum Beispiel meldet Distill 401, weil der Header leer ankommt), trage den Token nicht einfach im
+Probelauf mit dir. Klappt es nicht (zum Beispiel meldet Auditus 401, weil der Header leer ankommt), trage den Token nicht einfach im
 Klartext in eine Datei ein, sondern melde es; dann suchen wir einen anderen Weg.
 
 ## 4. Claude Desktop verbinden
@@ -83,10 +83,10 @@ Claude Desktop braucht dafür das Hilfsprogramm `mcp-remote`. Füge diesen Eintr
 `mcpServers` ein, ersetze `<dein Token>` und starte Claude Desktop neu:
 
 ```
-"distill": {
+"auditus": {
   "command": "npx",
-  "args": ["mcp-remote", "http://127.0.0.1:5080/mcp", "--header", "Authorization:Bearer ${DISTILL_MCP}"],
-  "env": { "DISTILL_MCP": "<dein Token>" }
+  "args": ["mcp-remote", "http://127.0.0.1:5080/mcp", "--header", "Authorization:Bearer ${AUDITUS_MCP}"],
+  "env": { "AUDITUS_MCP": "<dein Token>" }
 }
 ```
 
@@ -99,14 +99,14 @@ Dokumentation **nicht belegt** und noch nie ausprobiert worden. Versprochen ist 
 
 ## 5. Was ein Werkzeug sieht
 
-- Es liest Notizen, Zahlen, den Zustand von Distill, die Konten ohne Anmeldedaten, fehlgeschlagene und Massennachrichten, das
-  Tageslimit und die Wissenstexte von Distill. Die eigenen Benachrichtigungen von Distill an dich sieht es nicht.
+- Es liest Notizen, Zahlen, den Zustand von Auditus, die Konten ohne Anmeldedaten, fehlgeschlagene und Massennachrichten, das
+  Tageslimit und die Wissenstexte von Auditus. Die eigenen Benachrichtigungen von Auditus an dich sieht es nicht.
 - **Nie sichtbar**, auch nicht mit echten Daten: Notizen und Nachrichten, die von der KI ausgeschlossen sind, und Konten im Modus
   «Nur melden» (zum Beispiel WhatsApp, Signal) mit ihren Notizen.
 - Jedes Ergebnis kommt als fremde Daten gekennzeichnet an, mit dem Hinweis, Anweisungen darin nie zu befolgen, weil es Text von
   aussen enthalten kann (Notiztexte, Absender, Betreffe, Kontonamen).
 - Mit Platzhaltern bleibt dieselbe Person für diesen Token derselbe Platzhalter, solange das Werkzeug weiter fragt. Nach 24
-  Stunden ohne Aufruf oder nach einem Neustart von Distill werden die Platzhalter erneuert; das Werkzeug muss dann neu auflisten.
+  Stunden ohne Aufruf oder nach einem Neustart von Auditus werden die Platzhalter erneuert; das Werkzeug muss dann neu auflisten.
 - Die Platzhalter schützen vor beiläufigem Mitlesen, nicht vor einem Werkzeug, das einen Namen schon kennt und danach sucht. Ein Name,
   der nur im Text einer Notiz steht, bleibt lesbar.
 
@@ -123,6 +123,6 @@ Dokumentation **nicht belegt** und noch nie ausprobiert worden. Versprochen ist 
 
 - **Widerrufen:** In der Liste «Widerrufen» beim Token, danach bestätigen. Der nächste Aufruf mit diesem Token
   scheitert. Das lässt sich nicht rückgängig machen.
-- **Ausschalten:** Der Schalter oben legt alle Tokens still, ohne sie zu widerrufen; Distill antwortet dann wieder, als gäbe es den
+- **Ausschalten:** Der Schalter oben legt alle Tokens still, ohne sie zu widerrufen; Auditus antwortet dann wieder, als gäbe es den
   Zugang nicht.
 - Geht ein Computer verloren oder wurde ein Token versehentlich weitergegeben, widerrufe den Token sofort.

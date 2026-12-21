@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CogiArt.Auditus.Api/CogiArt.Auditus.Api.csproj" />
+  <Project Path="CogiArt.Auditus.FakeHelper/CogiArt.Auditus.FakeHelper.csproj" />
+  <Project Path="CogiArt.Auditus.PluginKit/cli/CogiArt.Auditus.PluginKit.Cli.csproj" />
+  <Project Path="CogiArt.Auditus.Tests/CogiArt.Auditus.Tests.csproj" />
+</Solution>

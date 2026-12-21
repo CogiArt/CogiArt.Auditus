@@ -1,21 +1,21 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #Requires -Version 7
 
-# Fetches the newest encrypted Distill backup (the dump and its key ring archive) from the server to this computer (owner decision
-# U-4: the server keeps 14 days, the owner's computer is the second place). It signs in as the server user "distill-fetch", which
-# may only run distill-fetch-serve (deploy/fetch-serve.sh, forced in its authorized_keys): it can read the backups, nothing else, and
+# Fetches the newest encrypted Auditus backup (the dump and its key ring archive) from the server to this computer (owner decision
+# U-4: the server keeps 14 days, the owner's computer is the second place). It signs in as the server user "auditus-fetch", which
+# may only run auditus-fetch-serve (deploy/fetch-serve.sh, forced in its authorized_keys): it can read the backups, nothing else, and
 # the key cannot open a shell or change anything. Both files stay encrypted (age); only the owner's private key opens them. Already
 # fetched backups are not fetched again, the sizes are checked, and local copies older than -KeepDays are deleted. Prints no secret.
 # Meant for a daily scheduled task of the owner (registration: docs/deployment.md, "Backups"); never registered by itself.
 #
-# -FetchKey:    the private key of distill-fetch on this computer (only the current Windows user may read it)
+# -FetchKey:    the private key of auditus-fetch on this computer (only the current Windows user may read it)
 # -Destination: local folder of the backups (not below %TEMP%, which Storage Sense empties)
 # -KeepDays:    how long local copies are kept
 
 param(
-    [string]$ServerHost = 'distill-fetch@5.222.34.170',
-    [string]$FetchKey = 'C:/SourceCode/Hetzner/distill_fetch_ed25519',
-    [string]$Destination = (Join-Path $HOME 'Klacks.Distill.Backups'),
+    [string]$ServerHost = 'auditus-fetch@5.222.34.170',
+    [string]$FetchKey = 'C:/SourceCode/Hetzner/auditus_fetch_ed25519',
+    [string]$Destination = (Join-Path $HOME 'CogiArt.Auditus.Backups'),
     [int]$KeepDays = 60
 )
 
@@ -27,7 +27,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $gitSsh = Join-Path $env:ProgramFiles 'Git\usr\bin\ssh.exe'
 $ssh = if (Test-Path $gitSsh) { $gitSsh } else { 'ssh' }
 $sshArguments = @('-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', '-i', $FetchKey, $ServerHost)
-$nameRule = '^distill-(nightly|pre-deploy)-\d{8}T\d{6}Z$'
+$nameRule = '^auditus-(nightly|pre-deploy)-\d{8}T\d{6}Z$'
 
 # Streams the standard output of one server command into a file, byte for byte (no PowerShell text pipeline in between).
 function Save-RemoteStream([string]$Command, [string]$Path) {
@@ -70,6 +70,6 @@ else {
     Write-Host "Fetched: $name ($dumpSize + $keyringSize bytes)"
 }
 
-Get-ChildItem -LiteralPath $Destination -Filter 'distill-*.age' |
+Get-ChildItem -LiteralPath $Destination -Filter 'auditus-*.age' |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } |
     Remove-Item -Force

@@ -1,7 +1,7 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# Monthly report on the helpers' pinned libraries (Klacks.Distill.Helpers/docs/bump.md). Reads only: no branch, no issue, no PR.
+# Monthly report on the helpers' pinned libraries (CogiArt.Auditus.Helpers/docs/bump.md). Reads only: no branch, no issue, no PR.
 # Fails, so that GitHub mails the owner, when the pinned mautrix-signal commit is older than 30 days and a newer one exists, or
-# when the Signal helper release in deploy/distill-sm.pin was built more than 45 days ago (Signal stops serving it after ~90).
+# when the Signal helper release in deploy/auditus-sm.pin was built more than 45 days ago (Signal stops serving it after ~90).
 name: helpers-bump-report
 on:
   schedule:
@@ -34,11 +34,11 @@ jobs:
           status=0
           rows=()
 
-          wa_now="$(cd Klacks.Distill.Helpers && go list -m -f '{{.Version}}' go.mau.fi/whatsmeow)"
-          wa_new="$(cd Klacks.Distill.Helpers && go list -m -u -f '{{with .Update}}{{.Version}}{{end}}' go.mau.fi/whatsmeow)"
+          wa_now="$(cd CogiArt.Auditus.Helpers && go list -m -f '{{.Version}}' go.mau.fi/whatsmeow)"
+          wa_new="$(cd CogiArt.Auditus.Helpers && go list -m -u -f '{{with .Update}}{{.Version}}{{end}}' go.mau.fi/whatsmeow)"
           rows+=("| whatsmeow | $wa_now | ${wa_new:-up to date} | |")
 
-          pins=Klacks.Distill.Helpers/sm/scripts/pins.txt
+          pins=CogiArt.Auditus.Helpers/sm/scripts/pins.txt
           mx_now="$(pin mautrix_commit "$pins")"
           mx_head="$(git ls-remote https://github.com/mautrix/signal HEAD | cut -f1)"
           mx_date="$(gh api "repos/mautrix/signal/commits/$mx_now" --jq '.commit.committer.date')"
@@ -55,12 +55,12 @@ jobs:
             | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)"
           rows+=("| libsignal | $ls_now | $([ "$ls_new" = "$ls_now" ] && echo 'up to date' || echo "$ls_new") | mautrix-signal decides which one it uses |")
 
-          go_now="$(awk '/^toolchain /{ print $2 }' Klacks.Distill.Helpers/go.mod)"
+          go_now="$(awk '/^toolchain /{ print $2 }' CogiArt.Auditus.Helpers/go.mod)"
           go_new="$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all' \
             | python3 -c "import json,sys; v=[r['version'] for r in json.load(sys.stdin) if r['stable'] and r['version'].startswith('go1.27.')]; print(max(v, key=lambda s: int(s.split('.')[2])) if v else '')")"
           rows+=("| Go 1.27 | $go_now | $([ "$go_new" = "$go_now" ] && echo 'up to date' || echo "${go_new:-unknown}") | |")
 
-          release_pin=deploy/distill-sm.pin
+          release_pin=deploy/auditus-sm.pin
           rel_tag="$(pin tag "$release_pin")"
           rel_built="$(pin built "$release_pin")"
           rel_note="no built date in the pin"; rel_age=""
@@ -69,13 +69,13 @@ jobs:
             rel_note="built $rel_age days ago"
             if [ "$rel_age" -gt "$RELEASE_MAX_DAYS" ]; then
               rel_note="$rel_note: build and deploy a new one"; status=1
-              echo "::error title=distill-sm release::$rel_tag was built $rel_age days ago"
+              echo "::error title=auditus-sm release::$rel_tag was built $rel_age days ago"
             fi
           else
             status=1
-            echo "::error title=distill-sm release::deploy/distill-sm.pin has no built date"
+            echo "::error title=auditus-sm release::deploy/auditus-sm.pin has no built date"
           fi
-          rows+=("| distill-sm release | $rel_tag | | $rel_note |")
+          rows+=("| auditus-sm release | $rel_tag | | $rel_note |")
 
           {
             echo "## Helpers: pinned versions against upstream"
@@ -84,7 +84,7 @@ jobs:
             echo "|---|---|---|---|"
             printf '%s\n' "${rows[@]}"
             echo
-            echo "Procedure: Klacks.Distill.Helpers/docs/bump.md"
+            echo "Procedure: CogiArt.Auditus.Helpers/docs/bump.md"
           } >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' "${rows[@]}"
           exit "$status"

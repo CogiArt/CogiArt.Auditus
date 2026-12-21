@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "slot": "audio",
+      "word": "Distill",
+      "note": "The verb and the processing mode \"distill\" are not the product. Built from data: every identifier containing Distill in Klacks.Distill was counted and classified; concept = pipeline, step, outcome, mode, hint, mode tests, mode i18n keys. Product names (namespaces, DistillSettings, installer scripts, URLs) stay out. Ambiguous lines go to reviewPatterns.",
+      "identifiers": [
+        "SourceProcessingMode.Distill"
+      ],
+      "identifierPatterns": [
+        "^(I|Stub|Fake)?Distill(Pipeline|Step|Outcome)\\w*$",
+        "^I?Message(Distiller)$",
+        "^DistilledNote$",
+        "^Distill(er|ed|ing|ation)\\w*$",
+        "^(Can)?Distill(AndStore|StoredChat)?Async$",
+        "^(HasNoTextToDistill|InDistillMode|EffectiveModeIsDistill)$",
+        "^DISTILL_MODE$",
+        "^(\\w+_)?DISTILL_HINT_KEY$",
+        "^Distill(Mode|Hint|HintKey)$",
+        "^\\w+DistillTests$",
+        "^(?=\\w*[a-z])\\w*[Dd]istill_(mode|accounts?|authored|telegram|mastodon|misskey|or_notify_only|or_without)\\w*$",
+        "^(?=\\w*[a-z])\\w*(?<!helper)_to_[Dd]istill(_|$)\\w*$",
+        "^\\w*_(account|row)_is_[Dd]istill(_|$)\\w*$",
+        "^\\w*_always_[Dd]istill\\w*$",
+        "^(?=\\w*_)(?=\\w*[a-z])\\w*(^|_)(mode|notify_only)(_|$)\\w*$"
+      ],
+      "phrases": [
+        "distill mode",
+        "distill-mode",
+        "mode-distill",
+        "processing-mode.distill",
+        "mailboxes.mode.distill",
+        "mailboxes.mode.telegram-distill",
+        "mailboxes.mode.plugin-distill",
+        "distill-hint",
+        "distilled",
+        "distilling",
+        "distillation",
+        "to distill",
+        "Distill mode",
+        "Distill or NotifyOnly",
+        "`Distill`",
+        "processingMode: 'Distill'",
+        "mode: 'Distill'",
+        "SourceProcessingMode = 'Distill'",
+        "'Distill' | 'NotifyOnly'",
+        "GetProperty(\"processingMode\").GetString().ShouldBe(\"Distill\")",
+        "mode = \"Distill\"",
+        "processingMode = \"Distill\"",
+        "\"Distill\"\\|\"NotifyOnly\"",
+        "\"Distill\" default \\| \"NotifyOnly\"",
+        "mode: \"Distill\" \\| \"NotifyOnly\"",
+        "sends \"Distill\" once",
+        "an account in \"Distill\" is switched back",
+        "already is in \"Distill\"",
+        "Distills one message into a note",
+        "Distills a waiting chat message",
+        "while it distills each new note",
+        "mode\\\":\\\"Distill\\\"",
+        "mode is Distill",
+        "mode is not Distill",
+        "processing mode Distill",
+        "mode other than Distill",
+        "no longer Distill",
+        "account is Distill",
+        "<c>Distill</c> or <c>NotifyOnly</c>",
+        "Distill: 'mailboxes.mode.distill'",
+        "Distill: 'mailboxes.mode.telegram-distill'",
+        "Distill: 'mailboxes.mode.plugin-distill'",
+        "account is Distill only when it is stored as Distill",
+        "switch it to Distill",
+        "or Distill for a kind",
+        "of a Distill Telegram account",
+        "is Distill only when both",
+        ") are Distill;",
+        "is Distill as well",
+        ">Distill (its messages may go through a model) or NotifyOnly<",
+        "'-distill'",
+        "'-distill-hint'",
+        "test-distill",
+        "-add-distill"
+      ],
+      "linePatterns": [],
+      "reviewPatterns": [
+        "\\bDistill mode\\b",
+        "\\bDistill or NotifyOnly\\b",
+        "\\bNotifyOnly or Distill\\b",
+        "^(?=.*(?:[Mm]ode|NotifyOnly|SourceProcessingMode|processingMode))(?=.*['\"]Distill['\"])"
+      ],
+      "verbContexts": [
+        "\\b(?i:to|we|you|they|will|can|must|should|and|or|that|which|then)\\s+distill\\b",
+        "\\bdistill\\s+(?i:the|a|an|your|it|them|into|down|messages?|mails?|notes?|text|content)\\b"
+      ]
+    },
+    {
+      "slot": "orchestrator",
+      "word": "Ratio",
+      "note": "Protects unrelated identifiers such as ratio, aspectRatio, compressionRatio when the product word Ratio is renamed again. Deviation from the plan seed: plain Ratio (the product type) is NOT protected, otherwise a pre-existing type Ratio could neither be reported as collision nor renamed.",
+      "identifiers": [],
+      "identifierPatterns": [
+        "^ratio$",
+        "^ratio[A-Z]\\w*$",
+        "^\\w*[a-z]Ratio$",
+        "^\\w*[a-z]Ratio[A-Z]\\w*$"
+      ],
+      "phrases": [],
+      "linePatterns": []
+    }
+  ]
+}

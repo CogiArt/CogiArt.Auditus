@@ -1,0 +1,49 @@
+{
+  "verdict": "invalidHost",
+  "why": "No .internal name.",
+  "manifest": {
+    "format": 1,
+    "type": "channel",
+    "id": "example-inbox",
+    "version": "1.0.0",
+    "name": "Example Inbox",
+    "description": "Reads messages",
+    "author": "Example",
+    "licence": "AGPL-3.0-only",
+    "minAuditusApi": 1,
+    "fields": [
+      {
+        "key": "server",
+        "type": "host",
+        "label": "Server",
+        "required": true
+      },
+      {
+        "key": "token",
+        "type": "secret",
+        "label": "Access token",
+        "required": true
+      }
+    ],
+    "routes": [
+      {
+        "name": "messages",
+        "method": "GET",
+        "host": "nas.internal",
+        "path": "/api/v1/messages",
+        "query": [
+          "since",
+          "limit"
+        ],
+        "auth": "token"
+      }
+    ],
+    "auth": {
+      "token": {
+        "type": "bearer",
+        "secret": "token"
+      }
+    },
+    "openLink": "https://{server}/messages/{id}"
+  }
+}

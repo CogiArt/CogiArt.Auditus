@@ -1,36 +1,36 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# One Distill instance (rendered by distill-instance into /opt/distill-company/instances/<name>.yaml). Four networks of its own:
+# One Auditus instance (rendered by auditus-instance into /opt/auditus-company/instances/<name>.yaml). Four networks of its own:
 # proxy (Caddy <-> API, internal), db (API <-> PostgreSQL, internal), stt (API <-> speech, internal), egress (the API's way to the
 # internet: mail servers, AI providers). Instances share no network. The API listens only on its proxy address and trusts forwarded
-# headers only from Caddy's address (/32): the bridge gateway (the host) is not trusted. Secrets are files (DISTILL_SECRETS_DIRECTORY).
+# headers only from Caddy's address (/32): the bridge gateway (the host) is not trusted. Secrets are files (AUDITUS_SECRETS_DIRECTORY).
 services:
-  distill-@@NAME@@:
-    image: ${DISTILL_IMAGE:?set in server.env}
-    container_name: distill-@@NAME@@
+  auditus-@@NAME@@:
+    image: ${AUDITUS_IMAGE:?set in server.env}
+    container_name: auditus-@@NAME@@
     restart: unless-stopped
     environment:
-      Distill__Deployment__Mode: Internet
-      Distill__Deployment__PublicOrigin: https://@@HOST@@
-      Distill__Deployment__TrustedProxyNetwork: @@CADDY_PROXY_IP@@/32
+      Auditus__Deployment__Mode: Internet
+      Auditus__Deployment__PublicOrigin: https://@@HOST@@
+      Auditus__Deployment__TrustedProxyNetwork: @@CADDY_PROXY_IP@@/32
       Urls: http://@@API_PROXY_IP@@:@@API_PORT@@
-      Security__KeyRingPath: /var/lib/distill/keyring
-      Security__KeyRingCertificatePath: /run/distill-keyring/keyring-certificate.pfx
-      Distill__Speech__LocalSttUrl: http://distill-stt:8000/
-      Distill__Speech__InternalServiceHost: distill-stt
-      Distill__Administration__ProviderSettingsLocked: "@@LOCKED@@"
-      DISTILL_SECRETS_DIRECTORY: /run/distill-secrets
+      Security__KeyRingPath: /var/lib/auditus/keyring
+      Security__KeyRingCertificatePath: /run/auditus-keyring/keyring-certificate.pfx
+      Auditus__Speech__LocalSttUrl: http://auditus-stt:8000/
+      Auditus__Speech__InternalServiceHost: auditus-stt
+      Auditus__Administration__ProviderSettingsLocked: "@@LOCKED@@"
+      AUDITUS_SECRETS_DIRECTORY: /run/auditus-secrets
     volumes:
-      - data_@@NAME@@:/var/lib/distill
-      - ${DISTILL_COMPANY_ETC:?}/instances/@@NAME@@/secrets:/run/distill-secrets:ro
-      - ${DISTILL_COMPANY_ETC:?}/instances/@@NAME@@/keyring:/run/distill-keyring:ro
-    mem_limit: ${DISTILL_API_MEMORY:-2g}
+      - data_@@NAME@@:/var/lib/auditus
+      - ${AUDITUS_COMPANY_ETC:?}/instances/@@NAME@@/secrets:/run/auditus-secrets:ro
+      - ${AUDITUS_COMPANY_ETC:?}/instances/@@NAME@@/keyring:/run/auditus-keyring:ro
+    mem_limit: ${AUDITUS_API_MEMORY:-2g}
     pids_limit: 512
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    depends_on: [postgres, distill-stt]
+    depends_on: [postgres, auditus-stt]
     networks:
       @@NAME@@_proxy:
         ipv4_address: @@API_PROXY_IP@@
@@ -53,7 +53,7 @@ services:
       @@NAME@@_db:
         ipv4_address: @@PG_DB_IP@@
 
-  distill-stt:
+  auditus-stt:
     networks:
       @@NAME@@_stt:
         ipv4_address: @@STT_IP@@

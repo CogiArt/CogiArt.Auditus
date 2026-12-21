@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "type": "channel",
+  "id": "github",
+  "version": "1.0.0",
+  "name": "GitHub",
+  "description": "Notifications addressed to you on GitHub: mentions, review requests, assignments and activity on threads you started",
+  "author": "Klacks",
+  "homepage": "https://github.com/CogiArt/CogiArt.Auditus",
+  "licence": "AGPL-3.0-only",
+  "minAuditusApi": 1,
+  "fields": [
+    { "key": "token", "type": "secret", "label": "Personal access token (classic)", "help": "Create a token (classic) with the notifications scope in your GitHub settings under Developer settings", "required": true }
+  ],
+  "routes": [
+    { "name": "me", "method": "GET", "host": "api.github.com", "path": "/user", "query": [], "auth": "token" },
+    { "name": "notifications", "method": "GET", "host": "api.github.com", "path": "/notifications", "query": ["all", "since", "per_page", "page"], "auth": "token" },
+    { "name": "thread", "method": "GET", "host": "api.github.com", "path": "/notifications/threads/{id}", "query": [], "auth": "token" }
+  ],
+  "auth": {
+    "token": { "type": "bearer", "secret": "token" }
+  },
+  "openLink": "https://github.com/notifications"
+}

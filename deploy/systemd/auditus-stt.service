@@ -1,0 +1,60 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Klacks.Stt for Auditus (speech input and voice), native, version pinned in deploy/stt-version. Listens on 127.0.0.1:5095 only and
+# needs its key (Stt__ApiKey in /etc/auditus/stt.env, root:auditus-stt 0640; Auditus sends the same value as Auditus__Speech__ApiKey).
+# Models live in /var/lib/auditus-stt/models; Auditus installs them by itself after a start (POST /v1/models/{id}, docs/deployment.md).
+
+[Unit]
+Description=Klacks Stt for Auditus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=auditus-stt
+Group=auditus-stt
+WorkingDirectory=/opt/auditus/current/stt
+EnvironmentFile=/etc/auditus/stt.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5095
+Environment=AllowedHosts=127.0.0.1;localhost
+Environment=Stt__ModelDirectory=/var/lib/auditus-stt/models
+Environment=Stt__NumThreads=4
+Environment=Stt__IdleUnloadSeconds=300
+# Without it glibc keeps the memory of a released model; switching between two recognition models would reach MemoryMax.
+Environment=MALLOC_ARENA_MAX=2
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=DOTNET_NOLOGO=1
+Environment=HOME=/var/lib/auditus-stt
+ExecStart=/usr/bin/dotnet /opt/auditus/current/stt/Klacks.Stt.dll
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+ReadWritePaths=/var/lib/auditus-stt
+MemoryMax=3G
+
+[Install]
+WantedBy=multi-user.target

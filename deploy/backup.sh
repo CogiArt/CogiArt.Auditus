@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# One encrypted dump of the Distill database on this server (native installation, docs/deployment.md). Installed as
-# /usr/local/sbin/distill-backup and run as root: nightly by distill-backup.timer ("nightly") and before every deployment
+# One encrypted dump of the Auditus database on this server (native installation, docs/deployment.md). Installed as
+# /usr/local/sbin/auditus-backup and run as root: nightly by auditus-backup.timer ("nightly") and before every deployment
 # ("pre-deploy"). pg_dump runs as the PostgreSQL superuser over the local socket (peer authentication, no password anywhere), its
-# custom-format output is encrypted with age to a PUBLIC key (/etc/distill/backup-recipient.txt), so this server holds nothing that
+# custom-format output is encrypted with age to a PUBLIC key (/etc/auditus/backup-recipient.txt), so this server holds nothing that
 # opens a dump; the private key lives only with the owner. A dump is written to a temporary name and renamed when complete, so a
-# half-written file never looks like a backup. Next to each dump the key ring folder (/var/lib/distill/keyring, its keys are
+# half-written file never looks like a backup. Next to each dump the key ring folder (/var/lib/auditus/keyring, its keys are
 # encrypted with the key ring certificate) is written as <name>.keyring.tar.age, encrypted to the same public key: a restore needs
 # the database, that folder and the certificate together. The certificate and its password are never part of a backup (they live in
-# the owner's password manager). Backups older than the retention (14 days) are deleted. When the group distill-fetch exists, the
+# the owner's password manager). Backups older than the retention (14 days) are deleted. When the group auditus-fetch exists, the
 # folder and the files are readable (never writable) by it, for deploy/fetch-backup.ps1.
 #
-# Usage: distill-backup [nightly|pre-deploy]
-# Environment (all optional): DISTILL_BACKUP_DIR, DISTILL_BACKUP_RECIPIENT, DISTILL_DATABASE, DISTILL_BACKUP_RETENTION_DAYS,
-# DISTILL_PG_OS_USER, DISTILL_KEYRING_DIR, DISTILL_FETCH_GROUP.
+# Usage: auditus-backup [nightly|pre-deploy]
+# Environment (all optional): AUDITUS_BACKUP_DIR, AUDITUS_BACKUP_RECIPIENT, AUDITUS_DATABASE, AUDITUS_BACKUP_RETENTION_DAYS,
+# AUDITUS_PG_OS_USER, AUDITUS_KEYRING_DIR, AUDITUS_FETCH_GROUP.
 
 set -euo pipefail
 umask 077
 
 readonly kind="${1:-nightly}"
-readonly backup_dir="${DISTILL_BACKUP_DIR:-/srv/distill/backups}"
-readonly recipient_file="${DISTILL_BACKUP_RECIPIENT:-/etc/distill/backup-recipient.txt}"
-readonly database="${DISTILL_DATABASE:-distill}"
-readonly retention_days="${DISTILL_BACKUP_RETENTION_DAYS:-14}"
-readonly pg_os_user="${DISTILL_PG_OS_USER:-postgres}"
-readonly name_prefix="distill"
+readonly backup_dir="${AUDITUS_BACKUP_DIR:-/srv/auditus/backups}"
+readonly recipient_file="${AUDITUS_BACKUP_RECIPIENT:-/etc/auditus/backup-recipient.txt}"
+readonly database="${AUDITUS_DATABASE:-auditus}"
+readonly retention_days="${AUDITUS_BACKUP_RETENTION_DAYS:-14}"
+readonly pg_os_user="${AUDITUS_PG_OS_USER:-postgres}"
+readonly name_prefix="auditus"
 readonly suffix=".dump.age"
 readonly keyring_suffix=".keyring.tar.age"
-readonly keyring_dir="${DISTILL_KEYRING_DIR:-/var/lib/distill/keyring}"
-readonly fetch_group="${DISTILL_FETCH_GROUP:-distill-fetch}"
+readonly keyring_dir="${AUDITUS_KEYRING_DIR:-/var/lib/auditus/keyring}"
+readonly fetch_group="${AUDITUS_FETCH_GROUP:-auditus-fetch}"
 
 case "$kind" in
   nightly|pre-deploy) ;;
@@ -39,7 +39,7 @@ esac
 command -v age >/dev/null || { echo "age is not installed." >&2; exit 1; }
 command -v pg_dump >/dev/null || { echo "pg_dump is not installed." >&2; exit 1; }
 [[ -s "$recipient_file" ]] || { echo "The recipient file $recipient_file is missing or empty." >&2; exit 1; }
-[[ "$retention_days" =~ ^[0-9]+$ ]] && (( retention_days >= 1 )) || { echo "DISTILL_BACKUP_RETENTION_DAYS must be a whole number >= 1." >&2; exit 2; }
+[[ "$retention_days" =~ ^[0-9]+$ ]] && (( retention_days >= 1 )) || { echo "AUDITUS_BACKUP_RETENTION_DAYS must be a whole number >= 1." >&2; exit 2; }
 
 cd /
 mkdir -p "$backup_dir"

@@ -3,7 +3,7 @@ name: extension-ci
 on:
   push:
     paths:
-      - 'Klacks.Distill.Extension/**'
+      - 'CogiArt.Auditus.Extension/**'
       - '.github/workflows/extension-ci.yml'
   workflow_dispatch:
 permissions:
@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: Klacks.Distill.Extension
+        working-directory: CogiArt.Auditus.Extension
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

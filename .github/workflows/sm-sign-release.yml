@@ -1,16 +1,16 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# Signs an EXISTING distill-sm release (draft or published) that has no manifest yet, such as distill-sm-v2026.12.2: downloads its
+# Signs an EXISTING auditus-sm release (draft or published) that has no manifest yet, such as auditus-sm-v2026.12.2: downloads its
 # four binaries, SHA256SUMS and THIRD-PARTY-NOTICES.txt, checks the binaries against SHA256SUMS, writes manifest.json, signs it with
-# the secret DISTILL_SM_SIGNING_KEY (sm/scripts/sign-release.sh, checked against deploy/distill-sm-signing.pub of this commit) and
+# the secret AUDITUS_SM_SIGNING_KEY (sm/scripts/sign-release.sh, checked against deploy/auditus-sm-signing.pub of this commit) and
 # uploads manifest.json and manifest.json.sig to that release (replacing older ones). The built date is the date the release was
 # created. Manual only; only a release created by sm-build (author github-actions[bot]) is signed, and a run waits in the environment
-# distill-sm-signing for the owner's approval (only runs of main).
+# auditus-sm-signing for the owner's approval (only runs of main).
 name: sm-sign-release
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'The existing release to sign (distill-sm-vYYYY.MM.N)'
+        description: 'The existing release to sign (auditus-sm-vYYYY.MM.N)'
         type: string
         required: true
 permissions:
@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 10
     # The signing key is an environment secret; the environment admits only runs of main and waits for the owner's approval
     # (scripts/new-sm-signing-key.ps1).
-    environment: distill-sm-signing
+    environment: auditus-sm-signing
     permissions:
       contents: write
     env:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: release tag format
         run: |
-          if ! [[ "$RELEASE_TAG" =~ ^distill-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then echo "bad release_tag"; exit 1; fi
+          if ! [[ "$RELEASE_TAG" =~ ^auditus-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then echo "bad release_tag"; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -48,21 +48,21 @@ jobs:
             exit 1
           fi
           mkdir release
-          gh release download "$RELEASE_TAG" --dir release --pattern 'distill-sm-*' --pattern SHA256SUMS --pattern THIRD-PARTY-NOTICES.txt
+          gh release download "$RELEASE_TAG" --dir release --pattern 'auditus-sm-*' --pattern SHA256SUMS --pattern THIRD-PARTY-NOTICES.txt
           created="$(gh release view "$RELEASE_TAG" --json createdAt --jq '.createdAt[0:10]')"
           echo "built=$created" >> "$GITHUB_OUTPUT"
           ls -l release
-          pin_tag="$(awk '$1 == "tag" { print $2 }' deploy/distill-sm.pin)"
+          pin_tag="$(awk '$1 == "tag" { print $2 }' deploy/auditus-sm.pin)"
           if [ "$RELEASE_TAG" = "$pin_tag" ]; then
-            pin_sums="$(awk '$1 == "sums-sha256" { print $2 }' deploy/distill-sm.pin)"
+            pin_sums="$(awk '$1 == "sums-sha256" { print $2 }' deploy/auditus-sm.pin)"
             actual_sums="$(sha256sum release/SHA256SUMS | cut -d' ' -f1)"
-            if [ "$actual_sums" != "$pin_sums" ]; then echo "::error::SHA256SUMS of $RELEASE_TAG differs from sums-sha256 of deploy/distill-sm.pin"; exit 1; fi
+            if [ "$actual_sums" != "$pin_sums" ]; then echo "::error::SHA256SUMS of $RELEASE_TAG differs from sums-sha256 of deploy/auditus-sm.pin"; exit 1; fi
           fi
       - name: sign the manifest
         env:
-          DISTILL_SM_SIGNING_KEY: ${{ secrets.DISTILL_SM_SIGNING_KEY }}
+          AUDITUS_SM_SIGNING_KEY: ${{ secrets.AUDITUS_SM_SIGNING_KEY }}
           BUILT: ${{ steps.download.outputs.built }}
-        run: bash Klacks.Distill.Helpers/sm/scripts/sign-release.sh release "$RELEASE_TAG" "$BUILT" deploy/distill-sm-signing.pub
+        run: bash CogiArt.Auditus.Helpers/sm/scripts/sign-release.sh release "$RELEASE_TAG" "$BUILT" deploy/auditus-sm-signing.pub
       - name: upload manifest and signature
         env:
           GH_TOKEN: ${{ github.token }}

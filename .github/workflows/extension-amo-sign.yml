@@ -1,7 +1,7 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 # Has addons.mozilla.org sign the Firefox store build of the channel vault extension as an unlisted add-on (web-ext sign
 # --channel=unlisted) and hands the signed .xpi over as an artifact, for a lasting install in the owner's Firefox. It commits and
-# publishes nothing. Manual only, only for main; a run waits in the environment distill-amo-signing for the owner's approval. The AMO
+# publishes nothing. Manual only, only for main; a run waits in the environment auditus-amo-signing for the owner's approval. The AMO
 # API credentials are the environment secrets AMO_JWT_ISSUER and AMO_JWT_SECRET of that environment (created by the owner, see
 # docs/channel-vault.md); without them the run ends at the first step with a clear error. Everything is installed and built without
 # install scripts before the credentials are used; they exist only in the environment of the check and of the signing step.
@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # The AMO credentials are environment secrets; the environment admits only runs of main and waits for the owner's approval.
-    environment: distill-amo-signing
+    environment: auditus-amo-signing
     defaults:
       run:
-        working-directory: Klacks.Distill.Extension
+        working-directory: CogiArt.Auditus.Extension
     steps:
       - name: the AMO credentials are set
         working-directory: .
@@ -30,7 +30,7 @@ jobs:
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
           if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
-            echo "::error::AMO signing skipped: the environment secrets AMO_JWT_ISSUER and AMO_JWT_SECRET of the environment distill-amo-signing are not both set. Create the API credentials on addons.mozilla.org (Developer Hub, Manage API Keys) and add them under Settings, Environments, distill-amo-signing, Environment secrets; see docs/channel-vault.md."
+            echo "::error::AMO signing skipped: the environment secrets AMO_JWT_ISSUER and AMO_JWT_SECRET of the environment auditus-amo-signing are not both set. Create the API credentials on addons.mozilla.org (Developer Hub, Manage API Keys) and add them under Settings, Environments, auditus-amo-signing, Environment secrets; see docs/channel-vault.md."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +52,7 @@ jobs:
         run: npm run sign:firefox
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: distill-channel-vault-firefox-signed
-          path: Klacks.Distill.Extension/store/signed/*.xpi
+          name: auditus-channel-vault-firefox-signed
+          path: CogiArt.Auditus.Extension/store/signed/*.xpi
           if-no-files-found: error
           retention-days: 7

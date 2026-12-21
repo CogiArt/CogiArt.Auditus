@@ -1,0 +1,374 @@
+{
+  "extName": {
+    "message": "Coffre des canaux Auditus"
+  },
+  "extDescription": {
+    "message": "Conserve chiffrés les identifiants web des services Auditus et ne remplit un formulaire de connexion que si vous le demandez."
+  },
+  "commandFill": {
+    "message": "Remplir le formulaire de connexion de cet onglet"
+  },
+  "badgeFilled": {
+    "message": "Identifiants remplis. Vérifiez-les et cliquez vous-même sur Se connecter."
+  },
+  "badgeLocked": {
+    "message": "Coffre des canaux verrouillé : rien n'a été rempli. Cliquez sur l'icône, déverrouillez, puis réessayez"
+  },
+  "badgeRefused": {
+    "message": "Non rempli : cette page ne correspond pas à l'adresse enregistrée, ou elle n'a pas de formulaire de connexion."
+  },
+  "badgeMissingPermission": {
+    "message": "Le coffre des canaux ne peut pas encore remplir cette page : enregistrez une fois les identifiants dans l'extension"
+  },
+  "stateUnpaired": {
+    "message": "Non connecté à Auditus"
+  },
+  "statePairingInvalid": {
+    "message": "La connexion à Auditus n'est plus valable : veuillez vous reconnecter"
+  },
+  "stateTooOld": {
+    "message": "L'extension est trop ancienne pour ce serveur Auditus"
+  },
+  "stateLocked": {
+    "message": "Coffre verrouillé"
+  },
+  "stateUnlocked": {
+    "message": "Coffre déverrouillé"
+  },
+  "unlock": {
+    "message": "Déverrouiller"
+  },
+  "unlockDuration": {
+    "message": "Déverrouillé en $1 ms"
+  },
+  "unlockBackoff": {
+    "message": "Trop de tentatives erronées. Prochaine tentative dans $1 s"
+  },
+  "lock": {
+    "message": "Verrouiller"
+  },
+  "fillTab": {
+    "message": "Remplir cet onglet"
+  },
+  "manage": {
+    "message": "Ouvrir la page de gestion : connexion, mot de passe du coffre et identifiants"
+  },
+  "sectionConnection": {
+    "message": "Connexion à Auditus"
+  },
+  "auditusAddress": {
+    "message": "Adresse d'Auditus"
+  },
+  "pairingCode": {
+    "message": "Code d'association d'Auditus"
+  },
+  "deviceName": {
+    "message": "Nom de cet ordinateur (pour le reconnaître dans Auditus)"
+  },
+  "pair": {
+    "message": "Connecter"
+  },
+  "forget": {
+    "message": "Se déconnecter d'Auditus"
+  },
+  "sectionPassword": {
+    "message": "Mot de passe du coffre"
+  },
+  "vaultPassword": {
+    "message": "Mot de passe du coffre"
+  },
+  "passwordNew": {
+    "message": "Nouveau mot de passe du coffre (au moins 12 caractères)"
+  },
+  "passwordRepeat": {
+    "message": "Répétez le nouveau mot de passe du coffre"
+  },
+  "passwordTooShort": {
+    "message": "Le mot de passe du coffre doit compter au moins 12 caractères."
+  },
+  "passwordMismatch": {
+    "message": "Les deux saisies ne correspondent pas."
+  },
+  "passwordLostWarning": {
+    "message": "Si vous oubliez le mot de passe du coffre, personne ne peut récupérer les identifiants. Vous supprimez alors le coffre dans Auditus et vous les saisissez à nouveau."
+  },
+  "createVault": {
+    "message": "Définir le mot de passe du coffre"
+  },
+  "changePassword": {
+    "message": "Changer le mot de passe du coffre"
+  },
+  "sectionEntries": {
+    "message": "Identifiants"
+  },
+  "service": {
+    "message": "Service"
+  },
+  "loginUrl": {
+    "message": "Adresse de connexion (https)"
+  },
+  "siteOrigins": {
+    "message": "Autres adresses du service (une par ligne, facultatif)"
+  },
+  "siteOriginsHint": {
+    "message": "Le coffre n'ouvre lui-même un lien d'Auditus que s'il pointe exactement vers l'adresse de connexion ou vers l'une de ces adresses, par exemple https://www.instagram.com. Il ne remplit jamais ailleurs que sur l'adresse de connexion."
+  },
+  "username": {
+    "message": "Nom d'utilisateur"
+  },
+  "password": {
+    "message": "Mot de passe"
+  },
+  "showPassword": {
+    "message": "Afficher le mot de passe"
+  },
+  "hidePassword": {
+    "message": "Masquer le mot de passe"
+  },
+  "save": {
+    "message": "Enregistrer les identifiants"
+  },
+  "edit": {
+    "message": "Modifier"
+  },
+  "delete": {
+    "message": "Supprimer"
+  },
+  "deleteConfirm": {
+    "message": "Oui, supprimer"
+  },
+  "entryUnreadable": {
+    "message": "Illisible : veuillez enregistrer à nouveau"
+  },
+  "errorNetwork": {
+    "message": "Auditus est injoignable."
+  },
+  "errorUnauthorized": {
+    "message": "La connexion à Auditus n'est plus valable. Veuillez vous reconnecter."
+  },
+  "errorTooOld": {
+    "message": "L'extension est trop ancienne pour ce serveur Auditus. Téléchargez-la à nouveau dans Auditus."
+  },
+  "errorConflict": {
+    "message": "Le coffre a été modifié ou verrouillé entre-temps. Veuillez déverrouiller et réessayer."
+  },
+  "errorInvalid": {
+    "message": "La saisie n'est pas valable."
+  },
+  "errorCodeInvalid": {
+    "message": "Le code d'association est faux, expiré ou déjà utilisé."
+  },
+  "errorTooManyDevices": {
+    "message": "Trop de navigateurs sont déjà connectés. Retirez-en d'abord un dans Auditus."
+  },
+  "errorTooManyEntries": {
+    "message": "Le coffre est plein."
+  },
+  "errorServiceTaken": {
+    "message": "Il existe déjà des identifiants pour ce service."
+  },
+  "errorAddress": {
+    "message": "L'adresse n'est pas valable. Seul https est admis, et pour Auditus sur cet ordinateur aussi http://127.0.0.1."
+  },
+  "errorPermission": {
+    "message": "Cela ne fonctionne pas sans l'autorisation pour cette adresse."
+  },
+  "errorWrongPassword": {
+    "message": "Le mot de passe du coffre est faux."
+  },
+  "errorFailed": {
+    "message": "Cela n'a pas fonctionné. Veuillez réessayer."
+  },
+  "service_github": {
+    "message": "GitHub"
+  },
+  "service_facebook": {
+    "message": "Facebook"
+  },
+  "service_instagram": {
+    "message": "Instagram"
+  },
+  "service_linkedin": {
+    "message": "LinkedIn"
+  },
+  "service_reddit": {
+    "message": "Reddit"
+  },
+  "service_discord": {
+    "message": "Discord"
+  },
+  "service_tiktok": {
+    "message": "TikTok"
+  },
+  "service_snapchat": {
+    "message": "Snapchat"
+  },
+  "service_quora": {
+    "message": "Quora"
+  },
+  "service_pinterest": {
+    "message": "Pinterest"
+  },
+  "service_tumblr": {
+    "message": "Tumblr"
+  },
+  "service_teams": {
+    "message": "Microsoft Teams"
+  },
+  "service_meta": {
+    "message": "Compte Meta"
+  },
+  "service_slack": {
+    "message": "Slack"
+  },
+  "service_mastodon": {
+    "message": "Mastodon"
+  },
+  "service_misskey": {
+    "message": "Misskey"
+  },
+  "service_hackernews": {
+    "message": "Hacker News"
+  },
+  "service_discourse": {
+    "message": "Discourse"
+  },
+  "errorDuplicate": {
+    "message": "Il existe deux identifiants pour ce service. Supprimez d'abord l'un des deux."
+  },
+  "errorPasswordRequired": {
+    "message": "Saisissez à nouveau le mot de passe lorsque vous modifiez l'adresse de connexion ou les autres adresses."
+  },
+  "passwordDroppedHint": {
+    "message": "Nouvelle adresse : veuillez saisir à nouveau le mot de passe."
+  },
+  "manageSubtitle": {
+    "message": "Connexion à Auditus, mot de passe du coffre et identifiants enregistrés"
+  },
+  "stateNoVault": {
+    "message": "Connecté à Auditus, pas encore de mot de passe du coffre"
+  },
+  "nextUnpaired": {
+    "message": "Étape suivante : connectez l'extension à Auditus. Les étapes se trouvent plus bas sous « Connexion à Auditus »."
+  },
+  "nextPairingInvalid": {
+    "message": "Étape suivante : créez un nouveau code d'association dans Auditus et reconnectez l'extension ci-dessous."
+  },
+  "nextTooOld": {
+    "message": "Étape suivante : téléchargez à nouveau l'extension dans Auditus (Paramètres, coffre des canaux), remplacez le dossier de l'extension et rechargez-la dans le navigateur. L'association est conservée."
+  },
+  "nextNoVault": {
+    "message": "Étape suivante : définissez ci-dessous un mot de passe du coffre (au moins 12 caractères). Conservez-le bien, personne ne peut le récupérer."
+  },
+  "nextLocked": {
+    "message": "Étape suivante : saisissez ci-dessous votre mot de passe du coffre et déverrouillez le coffre."
+  },
+  "nextUnlocked": {
+    "message": "Prêt. Ajoutez des identifiants ci-dessous. Le coffre se verrouille après 15 minutes sans utilisation, quand l'ordinateur est verrouillé ou inactif, ou avec l'icône du cadenas."
+  },
+  "popupNextUnpaired": {
+    "message": "Ouvrez la page de gestion (icône ci-dessous) et connectez l'extension à Auditus."
+  },
+  "popupNextPairingInvalid": {
+    "message": "Ouvrez la page de gestion (icône ci-dessous) et reconnectez l'extension avec un nouveau code d'association."
+  },
+  "popupNextTooOld": {
+    "message": "Téléchargez-la à nouveau dans Auditus (Paramètres, coffre des canaux). D'ici là, elle ne remplit rien."
+  },
+  "popupNextNoVault": {
+    "message": "Ouvrez la page de gestion (icône ci-dessous) et définissez un mot de passe du coffre."
+  },
+  "popupNextLocked": {
+    "message": "Saisissez votre mot de passe du coffre pour déverrouiller le coffre."
+  },
+  "popupNextUnlocked": {
+    "message": "Prêt. « Ouvrir » dans Auditus remplit l'identifiant, ou remplissez cet onglet avec l'icône de la clé."
+  },
+  "helpTitle": {
+    "message": "Qu'est-ce que c'est ?"
+  },
+  "helpConnection": {
+    "message": "L'extension récupère les identifiants chiffrés dans votre Auditus et y dépose les nouveaux. Vous l'associez une seule fois : dans Auditus, vous créez un code d'association, ici vous le saisissez avec l'adresse d'Auditus. Le navigateur demande une fois si l'extension peut accéder à cette adresse. « Déconnecter » oublie l'association dans ce navigateur seulement ; les identifiants restent dans Auditus, et dans Auditus vous déconnectez complètement le navigateur sous Paramètres › Coffre des canaux."
+  },
+  "helpPassword": {
+    "message": "Le mot de passe du coffre chiffre vos identifiants ici, dans le navigateur. Ce n'est pas votre mot de passe Auditus, et Auditus ne le connaît pas. Une fois déverrouillé, le coffre reste ouvert jusqu'à ce que vous le verrouilliez, que rien ne se passe pendant 15 minutes ou que l'ordinateur soit verrouillé ou inactif. Si vous oubliez le mot de passe, personne ne peut récupérer les identifiants : vous supprimez alors le coffre dans Auditus et vous les saisissez à nouveau."
+  },
+  "helpEntries": {
+    "message": "Un identifiant par service : nom d'utilisateur, mot de passe et adresse de connexion. Quand vous cliquez sur « Ouvrir » dans une note d'Auditus, l'extension ouvre la page de connexion et remplit une fois le nom d'utilisateur et le mot de passe ; vous cliquez vous-même sur « Se connecter ». Quand vous modifiez un identifiant, son mot de passe enregistré apparaît masqué dans le champ ; l'icône en forme d'œil l'affiche. Au premier enregistrement, le navigateur demande si l'extension peut accéder à l'adresse de connexion."
+  },
+  "pairedWith": {
+    "message": "Connecté à"
+  },
+  "forgetQuestion": {
+    "message": "Déconnecter ce navigateur ? Le coffre est verrouillé ; les identifiants restent enregistrés dans Auditus."
+  },
+  "forgetConfirm": {
+    "message": "Oui, déconnecter"
+  },
+  "cancel": {
+    "message": "Annuler"
+  },
+  "pairStep1": {
+    "message": "Dans Auditus : Paramètres › Coffre des canaux › Créer un code d'association."
+  },
+  "pairStep2": {
+    "message": "Saisissez ici l'adresse d'Auditus et le code (le code est valable 10 minutes et une seule fois)."
+  },
+  "pairStep3": {
+    "message": "Cliquez sur l'icône de la chaîne « Connecter » et autorisez l'accès à l'adresse."
+  },
+  "auditusAddressHint": {
+    "message": "L'adresse à laquelle vous ouvrez Auditus dans le navigateur, par exemple https://auditus.example.ch. Sur cet ordinateur : http://127.0.0.1:5080 (pas localhost)."
+  },
+  "addEntry": {
+    "message": "Ajouter un identifiant"
+  },
+  "editEntry": {
+    "message": "Modifier l'identifiant : $1"
+  },
+  "entrySaved": {
+    "message": "Identifiant pour $1 enregistré. « Ouvrir » dans Auditus le remplit désormais."
+  },
+  "entryDeleted": {
+    "message": "Identifiant pour $1 supprimé."
+  },
+  "deleteQuestion": {
+    "message": "Supprimer l'identifiant pour $1 ? Cette action est définitive."
+  },
+  "entriesEmpty": {
+    "message": "Aucun identifiant enregistré pour l'instant. Ajoutez le premier avec l'icône plus."
+  },
+  "loginUrlHint": {
+    "message": "La page sur laquelle vous vous connectez au service. Le remplissage n'a lieu que là."
+  },
+  "passwordChanged": {
+    "message": "Mot de passe du coffre modifié."
+  },
+  "vaultCreated": {
+    "message": "Mot de passe du coffre défini, le coffre est déverrouillé. Ajoutez maintenant vos identifiants."
+  },
+  "pairedDone": {
+    "message": "Connecté à Auditus."
+  },
+  "forgottenDone": {
+    "message": "Déconnecté dans ce navigateur."
+  },
+  "lockedDone": {
+    "message": "Coffre verrouillé."
+  },
+  "fillNoEntry": {
+    "message": "Non rempli : aucun identifiant n'est enregistré pour ce site. Vérifiez l'adresse de connexion du service dans la page de gestion."
+  },
+  "fillWrongAddress": {
+    "message": "Non rempli : la page ne se trouve pas à l'adresse de l'identifiant enregistré."
+  },
+  "fillNoForm": {
+    "message": "Non rempli : aucun formulaire de connexion n'a été trouvé sur cette page."
+  },
+  "fillForeignForm": {
+    "message": "Non rempli : le formulaire enverrait l'identifiant à une autre adresse."
+  },
+  "fillNotAllowed": {
+    "message": "Non rempli : le navigateur n'a pas autorisé l'extension à accéder à cette page. Enregistrez une nouvelle fois l'identifiant dans la page de gestion et autorisez l'accès."
+  }
+}

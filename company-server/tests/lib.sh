@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# Helpers of the distill-instance tests: assertions and a fresh server root in a temporary folder, with stub docker and age commands
+# Helpers of the auditus-instance tests: assertions and a fresh server root in a temporary folder, with stub docker and age commands
 # that record their arguments (and stdin) in $root/calls.log. Each test is a function whose body runs in a subshell; a counter
 # variable would be lost there, so every failed assertion appends a line to a failure file that finish reads. On exit (also an early
 # one) the file removes every server root the tests created (their paths are kept in a second file for the same reason).
@@ -31,13 +31,13 @@ assert_file_mode() { assert_eq "$(stat -c %a "$1")" "$2" "mode of $(basename "$1
 new_root() {
   root="$(mktemp -d)"
   echo "$root" >> "$roots_file"
-  export DISTILL_COMPANY_ETC="$root/etc" DISTILL_COMPANY_OPT="$root/opt"
-  export DISTILL_COMPANY_BACKUPS="$root/backups" DISTILL_DOCKER="$here/stubs/docker" DISTILL_IPTABLES="$here/stubs/iptables" DISTILL_TEST_MODE=1
-  export STUB_CALLS="$root/calls.log" PATH="$here/stubs:$PATH" DISTILL_BACKUP_IDENTITY="$root/backup-identity.txt"
+  export AUDITUS_COMPANY_ETC="$root/etc" AUDITUS_COMPANY_OPT="$root/opt"
+  export AUDITUS_COMPANY_BACKUPS="$root/backups" AUDITUS_DOCKER="$here/stubs/docker" AUDITUS_IPTABLES="$here/stubs/iptables" AUDITUS_TEST_MODE=1
+  export STUB_CALLS="$root/calls.log" PATH="$here/stubs:$PATH" AUDITUS_BACKUP_IDENTITY="$root/backup-identity.txt"
   mkdir -p "$root/etc/instances" "$root/etc/postgres/hba" "$root/etc/stt/clients" "$root/etc/caddy/conf/sites" \
     "$root/opt/instances" "$root/opt/releases" "$root/backups"
   ln -s "$repo/company-server" "$root/opt/current"
-  printf 'DISTILL_VERSION=2027.01.1\nDISTILL_SUBNET_BASE=10.213.0.0\nDISTILL_IMAGE=ghcr.io/heribertg/klacks-distill:2027.01.1@sha256:%064d\n' 0 \
+  printf 'AUDITUS_VERSION=2027.01.1\nAUDITUS_SUBNET_BASE=10.213.0.0\nAUDITUS_IMAGE=ghcr.io/heribertg/cogiart-auditus:2027.01.1@sha256:%064d\n' 0 \
     > "$root/etc/server.env"
   echo "age1testrecipient" > "$root/etc/backup-recipient.txt"
   : > "$STUB_CALLS"

@@ -1,0 +1,118 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/// <summary>
+/// Runs the skill calls of one round in the order the model made them and turns every outcome into a result entry for the next
+/// round, together with the calls within the per-round limit (for the round's call list) and how many of them succeeded. Every entry carries the Auditus-rendered summary of its arguments
+/// (<see cref="AssistantCallSummary"/>), so a frame names the call it answers. Only the first <see cref="AssistantDefaults.MaxCallsPerRound"/> calls of a round run; every further one gets a fixed
+/// TooManyCalls result and is neither announced nor looked at. Per call: a name outside the catalogue is refused (no event, and the
+/// name the model chose is not repeated anywhere); the single-call check chain (restore through the session, check against the declared
+/// parameters, run, a fixed code on failure) is <see cref="AssistantSkillInvoker"/>, shared with the MCP bridge. A success
+/// and a failure alike are walked and masked before they are framed, and a failure carries codes and parameter names only. Events and
+/// logs name the skill by its catalogue name, with success and duration; arguments and results are never logged or sent to the client.
+/// @param catalogue - The skills the turn offered
+/// @param logger - Receives skill name, success and duration, and the type of an exception
+/// @param stopped - True once an action was proposed: the calls of the round after it neither run nor appear anywhere
+/// </summary>
+
+using System.Diagnostics;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CogiArt.Auditus.Api.Application.Assistant.Skills;
+using CogiArt.Auditus.Api.Application.Constants;
+using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Services.Assistant;
+using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
+using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
+
+namespace CogiArt.Auditus.Api.Application.Assistant;
+
+internal sealed class AssistantToolRunner(AssistantSkillCatalogue catalogue, ILogger logger, Func<bool>? stopped = null)
+{
+    private readonly AssistantSkillInvoker _invoker = new(logger);
+
+    internal static readonly JsonSerializerOptions ResultJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    internal async Task<AssistantRoundResult> RunAsync(
+        List<LLMFunctionCall> calls, IPseudonymSession session, Func<AssistantStreamEvent, Task> emit, CancellationToken cancellationToken)
+    {
+        var executable = ToolsetMembershipGuard.Apply(calls, [.. catalogue.Skills.Select(skill => skill.Name)], logger);
+        var entries = new List<ToolResultEntry>(calls.Count);
+        var listed = new List<ToolResultEntry>(Math.Min(calls.Count, AssistantDefaults.MaxCallsPerRound));
+        var succeeded = 0;
+        for (var position = 0; position < calls.Count; position++)
+        {
+            var call = calls[position];
+            if (stopped?.Invoke() == true)
+            {
+                break;
+            }
+
+            if (position >= AssistantDefaults.MaxCallsPerRound)
+            {
+                entries.Add(TooManyCalls(call, session));
+                continue;
+            }
+
+            var entry = executable.Contains(call)
+                ? await RunOneAsync(call, session, emit, cancellationToken)
+                : (Entry: new ToolResultEntry(AssistantSystemPrompt.UnknownSkillName, ToolsetMembershipConstants.RejectedResult), Success: false);
+            entries.Add(entry.Entry);
+            listed.Add(entry.Entry);
+            if (entry.Success)
+            {
+                succeeded++;
+            }
+        }
+
+        return new AssistantRoundResult(entries, listed, succeeded);
+    }
+
+    private ToolResultEntry TooManyCalls(LLMFunctionCall call, IPseudonymSession session)
+    {
+        var skill = catalogue.Find(call.FunctionName);
+        return new ToolResultEntry(
+            skill?.Name ?? AssistantSystemPrompt.UnknownSkillName,
+            Render(SkillResult.Failure(AssistantSkillErrors.TooManyCalls), [], session),
+            ArgumentSummary: skill is null ? string.Empty : AssistantCallSummary.Arguments(skill.Parameters, call.Parameters));
+    }
+
+    private async Task<(ToolResultEntry Entry, bool Success)> RunOneAsync(
+        LLMFunctionCall call, IPseudonymSession session, Func<AssistantStreamEvent, Task> emit, CancellationToken cancellationToken)
+    {
+        var skill = catalogue.Find(call.FunctionName)!;
+        await emit(AssistantStreamEvent.FunctionCall(skill.Name));
+        var started = Stopwatch.GetTimestamp();
+        var (result, details) = await ExecuteAsync(skill, call, session, cancellationToken);
+        logger.LogInformation(
+            "Assistant skill {Skill} finished: success {Success}, {DurationMs} ms",
+            skill.Name, result.Success, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        await emit(AssistantStreamEvent.FunctionResult(skill.Name, result.Success));
+        var entry = new ToolResultEntry(
+            skill.Name, Render(result, details, session), result.Success && result.ContainsExternalContent,
+            AssistantCallSummary.Arguments(skill.Parameters, call.Parameters));
+        return (entry, result.Success);
+    }
+
+    private async Task<(SkillResult Result, IReadOnlyList<string> Details)> ExecuteAsync(
+        IAssistantSkill skill, LLMFunctionCall call, IPseudonymSession session, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<string, object?> arguments = call.Parameters.ToDictionary(pair => pair.Key, pair => (object?)pair.Value);
+        var invocation = await _invoker.InvokeAsync(skill, arguments, session, cancellationToken);
+        if (invocation.PseudonymRefused)
+        {
+            call.IsRejectedUnknownPseudonym = true;
+        }
+
+        return (invocation.Result, invocation.Details);
+    }
+
+    private static string? Render(SkillResult result, IReadOnlyList<string> details, IPseudonymSession session)
+    {
+        JsonNode? node = result.Success
+            ? AssistantResultMasker.Mask(result.Data, result.IsAuditusAuthored, session)
+            : AssistantResultMasker.Mask(new { Error = result.ErrorCode, Details = details }, auditusAuthored: false, session);
+        return node?.ToJsonString(ResultJson);
+    }
+}

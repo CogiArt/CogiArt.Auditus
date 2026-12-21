@@ -13,7 +13,7 @@
 # deleted here too. Secrets are read as SecureString, sent once in a request body and never printed or stored by this script. For
 # a Microsoft mailbox the script shows only the user code and Microsoft's address and never sees a token; the user code is not
 # written to any file. Ctrl+C while waiting leaves nothing broken: a pending sign-in simply expires in the API. On the first start it
-# lets the owner set the Distill password (asked twice, never shown, never stored by the script).
+# lets the owner set the Auditus password (asked twice, never shown, never stored by the script).
 #
 # Calls: GET /api/session, POST /api/session/setup, POST /api/session/login,
 #        GET /api/llm/providers, PUT /api/llm/providers/{id}, GET /api/llm/models, POST /api/llm/models,
@@ -23,7 +23,7 @@
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'DistillApi.ps1')
+. (Join-Path $PSScriptRoot 'AuditusApi.ps1')
 
 $defaultImapSslPort = 993
 $defaultImapStartTlsPort = 143
@@ -66,8 +66,8 @@ $modelDefaultMessages = @{
 }
 $accountCreateMessages = @{
     400 = 'Die API hat die Postfach-Angaben abgelehnt: Ein Feld ist leer oder zu lang, oder der Port liegt nicht zwischen 1 und 65535. Das Postfach wurde nicht angelegt.'
-    422 = 'Für diesen Server und diesen Benutzernamen gibt es in Distill schon ein Postfach (Gross- und Kleinschreibung und Leerzeichen am Rand zählen nicht). Schau in der Liste der Postfächer nach. Das Postfach wurde nicht angelegt.'
-    500 = 'Beim Anlegen des Postfachs ist in der API ein interner Fehler aufgetreten. Mögliche Ursachen: die eingestellte Zeitzone (Distill:TimeZoneId) oder der Schlüsselspeicher für Passwörter. Der Fehlertyp steht im Fenster der API. Das Postfach wurde vermutlich nicht angelegt.'
+    422 = 'Für diesen Server und diesen Benutzernamen gibt es in Auditus schon ein Postfach (Gross- und Kleinschreibung und Leerzeichen am Rand zählen nicht). Schau in der Liste der Postfächer nach. Das Postfach wurde nicht angelegt.'
+    500 = 'Beim Anlegen des Postfachs ist in der API ein interner Fehler aufgetreten. Mögliche Ursachen: die eingestellte Zeitzone (Auditus:TimeZoneId) oder der Schlüsselspeicher für Passwörter. Der Fehlertyp steht im Fenster der API. Das Postfach wurde vermutlich nicht angelegt.'
 }
 
 function ConvertTo-InternalModelId {
@@ -98,10 +98,10 @@ $accountDeleteMessages = @{
     404 = 'Die API kennt dieses Postfach nicht (mehr).'
 }
 
-$microsoftNotConfiguredText = "Die Microsoft-Anmeldung ist in Distill noch nicht eingerichtet. Dafür braucht Distill einmalig eine Anwendungs-ID, die du bei Microsoft anlegst (im Azure-Portal unter «App-Registrierungen»; dafür braucht dein Konto ein Verzeichnis, nicht zwingend ein Azure-Abonnement). Die Schritte stehen in $guidePath. Hast du die ID schon? Dann beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten noch einmal; es fragt dich dann danach. Danach startest du dieses Skript noch einmal."
+$microsoftNotConfiguredText = "Die Microsoft-Anmeldung ist in Auditus noch nicht eingerichtet. Dafür braucht Auditus einmalig eine Anwendungs-ID, die du bei Microsoft anlegst (im Azure-Portal unter «App-Registrierungen»; dafür braucht dein Konto ein Verzeichnis, nicht zwingend ein Azure-Abonnement). Die Schritte stehen in $guidePath. Hast du die ID schon? Dann beende die API (Strg+C in ihrem Fenster) und starte start-auditus.ps1 mit dem Schalter -MicrosoftEinrichten noch einmal; es fragt dich dann danach. Danach startest du dieses Skript noch einmal."
 $microsoftTooManyText = 'Es laufen schon drei Microsoft-Anmeldungen, die noch nicht abgeschlossen sind. Warte höchstens 15 Minuten, bis sie ablaufen, und versuche es dann noch einmal.'
-$microsoftUnavailableText = "Microsoft hat die Anmeldung nicht gestartet oder war nicht erreichbar. Prüfe deine Internetverbindung und die eingetragene Anwendungs-ID und versuche es später noch einmal. Ist die ID falsch eingetragen, beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll, und startet die API danach wieder."
-$microsoftClientRejectedText = "Microsoft hat die Anwendung abgelehnt, mit der Auditus sich anmeldet. Das ist kein vorübergehender Fehler: Entweder ist die eingetragene Anwendungs-ID falsch, oder die App-Registrierung bei Microsoft ist nicht richtig eingerichtet (zum Beispiel die unterstützten Kontotypen oder «Allow public client flows»). Es wurde nichts gespeichert. Prüfe die Registrierung nach der Anleitung in $guidePath. Ist die ID falsch, beende die API (Strg+C in ihrem Fenster) und starte start-distill.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll."
+$microsoftUnavailableText = "Microsoft hat die Anmeldung nicht gestartet oder war nicht erreichbar. Prüfe deine Internetverbindung und die eingetragene Anwendungs-ID und versuche es später noch einmal. Ist die ID falsch eingetragen, beende die API (Strg+C in ihrem Fenster) und starte start-auditus.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll, und startet die API danach wieder."
+$microsoftClientRejectedText = "Microsoft hat die Anwendung abgelehnt, mit der Auditus sich anmeldet. Das ist kein vorübergehender Fehler: Entweder ist die eingetragene Anwendungs-ID falsch, oder die App-Registrierung bei Microsoft ist nicht richtig eingerichtet (zum Beispiel die unterstützten Kontotypen oder «Allow public client flows»). Es wurde nichts gespeichert. Prüfe die Registrierung nach der Anleitung in $guidePath. Ist die ID falsch, beende die API (Strg+C in ihrem Fenster) und starte start-auditus.ps1 mit dem Schalter -MicrosoftEinrichten; es fragt dich, ob es die gespeicherte ID ersetzen soll."
 $microsoftStartMessages = @{
     409 = $microsoftNotConfiguredText
     412 = $microsoftClientRejectedText
@@ -165,10 +165,10 @@ function Get-ConnectionResultText {
 
 function Test-Mailbox {
     param([Parameter(Mandatory)][string]$AccountId, [Parameter(Mandatory)][string]$DisplayName, [bool]$IsMicrosoft = $false)
-    Write-Host ("Teste die Verbindung zu «{0}» (das kann bis zu 20 Sekunden dauern) ..." -f (ConvertTo-DistillScreenText $DisplayName))
-    $response = Invoke-DistillApi -Method POST -Path ('/api/source-accounts/' + [uri]::EscapeDataString($AccountId) + '/test') -TimeoutSeconds $connectionTestTimeoutSeconds
+    Write-Host ("Teste die Verbindung zu «{0}» (das kann bis zu 20 Sekunden dauern) ..." -f (ConvertTo-AuditusScreenText $DisplayName))
+    $response = Invoke-AuditusApi -Method POST -Path ('/api/source-accounts/' + [uri]::EscapeDataString($AccountId) + '/test') -TimeoutSeconds $connectionTestTimeoutSeconds
     if (-not $response.Success -or $null -eq $response.Data) {
-        Write-Host (Get-DistillFailureText -Response $response -Messages $accountTestMessages) -ForegroundColor Red
+        Write-Host (Get-AuditusFailureText -Response $response -Messages $accountTestMessages) -ForegroundColor Red
         return $null
     }
     $color = if ($response.Data.ok) { 'Green' } else { 'Red' }
@@ -179,10 +179,10 @@ function Test-Mailbox {
 function Remove-Mailbox {
     param([Parameter(Mandatory)][string]$AccountId)
     $null = Invoke-DistillStep -Method DELETE -Path ('/api/source-accounts/' + [uri]::EscapeDataString($AccountId)) -Messages $accountDeleteMessages
-    Write-Host 'Postfach gelöscht (nur in Distill; auf dem Mailserver wurde nichts verändert).' -ForegroundColor Green
+    Write-Host 'Postfach gelöscht (nur in Auditus; auf dem Mailserver wurde nichts verändert).' -ForegroundColor Green
 }
 
-function Get-DistillDnsRecords {
+function Get-AuditusDnsRecords {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Type)
     try {
         if (-not (Get-Command Resolve-DnsName -ErrorAction SilentlyContinue)) { return @() }
@@ -244,8 +244,8 @@ function Test-TcpPortReachable {
 function Find-ProposedImapHost {
     param([Parameter(Mandatory)][string]$Domain)
     Write-Host ("Damit ich dir den IMAP-Server vorschlagen kann, schlage ich den Teil nach dem @ ({0}) bei deinem DNS-Server nach (MX- und SRV-Eintrag); sonst wird nichts gesendet." -f $Domain)
-    $srv = Get-DistillDnsRecords -Name "_imaps._tcp.$Domain" -Type 'SRV'
-    $mx = Get-DistillDnsRecords -Name $Domain -Type 'MX'
+    $srv = Get-AuditusDnsRecords -Name "_imaps._tcp.$Domain" -Type 'SRV'
+    $mx = Get-AuditusDnsRecords -Name $Domain -Type 'MX'
     $candidates = Get-ImapHostCandidates -Domain $Domain -SrvRecords $srv -MxRecords $mx
     Write-Host ("Ich probiere kurz, ob Port {0} dieser Server antwortet (es wird nur eine Verbindung geöffnet und gleich wieder geschlossen, nichts gesendet) ..." -f $imapTlsPort)
     foreach ($candidate in $candidates) {
@@ -270,7 +270,7 @@ function Read-ImapHost {
     }
 }
 
-function Read-DistillEmailAddress {
+function Read-AuditusEmailAddress {
     while ($true) {
         $answer = (Read-Host 'E-Mail-Adresse dieses Postfachs (zum Beispiel anna@beispiel.ch)').Trim()
         if ($answer.Length -le $maxNameLength -and $answer -match $emailPattern) { return $answer }
@@ -290,16 +290,16 @@ function New-SignInResult {
 
 function Find-MicrosoftAccountByAddress {
     param($Accounts, [Parameter(Mandatory)][string]$Address)
-    return @($Accounts | Where-Object { (Test-DistillMicrosoftAccount $_) -and ([string]$_.userName -ieq $Address) }) | Select-Object -First 1
+    return @($Accounts | Where-Object { (Test-AuditusMicrosoftAccount $_) -and ([string]$_.userName -ieq $Address) }) | Select-Object -First 1
 }
 
 function Resolve-InterruptedSignIn {
     param([Parameter(Mandatory)][string]$Address, [bool]$IsRenewal = $false, [string]$AccountId = '')
-    Write-Host 'Ich prüfe jetzt in Distill nach, ob die Anmeldung trotzdem gespeichert wurde ...'
+    Write-Host 'Ich prüfe jetzt in Auditus nach, ob die Anmeldung trotzdem gespeichert wurde ...'
     Start-Sleep -Seconds $microsoftRecheckDelaySeconds
-    $listing = Invoke-DistillApi -Method GET -Path '/api/source-accounts'
+    $listing = Invoke-AuditusApi -Method GET -Path '/api/source-accounts'
     if (-not $listing.Success) {
-        Write-Host 'Distill antwortet nicht mehr. Ob die Anmeldung gespeichert wurde, weiss ich deshalb nicht. Starte die API in ihrem Fenster wieder (start-distill.ps1) und danach dieses Skript noch einmal: Die Liste der Postfächer zeigt dir, ob das Postfach angelegt ist.' -ForegroundColor Red
+        Write-Host 'Auditus antwortet nicht mehr. Ob die Anmeldung gespeichert wurde, weiss ich deshalb nicht. Starte die API in ihrem Fenster wieder (start-auditus.ps1) und danach dieses Skript noch einmal: Die Liste der Postfächer zeigt dir, ob das Postfach angelegt ist.' -ForegroundColor Red
         return New-SignInResult 'Unknown'
     }
     $accounts = @($listing.Data)
@@ -307,10 +307,10 @@ function Resolve-InterruptedSignIn {
     if ($IsRenewal) {
         $account = @($accounts | Where-Object { [string]$_.id -eq $AccountId }) | Select-Object -First 1
         if ($null -eq $account) {
-            Write-Host 'Das Postfach gibt es in Distill nicht mehr.' -ForegroundColor Red
+            Write-Host 'Das Postfach gibt es in Auditus nicht mehr.' -ForegroundColor Red
             return New-SignInResult 'NotSaved'
         }
-        if (Test-DistillSignInNeeded $account) {
+        if (Test-AuditusSignInNeeded $account) {
             Write-Host 'Das Postfach verlangt weiterhin eine neue Anmeldung. Die neue Anmeldung wurde also nicht gespeichert.' -ForegroundColor Red
             return New-SignInResult 'NotSaved'
         }
@@ -320,17 +320,17 @@ function Resolve-InterruptedSignIn {
 
     $existing = Find-MicrosoftAccountByAddress -Accounts $accounts -Address $Address
     if ($existing) {
-        Write-Host ("Das Postfach «{0}» ist in Distill angelegt." -f (ConvertTo-DistillScreenText $existing.displayName)) -ForegroundColor Green
+        Write-Host ("Das Postfach «{0}» ist in Auditus angelegt." -f (ConvertTo-AuditusScreenText $existing.displayName)) -ForegroundColor Green
         return New-SignInResult 'Saved' ([string]$existing.id)
     }
-    Write-Host 'Es ist (noch) kein Postfach für diese Adresse angelegt. Falls es doch gleich auftaucht, siehst du es in der Liste der Postfächer. Meldet Distill beim nächsten Versuch, es gebe die Adresse schon, dann ist es angelegt, und du wählst dort «neu anmelden».' -ForegroundColor Yellow
+    Write-Host 'Es ist (noch) kein Postfach für diese Adresse angelegt. Falls es doch gleich auftaucht, siehst du es in der Liste der Postfächer. Meldet Auditus beim nächsten Versuch, es gebe die Adresse schon, dann ist es angelegt, und du wählst dort «neu anmelden».' -ForegroundColor Yellow
     return New-SignInResult 'NotSaved'
 }
 
 function Wait-MicrosoftSignIn {
     param([Parameter(Mandatory)]$Started, [Parameter(Mandatory)][string]$Address, [bool]$IsRenewal = $false, [string]$AccountId = '')
     $signInId = [string]$Started.signInId
-    $verificationUri = ConvertTo-DistillScreenText $Started.verificationUri
+    $verificationUri = ConvertTo-AuditusScreenText $Started.verificationUri
     $interval = [Math]::Max($microsoftMinPollSeconds, [int]$Started.intervalSeconds)
     $expires = [DateTimeOffset]::MinValue
     if (-not [DateTimeOffset]::TryParse([string]$Started.expiresUtc, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$expires)) {
@@ -342,17 +342,17 @@ function Wait-MicrosoftSignIn {
     Write-Host ("  1. Öffne diese Adresse in einem Browser:  {0}" -f $verificationUri)
     Write-Host '  2. Gib dort diesen Code ein:'
     Write-Host ''
-    Write-Host ("         {0}" -f (ConvertTo-DistillScreenText $Started.userCode)) -ForegroundColor Yellow
+    Write-Host ("         {0}" -f (ConvertTo-AuditusScreenText $Started.userCode)) -ForegroundColor Yellow
     Write-Host ''
-    Write-Host ("  3. Melde dich mit genau dem Microsoft-Konto dieses Postfachs an: {0}" -f (ConvertTo-DistillScreenText $Address))
+    Write-Host ("  3. Melde dich mit genau dem Microsoft-Konto dieses Postfachs an: {0}" -f (ConvertTo-AuditusScreenText $Address))
     Write-Host '  4. Bestätige die Frage von Microsoft (die Anwendung darf auf das Postfach zugreifen).'
     Write-Host ''
-    Write-Host ("Der Code ist kein Passwort und gilt nur bis {0}. Gib ihn nur auf der Microsoft-Seite ein. Danach musst du hier nichts tippen: Dieses Fenster fragt alle {1} Sekunden nach, ob du fertig bist. Sobald du bestätigt hast, prüft Distill noch kurz, ob das Postfach den Zugang annimmt (bis zu 20 Sekunden). Mit Strg+C brichst du ab." -f
-        (ConvertTo-DistillLocalTime $Started.expiresUtc), $interval)
+    Write-Host ("Der Code ist kein Passwort und gilt nur bis {0}. Gib ihn nur auf der Microsoft-Seite ein. Danach musst du hier nichts tippen: Dieses Fenster fragt alle {1} Sekunden nach, ob du fertig bist. Sobald du bestätigt hast, prüft Auditus noch kurz, ob das Postfach den Zugang annimmt (bis zu 20 Sekunden). Mit Strg+C brichst du ab." -f
+        (ConvertTo-AuditusLocalTime $Started.expiresUtc), $interval)
 
     $parsedUri = $null
     if ([uri]::TryCreate([string]$Started.verificationUri, [UriKind]::Absolute, [ref]$parsedUri) -and $parsedUri.Scheme -eq 'https') {
-        if (Read-DistillYesNo 'Soll ich die Microsoft-Seite jetzt im Browser öffnen?' $true) {
+        if (Read-AuditusYesNo 'Soll ich die Microsoft-Seite jetzt im Browser öffnen?' $true) {
             try {
                 Start-Process $parsedUri.AbsoluteUri
             }
@@ -367,10 +367,10 @@ function Wait-MicrosoftSignIn {
     try {
         while ($true) {
             Start-Sleep -Seconds $interval
-            $response = Invoke-DistillApi -Method POST -Path ('/api/microsoft-sign-ins/' + [uri]::EscapeDataString($signInId) + '/complete') -TimeoutSeconds $microsoftCompleteTimeoutSeconds
+            $response = Invoke-AuditusApi -Method POST -Path ('/api/microsoft-sign-ins/' + [uri]::EscapeDataString($signInId) + '/complete') -TimeoutSeconds $microsoftCompleteTimeoutSeconds
             if ($response.Failure) {
                 Write-Host ''
-                Write-Host 'Die Antwort von Distill auf die Anmeldung ist ausgeblieben. Das Postfach kann trotzdem schon gespeichert sein.' -ForegroundColor Yellow
+                Write-Host 'Die Antwort von Auditus auf die Anmeldung ist ausgeblieben. Das Postfach kann trotzdem schon gespeichert sein.' -ForegroundColor Yellow
                 $result = Resolve-InterruptedSignIn -Address $Address -IsRenewal $IsRenewal -AccountId $AccountId
                 break
             }
@@ -390,7 +390,7 @@ function Wait-MicrosoftSignIn {
             Write-Host ''
             if ($code -eq 200 -or $code -eq 201) {
                 if ($null -eq $response.Data -or -not $response.Data.accountId) {
-                    Write-Host 'Distill hat die Anmeldung bestätigt, aber keine Postfach-Nummer genannt.' -ForegroundColor Yellow
+                    Write-Host 'Auditus hat die Anmeldung bestätigt, aber keine Postfach-Nummer genannt.' -ForegroundColor Yellow
                     $result = Resolve-InterruptedSignIn -Address $Address -IsRenewal $IsRenewal -AccountId $AccountId
                     break
                 }
@@ -400,14 +400,14 @@ function Wait-MicrosoftSignIn {
                     Write-Host 'Der Mailserver hat den Zugang geprüft und angenommen.' -ForegroundColor Green
                 }
                 else {
-                    Write-Host 'Achtung: Distill konnte den Mailserver von Microsoft gerade nicht prüfen. Die Anmeldung ist trotzdem gespeichert. Der Verbindungstest gleich zeigt, ob der Zugang klappt; wenn nicht, wiederhole ihn später (Postfach wählen, dann «t»).' -ForegroundColor Yellow
+                    Write-Host 'Achtung: Auditus konnte den Mailserver von Microsoft gerade nicht prüfen. Die Anmeldung ist trotzdem gespeichert. Der Verbindungstest gleich zeigt, ob der Zugang klappt; wenn nicht, wiederhole ihn später (Postfach wählen, dann «t»).' -ForegroundColor Yellow
                 }
                 $result = New-SignInResult 'Saved' ([string]$response.Data.accountId) $verified
                 break
             }
 
             if ($code -eq 404) {
-                Write-Host 'Distill kennt diese Anmeldung nicht (mehr). Das passiert, wenn die API zwischendurch neu gestartet wurde oder die Anmeldung schon beendet war.' -ForegroundColor Yellow
+                Write-Host 'Auditus kennt diese Anmeldung nicht (mehr). Das passiert, wenn die API zwischendurch neu gestartet wurde oder die Anmeldung schon beendet war.' -ForegroundColor Yellow
                 $result = Resolve-InterruptedSignIn -Address $Address -IsRenewal $IsRenewal -AccountId $AccountId
                 break
             }
@@ -416,7 +416,7 @@ function Wait-MicrosoftSignIn {
                 Write-Host $microsoftCompleteMessages[$code] -ForegroundColor Red
             }
             else {
-                Write-Host (Get-DistillFailureText -Response $response) -ForegroundColor Red
+                Write-Host (Get-AuditusFailureText -Response $response) -ForegroundColor Red
                 Write-Host 'Es wurde nichts gespeichert.' -ForegroundColor Red
             }
             $result = New-SignInResult 'NotSaved'
@@ -434,12 +434,12 @@ function Wait-MicrosoftSignIn {
 
 function Invoke-MicrosoftStart {
     param([Parameter(Mandatory)][string]$Path, [hashtable]$Body, [Parameter(Mandatory)][hashtable]$Messages)
-    $response = Invoke-DistillApi -Method POST -Path $Path -Body $Body -TimeoutSeconds $microsoftStartTimeoutSeconds
+    $response = Invoke-AuditusApi -Method POST -Path $Path -Body $Body -TimeoutSeconds $microsoftStartTimeoutSeconds
     if ($response.Success -and $response.StatusCode -eq 200 -and $null -ne $response.Data) {
         return [pscustomobject]@{ Started = $response.Data; StatusCode = 200 }
     }
     if ($response.Failure -or $response.StatusCode -ne 422) {
-        Write-Host (Get-DistillFailureText -Response $response -Messages $Messages) -ForegroundColor Red
+        Write-Host (Get-AuditusFailureText -Response $response -Messages $Messages) -ForegroundColor Red
     }
     return [pscustomobject]@{ Started = $null; StatusCode = $response.StatusCode }
 }
@@ -456,7 +456,7 @@ function Update-MicrosoftSignIn {
 
         $signIn = Wait-MicrosoftSignIn -Started $start.Started -Address $address -IsRenewal $true -AccountId $accountId
         if ($signIn.Outcome -eq 'NotSaved') {
-            if (Read-DistillYesNo 'Die Anmeldung noch einmal starten?' $true) { continue }
+            if (Read-AuditusYesNo 'Die Anmeldung noch einmal starten?' $true) { continue }
             return
         }
         if ($signIn.Outcome -eq 'Unknown' -and $null -eq $signIn.AccountId) { return }
@@ -471,31 +471,31 @@ function Update-MicrosoftSignIn {
 
 function Resolve-ExistingAddress {
     param([Parameter(Mandatory)][string]$Address)
-    $listing = Invoke-DistillApi -Method GET -Path '/api/source-accounts'
+    $listing = Invoke-AuditusApi -Method GET -Path '/api/source-accounts'
     $existing = $null
     if ($listing.Success) {
         $existing = @(@($listing.Data) | Where-Object { [string]$_.userName -ieq $Address }) | Select-Object -First 1
     }
     if ($null -eq $existing) {
-        Write-Host 'Für diese Mail-Adresse gibt es in Distill schon ein Postfach. Schau in der Liste der Postfächer nach.' -ForegroundColor Yellow
+        Write-Host 'Für diese Mail-Adresse gibt es in Auditus schon ein Postfach. Schau in der Liste der Postfächer nach.' -ForegroundColor Yellow
         return
     }
-    $name = ConvertTo-DistillScreenText $existing.displayName
-    if (-not (Test-DistillMicrosoftAccount $existing)) {
+    $name = ConvertTo-AuditusScreenText $existing.displayName
+    if (-not (Test-AuditusMicrosoftAccount $existing)) {
         Write-Host ("Für diese Mail-Adresse gibt es schon das Postfach «{0}», und es meldet sich mit einem Passwort an. Willst du stattdessen Microsoft verwenden, lösche es zuerst (Liste der Postfächer, dann «l») und lege es neu an." -f $name) -ForegroundColor Yellow
         return
     }
     Write-Host ("Für diese Mail-Adresse gibt es schon das Microsoft-Postfach «{0}»." -f $name) -ForegroundColor Yellow
-    if (Read-DistillYesNo 'Dort neu bei Microsoft anmelden (Notizen und Lesestand bleiben erhalten)?' $true) {
+    if (Read-AuditusYesNo 'Dort neu bei Microsoft anmelden (Notizen und Lesestand bleiben erhalten)?' $true) {
         Update-MicrosoftSignIn -Account $existing
     }
 }
 
 function Add-MicrosoftMailbox {
     param([Parameter(Mandatory)][string]$DisplayName, [Parameter(Mandatory)][string]$Address)
-    Write-Host 'Bei einem Microsoft-Postfach gibst du Distill kein Passwort: Du meldest dich auf einer Seite von Microsoft an und erlaubst den Zugriff. Microsoft beschränkt diesen Zugriff nicht aufs Lesen; Distill öffnet aber nur den Ordner INBOX und nur lesend und sendet nie.'
+    Write-Host 'Bei einem Microsoft-Postfach gibst du Auditus kein Passwort: Du meldest dich auf einer Seite von Microsoft an und erlaubst den Zugriff. Microsoft beschränkt diesen Zugriff nicht aufs Lesen; Auditus öffnet aber nur den Ordner INBOX und nur lesend und sendet nie.'
     Write-Host $microsoftImapReminder -ForegroundColor Yellow
-    if (-not (Read-DistillYesNo 'Jetzt bei Microsoft anmelden? (Mit n kannst du zuerst IMAP einschalten.)' $true)) {
+    if (-not (Read-AuditusYesNo 'Jetzt bei Microsoft anmelden? (Mit n kannst du zuerst IMAP einschalten.)' $true)) {
         Write-Host 'Dann schalte IMAP zuerst ein und wähle danach noch einmal «Weiteres Postfach hinzufügen».' -ForegroundColor Yellow
         return $true
     }
@@ -511,7 +511,7 @@ function Add-MicrosoftMailbox {
 
         $signIn = Wait-MicrosoftSignIn -Started $start.Started -Address $Address
         if ($signIn.Outcome -eq 'NotSaved') {
-            if (Read-DistillYesNo ('Die Anmeldung mit der Adresse {0} noch einmal starten?' -f (ConvertTo-DistillScreenText $Address)) $true) { continue }
+            if (Read-AuditusYesNo ('Die Anmeldung mit der Adresse {0} noch einmal starten?' -f (ConvertTo-AuditusScreenText $Address)) $true) { continue }
             return $true
         }
         if ($null -eq $signIn.AccountId) { return $true }
@@ -521,7 +521,7 @@ function Add-MicrosoftMailbox {
         if ($result -and $result.ok) { return $true }
 
         $deleteDefault = [bool]($result -and [string]$result.kind -eq 'AuthenticationFailed')
-        if (-not (Read-DistillYesNo 'Der Test ist fehlgeschlagen. Dieses Postfach löschen und die Angaben noch einmal eingeben?' $deleteDefault)) {
+        if (-not (Read-AuditusYesNo 'Der Test ist fehlgeschlagen. Dieses Postfach löschen und die Angaben noch einmal eingeben?' $deleteDefault)) {
             Write-Host 'Das Postfach bleibt eingerichtet, obwohl der Test fehlgeschlagen ist. Du kannst es später in diesem Skript erneut testen, neu anmelden oder löschen.' -ForegroundColor Yellow
             return $true
         }
@@ -532,7 +532,7 @@ function Add-MicrosoftMailbox {
 
 function Add-PasswordMailbox {
     param([Parameter(Mandatory)][string]$DisplayName, [Parameter(Mandatory)][string]$EmailAddress)
-    Write-Host 'Bei vielen Anbietern brauchst du für Distill ein eigenes App-Passwort statt deines normalen Passworts.'
+    Write-Host 'Bei vielen Anbietern brauchst du für Auditus ein eigenes App-Passwort statt deines normalen Passworts.'
     $null = $EmailAddress -match $emailPattern
     $proposedHost = Find-ProposedImapHost -Domain $Matches['domain']
     if ($proposedHost) {
@@ -542,15 +542,15 @@ function Add-PasswordMailbox {
         Write-Host 'Ich habe keinen erreichbaren Server gefunden. Du kannst den Servernamen selbst eingeben (steht meist in der Hilfe deines Mail-Anbieters).' -ForegroundColor Yellow
     }
     $imapHost = Read-ImapHost -Proposal $proposedHost
-    $useSsl = Read-DistillYesNo 'Verschlüsselte Verbindung von Anfang an (SSL/TLS)? Bei Nein wird STARTTLS verwendet' $true
+    $useSsl = Read-AuditusYesNo 'Verschlüsselte Verbindung von Anfang an (SSL/TLS)? Bei Nein wird STARTTLS verwendet' $true
     $suggestedPort = if ($useSsl) { $defaultImapSslPort } else { $defaultImapStartTlsPort }
-    $port = Read-DistillNumber 'Port' $minPort $maxPort $suggestedPort
+    $port = Read-AuditusNumber 'Port' $minPort $maxPort $suggestedPort
     $userName = (Read-Host ("Benutzername für das Postfach (Enter = übernehmen: {0})" -f $EmailAddress)).Trim()
     if ($userName -eq '') { $userName = $EmailAddress }
     while ($userName.Length -gt $maxNameLength) {
-        $userName = Read-DistillRequiredText 'Benutzername für das Postfach' $maxNameLength
+        $userName = Read-AuditusRequiredText 'Benutzername für das Postfach' $maxNameLength
     }
-    $password = Read-DistillSecret 'Passwort des Postfachs (die Eingabe bleibt unsichtbar)'
+    $password = Read-AuditusSecret 'Passwort des Postfachs (die Eingabe bleibt unsichtbar)'
 
     $created = Invoke-DistillStep -Method POST -Path '/api/source-accounts' -Messages $accountCreateMessages -Body @{
         displayName = $DisplayName; host = $imapHost; port = $port; useSsl = $useSsl; userName = $userName } `
@@ -563,7 +563,7 @@ function Add-PasswordMailbox {
     $result = Test-Mailbox -AccountId $accountId -DisplayName $DisplayName
     if ($result -and $result.ok) { return $true }
 
-    if (-not (Read-DistillYesNo 'Der Test ist fehlgeschlagen. Dieses Postfach löschen und die Angaben noch einmal eingeben?' $true)) {
+    if (-not (Read-AuditusYesNo 'Der Test ist fehlgeschlagen. Dieses Postfach löschen und die Angaben noch einmal eingeben?' $true)) {
         Write-Host 'Das Postfach bleibt eingerichtet, obwohl der Test fehlgeschlagen ist. Du kannst es später in diesem Skript erneut testen oder löschen.' -ForegroundColor Yellow
         return $true
     }
@@ -572,19 +572,19 @@ function Add-PasswordMailbox {
 }
 
 function Add-Mailbox {
-    Write-Host 'Distill liest das Postfach nur lesend und nur den Ordner INBOX.'
+    Write-Host 'Auditus liest das Postfach nur lesend und nur den Ordner INBOX.'
     while ($true) {
-        $displayName = Read-DistillRequiredText 'Anzeigename des Postfachs (nur für dich, zum Beispiel "Privat" oder "Firma")' $maxNameLength
-        $emailAddress = Read-DistillEmailAddress
+        $displayName = Read-AuditusRequiredText 'Anzeigename des Postfachs (nur für dich, zum Beispiel "Privat" oder "Firma")' $maxNameLength
+        $emailAddress = Read-AuditusEmailAddress
         $null = $emailAddress -match $emailPattern
         $domain = $Matches['domain']
 
         if (Test-MicrosoftConsumerDomain $domain) {
-            Write-Host 'Die Adresse gehört vermutlich zu Microsoft (Outlook.com, Hotmail oder Live). Dafür meldest du dich bei Microsoft an; Distill bekommt dein Passwort nie.' -ForegroundColor Green
-            $useMicrosoft = Read-DistillYesNo 'Mit Microsoft anmelden? (Bei Nein richtest du das Postfach mit einem Passwort ein.)' $true
+            Write-Host 'Die Adresse gehört vermutlich zu Microsoft (Outlook.com, Hotmail oder Live). Dafür meldest du dich bei Microsoft an; Auditus bekommt dein Passwort nie.' -ForegroundColor Green
+            $useMicrosoft = Read-AuditusYesNo 'Mit Microsoft anmelden? (Bei Nein richtest du das Postfach mit einem Passwort ein.)' $true
         }
         else {
-            $useMicrosoft = Read-DistillYesNo 'Liegt dieses Postfach bei Microsoft 365 / Exchange Online (Firmen- oder Schulkonto von Microsoft)? Man sieht es der Adresse nicht an; bist du unsicher, antworte mit n' $false
+            $useMicrosoft = Read-AuditusYesNo 'Liegt dieses Postfach bei Microsoft 365 / Exchange Online (Firmen- oder Schulkonto von Microsoft)? Man sieht es der Adresse nicht an; bist du unsicher, antworte mit n' $false
         }
 
         $finished = if ($useMicrosoft) { Add-MicrosoftMailbox -DisplayName $displayName -Address $emailAddress } else { Add-PasswordMailbox -DisplayName $displayName -EmailAddress $emailAddress }
@@ -594,8 +594,8 @@ function Add-Mailbox {
 
 function Get-MailboxKindText {
     param($Account)
-    if (-not (Test-DistillMicrosoftAccount $Account)) { return 'Passwort' }
-    return $(if (Test-DistillSignInNeeded $Account) { 'Microsoft, NEUE ANMELDUNG NÖTIG' } else { 'Microsoft' })
+    if (-not (Test-AuditusMicrosoftAccount $Account)) { return 'Passwort' }
+    return $(if (Test-AuditusSignInNeeded $Account) { 'Microsoft, NEUE ANMELDUNG NÖTIG' } else { 'Microsoft' })
 }
 
 function Show-MailboxList {
@@ -603,21 +603,21 @@ function Show-MailboxList {
     for ($index = 0; $index -lt $Accounts.Count; $index++) {
         $account = $Accounts[$index]
         Write-Host ("  [{0}] {1}  ({2}; Server {3}, Benutzer {4}, Ordner {5}, letzter Abruf: {6})" -f
-            ($index + 1), (ConvertTo-DistillScreenText $account.displayName), (Get-MailboxKindText $account),
-            (ConvertTo-DistillScreenText $account.host), (ConvertTo-DistillScreenText $account.userName),
-            (ConvertTo-DistillScreenText $account.folder), (ConvertTo-DistillLocalTime $account.lastSyncUtc))
+            ($index + 1), (ConvertTo-AuditusScreenText $account.displayName), (Get-MailboxKindText $account),
+            (ConvertTo-AuditusScreenText $account.host), (ConvertTo-AuditusScreenText $account.userName),
+            (ConvertTo-AuditusScreenText $account.folder), (ConvertTo-AuditusLocalTime $account.lastSyncUtc))
     }
 }
 
 function Edit-ExistingMailboxes {
     while ($true) {
-        $accounts = Get-DistillList '/api/source-accounts'
+        $accounts = Get-AuditusList '/api/source-accounts'
         if ($accounts.Count -eq 0) { return }
         Write-Host 'Eingerichtete Postfächer:'
         Show-MailboxList $accounts
-        if (-not (Read-DistillYesNo 'Ein vorhandenes Postfach testen, neu anmelden oder löschen?' $false)) { return }
-        $picked = $accounts[(Read-DistillNumber 'Nummer des Postfachs' 1 $accounts.Count) - 1]
-        $isMicrosoft = Test-DistillMicrosoftAccount $picked
+        if (-not (Read-AuditusYesNo 'Ein vorhandenes Postfach testen, neu anmelden oder löschen?' $false)) { return }
+        $picked = $accounts[(Read-AuditusNumber 'Nummer des Postfachs' 1 $accounts.Count) - 1]
+        $isMicrosoft = Test-AuditusMicrosoftAccount $picked
         $allowed = if ($isMicrosoft) { @('t', 'a', 'l') } else { @('t', 'l') }
         $question = if ($isMicrosoft) { 'Testen (t), neu bei Microsoft anmelden (a) oder löschen (l)?' } else { 'Testen (t) oder löschen (l)?' }
         $action = ''
@@ -630,22 +630,22 @@ function Edit-ExistingMailboxes {
         elseif ($action -eq 'a') {
             Update-MicrosoftSignIn -Account $picked
         }
-        elseif (Read-DistillYesNo ("«{0}» mit allen dazugehörigen Notizen aus Distill löschen? Auf dem Mailserver ändert sich nichts." -f (ConvertTo-DistillScreenText $picked.displayName)) $false) {
+        elseif (Read-AuditusYesNo ("«{0}» mit allen dazugehörigen Notizen aus Auditus löschen? Auf dem Mailserver ändert sich nichts." -f (ConvertTo-AuditusScreenText $picked.displayName)) $false) {
             Remove-Mailbox -AccountId ([string]$picked.id)
         }
     }
 }
 Write-Host ''
-Write-Host '=== Distill: Einrichtung für den ersten Probelauf ===' -ForegroundColor Cyan
-Assert-DistillApiRunning
-Write-Host "Die API antwortet unter $($script:DistillBaseUrl)." -ForegroundColor Green
+Write-Host '=== Auditus: Einrichtung für den ersten Probelauf ===' -ForegroundColor Cyan
+Assert-AuditusApiRunning
+Write-Host "Die API antwortet unter $($script:AuditusBaseUrl)." -ForegroundColor Green
 try {
-Connect-DistillSession -AllowSetup
+Connect-AuditusSession -AllowSetup
 
 # ---------------------------------------------------------------- LLM
 
-$providers = Get-DistillList '/api/llm/providers'
-$models = Get-DistillList '/api/llm/models' $modelListMessages
+$providers = Get-AuditusList '/api/llm/providers'
+$models = Get-AuditusList '/api/llm/models' $modelListMessages
 $currentDefault = @($models | Where-Object { $_.isDefault }) | Select-Object -First 1
 $configureLlm = $true
 if ($currentDefault) {
@@ -653,8 +653,8 @@ if ($currentDefault) {
     if ($currentProvider -and $currentDefault.isEnabled -and (Test-ProviderUsable $currentProvider)) {
         Write-Host ''
         Write-Host ("Es ist schon ein Standardmodell eingerichtet: {0} (Anbieter {1})." -f
-            (ConvertTo-DistillScreenText $currentDefault.modelName), (ConvertTo-DistillScreenText $currentProvider.providerName))
-        $configureLlm = -not (Read-DistillYesNo 'Dieses Modell behalten und den KI-Teil überspringen?' $true)
+            (ConvertTo-AuditusScreenText $currentDefault.modelName), (ConvertTo-AuditusScreenText $currentProvider.providerName))
+        $configureLlm = -not (Read-AuditusYesNo 'Dieses Modell behalten und den KI-Teil überspringen?' $true)
     }
 }
 
@@ -674,15 +674,15 @@ else {
     for ($index = 0; $index -lt $providers.Count; $index++) {
         $item = $providers[$index]
         Write-Host ("  [{0}] {1}  (ID {2})  Schlüssel: {3}  aktiviert: {4}  Endpunkt: {5}" -f
-            ($index + 1), (ConvertTo-DistillScreenText $item.providerName), (ConvertTo-DistillScreenText $item.providerId),
+            ($index + 1), (ConvertTo-AuditusScreenText $item.providerName), (ConvertTo-AuditusScreenText $item.providerId),
             (Get-KeyStatusText $item),
-            $(if ($item.isEnabled) { 'ja' } else { 'nein' }), (ConvertTo-DistillScreenText $item.baseUrl))
+            $(if ($item.isEnabled) { 'ja' } else { 'nein' }), (ConvertTo-AuditusScreenText $item.baseUrl))
     }
     if ($providers.Count -eq 0) {
-        Stop-DistillScript 'Die API kennt keinen KI-Anbieter. Starte die API neu; sie legt die Anbieter beim Start an.'
+        Stop-AuditusScript 'Die API kennt keinen KI-Anbieter. Starte die API neu; sie legt die Anbieter beim Start an.'
     }
 
-    $picked = $providers[(Read-DistillNumber 'Welchen Anbieter willst du verwenden? Nummer' 1 $providers.Count) - 1]
+    $picked = $providers[(Read-AuditusNumber 'Welchen Anbieter willst du verwenden? Nummer' 1 $providers.Count) - 1]
     $chosenProviderId = $picked.providerId
 
     $updateBody = @{ isEnabled = $true }
@@ -690,10 +690,10 @@ else {
     if ($picked.requiresApiKey) {
         $enterKey = $true
         if ($picked.hasApiKey) {
-            $enterKey = Read-DistillYesNo 'Für diesen Anbieter ist schon ein Schlüssel gespeichert. Durch einen neuen ersetzen?' $false
+            $enterKey = Read-AuditusYesNo 'Für diesen Anbieter ist schon ein Schlüssel gespeichert. Durch einen neuen ersetzen?' $false
         }
         if ($enterKey) {
-            $secretFields = @{ apiKey = (Read-DistillSecret 'API-Schlüssel des Anbieters (die Eingabe bleibt unsichtbar)') }
+            $secretFields = @{ apiKey = (Read-AuditusSecret 'API-Schlüssel des Anbieters (die Eingabe bleibt unsichtbar)') }
         }
     }
 
@@ -704,18 +704,18 @@ else {
 
     Write-Host ''
     Write-Host '--- Modell ---' -ForegroundColor Cyan
-    $apiModelId = Read-DistillRequiredText 'Modell-ID beim Anbieter (genau so, wie der Anbieter sie nennt)' $maxModelIdLength
+    $apiModelId = Read-AuditusRequiredText 'Modell-ID beim Anbieter (genau so, wie der Anbieter sie nennt)' $maxModelIdLength
     $modelName = (Read-Host 'Anzeigename für dich (Enter = die Modell-ID)').Trim()
     if ($modelName -eq '') { $modelName = $apiModelId }
     if ($modelName.Length -gt $maxNameLength) { $modelName = $modelName.Substring(0, $maxNameLength) }
 
     $chosenModelId = ConvertTo-InternalModelId $chosenProviderId $apiModelId
     $chosenModelName = $modelName
-    $models = Get-DistillList '/api/llm/models' $modelListMessages
+    $models = Get-AuditusList '/api/llm/models' $modelListMessages
     $existing = @($models | Where-Object { $_.modelId -ceq $chosenModelId }) | Select-Object -First 1
     if ($existing) {
         if ($existing.providerId -cne $chosenProviderId -or $existing.apiModelId -cne $apiModelId) {
-            Stop-DistillScript 'Unter dieser internen Modell-ID ist schon ein anderes Modell eingetragen. Wähle eine andere Modell-ID beim Anbieter und starte das Skript noch einmal.'
+            Stop-AuditusScript 'Unter dieser internen Modell-ID ist schon ein anderes Modell eingetragen. Wähle eine andere Modell-ID beim Anbieter und starte das Skript noch einmal.'
         }
         Write-Host 'Dieses Modell ist schon eingetragen; ich verwende es weiter.' -ForegroundColor Green
         $chosenModelName = $existing.modelName
@@ -741,12 +741,12 @@ Write-Host ''
 Write-Host '--- Postfächer ---' -ForegroundColor Cyan
 Edit-ExistingMailboxes
 while ($true) {
-    $accounts = Get-DistillList '/api/source-accounts'
+    $accounts = Get-AuditusList '/api/source-accounts'
     if ($accounts.Count -eq 0) {
-        $addMore = Read-DistillYesNo 'Es ist noch kein Postfach eingerichtet. Jetzt eines hinzufügen?' $true
+        $addMore = Read-AuditusYesNo 'Es ist noch kein Postfach eingerichtet. Jetzt eines hinzufügen?' $true
     }
     else {
-        $addMore = Read-DistillYesNo 'Weiteres Postfach hinzufügen?' $false
+        $addMore = Read-AuditusYesNo 'Weiteres Postfach hinzufügen?' $false
     }
     if (-not $addMore) { break }
     Add-Mailbox
@@ -756,14 +756,14 @@ while ($true) {
 
 Write-Host ''
 Write-Host '=== Eingerichtet ===' -ForegroundColor Cyan
-$providers = Get-DistillList '/api/llm/providers'
-$models = Get-DistillList '/api/llm/models' $modelListMessages
-$accounts = Get-DistillList '/api/source-accounts'
+$providers = Get-AuditusList '/api/llm/providers'
+$models = Get-AuditusList '/api/llm/models' $modelListMessages
+$accounts = Get-AuditusList '/api/source-accounts'
 $defaultModel = @($models | Where-Object { $_.isDefault }) | Select-Object -First 1
 if ($defaultModel) {
-    Write-Host ("KI-Anbieter (ID):   {0}" -f (ConvertTo-DistillScreenText $defaultModel.providerId))
+    Write-Host ("KI-Anbieter (ID):   {0}" -f (ConvertTo-AuditusScreenText $defaultModel.providerId))
     Write-Host ("Standardmodell:     {0}  (Modell-ID {1}, beim Anbieter: {2})" -f
-        (ConvertTo-DistillScreenText $defaultModel.modelName), (ConvertTo-DistillScreenText $defaultModel.modelId), (ConvertTo-DistillScreenText $defaultModel.apiModelId))
+        (ConvertTo-AuditusScreenText $defaultModel.modelName), (ConvertTo-AuditusScreenText $defaultModel.modelId), (ConvertTo-AuditusScreenText $defaultModel.apiModelId))
 }
 else {
     Write-Host 'Standardmodell:     keines (Der KI-Teil ist nicht eingerichtet.)' -ForegroundColor Yellow
@@ -772,9 +772,9 @@ else {
 $failedTests = 0
 foreach ($account in $accounts) {
     Write-Host ("Postfach:           {0}  ({1}; Server {2}, Benutzer {3})" -f
-        (ConvertTo-DistillScreenText $account.displayName), (Get-MailboxKindText $account),
-        (ConvertTo-DistillScreenText $account.host), (ConvertTo-DistillScreenText $account.userName))
-    $result = Test-Mailbox -AccountId ([string]$account.id) -DisplayName $account.displayName -IsMicrosoft (Test-DistillMicrosoftAccount $account)
+        (ConvertTo-AuditusScreenText $account.displayName), (Get-MailboxKindText $account),
+        (ConvertTo-AuditusScreenText $account.host), (ConvertTo-AuditusScreenText $account.userName))
+    $result = Test-Mailbox -AccountId ([string]$account.id) -DisplayName $account.displayName -IsMicrosoft (Test-AuditusMicrosoftAccount $account)
     if (-not ($result -and $result.ok)) { $failedTests++ }
 }
 if ($accounts.Count -eq 0) {
@@ -794,5 +794,5 @@ else {
 }
 }
 finally {
-    Disconnect-DistillSession
+    Disconnect-AuditusSession
 }

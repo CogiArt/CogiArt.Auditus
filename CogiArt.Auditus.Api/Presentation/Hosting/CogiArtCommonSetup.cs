@@ -1,0 +1,117 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text.Json.Serialization;
+using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Core.Usage;
+using CogiArt.Common.Api.Hosting;
+using CogiArt.Common.Api.Preferences;
+using CogiArt.Common.Api.Speech;
+using CogiArt.Common.Api.Speech.Cloud;
+using CogiArt.Common.Api.Speech.Correction;
+using CogiArt.Common.Api.Speech.Glossary;
+using CogiArt.Common.Api.Speech.Synthesis;
+using CogiArt.Auditus.Api.Application.Assistant;
+using CogiArt.Auditus.Api.Application.Assistant.SpeechCorrection;
+using CogiArt.Auditus.Api.Application.Constants;
+using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Application.Preferences;
+using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Services.Speech;
+using CogiArt.Auditus.Api.Infrastructure.Llm;
+using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Auditus.Api.Presentation.Mcp;
+using CogiArt.Auditus.Api.Presentation.Security;
+using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.Extensions.Options;
+
+namespace CogiArt.Auditus.Api.Presentation.Hosting;
+
+/// <summary>
+/// Includes the CogiArt.Common library (submodule <c>common/CogiArt.Common</c>) over <see cref="AuditusDbContext"/> (plan
+/// <c>docs/plans/2026-12-17-cogiart-common-adoption.md</c>): the owner's colour theme and UI language (slice 1) and the speech area
+/// (slice 2: recognition, name list, cleanup, AI correction, voice, model installation), with the routes, JSON and tables Auditus had
+/// before. Auditus' ports are registered before the library, which adds its defaults only where none exists: the owner is
+/// <see cref="AuditusOwnerId"/>, a stored UI language lets the note language follow (<see cref="NoteLanguageFollowsUiLanguage"/>), the
+/// AI correction asks the default model through the assistant's masking (<see cref="AuditusSpeechCorrectionModelResolver"/>), the
+/// cloud recognition uses Auditus' stored providers and guarded client (<see cref="AuditusCloudSpeechProviderSource"/>), the name list
+/// takes account and sender names only for a local model (<see cref="SpeechGlossaryNameSource"/>), correction and cleanup count against
+/// the daily budget (<see cref="AuditusLlmUsageMeter"/>) and the voice never reads a pseudonym token (<see cref="AuditusSpokenTextFilter"/>).
+/// The start fails while the library's own correction resolver or cloud source would answer (<c>RequireAppCorrectionResolver</c>,
+/// <c>RequireAppCloudSpeechProviderSource</c>), because those send the text unmasked or use the library's keys. The speech addresses
+/// come from <see cref="SpeechServiceOptions"/> (section <c>Auditus:Speech</c>) after Auditus' own rules: the speech service only over
+/// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
+/// local host (otherwise there is none). The LLM area stays switched off (Auditus' own LLM code serves it until slice 4); the MCP area
+/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>). The library's hosting area stays in its local mode; its host filter and Origin rule run in
+/// front of Auditus' own rules (<see cref="DeploymentSetup"/>, the request guard, the security headers) as
+/// <see cref="AuditusHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
+/// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
+/// separately reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
+/// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>); their JSON writes enums as strings, as
+/// Auditus' controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Auditus).
+/// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
+/// </summary>
+public static class CogiArtCommonSetup
+{
+    /// <param name="services">The application's services</param>
+    /// <param name="configuration">The configuration (speech addresses, deployment section, listeners, <c>AllowedHosts</c>)</param>
+    /// <param name="isDevelopment">True in the Development environment (the UI's development server may then write)</param>
+    public static IServiceCollection AddAuditusCogiArtCommon(
+        this IServiceCollection services, IConfiguration configuration, bool isDevelopment = false)
+    {
+        var hosting = HostingProfileOf(configuration, isDevelopment);
+        if (hosting.Problems.Count > 0)
+        {
+            throw new InvalidOperationException(AuditusHostingProfile.StartRefusedPrefix + string.Join(' ', hosting.Problems));
+        }
+
+        services.AddOptions<SpeechServiceOptions>()
+            .Bind(configuration.GetSection(SpeechServiceOptions.SectionName))
+            .Validate(options => options.NormalizedLocalSttUrl is not null, SpeechServiceOptions.InvalidAddressMessage)
+            .ValidateOnStart();
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.AddScoped<ICurrentOwnerId, AuditusOwnerId>();
+        services.AddScoped<IUiLanguageChangedHook, NoteLanguageFollowsUiLanguage>();
+        services.AddScoped<ISpeechCorrectionModelResolver, AuditusSpeechCorrectionModelResolver>();
+        services.AddScoped<ICloudSpeechProviderSource, AuditusCloudSpeechProviderSource>();
+        services.AddScoped<ISpeechGlossaryNameSource, SpeechGlossaryNameSource>();
+        services.AddScoped<ILlmUsageMeter, AuditusLlmUsageMeter>();
+        services.AddScoped<ISpokenTextFilter, AuditusSpokenTextFilter>();
+        services.AddScoped<ISpeechSettingsReader, SpeechSettingsReader>();
+        services.AddCogiArtCommon<AuditusDbContext>(options =>
+        {
+            options.SupportedUiLanguages = UiLanguages.All;
+            options.Speech.Enabled = true;
+            options.Speech.RequireAppCorrectionResolver = true;
+            options.Speech.RequireAppCloudSpeechProviderSource = true;
+            options.Speech.BuiltInGlossary = SpeechGlossaryBuiltIns.All;
+            options.Llm.Enabled = false;
+            AuditusMcpSetup.Apply(options.Mcp);
+            hosting.Apply(options.Hosting);
+        });
+        if (hosting.NarrowsHostFilter)
+        {
+            services.PostConfigure<HostFilteringOptions>(hosting.NarrowHostFilter);
+        }
+
+        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
+            (options, speech) => AuditusSpeechAddresses.Apply(speech.Value, options.Speech));
+        return services;
+    }
+
+    private static AuditusHostingProfile HostingProfileOf(IConfiguration configuration, bool isDevelopment) =>
+        AuditusHostingProfile.From(
+            configuration.GetSection(DeploymentOptions.SectionName).Get<DeploymentOptions>() ?? new DeploymentOptions(),
+            configuration[DeploymentDefaults.AllowedHostsKey],
+            DeploymentSetup.ReadListeners(configuration),
+            isDevelopment);
+
+    public static IEndpointRouteBuilder MapAuditusCogiArtCommon(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapCogiArtCommonPreferences(KcEndpointKindPolicies.Apply);
+        endpoints.MapCogiArtCommonSpeech(KcEndpointKindPolicies.Apply);
+        endpoints.MapAuditusMcp();
+        return endpoints;
+    }
+}

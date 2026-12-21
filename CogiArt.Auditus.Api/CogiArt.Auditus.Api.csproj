@@ -1,0 +1,56 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA2024</NoWarn>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <UserSecretsId>b6a40436-0327-4406-998c-f3532250588c</UserSecretsId>
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DnsClient" Version="1.8.0" />
+    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="Fido2" Version="4.3.3" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="MailKit" Version="4.18.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageReference Include="WTelegramClient" Version="[4.4.12]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CogiArt.Auditus.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\common\CogiArt.Common\CogiArt.Common.Api\CogiArt.Common.Api.csproj" />
+  </ItemGroup>
+
+  <Target Name="RequireCogiArtCommon" BeforeTargets="CollectPackageReferences;ResolveProjectReferences">
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)..\common\CogiArt.Common\CogiArt.Common.Api\CogiArt.Common.Api.csproj')" Text="The submodule common/CogiArt.Common is missing. Run: git submodule update --init (or clone with --recurse-submodules)." />
+  </Target>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Infrastructure\Slack\slack-app-manifest.yaml" LogicalName="CogiArt.Auditus.Api.SlackAppManifest.yaml" />
+    <EmbeddedResource Include="Application\Assistant\Knowledge\*.md" LogicalName="CogiArt.Auditus.Api.Knowledge.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\deploy\auditus-sm.pin" LogicalName="CogiArt.Auditus.Api.auditus-sm.pin" />
+    <EmbeddedResource Include="..\deploy\auditus-sm-signing.pub" LogicalName="CogiArt.Auditus.Api.auditus-sm-signing.pub" />
+    <EmbeddedResource Include="..\deploy\auditus-plugin-signing.pub" LogicalName="CogiArt.Auditus.Api.auditus-plugin-signing.pub" />
+    <Content Remove="Application\SetupPlaybooks\Files\*.json" />
+    <EmbeddedResource Include="Application\SetupPlaybooks\Files\*.json" LogicalName="CogiArt.Auditus.Api.SetupPlaybooks.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

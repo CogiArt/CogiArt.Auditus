@@ -1,22 +1,22 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Writes the licence texts of every third-party component that Distill ships into Klacks.Distill.Ui/src/assets/licences/:
+ * Writes the licence texts of every third-party component that Auditus ships into CogiArt.Auditus.Ui/src/assets/licences/:
  * web.txt (the npm packages of the web interface), server.txt (the .NET runtime and the NuGet packages of a release publish of the Api) and
  * helpers.txt (the Go modules linked into the linked-device helper programs, and the Go standard library: the programs under cmd/ of
- * Klacks.Distill.Helpers for Windows, Linux and macOS, and distill-sm of the module sm for Windows and Linux, each on amd64 and
- * arm64; every module names the programs that use it; for distill-sm also the Rust crates and the Rust standard library of
+ * CogiArt.Auditus.Helpers for Windows, Linux and macOS, and auditus-sm of the module sm for Windows and Linux, each on amd64 and
+ * arm64; every module names the programs that use it; for auditus-sm also the Rust crates and the Rust standard library of
  * libsignal_ffi from sm/notices/rust-crates.json and the statically linked runtimes of the Windows builds from
  * sm/notices/native.json, whose files must match their SHA-256),
  * plus third-party-licences.json for the page "Licences of the components used": the same components per part, each
  * distinct licence text once with the components that use it. The helpers part also writes
- * Klacks.Distill.Helpers/sm/THIRD-PARTY-NOTICES.txt, the notices file shipped next to every distill-sm binary (only the
- * distill-sm versions of each module). Go licence and PATENTS files are read from every linked package folder up to the
+ * CogiArt.Auditus.Helpers/sm/THIRD-PARTY-NOTICES.txt, the notices file shipped next to every auditus-sm binary (only the
+ * auditus-sm versions of each module). Go licence and PATENTS files are read from every linked package folder up to the
  * module root; GO_UPSTREAM adds texts of code a module carries without its licence file.
  * Run it after a dependency change:
- * node scripts/generate-third-party-licences.mjs [--only web|server|helpers] [--helpers <path of Klacks.Distill.Helpers>]
+ * node scripts/generate-third-party-licences.mjs [--only web|server|helpers] [--helpers <path of CogiArt.Auditus.Helpers>]
  * --only rebuilds one part; the other parts are taken unchanged from the existing third-party-licences.json.
- * Needs node_modules in Klacks.Distill.Ui (npm ci) for web, the .NET SDK for server and Go for helpers. It stops when a
+ * Needs node_modules in CogiArt.Auditus.Ui (npm ci) for web, the .NET SDK for server and Go for helpers. It stops when a
  * component has no licence text.
  */
 import { execFileSync } from 'node:child_process';
@@ -27,8 +27,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const uiRoot = join(repoRoot, 'Klacks.Distill.Ui');
-const apiRoot = join(repoRoot, 'Klacks.Distill.Api');
+const uiRoot = join(repoRoot, 'CogiArt.Auditus.Ui');
+const apiRoot = join(repoRoot, 'CogiArt.Auditus.Api');
 const upstreamDir = join(repoRoot, 'scripts', 'third-party-licences', 'upstream');
 const outputDir = join(uiRoot, 'src', 'assets', 'licences');
 const SEPARATOR = '-'.repeat(80);
@@ -40,7 +40,7 @@ const SIGNAL_TARGET_SYSTEMS = ['windows', 'linux'];
 const TARGET_ARCHITECTURES = ['amd64', 'arm64'];
 const NOTICE_FILE = /^(notice|third-party-notices)(\.(md|txt))?$/i;
 const GO_NOTICE_FILE = /^(notice|third-party-notices|patents)(\.(md|txt))?$/i;
-const SM_PROGRAM = 'distill-sm';
+const SM_PROGRAM = 'auditus-sm';
 const SM_WINDOWS_ONLY = `${SM_PROGRAM} (Windows builds)`;
 const SM_UPSTREAM_MODULE = 'go.mau.fi/mautrix-signal';
 const SM_LIBSIGNAL = 'libsignal';
@@ -63,7 +63,7 @@ const GO_UPSTREAM = {
       + '(libc-gen, MIT, below); the rest is SQLite with its extensions (public domain) and the own code of the module (MIT-0).',
   },
 };
-const SOURCE_URL = 'https://github.com/HeribertG/Klacks.Distill';
+const SOURCE_URL = 'https://github.com/CogiArt/CogiArt.Auditus';
 
 const NUGET_UPSTREAM = [
   ['DnsClient', 'MichaCo_DnsClient.NET.txt'],
@@ -122,7 +122,7 @@ function classify(rawText) {
 const args = process.argv.slice(2);
 const helpersArg = args.indexOf('--helpers');
 const helpersRoot = helpersArg >= 0 ? resolve(args[helpersArg + 1])
-  : [join(repoRoot, 'Klacks.Distill.Helpers'), resolve(repoRoot, '..', 'Klacks.Distill.Helpers')].find(existsSync);
+  : [join(repoRoot, 'CogiArt.Auditus.Helpers'), resolve(repoRoot, '..', 'CogiArt.Auditus.Helpers')].find(existsSync);
 
 const run = (file, fileArgs, cwd) => execFileSync(file, fileArgs, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const read = (path) => readFileSync(path, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n').trim();
@@ -183,7 +183,7 @@ function catalogue(sections) {
 }
 
 function bundledPackages() {
-  const buildDir = mkdtempSync(join(tmpdir(), 'distill-licences-'));
+  const buildDir = mkdtempSync(join(tmpdir(), 'auditus-licences-'));
   try {
     run('node', [join(uiRoot, 'node_modules', '@angular', 'cli', 'bin', 'ng.js'), 'build', '--configuration', 'production',
       '--output-path', buildDir], uiRoot);
@@ -209,7 +209,7 @@ function webEntries() {
 }
 
 function runtimeEntry(publishDir, packageNames) {
-  const config = JSON.parse(readFileSync(join(publishDir, 'Klacks.Distill.Api.runtimeconfig.json'), 'utf8'));
+  const config = JSON.parse(readFileSync(join(publishDir, 'CogiArt.Auditus.Api.runtimeconfig.json'), 'utf8'));
   const frameworks = config.runtimeOptions.frameworks;
   const missing = RUNTIME_NOTICE_PACKAGES.filter((name) => !packageNames.includes(name));
   if (missing.length > 0) throw new Error(`The runtime entry refers to third-party notices of packages that are not shipped: ${missing.join(', ')}`);
@@ -227,10 +227,10 @@ function runtimeEntry(publishDir, packageNames) {
 }
 
 function serverEntries() {
-  const publishDir = mkdtempSync(join(tmpdir(), 'distill-licences-'));
+  const publishDir = mkdtempSync(join(tmpdir(), 'auditus-licences-'));
   try {
     run('dotnet', ['publish', '-c', 'Release', '-o', publishDir, '-v', 'q', '--nologo'], apiRoot);
-    const deps = JSON.parse(readFileSync(join(publishDir, 'Klacks.Distill.Api.deps.json'), 'utf8'));
+    const deps = JSON.parse(readFileSync(join(publishDir, 'CogiArt.Auditus.Api.deps.json'), 'utf8'));
     const packagesRoot = run('dotnet', ['nuget', 'locals', 'global-packages', '--list'], apiRoot).split(': ').slice(1).join(': ').trim();
     const notices = new Map();
     const shipped = Object.entries(deps.libraries).filter(([, library]) => library.type === 'package')
@@ -303,13 +303,13 @@ function smNoticesFile(smGoEntries, rustEntries, nativeEntries) {
     ['Runtimes linked statically into the Windows builds (llvm-mingw)', nativeEntries],
   ];
   const header = [
-    'distill-sm: third-party notices',
+    'auditus-sm: third-party notices',
     '',
-    'distill-sm is part of Klacks Distill and is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only).',
-    `Source code: ${SOURCE_URL} (folder Klacks.Distill.Helpers/sm); the commit of a build is named in its release notes.`,
-    'The corresponding source also covers the dependencies pinned there: Klacks.Distill.Helpers/sm/go.mod and go.sum, and',
+    'auditus-sm is part of CogiArt Auditus and is licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only).',
+    `Source code: ${SOURCE_URL} (folder CogiArt.Auditus.Helpers/sm); the commit of a build is named in its release notes.`,
+    'The corresponding source also covers the dependencies pinned there: CogiArt.Auditus.Helpers/sm/go.mod and go.sum, and',
     `libsignal ${pins.get('libsignal_version')} at commit ${pins.get('libsignal_commit')} (https://github.com/signalapp/libsignal, AGPL-3.0-only,`,
-    'its Cargo.lock pins the Rust crates) as named in Klacks.Distill.Helpers/sm/scripts/pins.txt.',
+    'its Cargo.lock pins the Rust crates) as named in CogiArt.Auditus.Helpers/sm/scripts/pins.txt.',
     `It links mautrix-signal at commit ${pins.get('mautrix_commit')} (https://github.com/mautrix/signal, AGPL-3.0-or-later).`,
     'Rust crates and runtimes marked "(Windows builds)" or "(Linux builds)" are linked only into those builds; every other entry is',
     'listed for all builds.',
@@ -343,7 +343,7 @@ function goLicenceTexts(moduleDir, packageDirs, upstream, version) {
 }
 
 function helperEntries() {
-  if (!helpersRoot || !existsSync(join(helpersRoot, 'go.mod'))) throw new Error('Klacks.Distill.Helpers not found; pass --helpers <path>');
+  if (!helpersRoot || !existsSync(join(helpersRoot, 'go.mod'))) throw new Error('CogiArt.Auditus.Helpers not found; pass --helpers <path>');
   const goRun = (goArgs, cwd, extra = {}) => execFileSync('go', goArgs,
     { cwd, encoding: 'utf8', env: { ...process.env, GOFLAGS: '-mod=readonly', ...extra }, maxBuffer: 64 * 1024 * 1024 });
   const ownModule = goRun(['list', '-m'], helpersRoot).trim();

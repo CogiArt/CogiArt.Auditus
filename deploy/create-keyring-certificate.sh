@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# Creates the certificate that protects Distill's Data Protection key ring (login design §10.4): a self-signed RSA 4096 certificate,
-# valid 20 years (Data Protection does not check the validity period), written as PKCS#12 to /etc/distill/keyring-certificate.pfx
-# (root:distill 0640) with a random password that goes into /etc/distill/distill.env as Security__KeyRingCertificatePassword. Never
+# Creates the certificate that protects Auditus' Data Protection key ring (login design §10.4): a self-signed RSA 4096 certificate,
+# valid 20 years (Data Protection does not check the validity period), written as PKCS#12 to /etc/auditus/keyring-certificate.pfx
+# (root:auditus 0640) with a random password that goes into /etc/auditus/auditus.env as Security__KeyRingCertificatePassword. Never
 # prints the password or the key. Refuses to overwrite an existing certificate: a new one would make every stored secret unreadable.
 # The owner keeps a copy of the .pfx file AND its password in his password manager; the database backups never contain it.
 #
@@ -12,11 +12,11 @@
 set -euo pipefail
 umask 077
 
-readonly certificate="${1:-/etc/distill/keyring-certificate.pfx}"
-readonly env_file="${2:-/etc/distill/distill.env}"
+readonly certificate="${1:-/etc/auditus/keyring-certificate.pfx}"
+readonly env_file="${2:-/etc/auditus/auditus.env}"
 readonly password_key="Security__KeyRingCertificatePassword"
 readonly path_key="Security__KeyRingCertificatePath"
-readonly subject="/CN=Klacks Distill key ring"
+readonly subject="/CN=CogiArt Auditus key ring"
 readonly valid_days=7300
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
@@ -33,7 +33,7 @@ openssl req -x509 -newkey rsa:4096 -sha256 -nodes -days "$valid_days" -subj "$su
 PASSWORD="$password" openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" \
   -out "$work/keyring.pfx" -passout env:PASSWORD -certpbe AES-256-CBC -keypbe AES-256-CBC -macalg sha256
 
-install -o root -g distill -m 0640 "$work/keyring.pfx" "$certificate"
+install -o root -g auditus -m 0640 "$work/keyring.pfx" "$certificate"
 {
   printf '%s=%s\n' "$path_key" "$certificate"
   printf '%s=%s\n' "$password_key" "$password"

@@ -1,0 +1,20 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text;
+using CogiArt.Auditus.Api.Domain.Enums;
+
+namespace CogiArt.Auditus.Api.Infrastructure.Misskey;
+
+/// <summary>
+/// What the probe of a server address found: the kind and the seconds to wait when rate limited. Its string form shows the kind only.
+/// </summary>
+/// <param name="Kind">What the probe found</param>
+/// <param name="RetryAfterSeconds">Seconds to wait when rate limited</param>
+internal sealed record MisskeyProbe(MisskeyProbeKind Kind, int? RetryAfterSeconds = null)
+{
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(nameof(Kind)).Append(" = ").Append(Kind);
+        return true;
+    }
+}

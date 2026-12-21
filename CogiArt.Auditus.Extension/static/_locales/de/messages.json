@@ -1,0 +1,374 @@
+{
+  "extName": {
+    "message": "Auditus Kanal-Tresor"
+  },
+  "extDescription": {
+    "message": "Bewahrt die Web-Anmeldungen der Auditus-Dienste verschlüsselt auf und füllt ein Anmeldeformular nur aus, wenn du es verlangst."
+  },
+  "commandFill": {
+    "message": "Anmeldeformular in diesem Tab ausfüllen"
+  },
+  "badgeFilled": {
+    "message": "Anmeldung ausgefüllt. Prüfe sie und klicke selbst auf Anmelden."
+  },
+  "badgeLocked": {
+    "message": "Kanal-Tresor gesperrt: Es wurde nichts ausgefüllt. Symbol anklicken, entsperren, dann erneut versuchen"
+  },
+  "badgeRefused": {
+    "message": "Nicht ausgefüllt: Diese Seite passt nicht zur hinterlegten Adresse, oder es gibt kein Anmeldeformular."
+  },
+  "badgeMissingPermission": {
+    "message": "Der Kanal-Tresor darf diese Seite noch nicht ausfüllen: Anmeldung in der Erweiterung einmal speichern"
+  },
+  "stateUnpaired": {
+    "message": "Nicht mit Auditus verbunden"
+  },
+  "statePairingInvalid": {
+    "message": "Die Verbindung zu Auditus gilt nicht mehr: bitte neu verbinden"
+  },
+  "stateTooOld": {
+    "message": "Die Erweiterung ist zu alt für diesen Auditus-Server"
+  },
+  "stateLocked": {
+    "message": "Tresor gesperrt"
+  },
+  "stateUnlocked": {
+    "message": "Tresor entsperrt"
+  },
+  "unlock": {
+    "message": "Entsperren"
+  },
+  "unlockDuration": {
+    "message": "Entsperrt in $1 ms"
+  },
+  "unlockBackoff": {
+    "message": "Zu viele falsche Versuche. Nächster Versuch in $1 s"
+  },
+  "lock": {
+    "message": "Sperren"
+  },
+  "fillTab": {
+    "message": "Diesen Tab ausfüllen"
+  },
+  "manage": {
+    "message": "Verwaltung öffnen: Verbindung, Tresor-Passwort und Anmeldungen"
+  },
+  "sectionConnection": {
+    "message": "Verbindung zu Auditus"
+  },
+  "auditusAddress": {
+    "message": "Adresse von Auditus"
+  },
+  "pairingCode": {
+    "message": "Kopplungscode aus Auditus"
+  },
+  "deviceName": {
+    "message": "Name dieses Computers (so erkennst du ihn in Auditus)"
+  },
+  "pair": {
+    "message": "Verbinden"
+  },
+  "forget": {
+    "message": "Verbindung zu Auditus trennen"
+  },
+  "sectionPassword": {
+    "message": "Tresor-Passwort"
+  },
+  "vaultPassword": {
+    "message": "Tresor-Passwort"
+  },
+  "passwordNew": {
+    "message": "Neues Tresor-Passwort (mindestens 12 Zeichen)"
+  },
+  "passwordRepeat": {
+    "message": "Neues Tresor-Passwort wiederholen"
+  },
+  "passwordTooShort": {
+    "message": "Das Tresor-Passwort braucht mindestens 12 Zeichen."
+  },
+  "passwordMismatch": {
+    "message": "Die beiden Eingaben stimmen nicht überein."
+  },
+  "passwordLostWarning": {
+    "message": "Vergisst du das Tresor-Passwort, kann niemand die Anmeldungen wiederherstellen. Dann löschst du den Tresor in Auditus und legst sie neu an."
+  },
+  "createVault": {
+    "message": "Tresor-Passwort festlegen"
+  },
+  "changePassword": {
+    "message": "Tresor-Passwort ändern"
+  },
+  "sectionEntries": {
+    "message": "Anmeldungen"
+  },
+  "service": {
+    "message": "Dienst"
+  },
+  "loginUrl": {
+    "message": "Login-Adresse (https)"
+  },
+  "siteOrigins": {
+    "message": "Weitere Adressen des Dienstes (eine pro Zeile, freiwillig)"
+  },
+  "siteOriginsHint": {
+    "message": "Der Tresor öffnet einen Link aus Auditus nur selbst, wenn er genau auf die Login-Adresse oder auf eine dieser Adressen zeigt, zum Beispiel https://www.instagram.com. Ausgefüllt wird immer nur auf der Login-Adresse."
+  },
+  "username": {
+    "message": "Benutzername"
+  },
+  "password": {
+    "message": "Passwort"
+  },
+  "showPassword": {
+    "message": "Passwort anzeigen"
+  },
+  "hidePassword": {
+    "message": "Passwort verbergen"
+  },
+  "save": {
+    "message": "Anmeldung speichern"
+  },
+  "edit": {
+    "message": "Bearbeiten"
+  },
+  "delete": {
+    "message": "Löschen"
+  },
+  "deleteConfirm": {
+    "message": "Ja, löschen"
+  },
+  "entryUnreadable": {
+    "message": "Nicht lesbar: bitte neu speichern"
+  },
+  "errorNetwork": {
+    "message": "Auditus ist nicht erreichbar."
+  },
+  "errorUnauthorized": {
+    "message": "Die Verbindung zu Auditus gilt nicht mehr. Bitte neu verbinden."
+  },
+  "errorTooOld": {
+    "message": "Die Erweiterung ist zu alt für diesen Auditus-Server. Lade sie in Auditus neu herunter."
+  },
+  "errorConflict": {
+    "message": "Der Tresor wurde inzwischen geändert oder gesperrt. Bitte entsperren und erneut versuchen."
+  },
+  "errorInvalid": {
+    "message": "Die Eingabe ist ungültig."
+  },
+  "errorCodeInvalid": {
+    "message": "Der Kopplungscode ist falsch, abgelaufen oder schon benutzt."
+  },
+  "errorTooManyDevices": {
+    "message": "Es sind schon zu viele Browser verbunden. Entferne zuerst einen in Auditus."
+  },
+  "errorTooManyEntries": {
+    "message": "Der Tresor ist voll."
+  },
+  "errorServiceTaken": {
+    "message": "Für diesen Dienst gibt es schon eine Anmeldung."
+  },
+  "errorAddress": {
+    "message": "Die Adresse ist ungültig. Erlaubt ist https, für Auditus auf diesem Computer auch http://127.0.0.1."
+  },
+  "errorPermission": {
+    "message": "Ohne die Freigabe für diese Adresse geht es nicht."
+  },
+  "errorWrongPassword": {
+    "message": "Das Tresor-Passwort ist falsch."
+  },
+  "errorFailed": {
+    "message": "Das hat nicht geklappt. Bitte erneut versuchen."
+  },
+  "service_github": {
+    "message": "GitHub"
+  },
+  "service_facebook": {
+    "message": "Facebook"
+  },
+  "service_instagram": {
+    "message": "Instagram"
+  },
+  "service_linkedin": {
+    "message": "LinkedIn"
+  },
+  "service_reddit": {
+    "message": "Reddit"
+  },
+  "service_discord": {
+    "message": "Discord"
+  },
+  "service_tiktok": {
+    "message": "TikTok"
+  },
+  "service_snapchat": {
+    "message": "Snapchat"
+  },
+  "service_quora": {
+    "message": "Quora"
+  },
+  "service_pinterest": {
+    "message": "Pinterest"
+  },
+  "service_tumblr": {
+    "message": "Tumblr"
+  },
+  "service_teams": {
+    "message": "Microsoft Teams"
+  },
+  "service_meta": {
+    "message": "Meta-Konto"
+  },
+  "service_slack": {
+    "message": "Slack"
+  },
+  "service_mastodon": {
+    "message": "Mastodon"
+  },
+  "service_misskey": {
+    "message": "Misskey"
+  },
+  "service_hackernews": {
+    "message": "Hacker News"
+  },
+  "service_discourse": {
+    "message": "Discourse"
+  },
+  "errorDuplicate": {
+    "message": "Für diesen Dienst liegen zwei Anmeldungen vor. Lösche zuerst eine davon."
+  },
+  "errorPasswordRequired": {
+    "message": "Gib das Passwort neu ein, wenn du die Login-Adresse oder die weiteren Adressen änderst."
+  },
+  "passwordDroppedHint": {
+    "message": "Neue Adresse: bitte das Passwort neu eingeben."
+  },
+  "manageSubtitle": {
+    "message": "Verbindung zu Auditus, Tresor-Passwort und gespeicherte Anmeldungen"
+  },
+  "stateNoVault": {
+    "message": "Mit Auditus verbunden, noch kein Tresor-Passwort"
+  },
+  "nextUnpaired": {
+    "message": "Nächster Schritt: Verbinde die Erweiterung mit Auditus. Die Schritte stehen unten unter «Verbindung zu Auditus»."
+  },
+  "nextPairingInvalid": {
+    "message": "Nächster Schritt: Erzeuge in Auditus einen neuen Kopplungscode und verbinde die Erweiterung unten neu."
+  },
+  "nextTooOld": {
+    "message": "Nächster Schritt: Lade die Erweiterung in Auditus neu herunter (Einstellungen, Kanal-Tresor), ersetze damit den Ordner der Erweiterung und lade sie im Browser neu. Die Kopplung bleibt."
+  },
+  "nextNoVault": {
+    "message": "Nächster Schritt: Lege unten ein Tresor-Passwort fest (mindestens 12 Zeichen). Merke es dir gut, niemand kann es wiederherstellen."
+  },
+  "nextLocked": {
+    "message": "Nächster Schritt: Gib unten dein Tresor-Passwort ein und entsperre den Tresor."
+  },
+  "nextUnlocked": {
+    "message": "Bereit. Füge unten Anmeldungen hinzu. Der Tresor sperrt sich nach 15 Minuten ohne Nutzung, wenn der Computer gesperrt oder untätig ist, oder mit dem Schloss-Symbol."
+  },
+  "popupNextUnpaired": {
+    "message": "Öffne die Verwaltung (Symbol unten) und verbinde die Erweiterung mit Auditus."
+  },
+  "popupNextPairingInvalid": {
+    "message": "Öffne die Verwaltung (Symbol unten) und verbinde die Erweiterung mit einem neuen Kopplungscode."
+  },
+  "popupNextTooOld": {
+    "message": "Lade sie in Auditus neu herunter (Einstellungen, Kanal-Tresor). Bis dahin füllt sie nichts aus."
+  },
+  "popupNextNoVault": {
+    "message": "Öffne die Verwaltung (Symbol unten) und lege ein Tresor-Passwort fest."
+  },
+  "popupNextLocked": {
+    "message": "Gib dein Tresor-Passwort ein, um den Tresor zu entsperren."
+  },
+  "popupNextUnlocked": {
+    "message": "Bereit. «Öffnen» in Auditus füllt die Anmeldung aus, oder fülle diesen Tab mit dem Schlüssel-Symbol aus."
+  },
+  "helpTitle": {
+    "message": "Was ist das?"
+  },
+  "helpConnection": {
+    "message": "Die Erweiterung holt die verschlüsselten Anmeldungen bei deinem Auditus ab und legt neue dort ab. Dafür koppelst du sie einmal: In Auditus erzeugst du einen Kopplungscode, hier gibst du ihn zusammen mit der Adresse von Auditus ein. Der Browser fragt einmal, ob die Erweiterung auf diese Adresse zugreifen darf. «Verbindung trennen» vergisst die Kopplung nur in diesem Browser; die Anmeldungen bleiben in Auditus, und in Auditus trennst du den Browser unter Einstellungen › Kanal-Tresor ganz."
+  },
+  "helpPassword": {
+    "message": "Das Tresor-Passwort verschlüsselt deine Anmeldungen hier im Browser. Es ist nicht dein Auditus-Passwort, und Auditus kennt es nicht. Nach dem Entsperren bleibt der Tresor offen, bis du ihn sperrst, 15 Minuten nichts geschieht oder der Computer gesperrt oder untätig ist. Vergisst du das Passwort, kann niemand die Anmeldungen wiederherstellen: Dann löschst du den Tresor in Auditus und legst sie neu an."
+  },
+  "helpEntries": {
+    "message": "Eine Anmeldung pro Dienst: Benutzername, Passwort und die Login-Adresse. Klickst du in einer Notiz in Auditus auf «Öffnen», öffnet die Erweiterung die Login-Seite und füllt Benutzername und Passwort einmal ein; auf «Anmelden» klickst du selbst. Beim Ändern steht das gespeicherte Passwort verdeckt im Feld; das Augen-Symbol zeigt es an. Der Browser fragt beim ersten Speichern, ob die Erweiterung auf die Login-Adresse zugreifen darf."
+  },
+  "pairedWith": {
+    "message": "Verbunden mit"
+  },
+  "forgetQuestion": {
+    "message": "Verbindung in diesem Browser trennen? Der Tresor wird gesperrt; die Anmeldungen bleiben in Auditus gespeichert."
+  },
+  "forgetConfirm": {
+    "message": "Ja, Verbindung trennen"
+  },
+  "cancel": {
+    "message": "Abbrechen"
+  },
+  "pairStep1": {
+    "message": "In Auditus: Einstellungen › Kanal-Tresor › Kopplungscode erzeugen."
+  },
+  "pairStep2": {
+    "message": "Hier die Adresse von Auditus und den Code eingeben (der Code gilt 10 Minuten und nur einmal)."
+  },
+  "pairStep3": {
+    "message": "Auf das Ketten-Symbol «Verbinden» klicken und den Zugriff auf die Adresse erlauben."
+  },
+  "auditusAddressHint": {
+    "message": "Die Adresse, unter der du Auditus im Browser öffnest, zum Beispiel https://auditus.example.ch. Auf diesem Computer: http://127.0.0.1:5080 (nicht localhost)."
+  },
+  "addEntry": {
+    "message": "Anmeldung hinzufügen"
+  },
+  "editEntry": {
+    "message": "Anmeldung bearbeiten: $1"
+  },
+  "entrySaved": {
+    "message": "Anmeldung für $1 gespeichert. «Öffnen» in Auditus füllt sie ab jetzt aus."
+  },
+  "entryDeleted": {
+    "message": "Anmeldung für $1 gelöscht."
+  },
+  "deleteQuestion": {
+    "message": "Anmeldung für $1 löschen? Das lässt sich nicht rückgängig machen."
+  },
+  "entriesEmpty": {
+    "message": "Noch keine Anmeldung gespeichert. Füge mit dem Plus-Symbol die erste hinzu."
+  },
+  "loginUrlHint": {
+    "message": "Die Seite, auf der du dich beim Dienst anmeldest. Nur dort wird ausgefüllt."
+  },
+  "passwordChanged": {
+    "message": "Tresor-Passwort geändert."
+  },
+  "vaultCreated": {
+    "message": "Tresor-Passwort festgelegt, der Tresor ist entsperrt. Füge jetzt deine Anmeldungen hinzu."
+  },
+  "pairedDone": {
+    "message": "Mit Auditus verbunden."
+  },
+  "forgottenDone": {
+    "message": "Verbindung in diesem Browser getrennt."
+  },
+  "lockedDone": {
+    "message": "Tresor gesperrt."
+  },
+  "fillNoEntry": {
+    "message": "Nicht ausgefüllt: Für diese Seite ist keine Anmeldung gespeichert. Prüfe in der Verwaltung die Login-Adresse des Dienstes."
+  },
+  "fillWrongAddress": {
+    "message": "Nicht ausgefüllt: Die Seite liegt nicht auf der Adresse der gespeicherten Anmeldung."
+  },
+  "fillNoForm": {
+    "message": "Nicht ausgefüllt: Auf dieser Seite wurde kein Anmeldeformular gefunden."
+  },
+  "fillForeignForm": {
+    "message": "Nicht ausgefüllt: Das Formular würde die Anmeldung an eine andere Adresse schicken."
+  },
+  "fillNotAllowed": {
+    "message": "Nicht ausgefüllt: Der Browser hat der Erweiterung den Zugriff auf diese Seite nicht erlaubt. Speichere die Anmeldung in der Verwaltung einmal neu und erlaube den Zugriff."
+  }
+}

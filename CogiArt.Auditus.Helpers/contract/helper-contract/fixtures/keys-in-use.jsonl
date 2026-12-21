@@ -1,0 +1,4 @@
+{"from":"auditus","msg":{"t":"connect","mode":"drain","maxSeconds":90}}
+{"from":"helper","msg":{"t":"state","state":"keysInUse"}}
+{"from":"auditus","msg":{"t":"shutdown"}}
+{"from":"helper","msg":{"t":"bye"}}

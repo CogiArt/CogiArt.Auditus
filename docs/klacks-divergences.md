@@ -2,19 +2,19 @@
 
 The LLM provider layer was copied from Klacks.Api (`Domain/Services/Assistant/Providers`, `Domain/Models/Assistant`,
 `Domain/Constants`, `Infrastructure/Services/Assistant/Providers`) with only the namespace changed
-(`Klacks.Api` to `Klacks.Distill.Api`). Everything not listed here is identical to the original apart from the namespace.
+(`Klacks.Api` to `CogiArt.Auditus.Api`). Everything not listed here is identical to the original apart from the namespace.
 When a fix is made in Klacks, check this list before copying it over.
 
-## Trimmed to what Distill needs (commit 9d7312c)
+## Trimmed to what Auditus needs (commit 9d7312c)
 
 - `Domain/Models/Assistant/LLMProvider.cs`: no `BaseEntity` base class and no `Models` navigation collection.
-  Distill stores providers in its own `LlmProviderSetting`; this type is only the configuration handed to `Configure`.
+  Auditus stores providers in its own `LlmProviderSetting`; this type is only the configuration handed to `Configure`.
 - `Domain/Models/Assistant/LLMModel.cs`: no `BaseEntity` base class and no `Usages` navigation collection.
-  Distill stores models in `LlmModelSetting` and usage in `LlmUsageDay`.
+  Auditus stores models in `LlmModelSetting` and usage in `LlmUsageDay`.
 - `Domain/Models/Assistant/LLMFunction.cs`: the toolset telemetry and clarification members `ToolsetSource`,
-  `RetrievalScore`, `Labels` and `Effect` are removed. They belong to the Klacks skill toolset, which Distill does not have.
+  `RetrievalScore`, `Labels` and `Effect` are removed. They belong to the Klacks skill toolset, which Auditus does not have.
 - `Domain/Constants/MutationGuardConstants.cs`: only the tool_choice policy values are kept. The confirmation templates,
-  the no-action notice, the force-tool nudge and the recipe-failure texts belong to the Klacksy chat loop, which Distill
+  the no-action notice, the force-tool nudge and the recipe-failure texts belong to the Klacksy chat loop, which Auditus
   does not have.
 
 ## Log statements (no provider text in logs)
@@ -34,13 +34,13 @@ may contain a response body, a provider-supplied error message, a model reply or
 - `Gemini/GeminiProvider.cs`: the "no candidates" log carries the candidate count instead of the serialized response;
   the HTTP and catch-all error logs and the model discovery log carry the exception type.
 - `Anthropic/AnthropicProvider.cs`: the API error and streaming API error logs carry the status code and the body length;
-  the catch-all, model discovery and `TestModelAsync` logs carry the exception type. Added `using Klacks.Distill.Api.Domain.Logging`
+  the catch-all, model discovery and `TestModelAsync` logs carry the exception type. Added `using CogiArt.Auditus.Api.Domain.Logging`
   for `LengthForLog`.
 - `Domain/Services/Assistant/Providers/LLMProviderResponse.cs`: XML doc on `Error` states that the value can contain echoed
   request content and must not be logged, stored or returned to a client.
 
 `LLMProviderResponse.Error`, `LLMModelTestResult.ErrorMessage` and the thrown `LLMProviderHttpException` message still carry
-the provider's text; callers decide what to do with it. Guarded by `Klacks.Distill.Tests/Infrastructure/ProviderLogLeakTests.cs`.
+the provider's text; callers decide what to do with it. Guarded by `CogiArt.Auditus.Tests/Infrastructure/ProviderLogLeakTests.cs`.
 
 ## Assistant (delivery 1)
 
@@ -48,22 +48,22 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
   the tool-call sentinels were raw NUL characters written into the source (the divergence `LLMStreamingTokens` warns about).
   They now use `LLMStreamingTokens.ToolCallPrefix` and `ToolCallEnd`; the emitted protocol is byte-identical. Klacks.Api still
   has the raw literals in these two files and should be fixed there too.
-  Guarded by `Klacks.Distill.Tests/Infrastructure/ProviderStreamToolCallTests.cs` (canned event streams for all six provider
+  Guarded by `CogiArt.Auditus.Tests/Infrastructure/ProviderStreamToolCallTests.cs` (canned event streams for all six provider
   classes, delivered in small byte chunks, and a byte scan of the provider folder for NUL).
 - `Domain/Services/Assistant/ProviderStreamReader.cs`, `StreamAccumulator.cs` (ported from Klacks.Api): the placeholder echo
-  filter is dropped (Distill has no tool-call stand-in text). Every log line carries the exception type or a length, never an
+  filter is dropped (Auditus has no tool-call stand-in text). Every log line carries the exception type or a length, never an
   exception object, an exception message, a token text, a function name or arguments (Klacks logged `LogError(ex, ...)`, the
   raw error message and the function name). A transient failure is recognised by the typed
   `ITransientProviderFailure` (implemented by `LLMProviderHttpException`) instead of markers in the message text, because the
-  Distill messages carry the status name ("TooManyRequests"), not the number the Klacks markers look for. The reader takes a
+  Auditus messages carry the status name ("TooManyRequests"), not the number the Klacks markers look for. The reader takes a
   `TimeProvider` for the backoff. `StreamAccumulator` has no `AppendFunctionCallDelta`, `AppendCompleteFunctionCalls` or `Reset`
-  (nothing in Distill uses them).
+  (nothing in Auditus uses them).
 - `Application/Assistant/Skills/SkillParameterReader.cs`, `SkillParameterTypeValidator.cs`, `SkillParameterValueUnwrapper.cs`
   (ported from Klacks.Api; the type conversion of the reader and the validator is one shared `SkillParameterConverter`):
   only text, integer, boolean, id and ISO date (`yyyy-MM-dd`, no culture-dependent date parsing, no relative day words) are
   supported; the validator also refuses a missing required argument, works on the declared `SkillParameter` list instead of the
   Klacks `SkillDescriptor`, and its refusal texts never echo the received value (Klacks echoes it).
-  `SkillParameter`, `SkillParameterType` (String, Integer, Boolean, Date, Enum) and `SkillResult` are Distill-written, not copies.
+  `SkillParameter`, `SkillParameterType` (String, Integer, Boolean, Date, Enum) and `SkillResult` are Auditus-written, not copies.
 - `Application/Assistant/Skills/AssistantSkillCatalogue.cs` (new, no Klacks counterpart): a fixed list built from the registered
   skills, refusing a duplicate name, a name outside `^[a-z][a-z0-9_]{2,40}$` and a skill that is not read-only; it describes every
   skill as an `LLMFunction` (the Klacks provider adapters are not copied, see the plan, finding F-S).
@@ -95,12 +95,12 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
   sender field of a skill result is masked as a whole whatever the dictionary knows). Closing it would mean storing the pseudonyms.
 - `Domain/Services/Assistant/Pseudonymization/LocalModelEndpoint.cs` (ported from Klacks.Api, same rule and same test cases): moved
   from the infrastructure to the domain; the decision is made by `Application/Assistant/AssistantLlmResolver.cs`, not by the provider
-  decorator. Klacks hands the base URL only to the generic OpenAI-compatible client; Distill does the same through the new member
+  decorator. Klacks hands the base URL only to the generic OpenAI-compatible client; Auditus does the same through the new member
   `ConfiguredLlm.LocalCandidateBaseUrl`, set by `LlmProviderFactory` (null for every named cloud client).
   Same rule as in Klacks, including its limit: a host name without a dot (a container proxy such as `litellm`) counts as local, and a
   proxy behind such an address that forwards to a cloud service sends everything unmasked (the local
   judgement comes first, owner decision Q3); a host name with a dot that does not end in `.local` is masked. There is no switch: the
-  masking is always on for a model that is not local (owner decision 2026-12-02; Klacks has a switch, Distill has none). The knowledge
+  masking is always on for a model that is not local (owner decision 2026-12-02; Klacks has a switch, Auditus has none). The knowledge
   nuggets `WhatGoesToTheModel` and `Pseudonymisation` say so in plain words. The pseudonymising
   decorator (`Application/Assistant/PseudonymizingLlmProvider.cs`) only restores: the request is pseudonymised once by the turn
   service through `IPseudonymSession` (Klacks pseudonymises inside its decorator), because a second pass over a request that already
@@ -110,7 +110,7 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
 - `Domain/Services/Assistant/Pseudonymization/PseudonymPatterns.cs` (mail and phone rules ported from Klacks.Api `PseudonymPatterns`, the
   rest new): the mail rule takes letters and digits of any script (Klacks: ASCII only); the phone rule is not blocked by a colon in front
   of it, so a number after a label ("Tel: 079 ...") is found; it is blocked only after a digit and a colon (a time such as "12:30 ...") or
-  a double colon (Klacks: after any colon); it has no branch for known numbers of a communication table (Distill has none); it also finds web addresses (with a scheme or
+  a double colon (Klacks: after any colon); it has no branch for known numbers of a communication table (Auditus has none); it also finds web addresses (with a scheme or
   `www`, or a host followed by a path; a host alone is left, because it is as often a file name), IBANs (checksum checked), Swiss AHV
   numbers, card numbers (Luhn checked) and long digit runs (eight or more, never a date written as yyyyMMdd). A web address is found
   before a mail address so an address inside a link stays part of the link.
@@ -121,7 +121,7 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
   are never text and never meet a text rule, so a released word such as a platform name stays readable when a sender is named alike.
 - `Application/Assistant/PseudonymizingLlmProvider.cs`, `AssistantNetText.cs` (decorator ported in shape from Klacks, not in behaviour):
   besides restoring, it is a second net. Before a call it looks over the final request (the last message and the history, not the system
-  prompt) for a value the session would still mask, in text that is neither Distill's own words nor a token, and refuses the call with
+  prompt) for a value the session would still mask, in text that is neither Auditus' own words nor a token, and refuses the call with
   a fixed text when it finds one: nothing is sent, the turn ends with the code `PseudonymRefused`. A request with an image is refused
   while the session masks. Every member of `ILLMProvider` is forwarded explicitly, default members included.
 - `Infrastructure/Services/Assistant/Providers/Base/LLMProviderHttpException.cs` (copied provider file, edited): it implements the new
@@ -129,26 +129,26 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
   recognise a temporary failure without reading the message text.
 - `Application/Interfaces/IAssistantSkill.cs` (new; replaces the Klacks `ISkill`): name, description, declared parameters, `IsReadOnly`
   and `ExecuteAsync(parameters, cancellationToken)`. No `SkillCategory`, `RequiredPermissions`, `RequiredCapabilities` or
-  `SkillExecutionContext`: Distill has one owner and no permission model, and the catalogue refuses a skill that is not read-only.
+  `SkillExecutionContext`: Auditus has one owner and no permission model, and the catalogue refuses a skill that is not read-only.
 - `Application/Assistant/AssistantTurnService.cs`, `AssistantToolRunner.cs`, `AssistantPromptBuilder.cs`, `AssistantUsageMeter.cs`,
-  `AssistantTurnGate.cs` (Distill-written, not a copy of the Klacks chat loop): at most six model calls per turn, the sixth sent
+  `AssistantTurnGate.cs` (Auditus-written, not a copy of the Klacks chat loop): at most six model calls per turn, the sixth sent
   without skills so a turn always ends in text; at most five skill calls run per round (the rest get the code `TooManyCalls`) and the
   results of a round share a character budget, so a foreign mail cannot talk the model into a flood of reads that empties the daily
   budget shared with the pipeline; no forced tool choice (the providers differ); the skill results of a round go back as
   one framed user message; the budget is checked before every round with a fail-closed estimate and the usage is stored after it
   (the provider's report, else the estimate); one turn at a time per process; only a finished turn is stored. Not carried over from
   Klacks: `RepeatedWriteCallGuard` (no write skill yet), `PlaceholderEchoFilter`, `InternalIdentifierRedactor`, retrieval,
-  `find_tools`, recipes, learning and the Klacks provider adapters (the Distill providers already map `LLMFunction` to the schema of
+  `find_tools`, recipes, learning and the Klacks provider adapters (the Auditus providers already map `LLMFunction` to the schema of
   their API).
-- `Presentation/Controllers/AssistantController.cs`, `Presentation/Hosting/SseWriter.cs` (Distill-written, against the Klacks
+- `Presentation/Controllers/AssistantController.cs`, `Presentation/Hosting/SseWriter.cs` (Auditus-written, against the Klacks
   `ChatController.StartEventStreamAsync`): `Cache-Control` stays the `no-store` of the security middleware (Klacks sets `no-cache`);
   no `Connection: keep-alive` header (a connection-specific header is invalid in HTTP/2; Klacks sets it); `X-Accel-Buffering: no` is
-  kept; the cookie session and the `X-Distill-Request` header guard the request (Klacks: JWT); the events are `stream_start`,
+  kept; the cookie session and the `X-Auditus-Request` header guard the request (Klacks: JWT); the events are `stream_start`,
   `content`, `function_call`, `function_result`, `done` and `error` and carry no parameter, no result and no pseudonym; every failure is
   an `error` event with a code, never a message; a turn that cannot start answers 400, 409 or 424 with the same code body.
-- `Application/Assistant/Knowledge/*.md`, `DistillKnowledgeCatalogue.cs`, `Skills/ExplainDistillSkill.cs` (new): Distill has no
+- `Application/Assistant/Knowledge/*.md`, `AuditusKnowledgeCatalogue.cs`, `Skills/ExplainAuditusSkill.cs` (new): Auditus has no
   Klacksy knowledge seeder, so the "Klacksy knows everything" rule is met by embedded English nuggets, one per
-  `DistillKnowledgeTopic`, which the skill `explain_distill` returns by enum value only (no free text path). A feature that changes
+  `AuditusKnowledgeTopic`, which the skill `explain_auditus` returns by enum value only (no free text path). A feature that changes
   what the assistant may say changes its nugget in the same change.
 - `Application/Assistant/AssistantLlmResolver.cs` (new): the one place that asks the provider factory for the default model; the
   assistant decides there whether a call is masked (always, unless the model is local). `LlmProviderFactory` and the mail pipeline are not
@@ -167,8 +167,8 @@ the provider's text; callers decide what to do with it. Guarded by `Klacks.Disti
 
 ## Assistant (delivery 2: speech)
 
-Since slice 2 of the Klacks.Common adoption the classes named in this section live in the library (`common/Klacks.Common`,
-`Klacks.Common.Api/Speech/...`) with the same behaviour; see "Slice 2: the speech area" below for what differs.
+Since slice 2 of the CogiArt.Common adoption the classes named in this section live in the library (`common/CogiArt.Common`,
+`CogiArt.Common.Api/Speech/...`) with the same behaviour; see "Slice 2: the speech area" below for what differs.
 
 - `Application/Services/TtsTextSanitizer.cs`: copied 1:1 from Klacks.Api (namespace only).
 - `TtsTextChunker` is not ported to the API: its meaning moved to the Ui (`speech-sentence-splitter.helper.ts`), which cuts the
@@ -178,67 +178,67 @@ Since slice 2 of the Klacks.Common adoption the classes named in this section li
   `LocalSttClient`) returns a `SpeechSynthesisResult` (audio or a failure kind) and never throws for a service or network failure.
 - `LocalTtsService` is rewritten, not copied: no `LogError(ex)`, no address in a log line, no `ex.Message`, failure kinds instead of
   exceptions, the error body of the service is read up to 1 KiB and only for its `error.code`, the answer must be a mono 16-bit
-  PCM WAV of at most 4 MiB, no key is sent; the address is the configured one (`Distill:Speech:LocalSttUrl`, checked by the
+  PCM WAV of at most 4 MiB, no key is sent; the address is the configured one (`Auditus:Speech:LocalSttUrl`, checked by the
   endpoint rule when the API starts), never one from the database.
 - `TtsController` is not copied: no provider choice, no test route that returns the text of an exception, busy is **429** (Klacks
-  answers 503), the voice model is never installed by a Distill route (an owner step with the recorded licence consent).
+  answers 503), the voice model is never installed by an Auditus route (an owner step with the recorded licence consent).
 - `SpokenTokenFilter` is new (Klacks has no pseudonyms): every pseudonym token and every form of it that the neutraliser makes
   is replaced by the word "unknown" in the language of the request before synthesis, so a token is never spoken.
 - Voice ids live in `Domain/Constants/SpeechVoiceIds` (the Domain model needs them; the plan had put the list into
   `SpeechSynthesisRules` in the Application).
 - Klacks.Ui `audio-queue.service.ts` is not copied: its behaviour (a queue of audio pieces, stop at once) is rebuilt on the Web
   Audio API (`SpeechPlaybackQueueService`), because blob addresses for an audio element would be blocked by the
-  Content-Security-Policy of Distill (no `media-src`).
+  Content-Security-Policy of Auditus (no `media-src`).
 - The transcription timeout of `POST /api/speech/transcribe` is 60 seconds (was 30) because the assistant bar records up to 30
   seconds. Like Klacks (whose installer registers the address), the owner never enters the address of Klacks.Stt or a key: the
   start script hands the address to the API (`LocalSpeechTarget`), and without a stored row speech is on.
 
 ## Owner notifications (delivery 5)
 
-Distill tells its owner about four urgent situations over a Telegram bot the owner creates himself. Klacks has a Telegram messaging
-plugin (`Klacks.Plugin.Messaging`, `TelegramMessagingProvider`); it was **not copied**, because it does the opposite of what Distill
+Auditus tells its owner about four urgent situations over a Telegram bot the owner creates himself. Klacks has a Telegram messaging
+plugin (`Klacks.Plugin.Messaging`, `TelegramMessagingProvider`); it was **not copied**, because it does the opposite of what Auditus
 needs in several places:
 
 - Klacks logs the failure with `_logger.LogError(ex, "Failed to send Telegram message")` and the Bot API error body with
-  `LogWarning("Telegram API error: {StatusCode} - {Body}", ...)`, and it returns `ex.Message` as the error text. Distill logs nothing
+  `LogWarning("Telegram API error: {StatusCode} - {Body}", ...)`, and it returns `ex.Message` as the error text. Auditus logs nothing
   of the service's answer, never an exception object and never an exception message (the type name and the outcome name only); the
   address of every call carries the bot token, so the named HTTP client has no logger at all (`RemoveAllLoggers`) and a failed call
   carries no text of the service into a result, a log or an error body (fixed words only: `BotUnreachable`, `NoBot`, `PairingBusy`,
   `NothingReceived`, `NotReady`, `Cooldown`).
 - Klacks reaches Telegram through webhooks (`IWebhookRegistrar`, webhook validation and inspection, a `getWebhookInfo` call).
-  Distill listens on `127.0.0.1` only, so it has no webhook: it calls `getUpdates` **only during pairing** (to read the one-time
+  Auditus listens on `127.0.0.1` only, so it has no webhook: it calls `getUpdates` **only during pairing** (to read the one-time
   code a `/start <code>` message carries) and never otherwise. Exactly three Bot API calls exist (`getMe`, `getUpdates`,
   `sendMessage`), and a guard on the one named client refuses any other path, method, host, query key or body before a connection
   opens (`TelegramBotRequestGuardHandler`); the client follows no redirect, keeps no cookie, uses no proxy and refuses private
   addresses at connect time.
-- Klacks's `SendMessageAsync` takes a recipient and a free text from its caller. Distill's channel takes **no recipient parameter
+- Klacks's `SendMessageAsync` takes a recipient and a free text from its caller. Auditus' channel takes **no recipient parameter
   and no free text**: the recipient is the chat the owner confirmed (the server read it itself from the bot; no chat id is typed or
   sent by the client), and the text is rendered from fixed per-language templates and counts (`OwnerNotificationTemplateTexts`).
   Link previews are switched off.
-- Klacks stores the bot token in the provider configuration JSON; Distill stores it encrypted (`ISecretProtector`) in one settings
+- Klacks stores the bot token in the provider configuration JSON; Auditus stores it encrypted (`ISecretProtector`) in one settings
   row and never returns it (the summary has `hasBotToken` and the bot's public name only; the chat is shown by its last four digits).
-- Klacks pairs by a recipient the user enters; Distill pairs by a one-time code in a deep link (`https://t.me/<bot>?start=<code>`,
+- Klacks pairs by a recipient the user enters; Auditus pairs by a one-time code in a deep link (`https://t.me/<bot>?start=<code>`,
   10 minutes) and an owner confirmation of the chat the server found.
-- New in Distill (Klacks has no counterpart): the event ledger with at-most-once reservation, the quiet hours 22:00-07:00, the
+- New in Auditus (Klacks has no counterpart): the event ledger with at-most-once reservation, the quiet hours 22:00-07:00, the
   two-hour cap, the bundle after the quiet hours, the fetch-failure rule (3 hours, or twice the polling interval when that is longer,
   with an evidence window) and the rule `OwnerNotificationKindRules.FollowsSchedule`, which keeps a later security kind with an
   immediate path out of the schedule without a rebuild.
-- The product sentence that goes with it: Distill never sends anything through your accounts; its only sending path is its own
+- The product sentence that goes with it: Auditus never sends anything through your accounts; its only sending path is its own
   notification channel to you (`docs/api.md`, "Owner notifications").
 
-## Klacks.Common library (submodule `common/Klacks.Common`)
+## CogiArt.Common library (submodule `common/CogiArt.Common`)
 
-The shared settings library of Pennino and Distill is a git submodule, not a copy. The gitlink is the only pin (plan
-`docs/plans/2026-12-17-klacks-common-adoption.md`, decision D9); every pin change is reviewed and recorded here, and
+The shared settings library of Dictor and Auditus is a git submodule, not a copy. The gitlink is the only pin (plan
+`docs/plans/2026-12-17-cogiart-common-adoption.md`, decision D9); every pin change is reviewed and recorded here, and
 `PinnedCommonGuardTests` fails when this section does not name the commit of the gitlink.
 
 - Pinned commit: `2384c7212b6e56cce8f75fd352710a53d200186e` (2026-12-18, the library's main with the MCP area, the hosting area and
   the fixes D1, D2, I1, O1; the pin of slices 1 and 2 was `d158698bc2a9a9c8c9277cbe14c2a16abb1757df`, see "Pin 2384c72" below). Slice 1
-  calls the library for the colour theme, the UI language and the open explanations (`AddKlacksCommon`, `MapKlacksCommonPreferences`,
-  `provideKlacksCommon`), slice 2 for the speech area. Same table `owner_preference`, same routes `api/preferences`, same browser keys
-  `distill.theme`, `distill.language` and `distill.expandedExplanations`; no migration. The library's LLM and MCP code is compiled in
+  calls the library for the colour theme, the UI language and the open explanations (`AddCogiArtCommon`, `MapCogiArtCommonPreferences`,
+  `provideCogiArtCommon`), slice 2 for the speech area. Same table `owner_preference`, same routes `api/preferences`, same browser keys
+  `auditus.theme`, `auditus.language` and `auditus.expandedExplanations`; no migration. The library's LLM and MCP code is compiled in
   but neither registered nor mapped.
-- The library's preference writes are open to a session signed in with a recovery code, as Distill's own were (they are display
+- The library's preference writes are open to a session signed in with a recovery code, as Auditus' own were (they are display
   preferences on the allow-list of `UnrestrictedRouteGuardTests`); its secret writes would need a fresh sign-in and its deletions an
   unrestricted session (`KcEndpointKindPolicies`), though slice 1 maps none.
 - Outbound HTTP of the library at this pin: the files of its README section "Outbound HTTP", guarded by
@@ -246,34 +246,34 @@ The shared settings library of Pennino and Distill is a git submodule, not a cop
 
 ### Slice 2: the speech area (2026-12-18)
 
-The pin stays at `d158698`. The speech area is now registered and mapped (`Speech.Enabled`, `ApplyKlacksCommonConfigurations()`
-with the speech tables, `MapKlacksCommonSpeech`); the LLM area stays off. Distill's own speech code is gone apart from what the
+The pin stays at `d158698`. The speech area is now registered and mapped (`Speech.Enabled`, `ApplyCogiArtCommonConfigurations()`
+with the speech tables, `MapCogiArtCommonSpeech`); the LLM area stays off. Auditus' own speech code is gone apart from what the
 library leaves to the app. Differences a reader of the code or the owner can notice:
 
 - **InstallKey not adopted.** The library's `Speech.InstallKey` (only from library commit `b2bb0ed`, one commit above the pin) sends
-  model installations only with a separate key. Distill's Klacks.Stt on the owner's computer and in the Windows bundle runs without
+  model installations only with a separate key. Auditus' Klacks.Stt on the owner's computer and in the Windows bundle runs without
   any key, so with that commit the models would never be installed there by themselves. At `d158698` the installer sends the speech
-  key (`Distill:Speech:ApiKey`, on the native server the same value as `Stt__ApiKey`), exactly as Distill's own installer did. The
+  key (`Auditus:Speech:ApiKey`, on the native server the same value as `Stt__ApiKey`), exactly as Auditus' own installer did. The
   library's main also adds a new package (`ModelContextProtocol.AspNetCore`), which this slice may not take. Request to the library:
   allow installing without a key when Klacks.Stt itself runs without one, or let the app opt in.
-- **Installer moved early.** The plan kept Distill's installer until slice 5; at this pin the library's speech area brings its own
-  hosted installer with the same rules, and two installers must not run, so Distill's copy was deleted in this slice.
+- **Installer moved early.** The plan kept Auditus' installer until slice 5; at this pin the library's speech area brings its own
+  hosted installer with the same rules, and two installers must not run, so Auditus' copy was deleted in this slice.
 - **One time budget.** The cleanup and the AI correction share 3 seconds after the recognition (`SpeechPostProcessingLimits`), the
-  correction needs at least 0.5 seconds of it. Distill's own code gave each step 3 seconds.
+  correction needs at least 0.5 seconds of it. Auditus' own code gave each step 3 seconds.
 - **Output token cap.** The correction asks for at most `min(1024, 2 × estimated transcript tokens + 32)` output tokens
-  (`SpeechOutputTokenCap`); Distill's own code asked for a fixed 1024. The system text and the message format are the same.
+  (`SpeechOutputTokenCap`); Auditus' own code asked for a fixed 1024. The system text and the message format are the same.
 - **Answers.** `POST /api/speech/transcribe` also answers `correction` (`corrected`, `uncorrected-timeout`, `uncorrected-error`,
   `skipped`), `GET /api/speech/settings` also `localModelsAvailable`; both additive, the UI ignores them. The library writes one
   duration log line per transcription and per model installation (ids, milliseconds and outcomes, no text).
-- **Correction model.** With the LLM area off, the correction keeps using the owner's default model through Distill's resolver, as
-  before (`DistillSpeechCorrectionModelResolver`). The library's own resolver would need an explicitly chosen model; that comes with the
+- **Correction model.** With the LLM area off, the correction keeps using the owner's default model through Auditus' resolver, as
+  before (`AuditusSpeechCorrectionModelResolver`). The library's own resolver would need an explicitly chosen model; that comes with the
   LLM area (slice 4).
 - **Named HTTP clients.** Only the two the library registers in its speech area (`local-stt`, `local-cleanup`) were duplicates and are
-  gone from Distill. `llm`, `llm-sync`, `llm-discovery` and `cloud-stt` stay Distill's (with its private-address guard), because the
+  gone from Auditus. `llm`, `llm-sync`, `llm-discovery` and `cloud-stt` stay Auditus' (with its private-address guard), because the
   library registers them only with its LLM area; moving the private-address rules into an `ILlmHttpClientCustomizer` waits for slice
   4. `LlmStoredEndpointGuardTests` builds these clients together with the library and passes.
-- **Guards over library code.** `SpeechSynthesisCodeFiles` now lists the moved files in the submodule, so Distill's log and shape rules
-  keep running over the code Distill ships; a log template held in a constant of the same file is checked as the literal it holds.
+- **Guards over library code.** `SpeechSynthesisCodeFiles` now lists the moved files in the submodule, so Auditus' log and shape rules
+  keep running over the code Auditus ships; a log template held in a constant of the same file is checked as the literal it holds.
 
 ### Pin 2384c72: hosting, MCP, InstallKey, D1, D2 (2026-12-18)
 
@@ -281,18 +281,18 @@ The pin moved from `d158698` to `2384c72` (library main of 2026-12-18; 61 commit
 review H1-H11, the keyless installation I1, the extension origins O1, the leaner core entry D1, the raw error for `errorHandledByApp` D2).
 No change a user notices in a working setup; the rest is listed here.
 
-- **Hosting area: local mode with all three local steps off.** From this pin `AddKlacksCommon` always registers the hosting area. Its
+- **Hosting area: local mode with all three local steps off.** From this pin `AddCogiArtCommon` always registers the hosting area. Its
   local mode (the default) would put a host filter that accepts only `localhost`, `127.0.0.1` and `[::1]` and an Origin rule for writes
-  in front of Distill's pipeline, and would refuse to start on any listener beyond this computer. That would break every Distill
+  in front of Auditus' pipeline, and would refuse to start on any listener beyond this computer. That would break every Auditus
   installation except the owner's own computer: the native server behind Caddy gets requests for its public host with the public
   `https://` Origin (400 and 403), the company server listens on its container address (start refused), a local network setup listens
-  on every interface (start refused), and the browser extension writes with its `chrome-extension://` Origin (403). Distill therefore
+  on every interface (start refused), and the browser extension writes with its `chrome-extension://` Origin (403). Auditus therefore
   sets `Hosting.Mode = Local`, `LocalHostFilteringEnabled = false`, `LocalOriginRuleEnabled = false` and `AllowLanAccess = true` in
-  `KlacksCommonSetup` (constants, not configuration): Distill's own rules stay in charge exactly as before (`DeploymentSetup`,
+  `CogiArtCommonSetup` (constants, not configuration): Auditus' own rules stay in charge exactly as before (`DeploymentSetup`,
   `InternetModeStartupCheck`, `DeploymentWarnings`, `RequestGuardMiddleware`, `SecurityHeadersMiddleware`, `CanonicalLocalHostMiddleware`).
   What remains of the library is its start check, which refuses nothing with these values, and one log warning when `AllowedHosts`
-  holds `*` (the same text Distill's own warning already writes, so such an installation logs it twice). Proven on the composed host
-  by `KlacksCommonHostingAdoptionTests`: the native server on the unix socket (public host, HSTS, a write with the public Origin), the
+  holds `*` (the same text Auditus' own warning already writes, so such an installation logs it twice). Proven on the composed host
+  by `CogiArtCommonHostingAdoptionTests`: the native server on the unix socket (public host, HSTS, a write with the public Origin), the
   company server (proxy network, container listener, internal speech host with a key), the Windows installation (127.0.0.1, setup
   code, Klacks.Stt without a key, the extension's write) and a local network (listener on `0.0.0.0`, the LAN name, a cleanup service on a
   private address, the extension's write); each control case switches one library step back on and the setup fails as described.
@@ -301,52 +301,52 @@ No change a user notices in a working setup; the rest is listed here.
 ### Hosting guards on per setup (2026-12-18)
 
 The library's host filter and Origin rule (its local mode; the server mode is still the later slice above) now run in front of
-Distill's own rules, configured per setup by `DistillHostingProfile` from what the installation already configures. No new setting.
+Auditus' own rules, configured per setup by `AuditusHostingProfile` from what the installation already configures. No new setting.
 
-| Setup | How Distill recognises it | Library hosting options |
+| Setup | How Auditus recognises it | Library hosting options |
 |---|---|---|
 | Owner's computer, Windows installation | local mode, only loopback listeners, only loopback names in `AllowedHosts` | defaults: host filter `localhost`, `127.0.0.1`, `[::1]`; Origin rule on; no LAN access |
 | Local network | local mode, a listener beyond this computer (`Urls`, `Kestrel:Endpoints`, `http_ports`/`https_ports`) or a non-loopback name in `AllowedHosts` | `AllowLanAccess`, `LanHosts` = the non-loopback names of `AllowedHosts`; host filter and Origin rule on |
-| Company server | internet mode, TCP listener, `TrustedProxyNetwork` | `AllowLanAccess`, `LanHosts` = the public host, `AllowedCookieOrigins` = the public origin; host filter and Origin rule on; afterwards Distill narrows `HostFilteringOptions` back to exactly the public host |
+| Company server | internet mode, TCP listener, `TrustedProxyNetwork` | `AllowLanAccess`, `LanHosts` = the public host, `AllowedCookieOrigins` = the public origin; host filter and Origin rule on; afterwards Auditus narrows `HostFilteringOptions` back to exactly the public host |
 | Native server (live, Hetzner) | internet mode, every listener a unix socket, no proxy network | unchanged: host filter and Origin rule off, `AllowLanAccess` on, no extra origins |
 
 Common to the first three: `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]` (the extension writes with its device
-token and `credentials: 'omit'`), `OriginRuleCookieNames = ["distill_session", "__Host-distill_webauthn"]` (the base name also matches
-`__Host-distill_session`), `OriginRuleExemptPaths = ["/mcp"]` (Distill's MCP route has its own origin rule), `AllowTauriOrigins` off; in
+token and `credentials: 'omit'`), `OriginRuleCookieNames = ["auditus_session", "__Host-auditus_webauthn"]` (the base name also matches
+`__Host-auditus_session`), `OriginRuleExemptPaths = ["/mcp"]` (Auditus' MCP route has its own origin rule), `AllowTauriOrigins` off; in
 the Development environment `AllowedCookieOrigins` also holds the UI's development server `http://localhost:4200` (its proxy sends the
-target's host, `changeOrigin: true`, so its writes arrive with that origin; `DistillHostingProfileTests` compares it with `angular.json`).
+target's host, `changeOrigin: true`, so its writes arrive with that origin; `AuditusHostingProfileTests` compares it with `angular.json`).
 
-What changes for a user (everything else as before; `KlacksCommonHostingAdoptionTests` proves each refusal that only the library
+What changes for a user (everything else as before; `CogiArtCommonHostingAdoptionTests` proves each refusal that only the library
 makes with a control case with that step off):
 
-- A browser extension request that carries Distill's session or passkey cookie is 403, also on the device routes (before: Distill
+- A browser extension request that carries Auditus' session or passkey cookie is 403, also on the device routes (before: Auditus
   ignored the cookie there). The extension never sends one.
 - A write that carries one of these cookies without `Origin` is 403 unless `Sec-Fetch-Site: same-origin`. Browsers send `Origin` on
-  every write; only a script with a copied cookie meets this. Distill's own test client therefore marks its requests `same-origin`.
+  every write; only a script with a copied cookie meets this. Auditus' own test client therefore marks its requests `same-origin`.
 - On this computer and in a local network a cookie-signed write from a foreign origin is 403 (before: only `Sec-Fetch-Site: cross-site`
   was refused there). `[::1]` is now accepted as a host next to `localhost` and `127.0.0.1`.
 - A local network whose `AllowedHosts` holds `*` or a name with a port stops the start with a message that names `AllowedHosts` (before:
-  a warning). On this computer alone a `*` is no longer used (only the three loopback names are accepted); Distill's start warning about
+  a warning). On this computer alone a `*` is no longer used (only the three loopback names are accepted); Auditus' start warning about
   it stays, although the library's filter now closes what it warns about.
 - In a local network the own origin of a LAN page is recognised by the library itself (same scheme and port as the `Host`, the name in
   `LanHosts`), so `AllowedCookieOrigins` stays empty there: listing the same origins again would add nothing.
 
 Library gaps (requests to the library owner):
 
-- **Local mode behind a TLS proxy sees plain http.** The library's steps run before Distill's forwarded headers, so on the company
-  server it takes `http://<public host>` (port 80) and `http://localhost` as the API's "own origin". Distill's request guard still
+- **Local mode behind a TLS proxy sees plain http.** The library's steps run before Auditus' forwarded headers, so on the company
+  server it takes `http://<public host>` (port 80) and `http://localhost` as the API's "own origin". Auditus' request guard still
   refuses both in the internet mode (403, tested), so nothing opens; but the library alone would let them write with the session cookie.
-  Request: an option that switches the own-origin check off (only `AllowedCookieOrigins` count), or the server mode with Distill's
+  Request: an option that switches the own-origin check off (only `AllowedCookieOrigins` count), or the server mode with Auditus'
   internet mode (the later slice).
 - **Loopback names are "own" for remote clients too.** With LAN access the library also counts `http://localhost:<port>` and
   `http://127.0.0.1:<port>` (same scheme and port as the `Host`) as the API's own origin when a LAN client sends them. A page on the
   LAN client's own `localhost` with that port passes the library's rule; such a fetch is cross-site for the browser, which then sends
-  no `SameSite` session cookie, and Distill's own rule refuses `Sec-Fetch-Site: cross-site` (403), so nothing opens. Same library request as the first point (own origin only for the host of the request).
+  no `SameSite` session cookie, and Auditus' own rule refuses `Sec-Fetch-Site: cross-site` (403), so nothing opens. Same library request as the first point (own origin only for the host of the request).
 - **The local host list always holds the loopback names.** With `LanHosts` the library adds the public host to `localhost`,
-  `127.0.0.1` and `[::1]`; for the company server Distill narrows the resolved `HostFilteringOptions` back to the public host with a
+  `127.0.0.1` and `[::1]`; for the company server Auditus narrows the resolved `HostFilteringOptions` back to the public host with a
   `PostConfigure` (the library's resolved-host check accepts it). Request: an option for a host list without the loopback names.
 - **Local network behind a TLS proxy of its own.** A local installation on a loopback listener with a LAN name in `AllowedHosts` and a
-  TLS proxy in front (not a setup Distill ships or documents) counts as a local network; the library sees plain http there, so the page's
+  TLS proxy in front (not a setup Auditus ships or documents) counts as a local network; the library sees plain http there, so the page's
   `https://name` Origin is not the own origin and every cookie-signed write is 403 (fail closed, nothing opens). Such an installation
   belongs in the internet mode. Same library request as the first point.
 - **No wildcard host names.** `LanHosts` takes names one by one; a LAN installation with `AllowedHosts=*` cannot be expressed and stops
@@ -354,75 +354,75 @@ Library gaps (requests to the library owner):
 - **Plan for the library's server mode (not done; a later slice the owner reviews).** It is not a no-op: it checks the key ring's
   protection and reads it back, needs the socket folder closed to others and its group without write access, sends its own CSP and
   Permissions-Policy (microphone off unless `PermissionsPolicyWithMicrophone`), refuses a write from an extension that carries a cookie and
-  an app-cookie write without Origin, and refuses `Development`. Steps, against Distill at this commit (line numbers next to the method names, to be checked again before the work): map `Distill:Deployment` Internet
-  to `Mode = Server` inside the `AddKlacksCommon` callback with `PublicOrigin`, `UnixSocketPath` or `TrustedProxyNetwork`, `KeyRingPath`
+  an app-cookie write without Origin, and refuses `Development`. Steps, against Auditus at this commit (line numbers next to the method names, to be checked again before the work): map `Auditus:Deployment` Internet
+  to `Mode = Server` inside the `AddCogiArtCommon` callback with `PublicOrigin`, `UnixSocketPath` or `TrustedProxyNetwork`, `KeyRingPath`
   = `Security:KeyRingPath` (Linux needs `ProtectKeysWithCertificate`, which the internet mode already uses), the helpers' data folder in
-  `DataPaths`, `PermissionsPolicy = PermissionsPolicyWithMicrophone`, Distill's CSP in `ContentSecurityPolicy`,
-  `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]`, `OriginRuleCookieNames = ["distill_session",
-  "__Host-distill_webauthn"]`, `OriginRuleExemptPaths = ["/mcp"]` (Distill's own MCP route has its own origin rule); then remove what the
-  library does: `Program.cs:444` `UseDistillForwardedHeaders` with `DeploymentSetup.cs:63-73` (the cleared lists behind the socket are
-  refused as trust-all) and `:129-146`, `Program.cs:445` `UseDistillHsts` with `DeploymentSetup.cs:83-88` and `:186-194`, the headers of
+  `DataPaths`, `PermissionsPolicy = PermissionsPolicyWithMicrophone`, Auditus' CSP in `ContentSecurityPolicy`,
+  `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]`, `OriginRuleCookieNames = ["auditus_session",
+  "__Host-auditus_webauthn"]`, `OriginRuleExemptPaths = ["/mcp"]` (Auditus' own MCP route has its own origin rule); then remove what the
+  library does: `Program.cs:444` `UseAuditusForwardedHeaders` with `DeploymentSetup.cs:63-73` (the cleared lists behind the socket are
+  refused as trust-all) and `:129-146`, `Program.cs:445` `UseAuditusHsts` with `DeploymentSetup.cs:83-88` and `:186-194`, the headers of
   `SecurityHeadersMiddleware` (`Program.cs:446`) except the `/api` `Cache-Control: no-store`, `DeploymentSetup.cs:58-62` (host filter),
   the cross-site and foreign-Origin rules of `RequestGuardMiddleware.cs:46-54` (the header rule and the device-route header rule stay),
-  `Program.cs:426` `UseDistillUnixSocketFileMode` with `DeploymentSetup.cs:153-182`, the listener and proxy parts of
-  `InternetModeStartupCheck`, and the cookie switch `DeploymentSetup.cs:74-82` with `KcHostingCookies.Apply(cookie, "distill_session",
-  mode)`. The systemd unit needs `UMask=0077`, `RuntimeDirectoryMode=0750` and a group shared only with Caddy (check `deploy/systemd/distill-api.service`).
+  `Program.cs:426` `UseAuditusUnixSocketFileMode` with `DeploymentSetup.cs:153-182`, the listener and proxy parts of
+  `InternetModeStartupCheck`, and the cookie switch `DeploymentSetup.cs:74-82` with `KcHostingCookies.Apply(cookie, "auditus_session",
+  mode)`. The systemd unit needs `UMask=0077`, `RuntimeDirectoryMode=0750` and a group shared only with Caddy (check `deploy/systemd/auditus-api.service`).
   Test on a copy of the live server before the
   switch; the local mode (owner's computer, Windows installation, local network) stays local.
 - **InstallKey = the speech key.** From this pin the library sends a model installation only with `Speech.InstallKey`, without one it
-  sends none (I1), never the api key. The native server's Klacks.Stt has one key (`Stt__ApiKey` = `Distill__Speech__ApiKey`) and
-  refuses a keyless installation (Klacks.Stt `RequestGuardMiddleware`), so `DistillSpeechAddresses` hands the speech key over as
+  sends none (I1), never the api key. The native server's Klacks.Stt has one key (`Stt__ApiKey` = `Auditus__Speech__ApiKey`) and
+  refuses a keyless installation (Klacks.Stt `RequestGuardMiddleware`), so `AuditusSpeechAddresses` hands the speech key over as
   `InstallKey` when one is set and none otherwise. The requests are the same as before: the native server installs with its key, the
   owner's computer and the Windows installation without a key (`SpeechKeyDestinationTests`: the installation request carries exactly
   the speech key, or no `Authorization` at all, and goes only to the speech service). A separate installation key (least privilege) is
-  possible later as its own configuration value; Distill has none today.
+  possible later as its own configuration value; Auditus has none today.
 - **Two new installation states.** A 401/403 to an installation now ends in `NeedsAdminKey` and a 4xx refusal for good in `Refused`;
   both stop retrying until the speech settings change (before: `FailedWillRetry` with a growing wait for ever). Klacks.Stt's
   installation route answers only 200, 201, 404 and 502 (plus 401/403 from its guard), so a 404 (an id the service does not know, for
-  example Ribbon 1 on an older Klacks.Stt) is the only new `Refused` it can cause; a 408 or 429 from something between Distill and
+  example Ribbon 1 on an older Klacks.Stt) is the only new `Refused` it can cause; a 408 or 429 from something between Auditus and
   Klacks.Stt would also end in `Refused` instead of a retry (library request: treat 408 and 429 like 5xx). Only the company server
   meets the first (its instances hold a client key, which Klacks.Stt never lets install; the server's installer installs the models
-  with the admin key). Distill's own speech UI (still Distill's until slice 3) knows both, with texts in de/en/fr/it that send the owner
-  to the person who runs the server (Distill has no installation key setting, unlike the library text); Dodi's `SpeechModels.md` says so.
+  with the admin key). Auditus' own speech UI (still Auditus' until slice 3) knows both, with texts in de/en/fr/it that send the owner
+  to the person who runs the server (Auditus has no installation key setting, unlike the library text); Dodi's `SpeechModels.md` says so.
 - **Speech key over plain http.** The library now refuses a speech key over plain http to another machine unless
-  `Speech.AllowKeyOverPlainHttp`; its rule equals Distill's own (loopback or `localhost`, or the internal service host with a key), so
-  Distill leaves the switch off and nothing changes.
-- **MCP area off.** `Mcp.Enabled = false` (the default, set explicitly); Distill keeps its own MCP route. The library's only new
-  package is `ModelContextProtocol.AspNetCore` 2.4.0, the version Distill already references; no other package or version changes.
-- **D1/D2 (UI).** Distill imports nothing that moved to `@klacks/common/core/forms` or `/core/dialog`. `errorHandledByApp` counts
+  `Speech.AllowKeyOverPlainHttp`; its rule equals Auditus' own (loopback or `localhost`, or the internal service host with a key), so
+  Auditus leaves the switch off and nothing changes.
+- **MCP area off.** `Mcp.Enabled = false` (the default, set explicitly); Auditus keeps its own MCP route. The library's only new
+  package is `ModelContextProtocol.AspNetCore` 2.4.0, the version Auditus already references; no other package or version changes.
+- **D1/D2 (UI).** Auditus imports nothing that moved to `@cogiart/common/core/forms` or `/core/dialog`. `errorHandledByApp` counts
   `RecoveryWayHandledError` (the recovery-way interceptor's own toast) as handled, so a library write refused on the recovery way shows
-  one toast, not two (`klacks-common.config.spec.ts`). The initial bundle went from 1.04 MB to 1.00 MB (1,003.51 kB raw, 3.51 kB above the
+  one toast, not two (`cogiart-common.config.spec.ts`). The initial bundle went from 1.04 MB to 1.00 MB (1,003.51 kB raw, 3.51 kB above the
   1 MB budget warning): the remaining library share of `main` is the barrels the eager code imports, because the library is compiled from
-  source and its components' static initialisers keep every module an entry re-exports (`@klacks/common/appearance` brings the
-  appearance card, about 4 kB, with `kc-explanation` and the icons of `@klacks/common/core`, about 5 kB, although the card is only used by
+  source and its components' static initialisers keep every module an entry re-exports (`@cogiart/common/appearance` brings the
+  appearance card, about 4 kB, with `kc-explanation` and the icons of `@cogiart/common/core`, about 5 kB, although the card is only used by
   the lazy profile page).
-- **Guards.** `CommonOutboundHttpGuardTests` keeps the README section 7 lists unchanged (identical at both pins); Distill's own token
+- **Guards.** `CommonOutboundHttpGuardTests` keeps the README section 7 lists unchanged (identical at both pins); Auditus' own token
   `System.Net.Sockets` (wider than the README pattern) meets two new library files that use only `AddressFamily` to compare IP addresses
   (`Hosting/KcHostingConfigurationCheck.cs`, `Mcp/Auth/McpClientAddress.cs`), listed separately and checked for socket types.
-  `cookie-only-session.guard.spec.ts` leaves out the library's `mcp` entry, which Distill does not import (its connection example shows the
-  text "Authorization: Bearer <TOKEN>"), and fails if a Distill source imports it.
+  `cookie-only-session.guard.spec.ts` leaves out the library's `mcp` entry, which Auditus does not import (its connection example shows the
+  text "Authorization: Bearer <TOKEN>"), and fails if an Auditus source imports it.
 
 ### Pin 7e96bb5627de007fee2520f29586358e14d29b4a: MCP from the library (2026-12-19)
 
 The pin moved from `2384c72` over `c64c040` (library main of 2026-12-19, 181 commits) to `7e96bb5`, which adds four MCP app extension
-points for Distill (`0785f3e`, `7c4997d`, `9c04f7f`, `7e96bb5`: result limit with a floor of 8000, tool source, confirm scopes, call
-counter; additive, defaults unchanged for Pennino and Regista).
+points for Auditus (`0785f3e`, `7c4997d`, `9c04f7f`, `7e96bb5`: result limit with a floor of 8000, tool source, confirm scopes, call
+counter; additive, defaults unchanged for Dictor and Ratio).
 
-- **MCP area on, Distill's own MCP server gone.** The token store, the token sign-in with its failure brake and limits, the body limit,
+- **MCP area on, Auditus' own MCP server gone.** The token store, the token sign-in with its failure brake and limits, the body limit,
   the dispatcher (untrusted frame, result cap), the owner routes `api/mcp/settings` and `api/mcp/tokens`, the token card and the cleanup
-  of ended tokens are the library's (`DistillMcpSetup`). Distill keeps its tools (`DistillMcpToolSource`, one per read skill), the
+  of ended tokens are the library's (`AuditusMcpSetup`). Auditus keeps its tools (`AuditusMcpToolSource`, one per read skill), the
   knowledge resources, the masking, the call gate and timeout, the call log (SDK request filters `McpRequestAudit`, message filter
-  `McpMessageAudit`) with its count per token (`DistillMcpCallCounter`), the gate (`McpGateMiddleware`: foreign Origin 403, switch off /
-  forbidden / internet mode 404) and the main switch, now at `api/mcp-access`. The session rules are Distill's
+  `McpMessageAudit`) with its count per token (`AuditusMcpCallCounter`), the gate (`McpGateMiddleware`: foreign Origin 403, switch off /
+  forbidden / internet mode 404) and the main switch, now at `api/mcp-access`. The session rules are Auditus'
   (`KcEndpointKindPolicies`): creating a token needs a fresh sign-in and an unrestricted session, revoking an unrestricted session, as
   before. In the internet mode creating a token answers 409 `NotAvailableInInternetMode` (endpoint filter).
 - **Migration `LibraryMcpTokens`** converts `mcp_access_token` in place (scope from masking, columns `kind`, `access_mode`, `masking`,
   `oauth_grant_id` dropped after revoking any row of another kind or access mode, hash index renamed `ux_…`); existing tokens keep
   working, the call log keeps its rows (`McpLibraryTokenMigrationTests`).
 - **Behaviour changes the owner sees:** "key" is now "token"; every successful result is framed as foreign data (before: only results
-  with outside text); the cut text ends with ` [result truncated]` instead of Distill's longer sentence; a revoked or expired token is
+  with outside text); the cut text ends with ` [result truncated]` instead of Auditus' longer sentence; a revoked or expired token is
   deleted 30 days after its end; a refused create answers a validation problem (`Label`, `Scope`, `Confirmation`) instead of
-  `{ result: "LabelInvalid" }`; the tools now send all four hints (not destructive, idempotent added), so Regista sees them as changed
+  `{ result: "LabelInvalid" }`; the tools now send all four hints (not destructive, idempotent added), so Ratio sees them as changed
   once; an unknown tool is the protocol error `InvalidParams` instead of an `isError` result (tool names are now compared with case);
   `Busy` is an `isError` result with the code `Busy` instead of the protocol error -32603; all tokens of the owner together have a new
   cap of 120 calls a minute (with one owner, an installation-wide cap); a POST to `/mcp` that is not JSON is 415 with or without a
@@ -433,24 +433,24 @@ counter; additive, defaults unchanged for Pennino and Regista).
   accents) and `<`, `>`, `&`, `'`, `+` become six-character `\uXXXX` escapes that count against the 12000-character cap; the frame
   notice (about 220 characters) counts on every result too. Nothing is lost semantically, but less note text fits than in the chat.
   Fix belongs in the library (relaxed escaping in `McpToolDispatcher.Answer`), reported to its maintainers.
-- **Invalid time zone.** The library's start check builds every tool at host start; Distill's skills need the clock, which refuses an
-  invalid time zone. `DistillMcpToolSource` resolves the skill catalogue only when the tools are read and offers no tool on a
+- **Invalid time zone.** The library's start check builds every tool at host start; Auditus' skills need the clock, which refuses an
+  invalid time zone. `AuditusMcpToolSource` resolves the skill catalogue only when the tools are read and offers no tool on a
   time-zone error, so the host still starts and the owner can sign in and fix the setting (`InvalidTimeZoneApiTests`).
-- **UI.** `<kc-mcp-token-card>` replaces Distill's key list and dialog; `KC_MCP_PUBLIC_BASE_URL` is `http://127.0.0.1:5080`;
-  `mcp-settings.intro`, `mcp-settings.privacy` and the scope names are Distill's words. `AppearanceCardComponent` comes from
-  `@klacks/common/appearance/card` (moved by the library, F3). `cookie-only-session.guard.spec.ts` now scans the library's `mcp` entry
+- **UI.** `<kc-mcp-token-card>` replaces Auditus' key list and dialog; `KC_MCP_PUBLIC_BASE_URL` is `http://127.0.0.1:5080`;
+  `mcp-settings.intro`, `mcp-settings.privacy` and the scope names are Auditus' words. `AppearanceCardComponent` comes from
+  `@cogiart/common/appearance/card` (moved by the library, F3). `cookie-only-session.guard.spec.ts` now scans the library's `mcp` entry
   too and exempts only `mcp/shared/mcp-connection-snippets.helper.ts` (copy text with a placeholder, it sends nothing).
 - **Hosting switches new at this pin** (`ExplicitOwnOriginsOnly`, `OmitLoopbackHosts`, `WarnOnWildcardAllowedHosts`): reviewed, left at
-  their defaults. The first two only change the library's host filter and Origin rule, which Distill keeps off where it has its own;
+  their defaults. The first two only change the library's host filter and Origin rule, which Auditus keeps off where it has its own;
   the third only silences a log line, so the known double warning about `*` in `AllowedHosts` stays.
 - **Outbound guard.** The library's new `McpClient/*` and `Core/Outbound/*` files are listed in `CommonOutboundHttpGuardTests` with
-  reasons (the McpClient area stays off in Distill; the outbound address guard is opt-in and off).
+  reasons (the McpClient area stays off in Auditus; the outbound address guard is opt-in and off).
 
 
 ### Pin d355c086befe3c58f2ed2ed96678e5b6fd574610: speech controllers and the shared bar (2026-12-20)
 
-The pin moved from 7e96bb5 to d355c08 (library main of 2026-12-20, 32 commits) as the base of step D0 (Distill's speech stack moves to
-the library controllers). Reviewed by file list first; Distill's speech stack (the input and output controllers, the hold-to-talk directive and the four speech cards) now comes from this library state (D0), the rest of the pin is not used by Distill yet.
+The pin moved from 7e96bb5 to d355c08 (library main of 2026-12-20, 32 commits) as the base of step D0 (Auditus' speech stack moves to
+the library controllers). Reviewed by file list first; Auditus' speech stack (the input and output controllers, the hold-to-talk directive and the four speech cards) now comes from this library state (D0), the rest of the pin is not used by Auditus yet.
 
 - **New in the library:** the bar area (frame, field provenance, own role icons, hold-to-talk controller behind the directive), the Atrium
   registry reader in the Api (read only, not registered, no HTTP type: checked by grep, CommonOutboundHttpGuardTests lists unchanged),
@@ -461,21 +461,21 @@ the library controllers). Reviewed by file list first; Distill's speech stack (t
 ### Pin b2e34f43b91a705ccf99a74224b8a0900ad76c97: bar and frame changes (2026-12-20)
 
 The pin moved from d355c08 to b2e34f4 (library main of 2026-12-20, 2 commits, Ui only: the bar and frame area and the README; no Api file,
-no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged). Reviewed by file list. The pin change itself needed no change; Distill's
+no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged). Reviewed by file list. The pin change itself needed no change; Auditus'
 assistant bar uses the area from D2 on (sections "Library gaps of the shared bar" and "Decisions of D3 to D5").
 
 ### Pin b07fec9b25401a987a819e2f396b0b5d42a0eeb6: role icons as components in the role colour (2026-12-20)
 
 The pin moved from b2e34f4 to b07fec9 (library main of 2026-12-20, 2 commits, Ui only; no Api file, no HTTP type, CommonOutboundHttpGuardTests lists unchanged). Reviewed by the diff of the bar and icon area and the README.
 
-- **New in the library:** the three role icons are the components kc-icon-ear, kc-icon-mouth and kc-icon-brain (stroke icons, inline SVG), each in the fixed colour of its role (kc-icon-ear: --kcRoleStripeListen, in Distill the turquoise of the theme). kc-bar, kc-bar-circle and kc-panel-frame draw the component of the role; there is no selected input, and oleListen, oleWrite and oleConduct are no longer in COMMAND_ICONS.
-- **What Distill needed:** nothing in the app code. The assistant bar passes only ole; it never used selected, COMMAND_ICONS.role* or the old FontAwesome definition. Only the spec helper BAR_FRAME changed: the ear is no longer an svg[data-icon] but the element kc-icon-ear with its class kc-icon-listen, which the assistant-bar frame spec now checks. The ontawesome-svg-core mapping of the Ui tsconfig files stays (the library's other files still import FontAwesome).
+- **New in the library:** the three role icons are the components kc-icon-ear, kc-icon-mouth and kc-icon-brain (stroke icons, inline SVG), each in the fixed colour of its role (kc-icon-ear: --kcRoleStripeListen, in Auditus the turquoise of the theme). kc-bar, kc-bar-circle and kc-panel-frame draw the component of the role; there is no selected input, and oleListen, oleWrite and oleConduct are no longer in COMMAND_ICONS.
+- **What Auditus needed:** nothing in the app code. The assistant bar passes only ole; it never used selected, COMMAND_ICONS.role* or the old FontAwesome definition. Only the spec helper BAR_FRAME changed: the ear is no longer an svg[data-icon] but the element kc-icon-ear with its class kc-icon-listen, which the assistant-bar frame spec now checks. The ontawesome-svg-core mapping of the Ui tsconfig files stays (the library's other files still import FontAwesome).
 
 ### Pin bb298af3c7f360669acf236584ce5184e7b0ee31: the bar closes gaps, new outputs (2026-12-21)
 
 The pin moved from b07fec9 to bb298af (library main of 2026-12-20/21, 17 commits, Ui only: the bar area, the bar i18n files in four languages, the contrast guard and the README; no Api file, no HTTP type, `CommonOutboundHttpGuardTests` lists unchanged; `kc-notifier.interface.ts` is unchanged, its optional `success` was already there). Reviewed by the diff and the README.
 
-- **What the pin forced in the app tests (no app code):** the pin changes visible behaviour that the spec pinned as "known gap": the microphone shows "listening" (own label, active tone) and a spinner with `aria-busy` while starting and sending (`2edef2e`); the grip carries `aria-keyshortcuts` and its hint names the arrow keys and Home (`a75c5ef`, hint text "Drag to move the bar. Arrow keys move it, Home resets its position"); an arrow key with Ctrl, Alt or Meta is neither handled nor swallowed (`d8dd019`); the fold button has `aria-expanded="true"` and `aria-controls` (the row) and the conversation toggle `aria-expanded` (its `aria-controls` needs the library directive on the transcript, see the list below) and no longer `aria-pressed` (`b503212`, `bb298af`). `assistant-bar.component.spec.ts` states these now as behaviour instead of gaps. The accessible name of the row changed in the library catalogue: `bar.role-label` is now "{{bar}}, role {{role}}" (all four languages), so the row reads "Giano, role Distill" (was "Distill: Giano"); the Dodi text `AssistantBar.md` and its catalogue test follow. Distill still overrides neither key (`i18n-catalogue.guard.spec.ts` passes unchanged).
+- **What the pin forced in the app tests (no app code):** the pin changes visible behaviour that the spec pinned as "known gap": the microphone shows "listening" (own label, active tone) and a spinner with `aria-busy` while starting and sending (`2edef2e`); the grip carries `aria-keyshortcuts` and its hint names the arrow keys and Home (`a75c5ef`, hint text "Drag to move the bar. Arrow keys move it, Home resets its position"); an arrow key with Ctrl, Alt or Meta is neither handled nor swallowed (`d8dd019`); the fold button has `aria-expanded="true"` and `aria-controls` (the row) and the conversation toggle `aria-expanded` (its `aria-controls` needs the library directive on the transcript, see the list below) and no longer `aria-pressed` (`b503212`, `bb298af`). `assistant-bar.component.spec.ts` states these now as behaviour instead of gaps. The accessible name of the row changed in the library catalogue: `bar.role-label` is now "{{bar}}, role {{role}}" (all four languages), so the row reads "Ianus, role Auditus" (was "Auditus: Ianus"); the Dodi text `AssistantBar.md` and its catalogue test follow. Auditus still overrides neither key (`i18n-catalogue.guard.spec.ts` passes unchanged).
 - **Fold icon in right-to-left:** the library now mirrors it with `.kc-bar-fold fa-icon:dir(rtl)` (`24dd5d7`). The spec that pinned the gap was removed; jsdom computes no `:dir()` style, so the mirror cannot be tested in the app.
 - **Offered by the library, not adopted by the assistant bar at this pin (taken over on 2026-12-21, see the next section):** `[microphoneLocked]` (a locked, `aria-disabled` microphone, `20939f7`), `moveStarted` with `clientX` and `clientY` (`5cecfa7`), the distinct outputs `moveHomeRequested` and `moveResetRequested` (`aff6a3b`; `moveReset` is deprecated but still emits for both), `textChange` with the origin runs, which also reports a paste (`00bd551`, `a439294`), the output `microphonePressed` (`7d0d36e`) and `[multiline]`.
 
@@ -484,7 +484,7 @@ The pin moved from b07fec9 to bb298af (library main of 2026-12-20/21, 17 commits
 - **Taken over:** `[microphoneLocked]` (true while an answer runs and no recording does, the condition of the pre-D2 bar: a recording that an interruption started during an answer still ends with a click); `moveHomeRequested` (Home resets at once, the 500 ms guard is gone for Home) and `moveResetRequested` (a double click keeps the guard `DOUBLE_CLICK_GUARD_MS`, because two quick drags still raise a `dblclick`); `textChange` (replaces the own `input` listener, a paste or drop reaches the bar, which closes the greeting and clears the microphone message as for typing); `microphonePressed` (replaces the click listener on the frame that looked the microphone button up in the DOM, and no longer fires for a locked microphone); `KcBarTranscriptDirective` on the transcript (the conversation toggle has `aria-controls` while the transcript is shown).
 - **Not taken over:** `moveStarted` with `clientX`/`clientY`: the press must be cancelled on its `pointerdown` anyway (no text selection, no focus), and only that event carries the `pointerId`, so the start position is read there too. `[multiline]`: the field is a single-line `input`.
 
-- **The Saved toast is back (app change, not the pin):** `ToastKcNotifier` now implements `KcNotifier.success`: the key becomes a success toast in the current language. The library calls `success` after saving the speech settings, the voice, the name list and after creating or revoking an MCP token (and in cards Distill does not show).
+- **The Saved toast is back (app change, not the pin):** `ToastKcNotifier` now implements `KcNotifier.success`: the key becomes a success toast in the current language. The library calls `success` after saving the speech settings, the voice, the name list and after creating or revoking an MCP token (and in cards Auditus does not show).
 
 ## Library gaps of the shared bar (D2 to D5)
 
@@ -517,39 +517,43 @@ Still open in the library:
   (Spec: "a pointer that cannot be captured still drags".)
 
 Name:
-- The name of the bar (`bar.label`, "Giano") and the pattern of the row's name (`bar.role-label`, now "{{bar}}, role {{role}}") come from the
-  library catalogue only; `kc-bar` has no input for either. An app can word the role (`roleName`) but not the pattern; Distill leaves both
+- The name of the bar (`bar.label`, "Ianus") and the pattern of the row's name (`bar.role-label`, now "{{bar}}, role {{role}}") come from the
+  library catalogue only; `kc-bar` has no input for either. An app can word the role (`roleName`) but not the pattern; Auditus leaves both
   keys alone and pins that in `i18n-catalogue.guard.spec.ts`.
 
-Not a gap of the frame: Shift+Enter makes no new line because Distill's field is a single-line `input` (see "Decisions of D3 to D5").
+Not a gap of the frame: Shift+Enter makes no new line because Auditus' field is a single-line `input` (see "Decisions of D3 to D5").
 
 ## Decisions of D3 to D5 (the assistant bar on the shared bar)
 
-- Name of the bar (owner decision 2026-12-20): the shared bar is called Giano; its name (`bar.label`) comes from the library in all four
+- Name of the bar (owner decision 2026-12-20): the shared bar is called Ianus; its name (`bar.label`) comes from the library in all four
   languages (the D2 override with the assistant's name is removed), and the role of the bar is named like the app: `assistant.bar.role-name`
-  is "Distill" in all four catalogues (the assistant's name Dodi stays in knowledge and docs, never in the bar). The row therefore reads in
-  the library's own pattern `bar.role-label` ("Giano, role Distill" since pin bb298af; "Distill: Giano" before); Distill does not override the pattern (the circle's pattern
-  `bar.circle-open` is "Giano, role Distill, open the bar", a different key).
-- Shift+Enter: the frame does not send and does not cancel the key, so a multi-line field would take a new line. Distill's field is a
+  is "Auditus" in all four catalogues (the assistant's name Dodi stays in knowledge and docs, never in the bar). The row therefore reads in
+  the library's own pattern `bar.role-label` ("Ianus, role Auditus" since pin bb298af; "Auditus: Ianus" before); Auditus does not override the pattern (the circle's pattern
+  `bar.circle-open` is "Ianus, role Auditus, open the bar", a different key).
+- Shift+Enter: the frame does not send and does not cancel the key, so a multi-line field would take a new line. Auditus' field is a
   single-line `input`, where Shift+Enter does nothing visible; the spec "does not send on Shift+Enter and leaves the key to the field"
   pins the not-cancelled key.
 - Slots: the bubbles (channel setup, greeting) stay in one container in `kcBarAbove` and flip below the row with CSS when the bar is near
   the top; a second container in `kcBarBelow` would recreate the bubble components at every flip. The transcript overlay is in
   `kcBarTranscript` (flipped the same way). "Insert original" and "stop the voice" are in `kcBarFieldActions`; the microphone hint is
-  drawn by the bar (`ownSpeechMessage` off) in the default slot; the collapsed round icon (`bar-bubble`) is Distill's own, the library's
+  drawn by the bar (`ownSpeechMessage` off) in the default slot; the collapsed round icon (`bar-bubble`) is Auditus' own, the library's
   `kc-bar-circle` is not used (plan D4).
 - Fold and conversation toggle are the frame's (`canFold`, `foldRequested`, `conversationShown`, `conversationToggled`); the texts are
   the library's ("Fold the bar away", "Show conversation"/"Hide conversation"); the keys `assistant.bar.collapse` and
   `assistant.overlay.open` are deleted (`assistant.overlay.close` stays: the transcript's close icon).
-- Arrow-key step of the grip: the frame's step (10 px, `KC_BAR_GRIP_STEP`) replaces Distill's 16 px (`moveOfKey` and the key table are
+- Arrow-key step of the grip: the frame's step (10 px, `KC_BAR_GRIP_STEP`) replaces Auditus' 16 px (`moveOfKey` and the key table are
   deleted); the clamping, the stored place per device, the dialog lift and the folded icon are unchanged.
 - Taking the held space back: the field directive restores only a field that still holds exactly what the typed space produced
-  (`kcBarRestore` 'exact', the library default). Distill's old hold-to-talk restored the text from before the space whatever the field
+  (`kcBarRestore` 'exact', the library default). Auditus' old hold-to-talk restored the text from before the space whatever the field
   held, so the bar sets `kcBarRestore="always"` (the library input exists; no gap). Pinned by the spec "takes the held space back even
   when the field changed during the hold".
 - Hold-to-talk copy: the local directive was deleted in D0; D5 adds the guard `no-local-hold-to-talk.guard.spec.ts` (it passed from the
   start, so it pins the state and does not show a red phase). The speech tests of the library cover the behaviour.
-- Icons: `ASSISTANT_BAR_ICONS` keeps only what is Distill's own (robot, stopSpeaking, original); grip, fold and overlay are the frame's.
-  Distill's own command vocabulary (`presentation/shared/icon-command/command-icons.constants.ts`, used by eleven files outside the
+- Icons: `ASSISTANT_BAR_ICONS` keeps only what is Auditus' own (robot, stopSpeaking, original); grip, fold and overlay are the frame's.
+  Auditus' own command vocabulary (`presentation/shared/icon-command/command-icons.constants.ts`, used by eleven files outside the
   bar) stays, so `command-icons-vocabulary.guard.spec.ts` and `icon-command-global-only.guard.spec.ts` need no change; moving the whole
   app to the library's `COMMAND_ICONS` is a separate step, not part of the bar.
+
+### Pin e4ef60998fb15ac01028100a8bc04f8cb228d682: library renamed to CogiArt.Common, text contrast (2026-12-21)
+
+The pin moved from bb298af to e4ef609 (library main of 2026-12-21, 16 commits). Two kinds of change: the library carries its own rename (projects, packages and paths now carry the CogiArt family name; Auditus references the new names after its own rename in the same step) and the text tokens now reach WCAG AA in every theme (`989d03f`) with a shared contrast guard (`e4ef609`). The error, link and inactive text colours are slightly darker than before; The app specs and the screenshots of the rename step are the check; whether an Auditus spec pins one of these colours is settled by the Ui test run.

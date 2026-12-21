@@ -1,6 +1,6 @@
 # Local cleanup of German dictation: running the service
 
-Distill can smooth German dictation in the assistant bar with a small local model (switch "Diktat glätten (lokal)", off by
+Auditus can smooth German dictation in the assistant bar with a small local model (switch "Diktat glätten (lokal)", off by
 default; behaviour and API in `docs/api.md`, section "Local cleanup of German dictation"). This page is only about running the
 model service on the own computer. No binary and no model file belongs in this repository.
 
@@ -23,21 +23,21 @@ model service on the own computer. No binary and no model file belongs in this r
 - `--jinja` is required (the chat template of the model, thinking switched off per request).
 - `-t 6` (six threads, as in the measurement); one slot (`-np 1`) is enough for one owner.
 - Do **not** use `--spec-type ngram-cache` (measured without it; owner decision 2026-12-12).
-- Bind to `127.0.0.1` (or a private address). Distill only uses a local address; a public one counts as not configured.
-- The port is free to choose; Distill learns it from the configuration only.
+- Bind to `127.0.0.1` (or a private address). Auditus only uses a local address; a public one counts as not configured.
+- The port is free to choose; Auditus learns it from the configuration only.
 
 Check: `curl http://127.0.0.1:8090/health` answers `{"status":"ok"}` once the model is loaded (a few seconds).
 
-## Tell Distill the address
+## Tell Auditus the address
 
-In `Klacks.Distill.Api/appsettings.Development.json` (development) or the environment of the server:
+In `CogiArt.Auditus.Api/appsettings.Development.json` (development) or the environment of the server:
 
 ```json
-"Distill": { "Speech": { "CleanupUrl": "http://127.0.0.1:8090/" } }
+"Auditus": { "Speech": { "CleanupUrl": "http://127.0.0.1:8090/" } }
 ```
 
-Environment form: `Distill__Speech__CleanupUrl=http://127.0.0.1:8090/`. Optionally `Distill:Speech:CleanupModel` (default
-`openwhispr-text-edit-2b`; llama-server serves whatever model it loaded). After a restart of Distill the card
+Environment form: `Auditus__Speech__CleanupUrl=http://127.0.0.1:8090/`. Optionally `Auditus:Speech:CleanupModel` (default
+`openwhispr-text-edit-2b`; llama-server serves whatever model it loaded). After a restart of Auditus the card
 "Spracherkennung" offers the switch; it shows when the service does not answer.
 
 ## Timing

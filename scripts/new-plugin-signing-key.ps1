@@ -5,17 +5,17 @@
 <#
 .SYNOPSIS
 Creates the publisher key of the channel plugins (ECDSA P-256), stores the private key ONLY as the secret
-DISTILL_PLUGIN_SIGNING_KEY of the GitHub environment distill-plugin-signing and writes the public key into deploy/distill-plugin-signing.pub,
-which is compiled into Distill.
+AUDITUS_PLUGIN_SIGNING_KEY of the GitHub environment auditus-plugin-signing and writes the public key into deploy/auditus-plugin-signing.pub,
+which is compiled into Auditus.
 
 .DESCRIPTION
-When the environment distill-plugin-signing does not exist yet, creates it (through `gh api`): the repository owner as required reviewer
+When the environment auditus-plugin-signing does not exist yet, creates it (through `gh api`): the repository owner as required reviewer
 (every signing run waits for the owner's approval) and deployment branches limited to main, so a branch pushed by anyone with write access
 cannot reach the key. An existing environment is never changed: its rules are only read, and a missing reviewer or branch rule is
 reported as a warning. The private key goes straight from memory to `gh secret set` on standard input; it is never written to a
 file and never printed. Prints only the public key (base64 SubjectPublicKeyInfo). Commit and push the changed
-deploy/distill-plugin-signing.pub afterwards, then sign the packages with the workflow plugin-sign, started on main.
-Distill refuses a package signed with another key than the built-in one, an installed package too, so after a new key every package must
+deploy/auditus-plugin-signing.pub afterwards, then sign the packages with the workflow plugin-sign, started on main.
+Auditus refuses a package signed with another key than the built-in one, an installed package too, so after a new key every package must
 be signed and installed again; the script therefore refuses to replace an existing key or secret unless -Replace is given. Needs gh signed in with admin rights on the repository.
 
 .PARAMETER Repository
@@ -25,16 +25,16 @@ The GitHub repository that holds the environment and the secret.
 Allows replacing an existing key and secret (key rotation).
 #>
 param(
-    [string] $Repository = 'HeribertG/Klacks.Distill',
+    [string] $Repository = 'CogiArt/CogiArt.Auditus',
     [switch] $Replace
 )
 
 $ErrorActionPreference = 'Stop'
-$secretName = 'DISTILL_PLUGIN_SIGNING_KEY'
-$environmentName = 'distill-plugin-signing'
+$secretName = 'AUDITUS_PLUGIN_SIGNING_KEY'
+$environmentName = 'auditus-plugin-signing'
 $mainBranch = 'main'
 $environmentPath = "repos/$Repository/environments/$environmentName"
-$publicKeyFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy/distill-plugin-signing.pub'
+$publicKeyFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy/auditus-plugin-signing.pub'
 
 if ((Test-Path -LiteralPath $publicKeyFile) -and -not [string]::IsNullOrWhiteSpace([string](Get-Content -Raw -LiteralPath $publicKeyFile)) -and -not $Replace) {
     throw "$publicKeyFile already holds a key. Use -Replace to rotate it (packages signed with the old key are then refused)."
@@ -78,7 +78,7 @@ try {
     $publicKey = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo())
     [System.IO.File]::WriteAllText($publicKeyFile, "$publicKey`n")
     Write-Output "Secret $secretName set in the environment $environmentName of $Repository."
-    Write-Output "Public key (written to deploy/distill-plugin-signing.pub):"
+    Write-Output "Public key (written to deploy/auditus-plugin-signing.pub):"
     Write-Output $publicKey
 }
 finally {

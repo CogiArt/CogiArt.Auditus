@@ -1,0 +1,11 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+namespace CogiArt.Auditus.Api.Domain.Enums;
+
+public enum UpdateOwnerNotificationSettingsResult
+{
+    Updated = 0,
+    LanguageRefused = 1,
+    BotTokenRefused = 3,
+    BotUnreachable = 4,
+}

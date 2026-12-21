@@ -1,7 +1,7 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #Requires -Version 7
 
-# Forgotten Distill password: removes the one owner account directly in the database, so that the first-start setup appears again
+# Forgotten Auditus password: removes the one owner account directly in the database, so that the first-start setup appears again
 # (in the browser and in smoke-setup.ps1). Local access to this machine's database is the proof of ownership. Mailboxes, notes,
 # bulk and failed messages, LLM providers with their keys and all settings stay untouched; every open session ends at once, because
 # the session rows (owner_session) and the MCP tokens belong to the owner row and are deleted with it. The authenticator (its secret
@@ -10,7 +10,7 @@
 # of the sign-in brake is lifted (auth_throttle is emptied) and one row "SignInReset" is written to the sign-in log (sign_in_event,
 # which stays otherwise). The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
-# database other than "distill" is refused.
+# database other than "auditus" is refused.
 #
 # -Pruefen: only check the connection and whether an owner exists; change nothing.
 
@@ -18,11 +18,11 @@ param([switch]$Pruefen)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'DistillApi.ps1')
+. (Join-Path $PSScriptRoot 'AuditusApi.ps1')
 
-$projectPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'Klacks.Distill.Api'
+$projectPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'CogiArt.Auditus.Api'
 $connectionStringKey = 'ConnectionStrings:Default'
-$allowedDatabase = 'distill'
+$allowedDatabase = 'auditus'
 $defaultHost = 'localhost'
 $defaultPort = '5432'
 $psqlSearchPatterns = @('C:\PostgreSQL\*\bin\psql.exe', 'C:\Program Files\PostgreSQL\*\bin\psql.exe')
@@ -41,18 +41,18 @@ $databaseKeys = @('Database')
 $userKeys = @('Username', 'User ID', 'User Name', 'UserId')
 $passwordKeys = @('Password')
 
-function Get-DistillConnectionString {
+function Get-AuditusConnectionString {
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        Stop-DistillScript 'Das Programm "dotnet" wurde nicht gefunden. Installiere das .NET 10 SDK und öffne danach ein neues PowerShell-Fenster.'
+        Stop-AuditusScript 'Das Programm "dotnet" wurde nicht gefunden. Installiere das .NET 10 SDK und öffne danach ein neues PowerShell-Fenster.'
     }
     $lines = & dotnet user-secrets list --json --project $projectPath 2>$null
     if ($LASTEXITCODE -ne 0) {
-        Stop-DistillScript 'Die gespeicherten Einstellungen (User Secrets) des Api-Projekts konnten nicht gelesen werden.'
+        Stop-AuditusScript 'Die gespeicherten Einstellungen (User Secrets) des Api-Projekts konnten nicht gelesen werden.'
     }
     $json = (($lines | Where-Object { $_ -notmatch '^\s*//' }) -join "`n").Trim()
     $secrets = if ($json.StartsWith('{')) { ConvertFrom-Json -InputObject $json -AsHashtable } else { @{} }
     if (-not $secrets.ContainsKey($connectionStringKey) -or [string]::IsNullOrWhiteSpace([string]$secrets[$connectionStringKey])) {
-        Stop-DistillScript "In den User Secrets des Api-Projekts ist keine Datenbank-Verbindung eingetragen ($connectionStringKey)."
+        Stop-AuditusScript "In den User Secrets des Api-Projekts ist keine Datenbank-Verbindung eingetragen ($connectionStringKey)."
     }
     return [string]$secrets[$connectionStringKey]
 }
@@ -95,21 +95,21 @@ function Invoke-OwnerSql {
 }
 
 Write-Host ''
-Write-Host '=== Distill: Passwort zurücksetzen ===' -ForegroundColor Cyan
-Write-Host 'Dieses Skript entfernt das Auditus-Konto, also dein Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «distill».'
-Write-Host 'Danach verlangt Distill beim nächsten Öffnen im Browser oder in smoke-setup.ps1, dass du ein neues Passwort festlegst.'
+Write-Host '=== Auditus: Passwort zurücksetzen ===' -ForegroundColor Cyan
+Write-Host 'Dieses Skript entfernt das Auditus-Konto, also dein Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «auditus».'
+Write-Host 'Danach verlangt Auditus beim nächsten Öffnen im Browser oder in smoke-setup.ps1, dass du ein neues Passwort festlegst.'
 Write-Host 'Unverändert bleiben: deine Postfächer, alle Notizen, die abgelegten und aufgegebenen Mails, die KI-Anbieter mit ihren Schlüsseln und alle Einstellungen; nur Farbschema und Sprache der Oberfläche übernimmt die nächste Anmeldung aus dem Browser, in dem du dich anmeldest.'
 Write-Host 'Wer gerade angemeldet ist (Browser, Skripte), ist danach sofort abgemeldet, und alle Anmeldesperren nach falschen Passwörtern sind aufgehoben.'
-Write-Host 'Du darfst das, weil du Zugriff auf die Datenbank dieses Rechners hast; genau das ist hier der Nachweis, dass Distill dir gehört.'
+Write-Host 'Du darfst das, weil du Zugriff auf die Datenbank dieses Rechners hast; genau das ist hier der Nachweis, dass Auditus dir gehört.'
 Write-Host ''
 
 $builder = [System.Data.Common.DbConnectionStringBuilder]::new()
-$connectionString = Get-DistillConnectionString
+$connectionString = Get-AuditusConnectionString
 try {
     $builder.set_ConnectionString($connectionString)
 }
 catch {
-    Stop-DistillScript 'Die eingetragene Datenbank-Verbindung (User Secrets) ist nicht lesbar. Es wurde nichts geändert.'
+    Stop-AuditusScript 'Die eingetragene Datenbank-Verbindung (User Secrets) ist nicht lesbar. Es wurde nichts geändert.'
 }
 $connectionString = $null
 $script:dbName = Get-ConnectionPart $builder $databaseKeys
@@ -121,30 +121,30 @@ $builder.Clear()
 $builder = $null
 
 if ($script:dbName -cne $allowedDatabase) {
-    Stop-DistillScript ("Die eingetragene Datenbank heisst nicht «{0}». Dieses Skript ändert nur die Datenbank «{0}» und bricht deshalb ab; es wurde nichts geändert." -f $allowedDatabase)
+    Stop-AuditusScript ("Die eingetragene Datenbank heisst nicht «{0}». Dieses Skript ändert nur die Datenbank «{0}» und bricht deshalb ab; es wurde nichts geändert." -f $allowedDatabase)
 }
 if (-not $script:dbUser) {
-    Stop-DistillScript 'In der Datenbank-Verbindung fehlt der Benutzername. Es wurde nichts geändert.'
+    Stop-AuditusScript 'In der Datenbank-Verbindung fehlt der Benutzername. Es wurde nichts geändert.'
 }
 
 $script:psql = Find-Psql
 if (-not $script:psql) {
-    Stop-DistillScript 'Das Programm psql.exe (gehört zu PostgreSQL) wurde nicht gefunden. Es liegt meist unter C:\PostgreSQL\<Version>\bin. Es wurde nichts geändert.'
+    Stop-AuditusScript 'Das Programm psql.exe (gehört zu PostgreSQL) wurde nicht gefunden. Es liegt meist unter C:\PostgreSQL\<Version>\bin. Es wurde nichts geändert.'
 }
 
 $count = Invoke-OwnerSql $countSql
 if ($null -eq $count) {
-    Stop-DistillScript ("Die Datenbank «distill» auf {0}, Port {1}, war nicht erreichbar, oder die Tabelle für das Konto fehlt noch. Läuft PostgreSQL? Fehlt die Tabelle, starte die Auditus-API einmal mit start-distill.ps1; sie richtet die Datenbank beim Start ein. Es wurde nichts geändert." -f $script:dbHost, $script:dbPort)
+    Stop-AuditusScript ("Die Datenbank «auditus» auf {0}, Port {1}, war nicht erreichbar, oder die Tabelle für das Konto fehlt noch. Läuft PostgreSQL? Fehlt die Tabelle, starte die Auditus-API einmal mit start-auditus.ps1; sie richtet die Datenbank beim Start ein. Es wurde nichts geändert." -f $script:dbHost, $script:dbPort)
 }
 if ($count -eq 0) {
-    Write-Host 'Es gibt im Moment kein Distill-Passwort. Du kannst gleich ein neues festlegen: im Browser oder mit smoke-setup.ps1.' -ForegroundColor Green
+    Write-Host 'Es gibt im Moment kein Auditus-Passwort. Du kannst gleich ein neues festlegen: im Browser oder mit smoke-setup.ps1.' -ForegroundColor Green
     exit 0
 }
 if ($Pruefen) {
     Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Auditus-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green
     exit 0
 }
-if (-not (Read-DistillYesNo 'Das Auditus-Passwort jetzt zurücksetzen?' $false)) {
+if (-not (Read-AuditusYesNo 'Das Auditus-Passwort jetzt zurücksetzen?' $false)) {
     Write-Host 'Abgebrochen. Es wurde nichts geändert.' -ForegroundColor Yellow
     exit 0
 }
@@ -152,10 +152,10 @@ if (-not (Read-DistillYesNo 'Das Auditus-Passwort jetzt zurücksetzen?' $false))
 $removed = Invoke-OwnerSql $deleteSql
 $script:dbPassword = $null
 if ($null -eq $removed) {
-    Stop-DistillScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
+    Stop-AuditusScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
 }
 Write-Host 'Erledigt: Das Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
-Write-Host 'Den alten Eintrag «Distill» in deiner Authenticator-App kannst du löschen; er gilt nicht mehr.'
-Write-Host 'Als Nächstes: Öffne Distill im Browser oder starte smoke-setup.ps1 und lege ein neues Passwort fest (12 bis 128 Zeichen).'
+Write-Host 'Den alten Eintrag «Auditus» in deiner Authenticator-App kannst du löschen; er gilt nicht mehr.'
+Write-Host 'Als Nächstes: Öffne Auditus im Browser oder starte smoke-setup.ps1 und lege ein neues Passwort fest (12 bis 128 Zeichen).'
 Write-Host 'Die API musst du dafür nicht neu starten.'
 Write-Host 'Alle Einstellungen bleiben. Prüfe nach der Einrichtung, was ein Fremder geändert haben könnte: den Empfänger der Benachrichtigungen (Einstellungen, «Benachrichtigungen»), die KI-Anbieter und ihre Adressen (Einstellungen, «KI»), die Konten und die MCP-Einstellungen.' -ForegroundColor Yellow

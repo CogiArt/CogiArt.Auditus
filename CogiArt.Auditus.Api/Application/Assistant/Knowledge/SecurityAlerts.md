@@ -1,0 +1,30 @@
+# Security alerts
+
+Auditus sends the owner a Telegram message at once when something happens to the way into Auditus. It uses the same notification bot as the other notifications (Settings, card "Notifications"); there is no other channel.
+
+What is reported, each as its own message:
+- every successful sign-in, with its way (password, password and app code, password and recovery code, passkey);
+- the first setup, a password change, "sign out everywhere";
+- an authenticator app connected or removed, new recovery codes, a passkey added or removed, all locks lifted;
+- an AI provider added with an address of its own, or a provider's address moved to another host;
+- a channel plugin installed, updated, switched on or off or deleted (the message names the card "Kanal-Plugins", never a plugin);
+- the reset on the server;
+- the recovery way (recovery_way): a change announced by a session signed in with a recovery code, a reminder of each announced change and each passkey still in its wait (24 hours after and 2 hours before the wait ends, "cancel now"), and every cancel; these are never summed up; an announcement and a reminder end with a link to the cancel page (announced_changes);
+- the notification bot or chat replaced or removed (in the local mode also switching the notifications off): this alert goes to the old chat before the change, first on its own, then every alert still waiting, also beyond the hourly limit, so a stranger cannot silence the alert of his own sign-in. If the old chat cannot be reached, the change still happens and the alerts wait for the new chat. At most 20 such messages per hour, counted apart. In the local mode, with the switch already off, a change warns nobody (that was warned before). A message may rarely arrive twice;
+- a lock of the password sign-in or of the recovery-code sign-in for everybody after many wrong attempts.
+
+A single wrong password, a wrong code, a lock of one address and a confirmation of the sign-in are not reported; they stand in the sign-in log only.
+
+The message has fixed words only: what happened, the way, the device type and browser, the IP address and the time in Auditus' time zone, then one line on what to do when it was not the owner. That line fits the kind (check the passkeys, connect the own app again, the old recovery codes no longer work, set up the own bot again, check the server after a reset; for a sign-in "sign out everywhere and change the password"). It never holds a name, a password, a code or outside text.
+
+Rules:
+- at once, also at night: the quiet hours and the limit of one message every 2 hours do not apply, and an alert does not delay the other notifications;
+- at most 5 messages about sign-ins and changes and at most 2 about locks per hour (a summary counts as one message); the last message of a limit sums up the rest ("N more security events"), the details are in "My Profile", "Security: sign-ins";
+- the language is the owner's profile language;
+- without a working bot and paired chat nothing is sent; the alerts wait and go once a chat is paired again (alerts older than 6 hours then in one summary, except those of the recovery way); a warning on every page and on the card "Notifications" says so;
+- in the internet mode the switch "Notify over Telegram" cannot silence security alerts; only removing the bot or the chat stops them. In the local mode the switch stops them too;
+- Auditus looks back only 6 hours in the sign-in log.
+
+What to do with an alert the owner did not cause: sign out everywhere ("My Profile", under "Sign-in and security", "Signed-in devices"), change the password, check the passkeys and renew the recovery codes. A lock of the password sign-in means somebody tries passwords. A lock of the recovery-code sign-in counts only attempts with the right password: somebody knows the password, so change it at once.
+
+The assistant cannot read the sign-in log or the security alerts and cannot send, mute or change them.

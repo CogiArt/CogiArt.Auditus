@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "id": "github",
+      "type": "channel",
+      "version": "1.0.0",
+      "name": {
+        "de": "GitHub",
+        "en": "GitHub",
+        "fr": "GitHub",
+        "it": "GitHub"
+      },
+      "description": {
+        "de": "Benachrichtigungen an dich auf GitHub: Erwähnungen, Review-Anfragen, Zuweisungen und neue Aktivität in Threads, die du gestartet hast",
+        "en": "Notifications addressed to you on GitHub: mentions, review requests, assignments and activity on threads you started",
+        "fr": "Notifications qui vous sont adressées sur GitHub : mentions, demandes de revue, attributions et activité sur les fils que vous avez ouverts",
+        "it": "Notifiche a te indirizzate su GitHub: menzioni, richieste di revisione, assegnazioni e attività sui thread che hai aperto"
+      },
+      "author": "Klacks",
+      "licence": "AGPL-3.0-only",
+      "homepage": "https://github.com/CogiArt/CogiArt.Auditus",
+      "sha256": "a96a09a29914bc33e87aa9b21cb17e2149164108a9292cf8e62066b6dd43f2d6",
+      "size": 54288,
+      "signed": false,
+      "liveChecked": false,
+      "download": "github-1.0.0.zip"
+    },
+    {
+      "id": "hacker-news",
+      "type": "channel",
+      "version": "1.0.0",
+      "name": {
+        "de": "Hacker News (Beispiel)",
+        "en": "Hacker News (example)",
+        "fr": "Hacker News (exemple)",
+        "it": "Hacker News (esempio)"
+      },
+      "description": {
+        "de": "Antworten anderer auf deine eigenen Hacker-News-Beiträge, -Kommentare und -Umfragen",
+        "en": "Replies of other people to your own Hacker News stories, comments and polls",
+        "fr": "Réponses d'autres personnes à vos propres articles, commentaires et sondages sur Hacker News",
+        "it": "Risposte di altre persone ai tuoi articoli, commenti e sondaggi su Hacker News"
+      },
+      "author": "Klacks",
+      "licence": "AGPL-3.0-only",
+      "homepage": "https://github.com/CogiArt/CogiArt.Auditus",
+      "sha256": "e88ca493e6b79464e4dce9565827a8c25ca7205dec188c68cfc652c60a1964c2",
+      "size": 71824,
+      "signed": false,
+      "example": true,
+      "liveChecked": true,
+      "download": "hacker-news-1.0.0.zip"
+    }
+  ]
+}

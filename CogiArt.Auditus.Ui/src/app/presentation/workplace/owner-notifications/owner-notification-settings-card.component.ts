@@ -1,0 +1,176 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * Card "Benachrichtigungen" of the settings page: the switch for the messages over Telegram, the token of the owner's own bot, the
+ * pairing with the owner's chat (the child component), the quiet hours (read-only), where the channel stands and the test message.
+ * The address a message links to is not set here: Auditus finds it itself. The messages are written in the profile language: every
+ * save sends the language of the page, there is no own choice. A change of the switch is saved at once; the token with its own icon
+ * command, because it is sent once: the field is cleared as soon as the save is sent and the token is never kept in a signal. A save
+ * sends the stored values of the fields it does not change. While no bot is set up, an icon command asks the assistant
+ * how to set one up (a fixed question that names no token) and opens its transcript; it is disabled while a turn runs. The card
+ * provides the page services, so the data ends with it. While the bell's overview says that no security alert can reach the owner, a
+ * strong warning on top says that sign-ins and announced changes of the way in cannot be reported (F47).
+ * @param busy - A save is running
+ * @param testing - A test message is on its way
+ * @param errorKey - i18n key of the refusal of the last action; null when there is none
+ * @param testKey - i18n key of how the last test message ended; null before one was sent
+ * @param testSeconds - The seconds a refused test message names to wait; null when none
+ */
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { finalize, Observable } from 'rxjs';
+import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
+import { LanguageService } from '@cogiart/common/language';
+import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
+import { OwnerNotificationPairingService } from '../../../application/owner-notifications/owner-notification-pairing.service';
+import { OwnerNotificationSettingsPageService } from '../../../application/owner-notifications/owner-notification-settings-page.service';
+import { WriteResult } from '../../../application/shared/write-result.interface';
+import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
+import { OwnerNotificationStateKeys } from '../../../domain/constants/owner-notification-error-keys.constants';
+import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../../domain/constants/owner-notification-assistant.constants';
+import { OWNER_NOTIFICATION_MIN_HOURS_BETWEEN_MESSAGES, OwnerNotificationChannelState } from '../../../domain/constants/owner-notifications.constants';
+import { formatShortTimestamp } from '../../../domain/helpers/date-format.helper';
+import { isChannelProblem, ownerNotificationChannelStatusKey } from '../../../domain/helpers/owner-notification-channel-status.helper';
+import { OwnerNotificationSettings } from '../../../domain/models/owner-notifications/owner-notification-settings.interface';
+import { UpdateOwnerNotificationSettingsRequest } from '../../../domain/models/owner-notifications/update-owner-notification-settings-request.interface';
+import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
+import { NoAutofillDirective } from '../../shared/no-autofill/no-autofill.directive';
+import { ToastService } from '../../toast/toast.service';
+import { OWNER_NOTIFICATION_ICONS } from './owner-notification-icons.constants';
+import { OwnerNotificationPairingComponent } from './owner-notification-pairing.component';
+import { ExplanationComponent } from '../../shared/explanation/explanation.component';
+import { ExplainButtonComponent } from '../../shared/explain-button/explain-button.component';
+
+@Component({
+  selector: 'app-owner-notification-settings-card',
+  imports: [ExplainButtonComponent, TranslateModule, FaIconComponent, IconCommandDirective, NoAutofillDirective, OwnerNotificationPairingComponent, ExplanationComponent],
+  providers: [OwnerNotificationSettingsPageService, OwnerNotificationPairingService],
+  templateUrl: './owner-notification-settings-card.component.html',
+  styleUrl: './owner-notification-settings-card.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OwnerNotificationSettingsCardComponent implements OnInit {
+  protected readonly page = inject(OwnerNotificationSettingsPageService);
+  private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly uiLanguage = inject(LanguageService).language;
+  protected readonly turns = inject(AssistantTurnService);
+  private readonly overview = inject(OwnerNotificationOverviewService).overview;
+
+  protected readonly icons = OWNER_NOTIFICATION_ICONS;
+  protected readonly switchHintParams = { hours: OWNER_NOTIFICATION_MIN_HOURS_BETWEEN_MESSAGES };
+
+  protected readonly busy = signal(false);
+  protected readonly testing = signal(false);
+  protected readonly errorKey = signal<string | null>(null);
+  protected readonly testKey = signal<string | null>(null);
+  protected readonly testSeconds = signal<number | null>(null);
+
+  protected readonly statusKey = computed(() => {
+    const stored = this.page.settings();
+    return stored === null ? null : ownerNotificationChannelStatusKey(stored);
+  });
+  protected readonly alertsMissing = computed(() => this.overview()?.securityAlertsReady === false);
+  protected readonly notConfigured = computed(() => this.statusKey() === OwnerNotificationStateKeys.NOT_CONFIGURED);
+  protected readonly statusIsProblem = computed(() => {
+    const stored = this.page.settings();
+    return stored !== null && isChannelProblem(stored.channelState);
+  });
+  protected readonly canTest = computed(() => {
+    const stored = this.page.settings();
+    return stored !== null && stored.paired && stored.channelState === OwnerNotificationChannelState.READY && !this.busy() && !this.testing();
+  });
+  protected readonly lastSent = computed(() => {
+    const last = this.page.settings()?.lastSentUtc ?? null;
+    return last === null ? null : { time: formatShortTimestamp(last, this.uiLanguage(), Date.now()) };
+  });
+
+  ngOnInit(): void {
+    this.page.load();
+  }
+
+  protected onSwitch(input: HTMLInputElement): void {
+    const stored = this.page.settings();
+    if (stored === null || this.busy()) {
+      input.checked = stored?.telegramEnabled ?? input.checked;
+      return;
+    }
+    this.save(
+      { telegramEnabled: input.checked, language: this.uiLanguage(), botToken: null },
+      () => (input.checked = stored.telegramEnabled),
+    );
+  }
+
+  protected saveToken(input: HTMLInputElement): void {
+    const stored = this.page.settings();
+    const token = input.value.trim();
+    if (stored === null || this.busy() || token === '') return;
+    input.value = '';
+    this.save(
+      { telegramEnabled: stored.telegramEnabled, language: this.uiLanguage(), botToken: token },
+      () => undefined,
+    );
+  }
+
+  protected removeBot(): void {
+    const stored = this.page.settings();
+    if (stored === null || this.busy()) return;
+    this.save(
+      { telegramEnabled: stored.telegramEnabled, language: this.uiLanguage(), botToken: '' },
+      () => undefined,
+    );
+  }
+
+  protected sendTest(): void {
+    if (!this.canTest()) return;
+    this.testing.set(true);
+    this.testKey.set(null);
+    this.errorKey.set(null);
+    this.page
+      .sendTest()
+      .pipe(
+        finalize(() => this.testing.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (result.sessionEnded) return;
+        this.testKey.set(result.textKey);
+        this.testSeconds.set(result.seconds);
+      });
+  }
+
+  protected askAssistant(): void {
+    void this.turns.send(this.translate.instant(OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY));
+  }
+
+  protected statusParams(stored: OwnerNotificationSettings): Record<string, string> {
+    return { name: stored.botUserName ?? '', zone: stored.timeZoneId, hours: stored.quietHours };
+  }
+
+  private save(request: UpdateOwnerNotificationSettingsRequest, onRefused: () => void): void {
+    this.busy.set(true);
+    this.errorKey.set(null);
+    this.testKey.set(null);
+    this.watch(this.page.save(request), onRefused);
+  }
+
+  private watch(save: Observable<WriteResult>, onRefused: () => void): void {
+    save
+      .pipe(
+        finalize(() => this.busy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (result.sessionEnded) return;
+        if (result.errorKey !== null) {
+          this.errorKey.set(result.errorKey);
+          onRefused();
+          return;
+        }
+        this.toast.showSuccess(this.translate.instant(COMMON_SAVED_KEY));
+      });
+  }
+}

@@ -1,10 +1,10 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
-# distill-sm (Klacks.Distill.Helpers/sm): four native targets, each built twice (replicas 1 and 2, same fixed root), then the
+# auditus-sm (CogiArt.Auditus.Helpers/sm): four native targets, each built twice (replicas 1 and 2, same fixed root), then the
 # hashes of libsignal_ffi.a, of the helper and of the probe are compared. Each build job first runs go vet, go test (with -race
 # on Linux) and the Signal guard against the freshly built libsignal_ffi.a (inside the build scripts: the tests link it), then
-# checks the helper's build info and starts it once. Only hashes are kept. With release_tag (distill-sm-vYYYY.MM.N), the job draft
+# checks the helper's build info and starts it once. Only hashes are kept. With release_tag (auditus-sm-vYYYY.MM.N), the job draft
 # uploads the replica-1 binaries of the four targets, SHA256SUMS, THIRD-PARTY-NOTICES.txt and the signed manifest.json with
-# manifest.json.sig (sm/scripts/sign-release.sh, secret DISTILL_SM_SIGNING_KEY; Distill installs a newer helper only with it) as a
+# manifest.json.sig (sm/scripts/sign-release.sh, secret AUDITUS_SM_SIGNING_KEY; Auditus installs a newer helper only with it) as a
 # GitHub release DRAFT, but only when both replicas of every target are identical; the owner publishes it. Manual only.
 name: sm-build
 on:
@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Create a release draft with this tag (distill-sm-vYYYY.MM.N); empty: no draft'
+        description: 'Create a release draft with this tag (auditus-sm-vYYYY.MM.N); empty: no draft'
         type: string
         default: ''
 permissions:
@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: Klacks.Distill.Helpers/sm
+        working-directory: CogiArt.Auditus.Helpers/sm
     steps:
       - name: release tag format
         if: inputs.release_tag != ''
@@ -40,8 +40,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          if ! [[ "$RELEASE_TAG" =~ ^distill-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then
-            echo "release_tag must look like distill-sm-v2026.12.1, got: $RELEASE_TAG"
+          if ! [[ "$RELEASE_TAG" =~ ^auditus-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then
+            echo "release_tag must look like auditus-sm-v2026.12.1, got: $RELEASE_TAG"
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,28 +98,28 @@ jobs:
             os: windows
             arch: amd64
             root: 'C:\dsm'
-            exe: distill-sm.exe
+            exe: auditus-sm.exe
             probe: sm-probe.exe
           - target: windows-arm64
             runner: windows-11-arm
             os: windows
             arch: arm64
             root: 'C:\dsm'
-            exe: distill-sm.exe
+            exe: auditus-sm.exe
             probe: sm-probe.exe
           - target: linux-amd64
             runner: ubuntu-24.04
             os: linux
             arch: amd64
             root: /opt/dsm
-            exe: distill-sm
+            exe: auditus-sm
             probe: sm-probe
           - target: linux-arm64
             runner: ubuntu-24.04-arm
             os: linux
             arch: arm64
             root: /opt/dsm
-            exe: distill-sm
+            exe: auditus-sm
             probe: sm-probe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,15 +137,15 @@ jobs:
           dpkg-query -W -f='${Package} ${Version}\n' clang libclang-dev cmake ninja-build zlib1g-dev g++
           sudo mkdir -p /opt/dsm
           sudo chown "$(id -u):$(id -g)" /opt/dsm
-      # BuildVcs true (also the default of both scripts): distill-sm carries the commit, its time and vcs.modified, so builtUtc in
+      # BuildVcs true (also the default of both scripts): auditus-sm carries the commit, its time and vcs.modified, so builtUtc in
       # its hello is the commit time. The shallow checkout is enough for that; the scripts refuse a dirty tree.
       - name: build, vet, test and guard (windows)
         if: matrix.os == 'windows'
         shell: pwsh
-        run: ./Klacks.Distill.Helpers/sm/scripts/build-windows.ps1 -Arch ${{ matrix.arch }} -Root '${{ matrix.root }}' -BuildVcs true
+        run: ./CogiArt.Auditus.Helpers/sm/scripts/build-windows.ps1 -Arch ${{ matrix.arch }} -Root '${{ matrix.root }}' -BuildVcs true
       - name: build, vet, test and guard (linux)
         if: matrix.os == 'linux'
-        run: bash Klacks.Distill.Helpers/sm/scripts/build-linux.sh ${{ matrix.arch }} /opt/dsm true
+        run: bash CogiArt.Auditus.Helpers/sm/scripts/build-linux.sh ${{ matrix.arch }} /opt/dsm true
       # The committed Rust crate notices (sm/notices/rust-crates.json) must match the pinned libsignal: cargo fetch without a target
       # fills the registry for all four triples, the script then reads only local files (the upstream store is committed).
       - name: Rust crate notices drift (linux-amd64 r1)
@@ -153,8 +153,8 @@ jobs:
         run: |
           export RUSTUP_HOME=/opt/dsm/rustup CARGO_HOME=/opt/dsm/cargo PATH="/opt/dsm/cargo/bin:$PATH"
           (cd /opt/dsm/src/libsignal && cargo fetch --locked)
-          node Klacks.Distill.Helpers/sm/scripts/rust-notices.mjs /opt/dsm/src/libsignal "$RUNNER_TEMP/rust-crates.json"
-          committed=Klacks.Distill.Helpers/sm/notices/rust-crates.json
+          node CogiArt.Auditus.Helpers/sm/scripts/rust-notices.mjs /opt/dsm/src/libsignal "$RUNNER_TEMP/rust-crates.json"
+          committed=CogiArt.Auditus.Helpers/sm/notices/rust-crates.json
           if ! cmp -s "$committed" "$RUNNER_TEMP/rust-crates.json"; then
             keys() { node -e 'for (const e of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))) console.log(`${e.name}@${e.version} ${e.licence} ${(e.targets ?? []).join(",")} ${require("crypto").createHash("sha256").update(JSON.stringify(e.texts)).digest("hex").slice(0, 16)}`)' "$1"; }
             diff <(keys "$committed") <(keys "$RUNNER_TEMP/rust-crates.json") || true
@@ -178,7 +178,7 @@ jobs:
         if: matrix.os == 'windows' && matrix.replica == 1
         shell: pwsh
         run: |
-          $notices = 'Klacks.Distill.Helpers/sm/notices'
+          $notices = 'CogiArt.Auditus.Helpers/sm/notices'
           foreach ($e in (Get-Content -Raw "$notices/native.json" | ConvertFrom-Json)) {
             $inner = $e.archives."llvm-mingw_${{ matrix.arch }}"
             $file = Join-Path '${{ matrix.root }}\tc\llvm-mingw_${{ matrix.arch }}' $inner
@@ -195,27 +195,27 @@ jobs:
           $info = go version -m '${{ matrix.root }}\out\${{ matrix.exe }}'
           if ($LASTEXITCODE -ne 0) { throw 'go version -m failed' }
           $info | Where-Object { $_ -match '^\s+build\s' }
-          if ($info -match 'github\.com/mattn/go-sqlite3') { throw 'distill-sm links github.com/mattn/go-sqlite3: two drivers registering sqlite3 panic' }
-          if (-not ($info -match 'vcs\.modified=false')) { throw 'distill-sm has no vcs.modified=false: builtUtc would not be the commit time' }
-          if (-not ($info -match 'vcs\.time=')) { throw 'distill-sm has no vcs.time' }
+          if ($info -match 'github\.com/mattn/go-sqlite3') { throw 'auditus-sm links github.com/mattn/go-sqlite3: two drivers registering sqlite3 panic' }
+          if (-not ($info -match 'vcs\.modified=false')) { throw 'auditus-sm has no vcs.modified=false: builtUtc would not be the commit time' }
+          if (-not ($info -match 'vcs\.time=')) { throw 'auditus-sm has no vcs.time' }
       - name: helper build info (linux)
         if: matrix.os == 'linux'
         run: |
           info="$(go version -m '${{ matrix.root }}/out/${{ matrix.exe }}')"
           grep -E '^[[:space:]]+build[[:space:]]' <<<"$info"
           if grep -q 'github.com/mattn/go-sqlite3' <<<"$info"; then
-            echo "distill-sm links github.com/mattn/go-sqlite3: two drivers registering sqlite3 panic" >&2
+            echo "auditus-sm links github.com/mattn/go-sqlite3: two drivers registering sqlite3 panic" >&2
             exit 1
           fi
-          grep -q 'vcs.modified=false' <<<"$info" || { echo "distill-sm has no vcs.modified=false: builtUtc would not be the commit time" >&2; exit 1; }
-          grep -q 'vcs.time=' <<<"$info" || { echo "distill-sm has no vcs.time" >&2; exit 1; }
+          grep -q 'vcs.modified=false' <<<"$info" || { echo "auditus-sm has no vcs.modified=false: builtUtc would not be the commit time" >&2; exit 1; }
+          grep -q 'vcs.time=' <<<"$info" || { echo "auditus-sm has no vcs.time" >&2; exit 1; }
       - name: smoke, hello and bye (windows)
         if: matrix.os == 'windows'
         shell: pwsh
-        run: ./Klacks.Distill.Helpers/sm/scripts/smoke.ps1 -Exe '${{ matrix.root }}\out\${{ matrix.exe }}'
+        run: ./CogiArt.Auditus.Helpers/sm/scripts/smoke.ps1 -Exe '${{ matrix.root }}\out\${{ matrix.exe }}'
       - name: smoke, hello and bye (linux)
         if: matrix.os == 'linux'
-        run: bash Klacks.Distill.Helpers/sm/scripts/smoke.sh '${{ matrix.root }}/out/${{ matrix.exe }}'
+        run: bash CogiArt.Auditus.Helpers/sm/scripts/smoke.sh '${{ matrix.root }}/out/${{ matrix.exe }}'
       - name: provisioning check (windows, prints only the URL prefix)
         if: inputs.provisioning_check && matrix.replica == 1 && matrix.os == 'windows'
         shell: pwsh
@@ -236,12 +236,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\bin" | Out-Null
-          Copy-Item '${{ matrix.root }}\out\${{ matrix.exe }}' "$env:RUNNER_TEMP\bin\distill-sm-${{ matrix.target }}.exe"
+          Copy-Item '${{ matrix.root }}\out\${{ matrix.exe }}' "$env:RUNNER_TEMP\bin\auditus-sm-${{ matrix.target }}.exe"
       - name: release binary (linux r1)
         if: inputs.release_tag != '' && matrix.replica == 1 && matrix.os == 'linux'
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
-          cp '${{ matrix.root }}/out/${{ matrix.exe }}' "$RUNNER_TEMP/bin/distill-sm-${{ matrix.target }}"
+          cp '${{ matrix.root }}/out/${{ matrix.exe }}' "$RUNNER_TEMP/bin/auditus-sm-${{ matrix.target }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.release_tag != '' && matrix.replica == 1
         with:
@@ -267,9 +267,9 @@ jobs:
           short() { if [ -n "$1" ]; then echo "\`${1:0:16}\`"; else echo missing; fi; }
           status=0
           {
-            echo "## distill-sm reproducibility"
+            echo "## auditus-sm reproducibility"
             echo
-            echo "| target | libsignal_ffi.a r1 | r2 | distill-sm r1 | r2 | sm-probe r1 | r2 | distill-sm size | result |"
+            echo "| target | libsignal_ffi.a r1 | r2 | auditus-sm r1 | r2 | sm-probe r1 | r2 | auditus-sm size | result |"
             echo "|---|---|---|---|---|---|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
           for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
@@ -283,7 +283,7 @@ jobs:
               result="build missing"; status=1
             elif [ "$bin1" != "$bin2" ] || [ "$probe1" != "$probe2" ]; then
               result="binary differs"; status=1
-              echo "::error title=$target::a binary differs between the two builds (distill-sm $([ "$bin1" = "$bin2" ] && echo same || echo differs), sm-probe $([ "$probe1" = "$probe2" ] && echo same || echo differs))"
+              echo "::error title=$target::a binary differs between the two builds (auditus-sm $([ "$bin1" = "$bin2" ] && echo same || echo differs), sm-probe $([ "$probe1" = "$probe2" ] && echo same || echo differs))"
             elif [ "$ffi1" != "$ffi2" ]; then
               result="binary identical, libsignal_ffi.a differs"
               echo "::warning title=$target::libsignal_ffi.a differs between the two builds, the binary is identical"
@@ -291,7 +291,7 @@ jobs:
               result="identical"
             fi
             echo "| $target | $(short "$ffi1") | $(short "$ffi2") | $(short "$bin1") | $(short "$bin2") | $(short "$probe1") | $(short "$probe2") | ${size:-} | $result |" >> "$GITHUB_STEP_SUMMARY"
-            echo "$target: $result (distill-sm $bin1 / $bin2, sm-probe $probe1 / $probe2, ffi $ffi1 / $ffi2)"
+            echo "$target: $result (auditus-sm $bin1 / $bin2, sm-probe $probe1 / $probe2, ffi $ffi1 / $ffi2)"
           done
           exit "$status"
   # A draft only: nothing is published and no tag is created until the owner publishes it. The server deploy reads the draft.
@@ -302,7 +302,7 @@ jobs:
     timeout-minutes: 10
     # The signing key is an environment secret; the environment admits only runs of main and waits for the owner's approval
     # (scripts/new-sm-signing-key.ps1).
-    environment: distill-sm-signing
+    environment: auditus-sm-signing
     permissions:
       contents: write
     env:
@@ -311,7 +311,7 @@ jobs:
     steps:
       - name: release tag format
         run: |
-          if ! [[ "$RELEASE_TAG" =~ ^distill-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then echo "bad release_tag"; exit 1; fi
+          if ! [[ "$RELEASE_TAG" =~ ^auditus-sm-v[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then echo "bad release_tag"; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -329,18 +329,18 @@ jobs:
           value() { awk -F= -v k="$2" '$1 == k { sub(/\r$/, "", $2); print $2 }' "$1"; }
           cd release
           for target in windows-amd64 windows-arm64 linux-amd64 linux-arm64; do
-            file="distill-sm-$target"; case "$target" in windows-*) file="$file.exe" ;; esac
+            file="auditus-sm-$target"; case "$target" in windows-*) file="$file.exe" ;; esac
             want="$(value "../hashes/hashes-$target-r1/hashes.txt" bin_sha256)"
             got="$(sha256sum "$file" | awk '{ print $1 }')"
             if [ -z "$want" ] || [ "$got" != "$want" ]; then echo "::error title=$file::sha256 $got, compared build says $want"; exit 1; fi
           done
-          sha256sum distill-sm-* > SHA256SUMS
-          cp ../Klacks.Distill.Helpers/sm/THIRD-PARTY-NOTICES.txt .
+          sha256sum auditus-sm-* > SHA256SUMS
+          cp ../CogiArt.Auditus.Helpers/sm/THIRD-PARTY-NOTICES.txt .
           cat SHA256SUMS
       - name: sign the manifest
         env:
-          DISTILL_SM_SIGNING_KEY: ${{ secrets.DISTILL_SM_SIGNING_KEY }}
-        run: bash Klacks.Distill.Helpers/sm/scripts/sign-release.sh release "$RELEASE_TAG" "$(date -u +%F)" deploy/distill-sm-signing.pub
+          AUDITUS_SM_SIGNING_KEY: ${{ secrets.AUDITUS_SM_SIGNING_KEY }}
+        run: bash CogiArt.Auditus.Helpers/sm/scripts/sign-release.sh release "$RELEASE_TAG" "$(date -u +%F)" deploy/auditus-sm-signing.pub
       - name: no release and no tag with this name yet
         env:
           GH_TOKEN: ${{ github.token }}
@@ -361,21 +361,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          pin() { awk -v n="$1" '$1 == n { print $2 }' Klacks.Distill.Helpers/sm/scripts/pins.txt; }
+          pin() { awk -v n="$1" '$1 == n { print $2 }' CogiArt.Auditus.Helpers/sm/scripts/pins.txt; }
           {
-            echo "distill-sm, the linked-device helper of Klacks Distill, built from commit $GITHUB_SHA."
+            echo "auditus-sm, the linked-device helper of CogiArt Auditus, built from commit $GITHUB_SHA."
             echo
             echo "- Licence: AGPL-3.0-only; third-party notices in THIRD-PARTY-NOTICES.txt (keep it next to the binary)."
-            echo "- Source: https://github.com/$GH_REPO/tree/$GITHUB_SHA/Klacks.Distill.Helpers/sm"
+            echo "- Source: https://github.com/$GH_REPO/tree/$GITHUB_SHA/CogiArt.Auditus.Helpers/sm"
             echo "- libsignal $(pin libsignal_version) at $(pin libsignal_commit) (https://github.com/signalapp/libsignal, AGPL-3.0-only)"
             echo "- mautrix-signal at $(pin mautrix_commit) (https://github.com/mautrix/signal, AGPL-3.0-or-later)"
             echo "- Reproducible: two independent builds per target produced identical binaries (sm-build run $GITHUB_RUN_ID)."
-            echo "- Check the download against SHA256SUMS; manifest.json is signed by the Distill project (manifest.json.sig)."
-            echo "- Installation: Klacks.Distill.Helpers/README.md."
+            echo "- Check the download against SHA256SUMS; manifest.json is signed by the Auditus project (manifest.json.sig)."
+            echo "- Installation: CogiArt.Auditus.Helpers/README.md."
           } > notes.md
           echo "started=true" >> "$GITHUB_OUTPUT"
-          gh release create "$RELEASE_TAG" --draft --latest=false --target "$GITHUB_SHA" --title "distill-sm $RELEASE_TAG" \
-            --notes-file notes.md release/distill-sm-* release/SHA256SUMS release/THIRD-PARTY-NOTICES.txt \
+          gh release create "$RELEASE_TAG" --draft --latest=false --target "$GITHUB_SHA" --title "auditus-sm $RELEASE_TAG" \
+            --notes-file notes.md release/auditus-sm-* release/SHA256SUMS release/THIRD-PARTY-NOTICES.txt \
             release/manifest.json release/manifest.json.sig
           summary="$(gh release view "$RELEASE_TAG" --json isDraft,assets --jq '"\(.isDraft) \(.assets | length)"')"
           echo "draft and asset count: $summary"
