@@ -51,6 +51,17 @@ public class AuditusKnowledgeCatalogueTests
         embedded.Distinct().Count().ShouldBe(embedded.Count);
     }
 
+    [Test]
+    public void The_nugget_on_connected_apps_says_what_travels_and_what_disconnecting_cannot_take_back()
+    {
+        var text = _knowledge.Read(AuditusKnowledgeTopic.ConnectedApps);
+
+        text.ShouldContain("API key");
+        text.ShouldContain("fresh sign-in");
+        text.ShouldContain("10 minutes");
+        text.ShouldContain("replace the keys at the providers");
+    }
+
     [TestCaseSource(nameof(Topics))]
     public void A_nugget_is_a_short_text_that_is_not_blank(AuditusKnowledgeTopic topic)
     {

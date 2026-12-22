@@ -7,10 +7,11 @@ What is reported, each as its own message:
 - the first setup, a password change, "sign out everywhere";
 - an authenticator app connected or removed, new recovery codes, a passkey added or removed, all locks lifted;
 - an AI provider added with an address of its own, or a provider's address moved to another host;
+- an app connected (connected_apps);
 - a channel plugin installed, updated, switched on or off or deleted (the message names the card "Kanal-Plugins", never a plugin);
 - the reset on the server;
 - the recovery way (recovery_way): a change announced by a session signed in with a recovery code, a reminder of each announced change and each passkey still in its wait (24 hours after and 2 hours before the wait ends, "cancel now"), and every cancel; these are never summed up; an announcement and a reminder end with a link to the cancel page (announced_changes);
-- the notification bot or chat replaced or removed (in the local mode also switching the notifications off): this alert goes to the old chat before the change, first on its own, then every alert still waiting, also beyond the hourly limit, so a stranger cannot silence the alert of his own sign-in. If the old chat cannot be reached, the change still happens and the alerts wait for the new chat. At most 20 such messages per hour, counted apart. In the local mode, with the switch already off, a change warns nobody (that was warned before). A message may rarely arrive twice;
+- the notification bot or chat replaced or removed (in the local mode also switching the notifications off): this alert goes to the old chat before the change, first on its own, then every alert still waiting, also beyond the hourly limit, so a stranger cannot silence the alert of his own sign-in. If the old chat cannot be reached, the change still happens and the alerts wait for the new chat. At most 20 such messages per hour, counted apart. In the local mode with the switch already off, a change warns nobody. It may arrive twice;
 - a lock of the password sign-in or of the recovery-code sign-in for everybody after many wrong attempts.
 
 A single wrong password, a wrong code, a lock of one address and a confirmation of the sign-in are not reported; they stand in the sign-in log only.

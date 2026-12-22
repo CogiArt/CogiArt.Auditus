@@ -40,6 +40,7 @@ const MICROSOFT_SETTINGS = '/api/microsoft-sign-in/settings';
 const SENDER_BLOCK_RULES = '/api/sender-block-rules';
 const PRIVATE_DESTINATIONS = '/api/private-destinations';
 const SETTINGS_URL = '/settings';
+const CONNECTED_APPS = '/api/app-link/clients';
 const I18N_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'assets', 'i18n');
 
 describe('SettingsComponent', () => {
@@ -57,6 +58,7 @@ describe('SettingsComponent', () => {
     http.expectOne(PIPELINE_STATUS).flush(dashboardStatus());
     http.expectOne(BRIEFING_SETTINGS).flush(briefingSettingsOf());
     http.expectOne(ACCOUNTS).flush([]);
+    http.expectOne(CONNECTED_APPS).flush({ locked: false, linked: false, clients: [] });
   };
 
   const answerSpeech = (): void => {
@@ -118,6 +120,7 @@ describe('SettingsComponent', () => {
       TestBed.inject(NgbModal).dismissAll();
       answerLinkedDeviceReads(http);
       answerChannelPluginReads(http);
+      for (const request of http.match(CONNECTED_APPS).filter((entry) => !entry.cancelled)) request.flush({ locked: false, linked: false, clients: [] });
       answerMcpReads(http);
       for (const request of http.match(LLM_ADMINISTRATION).filter((entry) => !entry.cancelled)) request.flush({ providerSettingsLocked: false });
       http.verify();

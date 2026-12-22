@@ -5,6 +5,16 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-23: connected apps can use Auditus' AI providers
+
+- Für dich: In den Einstellungen, Bereich «KI», gibt es die Karte «Verbundene Apps». Mit einem Code holt sich eine andere
+  CogiArt-App deine KI-Anbieter samt Schlüsseln; du trägst sie nur noch in Auditus ein.
+- Live prüfen (nur du kannst es): Code erzeugen, in der zweiten App einfügen (deren Seite ist noch nicht in Auditus enthalten),
+  Telegram-Alarm abwarten, App wieder trennen. Ein Server braucht dafür die neue Datenbank-Migration (läuft beim Start).
+- Dodi: neues Thema «connected_apps», Security-Alerts ergänzt.
+- Technical: library area AppLink with `SourceEnabled` only; routes `api/app-link/*`; migration `AppLinkClients` (table
+  `app_link_client`, sign-in event kind 26); one new request-guard exception (POST `api/app-link/exchange`, exact path).
+
 ### 2026-12-22: theme, language and reading aloud across windows (pin 1a79f77)
 
 - Für dich: Stellst du Thema oder Sprache in einem Fenster um, ziehen die anderen offenen Fenster von selbst nach. Vorgelesen wird in

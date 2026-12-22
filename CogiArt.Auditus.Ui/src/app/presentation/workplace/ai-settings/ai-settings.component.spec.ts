@@ -52,6 +52,7 @@ describe('AiSettingsComponent', () => {
     http.expectOne('/api/settings/polling').flush(pollingSettingsOf());
     http.expectOne('/api/pipeline/status').flush(dashboardStatus());
     http.expectOne('/api/settings/briefing').flush(briefingSettingsOf());
+    http.expectOne('/api/app-link/clients').flush({ locked: false, linked: false, clients: [] });
   };
 
   afterEach(() => {
@@ -115,7 +116,7 @@ describe('AiSettingsComponent', () => {
     expect(textOf(host.querySelector('app-models-card .rows'))).toContain('deepseek-chat');
   });
 
-  it('lays the six small cards out in one row that wraps with the width, the log of the model update last', async () => {
+  it('lays the seven small cards out in one row that wraps with the width, the log of the model update last', async () => {
     await create();
     await answer();
 
@@ -127,6 +128,7 @@ describe('AiSettingsComponent', () => {
       'app-general-settings-card',
       'app-polling-settings-card',
       'app-briefing-settings-card',
+      'kc-app-link-clients-card',
       'app-sync-log-card',
     ]);
     expect(Array.from(rows[0].children).every((card) => card.classList.contains('container-setting-small'))).toBe(true);

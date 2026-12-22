@@ -574,3 +574,12 @@ The pin moved from 774c34a to 4f18a42. Auditus takes the pill form of the shared
 
 Base of the shared AI provider settings (AppLink source). `origin/main` of the library was already one commit further (`e833868`,
 bar text hand-over) when this pin was set; it is not taken.
+
+### AppLink: Auditus is a source of the shared AI provider settings (2026-12-23)
+
+Auditus switches on `AppLink.SourceEnabled` only. Own parts: the reader over its own provider tables, the alarm (sign-in log kind
+`AppConnected`), the cookie scheme with `UnrestrictedSessionRequirement.PolicyName` as fresh sign-in, one exact-path request-guard
+exception for the exchange, and the card in the AI section (its step-up runs through `freshSignInInterceptor`; the library's own
+step-up form is never shown, its sign-in routes do not exist here). The source stays on even without an address a linked app could
+reach (the library refuses a model with the table and the source off); such an installation creates no codes. Open for the security
+review: a sign-in reset or "sign out everywhere" does not disconnect connected apps (MCP tokens behave the same).
