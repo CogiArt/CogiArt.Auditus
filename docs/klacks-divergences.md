@@ -561,3 +561,7 @@ The pin moved from bb298af to e4ef609 (library main of 2026-12-21, 16 commits). 
 ### Pin ee00ce0e8a70b2c7e41d362762652f3d8222ee1a: Atrium registry schema with the optional shell object (2026-12-21)
 
 The pin moved from e4ef609 to ee00ce0 (one library commit). It only pins the Atrium registry schema with the optional `shell` object (schema file, sample and pin note in the library, plus one reader test there). Auditus does not read the registry, so nothing changed in Auditus code.
+
+### Pin 774c34a: shell detection, a hidden window ends the recording (2026-12-22)
+
+The pin moved from ee00ce0 to 774c34a (four library commits): `KcShellHostService` detects the Ianus marker (with a shell detection guard), a hidden window ends a running recording and drops a starting one, and the AI settings card no longer warns about a missing default model while every task runs on its own model. The full UI suite passed unchanged apart from the residue guard, which was already red on this machine (untracked `.claude/` folder, git-ignored chunks in `Api/wwwroot`).
