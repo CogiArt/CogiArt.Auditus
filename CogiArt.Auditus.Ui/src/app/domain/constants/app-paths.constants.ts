@@ -16,6 +16,8 @@ export const AppPaths = {
   THIRD_PARTY_LICENCES: 'licence/third-party',
   IMPRINT: 'imprint',
   PRIVACY: 'privacy',
+  BAR: 'bar',
+  PANEL: 'panel',
 } as const;
 
 export const SETTINGS_ACCOUNTS_FRAGMENT = 'accounts';
@@ -27,3 +29,5 @@ export const DEFAULT_SIGNED_IN_URL = '/dashboard';
 export const LOGIN_URL = '/login';
 export const SETUP_URL = '/setup';
 export const RETURN_URL_PARAMETER = 'returnUrl';
+export const BAR_URL = '/bar';
+export const PANEL_URL = '/panel';

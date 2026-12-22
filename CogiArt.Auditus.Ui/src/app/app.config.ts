@@ -9,6 +9,8 @@
  * library's texts merged with Auditus' static language files (Auditus' text wins; only the chosen language, with the build key of
  * src/build-info.ts) and the start of the theme and language preferences. The first page waits until the language file is loaded.
  * The hint of the library that the local speech service does not answer opens the speech section of the settings (SpeechSettingsOpenerService).
+ * Inside the client shell every window but the input bar shows the bar's assistant turn (assistantTurnServiceFactory), and the
+ * windows keep their sign-in in step (AssistantSessionSyncService).
  * Before the router starts, the setup code of a setup link leaves the address (SetupLinkCodeService).
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
@@ -20,6 +22,9 @@ import { ThemeService } from '@cogiart/common/theme';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { BUILD_INFO_VALUE } from '../build-info';
 import { routes } from './app.routes';
+import { AssistantSessionSyncService } from './application/assistant/assistant-session-sync.service';
+import { assistantTurnServiceFactory } from './application/assistant/assistant-turn-service.factory';
+import { AssistantTurnService } from './application/assistant/assistant-turn.service';
 import { OwnerNotificationLanguageSyncService } from './application/owner-notifications/owner-notification-language-sync.service';
 import { SpeechSettingsOpenerService } from './application/speech/speech-settings-opener.service';
 import { setupPlaybookRefreshInterceptor } from './application/setup-playbook/setup-playbook-refresh.interceptor';
@@ -59,6 +64,7 @@ export const appConfig: ApplicationConfig = {
     provideCogiArtCommon(AUDITUS_COGIART_COMMON_CONFIG),
     { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
+    { provide: AssistantTurnService, useFactory: assistantTurnServiceFactory },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },
@@ -66,6 +72,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAppInitializer(() => {
       inject(SetupLinkCodeService).capture();
+      inject(AssistantSessionSyncService).start();
       inject(ThemeService).start();
       return inject(LanguageService).start();
     }),
