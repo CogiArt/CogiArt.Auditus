@@ -1,10 +1,15 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The Auditus logo (the owner's drawing: a funnel with a falling drop in a ring), coloured like the sister product's logo:
- * the ring in the selection colour of the active theme, the funnel (pale) and the drop (full strength) in its standard icon colour.
+ * The Auditus logo: the owner's ear (the paths of the library's listening role icon, KcIconEarComponent) in a ring. The ring is
+ * painted in the selection colour of the active theme, the ear in its standard icon colour. The ear is scaled about the box centre
+ * so that it keeps its distance to the ring. scripts/generate-favicons.mjs reads the two paths from this file.
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+
+const BOX_CENTRE = 12;
+const EAR_SCALE = 0.85;
+const EAR_STROKE_WIDTH = 1.5;
 
 @Component({
   selector: 'app-icon-logo',
@@ -17,10 +22,22 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     focusable="false"
   >
     <circle class="logo-ring" cx="12" cy="12" r="10.75" fill="none" stroke-width="2.25" opacity="0.6" />
-    <path class="logo-mark" opacity="0.4" d="M7.25 7.5h9.5l-3.75 4.75v3.25h-2v-3.25L7.25 7.5z" />
-    <path class="logo-mark" d="M12 16.5c0 0 1 1.15 1 1.7a1 1 0 0 1-2 0c0-.55 1-1.7 1-1.7z" />
+    <g
+      class="logo-mark"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      [attr.stroke-width]="earStrokeWidth"
+      [attr.transform]="earTransform"
+    >
+      <path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 2.5-1.5 3.9-2.6 5.2-.9 1.1-1.3 2.1-1.5 3.2a2.1 2.1 0 0 1-4.1.1" />
+      <path d="M10 9.5a2.3 2.3 0 0 1 4.4 1c0 1.3-.9 2.1-1.6 3-.5.7-.8 1.3-.8 2" />
+    </g>
   </svg>`,
   styleUrl: './icon-logo.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IconLogoComponent {}
+export class IconLogoComponent {
+  protected readonly earStrokeWidth = EAR_STROKE_WIDTH / EAR_SCALE;
+  protected readonly earTransform = `translate(${BOX_CENTRE} ${BOX_CENTRE}) scale(${EAR_SCALE}) translate(-${BOX_CENTRE} -${BOX_CENTRE})`;
+}

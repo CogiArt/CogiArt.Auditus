@@ -2,9 +2,11 @@
 
 /**
  * Guard for the browser tab icons: index.html links favicon.ico (32 px), favicon.svg and apple-touch-icon.png (180 px) instead of
- * an empty data: icon, the files lie in public/, the build copies public/ to the root of the output, the SVG carries the funnel
- * and drop paths of the logo component, and the production build checks the files against scripts/generate-favicons.mjs.
+ * an empty data: icon, the files lie in public/, the build copies public/ to the root of the output, the SVG icons carry the ear
+ * paths of the logo component (not the former funnel), and scripts/generate-favicons.mjs reproduces every derived icon; the
+ * production build checks those in public/.
  */
+import { execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -15,6 +17,9 @@ const INDEX_FILE = resolve(UI_ROOT, 'src', 'index.html');
 const ANGULAR_FILE = resolve(UI_ROOT, 'angular.json');
 const PACKAGE_FILE = resolve(UI_ROOT, 'package.json');
 const LOGO_COMPONENT_FILE = resolve(UI_ROOT, 'src', 'app', 'presentation', 'icons', 'icon-logo.component.ts');
+const VECTOR_LOGO_FILE = resolve(UI_ROOT, 'src', 'assets', 'icons', 'auditus.svg');
+const GENERATOR_FILE = resolve(UI_ROOT, 'scripts', 'generate-favicons.mjs');
+const FORMER_FUNNEL_PATH_START = 'M7.25 7.5h9.5';
 const FAVICON_ICO = 'favicon.ico';
 const FAVICON_SVG = 'favicon.svg';
 const TOUCH_ICON = 'apple-touch-icon.png';
@@ -73,14 +78,23 @@ describe('favicon guard', () => {
     expect(touchIcon.readUInt32BE(PNG_HEIGHT_OFFSET)).toBe(TOUCH_ICON_SIZE);
   });
 
-  it('draws the SVG icon with the paths of the logo component', () => {
-    const svg = readFileSync(resolve(PUBLIC_FOLDER, FAVICON_SVG), 'utf-8');
-    const logoPaths = [...readFileSync(LOGO_COMPONENT_FILE, 'utf-8').matchAll(/\sd="([^"]+)"/g)].map((match) => match[1]);
+  it('draws both SVG icons with the ear paths of the logo component and without the former funnel', () => {
+    const logo = readFileSync(LOGO_COMPONENT_FILE, 'utf-8');
+    const logoPaths = [...logo.matchAll(/\sd="([^"]+)"/g)].map((match) => match[1]);
 
-    expect(logoPaths.length).toBeGreaterThan(0);
-    for (const path of logoPaths) {
-      expect(svg).toContain(`d="${path}"`);
+    expect(logoPaths).toHaveLength(2);
+    expect(logo).not.toContain(FORMER_FUNNEL_PATH_START);
+    for (const file of [resolve(PUBLIC_FOLDER, FAVICON_SVG), VECTOR_LOGO_FILE]) {
+      const svg = readFileSync(file, 'utf-8');
+      expect(svg).not.toContain(FORMER_FUNNEL_PATH_START);
+      for (const path of logoPaths) {
+        expect(svg).toContain(`d="${path}"`);
+      }
     }
+  });
+
+  it('reproduces every derived icon (tab, extension, Windows setup) from the logo', () => {
+    expect(() => execFileSync(process.execPath, [GENERATOR_FILE, '--check', '--all'], { stdio: 'pipe' })).not.toThrow();
   });
 
   it('checks the icons against their generator in the production build', () => {

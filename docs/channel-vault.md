@@ -32,7 +32,7 @@ das andere. Die Schritte stehen dort auch im Aufklapper «Erweiterung beschaffen
 2. In Chrome die Seite `chrome://extensions` öffnen (Edge: `edge://extensions`) und oben rechts den **Entwicklermodus** einschalten.
 3. Die Schaltfläche «Entpackte Erweiterung laden» anklicken (nicht ins Suchfeld tippen) und den entpackten Ordner wählen, in dem
    `manifest.json` liegt. Es soll kein Fehler erscheinen.
-4. Die Erweiterung über das Puzzle-Symbol neben der Adresszeile anheften; ihr Symbol ist der Trichter von Auditus.
+4. Die Erweiterung über das Puzzle-Symbol neben der Adresszeile anheften; ihr Symbol ist das Ohr von Auditus.
 5. Rechtsklick auf das Symbol, «Optionen»: Das ist die Verwaltungsseite.
 
 Nach einem Update von Auditus lädst du die ZIP-Datei neu herunter, ersetzt den Inhalt des Ordners und klickst auf

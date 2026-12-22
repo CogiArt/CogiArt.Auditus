@@ -22,7 +22,7 @@ Firefox-Erweiterungen annehmen). Mit dem alten Auditus scheitert in Firefox scho
 3. Auf **Entpackte Erweiterung laden** klicken und den entpackten Ordner wählen (der Ordner, in dem `manifest.json` liegt).
    - Erwartet: Die Karte «Auditus Kanal-Tresor» erscheint, **ohne roten Fehler**. Ein gelber Hinweis wäre zu notieren, ist aber kein
      Abbruchgrund.
-4. Das Würfel-Symbol (Erweiterungen) rechts oben anklicken und den Kanal-Tresor anheften. Das Trichter-Symbol von Auditus erscheint.
+4. Das Würfel-Symbol (Erweiterungen) rechts oben anklicken und den Kanal-Tresor anheften. Das Ohr-Symbol von Auditus erscheint.
 5. Weiter mit **Teil C** (gleich für beide Browser).
 
 ## Teil B: Firefox
@@ -46,7 +46,7 @@ Gut zu wissen für Firefox:
 
 1. **Koppeln vorbereiten.** In Auditus: Einstellungen, Karte «Kanal-Tresor», **Kopplungscode erzeugen**. Auditus zeigt die Adresse
    und einen Code (10 Minuten gültig, einmal nutzbar).
-2. **Verwaltungsseite öffnen.** Auf das Trichter-Symbol klicken; im kleinen Fenster das Symbol für die Verwaltungsseite anklicken
+2. **Verwaltungsseite öffnen.** Auf das Ohr-Symbol klicken; im kleinen Fenster das Symbol für die Verwaltungsseite anklicken
    (Tooltip nennt es). Die Verwaltungsseite öffnet sich als eigener Tab. Oben steht «Nicht mit Auditus verbunden».
 3. **Name prüfen.**
    - Opera: Im Feld für den Namen dieses Computers steht ein Vorschlag wie «Opera · Windows · x86-64» (bei einem ARM-PC «arm64»).
@@ -64,7 +64,7 @@ Gut zu wissen für Firefox:
 6. **Anmeldung speichern.** Plus-Symbol **Anmeldung hinzufügen**, Dienst «GitHub» wählen (die Login-Adresse wird vorgeschlagen),
    Benutzername und Passwort eingeben, speichern. Der Browser fragt nach der Erlaubnis für github.com: **Erlauben**.
    - Erwartet: grüne Bestätigung, die Anmeldung steht in der Liste (ohne Passwort).
-7. **Ausfüllen per Klick.** Einen neuen Tab mit `https://github.com/login` öffnen, dann auf das Trichter-Symbol klicken und **Diesen
+7. **Ausfüllen per Klick.** Einen neuen Tab mit `https://github.com/login` öffnen, dann auf das Ohr-Symbol klicken und **Diesen
    Tab ausfüllen** wählen (oder Strg+Umschalt+F; auf dem Mac Control+Umschalt+F).
    - Erwartet: Benutzername und Passwort stehen in den Feldern. **Nichts wird abgeschickt**; du klickst «Sign in» selbst (oder nicht).
    - Das Tastenkürzel lässt sich ändern: Opera/Chrome/Edge auf der Erweiterungsseite unter «Tastenkombinationen», Firefox unter
