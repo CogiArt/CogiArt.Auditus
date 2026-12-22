@@ -2,10 +2,20 @@
 
 /**
  * Whether the client shell loads the input bar and the panel again when it folds the bar. While it does, a fold loses a running
- * answer, an open card and typed text, so the bar refuses to fold then. THIS IS THE PLACE to change once the shell only hides on
- * fold (Ianus package I2, role flag keep_on_fold): make the factory answer false, and only if every installed shell does so,
- * because an older shell would lose that content again.
+ * answer, an open card and typed text, so the bar refuses to fold then. A newer shell says in its marker (shell contract 2)
+ * that folding only hides the windows (keepsOnFold: true); without that word the shell is taken to load them again.
  */
-import { InjectionToken } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { inject, InjectionToken } from '@angular/core';
+import { KC_SHELL_MARKER } from '@cogiart/common/core';
 
-export const SHELL_RELOADS_ON_FOLD = new InjectionToken<boolean>('SHELL_RELOADS_ON_FOLD', { providedIn: 'root', factory: () => true });
+const KEEPS_ON_FOLD = 'keepsOnFold';
+
+export const SHELL_RELOADS_ON_FOLD = new InjectionToken<boolean>('SHELL_RELOADS_ON_FOLD', {
+  providedIn: 'root',
+  factory: () => {
+    const view = inject(DOCUMENT).defaultView;
+    const marker: unknown = view === null ? null : Reflect.get(view, KC_SHELL_MARKER);
+    return !(typeof marker === 'object' && marker !== null && Reflect.get(marker, KEEPS_ON_FOLD) === true);
+  },
+});

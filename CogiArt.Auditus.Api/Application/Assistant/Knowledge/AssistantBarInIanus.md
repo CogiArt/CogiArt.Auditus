@@ -8,7 +8,7 @@ Signing in: without a session the bar shows "Sign in to Auditus to ask"; the but
 
 Switching Ianus to another role only hides the window: a running recording stops, the typed text stays. A spoken reply stops too.
 
-Folding the bar (the fold icon or Esc) loads bar and panel again, which would lose what is not finished. So the bar stays open while dictation or an answer runs, a card waits for a decision or unsent text is in the field, and it says which of these it is. Esc then only hides the panel. A lost connection or closing Ianus can still fold the bar.
+Folding the bar (the fold icon or Esc) only hides the windows in a current Ianus: text, a running answer and an open card stay until the bar is opened again. To start a new conversation, delete the history in the panel. An older Ianus loads bar and panel again on folding; there the bar stays open while dictation or an answer runs, a card waits for a decision or unsent text is in the field, says which, and Esc only hides the panel. A lost connection can still empty the bar there.
 
 Theme, language and speech settings changed in the text window reach the bar and the panel at once; talk mode and interruption are switched on there once the bar is visible and the microphone is allowed. The help icon of the notification card asks through the bar and is missing while the bar is not shown.
 
