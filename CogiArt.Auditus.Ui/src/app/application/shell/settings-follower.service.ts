@@ -21,6 +21,8 @@ import { AssistantBridgeSettings } from '../../domain/models/assistant-bridge/as
 import { AssistantBridgeChannel } from '../../infrastructure/broadcast/assistant-bridge.channel';
 import { ShellWindowService } from './shell-window.service';
 
+type SwitchesOn = Pick<AssistantBridgeSettings, 'talkMode' | 'bargeIn'>;
+
 @Injectable({ providedIn: 'root' })
 export class SettingsFollowerService {
   private readonly channel = inject(AssistantBridgeChannel);
@@ -32,7 +34,7 @@ export class SettingsFollowerService {
   private readonly shellWindow = inject(ShellWindowService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
-  private waiting: AssistantBridgeSettings | null = null;
+  private waiting: SwitchesOn = {};
   private started = false;
 
   start(followsSpeech = true): void {
@@ -57,27 +59,27 @@ export class SettingsFollowerService {
   private applyLook(settings: AssistantBridgeSettings): void {
     const theme = THEME_OPTIONS.find((option) => option.value === settings.theme)?.value;
     if (theme !== undefined && theme !== this.theme.theme()) this.theme.setTheme(theme);
-    const language = this.language.supported(settings.language);
+    const language = this.language.supported(settings.language ?? null);
     if (language !== undefined && language !== this.language.language()) this.language.setLanguage(language);
   }
 
-  private applySpeech(settings: AssistantBridgeSettings): void {
-    if (settings.pauseMs !== this.speech.pauseMs()) this.speech.setPauseMs(settings.pauseMs);
-    if (!settings.talkMode && this.speech.talkMode()) void this.speech.switchTalkMode(false);
-    if (!settings.bargeIn && this.speech.bargeIn()) void this.speech.switchBargeIn(false);
-    this.waiting = settings;
+  private applySpeech({ talkMode, bargeIn, pauseMs }: AssistantBridgeSettings): void {
+    if (pauseMs !== undefined && pauseMs !== this.speech.pauseMs()) this.speech.setPauseMs(pauseMs);
+    if (talkMode === false && this.speech.talkMode()) void this.speech.switchTalkMode(false);
+    if (bargeIn === false && this.speech.bargeIn()) void this.speech.switchBargeIn(false);
+    this.waiting = { talkMode: talkMode ?? this.waiting.talkMode, bargeIn: bargeIn ?? this.waiting.bargeIn };
     void this.switchOn();
     this.revision.changed();
   }
 
   private async switchOn(): Promise<void> {
-    const settings = this.waiting;
-    if (settings === null || this.document.visibilityState === 'hidden') return;
-    const talkMode = settings.talkMode && !this.speech.talkMode();
-    const bargeIn = settings.bargeIn && !this.speech.bargeIn();
+    const waiting = this.waiting;
+    if (this.document.visibilityState === 'hidden') return;
+    const talkMode = waiting.talkMode === true && !this.speech.talkMode();
+    const bargeIn = waiting.bargeIn === true && !this.speech.bargeIn();
     if (!talkMode && !bargeIn) return;
-    if (!(await this.microphone.microphoneGranted()) || this.waiting !== settings) return;
-    this.waiting = null;
+    if (!(await this.microphone.microphoneGranted()) || this.waiting !== waiting) return;
+    this.waiting = {};
     if (talkMode) await this.speech.switchTalkMode(true);
     if (bargeIn) await this.speech.switchBargeIn(true);
   }

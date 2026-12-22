@@ -112,7 +112,9 @@ export class BarComponent implements OnInit {
     effect(() => {
       this.settingsRevision();
       untracked(() => {
-        if (this.signedIn()) this.mic.refresh();
+        if (!this.signedIn()) return;
+        this.speech.refresh();
+        this.mic.refresh();
       });
     });
     effect(() => {

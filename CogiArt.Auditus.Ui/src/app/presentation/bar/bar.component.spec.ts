@@ -6,6 +6,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { KC_SPEECH_SETTINGS_OPENER } from '@cogiart/common/core';
+import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { SpeechInputController } from '@cogiart/common/speech/input/speech-input.controller';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
@@ -299,6 +300,17 @@ describe('BarComponent', () => {
     refresh.mockClear();
 
     window.dispatchEvent(new Event('focus'));
+    await settle(fixture);
+
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('reads voice and microphone state again when the speech settings were changed', async () => {
+    await create();
+    const refresh = speech['refresh'] as ReturnType<typeof vi.fn>;
+    refresh.mockClear();
+
+    TestBed.inject(SpeechSettingsRevisionService).changed();
     await settle(fixture);
 
     expect(refresh).toHaveBeenCalledOnce();

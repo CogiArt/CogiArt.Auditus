@@ -116,6 +116,32 @@ describe('the settings of the text window in the other windows', () => {
     expect(presets.bargeIn()).toBe(true);
   });
 
+  it('carries only what changed, so a later theme change never undoes talk mode chosen in the bar', async () => {
+    await open();
+    await bar.get(SpeechInputPreferencesService).switchTalkMode(true);
+
+    text.get(ThemeService).setTheme(text.get(ThemeService).theme() === 'dark' ? 'light' : 'dark');
+    await settled();
+
+    expect(bar.get(SpeechInputPreferencesService).talkMode()).toBe(true);
+    expect(localStorage.getItem('auditus.talk-mode')).toBe('on');
+  });
+
+  it('switches off again what still waits to be switched on', async () => {
+    await open();
+    granted = false;
+    await text.get(SpeechInputPreferencesService).switchTalkMode(true);
+    await settled();
+    await text.get(SpeechInputPreferencesService).switchTalkMode(false);
+    await settled();
+
+    granted = true;
+    window.dispatchEvent(new Event('focus'));
+    await settled();
+
+    expect(bar.get(SpeechInputPreferencesService).talkMode()).toBe(false);
+  });
+
   it('does nothing in a plain browser', async () => {
     await open(false);
 

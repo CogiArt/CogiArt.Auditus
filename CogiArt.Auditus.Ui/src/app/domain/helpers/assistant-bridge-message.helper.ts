@@ -50,12 +50,14 @@ const isState = (value: unknown): boolean =>
   isFlag(value['barVisible']) &&
   isTextOrNull(value['speechFailureKey']);
 
+const isAbsentOr = (value: unknown, is: (given: unknown) => boolean): boolean => value === undefined || is(value);
+
 const isSettings = (value: Fields): boolean =>
-  isId(value['theme']) &&
-  isId(value['language']) &&
-  isFlag(value['talkMode']) &&
-  isFlag(value['bargeIn']) &&
-  Number.isFinite(value['pauseMs']);
+  isAbsentOr(value['theme'], isId) &&
+  isAbsentOr(value['language'], isId) &&
+  isAbsentOr(value['talkMode'], isFlag) &&
+  isAbsentOr(value['bargeIn'], isFlag) &&
+  isAbsentOr(value['pauseMs'], Number.isFinite);
 
 const isCommand = (value: Fields): boolean => {
   switch (value['command']) {
