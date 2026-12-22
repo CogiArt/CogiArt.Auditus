@@ -7,7 +7,7 @@
  * save sends the language of the page, there is no own choice. A change of the switch is saved at once; the token with its own icon
  * command, because it is sent once: the field is cleared as soon as the save is sent and the token is never kept in a signal. A save
  * sends the stored values of the fields it does not change. While no bot is set up, an icon command asks the assistant
- * how to set one up (a fixed question that names no token) and opens its transcript; it is disabled while a turn runs. The card
+ * how to set one up (a fixed question that names no token) and opens its transcript; it is disabled while a turn runs, and hidden inside the client shell while the input bar is not there to take the question. The card
  * provides the page services, so the data ends with it. While the bell's overview says that no security alert can reach the owner, a
  * strong warning on top says that sign-ins and announced changes of the way in cannot be reported (F47).
  * @param busy - A save is running
@@ -29,7 +29,6 @@ import { OwnerNotificationSettingsPageService } from '../../../application/owner
 import { WriteResult } from '../../../application/shared/write-result.interface';
 import { COMMON_SAVED_KEY } from '../../../domain/constants/common-keys.constants';
 import { OwnerNotificationStateKeys } from '../../../domain/constants/owner-notification-error-keys.constants';
-import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../../domain/constants/owner-notification-assistant.constants';
 import { OWNER_NOTIFICATION_MIN_HOURS_BETWEEN_MESSAGES, OwnerNotificationChannelState } from '../../../domain/constants/owner-notifications.constants';
 import { formatShortTimestamp } from '../../../domain/helpers/date-format.helper';
 import { isChannelProblem, ownerNotificationChannelStatusKey } from '../../../domain/helpers/owner-notification-channel-status.helper';
@@ -143,7 +142,7 @@ export class OwnerNotificationSettingsCardComponent implements OnInit {
   }
 
   protected askAssistant(): void {
-    void this.turns.send(this.translate.instant(OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY));
+    void this.turns.askNotificationHelp();
   }
 
   protected statusParams(stored: OwnerNotificationSettings): Record<string, string> {

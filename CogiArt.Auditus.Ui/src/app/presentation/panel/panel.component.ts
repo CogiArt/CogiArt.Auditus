@@ -4,13 +4,16 @@
  * The panel /panel of the client shell: a window of its own, docked to the input bar, outside the page frame. It shows the
  * conversation with the action cards (the transcript component unchanged; inside the shell its turn is the mirror of the bar's) and
  * has no input. Its close command and Escape (outside an open dialog) hide the panel and tell the bar; the conversation stays in the
- * page for the next showing. It asks for no start greeting and no setup guide.
+ * page for the next showing. It also hides when the bar asks for it, and takes over theme and
+ * language changed in the text window. It asks for no start greeting and no setup guide.
  */
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, OnInit, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { AssistantPanelService } from '../../application/assistant/assistant-panel.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
+import { SettingsFollowerService } from '../../application/shell/settings-follower.service';
 import { AssistantTranscriptComponent } from '../surface/assistant-transcript/assistant-transcript.component';
 
 const PANEL_PAGE_CLASS = 'auditus-panel-page';
@@ -28,6 +31,8 @@ export class PanelComponent implements OnInit {
   private readonly turns = inject(AssistantTurnService);
   private readonly panel = inject(AssistantPanelService);
   private readonly modal = inject(NgbModal);
+  private readonly settings = inject(SettingsFollowerService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     const root = inject(DOCUMENT).documentElement;
@@ -40,6 +45,8 @@ export class PanelComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.settings.start(false);
+    this.panel.closeRequests.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.panel.close());
     this.turns.loadHistory();
   }
 

@@ -317,6 +317,27 @@ describe('OwnerNotificationSettingsCardComponent', () => {
       expect(turns.running()).toBe(false);
     });
 
+    it('is not offered while the input bar is not there to take the question', async () => {
+      await create(noBotSettings());
+
+      TestBed.inject(AssistantTurnService).barAvailable.set(false);
+      await settle(fixture);
+
+      expect(field('notifications-assistant-help')).toBeNull();
+    });
+
+    it('asks through the fixed command of the turn service, not as free text', async () => {
+      await create(noBotSettings());
+      const turns = TestBed.inject(AssistantTurnService);
+      const help = vi.spyOn(turns, 'askNotificationHelp').mockResolvedValue(true);
+      const send = vi.spyOn(turns, 'send');
+
+      field('notifications-assistant-help').click();
+
+      expect(help).toHaveBeenCalledOnce();
+      expect(send).not.toHaveBeenCalled();
+    });
+
     it('is disabled while a turn runs and sends nothing then', async () => {
       await create(noBotSettings());
       TestBed.inject(AssistantTurnService).running.set(true);

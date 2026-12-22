@@ -10,11 +10,15 @@
  * settings open in the text window. The hint that the local speech service does not answer opens the settings the same way.
  * Without a session it shows a sign-in row; it never navigates its own route. It asks for no start greeting and no setup guide:
  * the shell loads it hidden, so nothing that counts as seen may happen here. A hidden window ends a recording (CogiArt.Common);
- * the typed text stays. While hidden, a spoken answer during which the microphone would listen for an interruption is stopped, so
- * no microphone stays open in a window the owner does not see.
+ * the typed text stays. Every hiding stops speech, so no microphone stays open for an interruption in a window the owner does not
+ * see. While the shell loads the pages again on fold (SHELL_RELOADS_ON_FOLD), Escape and the fold button never fold as long as
+ * dictation or an answer runs, a card waits or text is in the field: Escape then only hides a shown panel (never the shell's
+ * escape signal, which folds when no panel is visible), and the bar says why. Folds the shell does itself cannot be prevented here.
+ * When the session ends the bar empties itself and closes the panel.
  * @param signedIn - The server says this browser has a session
  * @param conversationShown - What the bar last asked for or caused: the panel is shown
- * @param canFold - No recording and no question runs
+ * @param canFold - No recording or recognition runs
+ * @param foldRefusal - i18n key of why the last Escape or fold did nothing; null once nothing would be lost any more
  */
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
@@ -25,10 +29,13 @@ import { SpeechInputController } from '@cogiart/common/speech/input/speech-input
 import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { AssistantPanelService } from '../../application/assistant/assistant-panel.service';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
 import { AssistantTurnPublisherService } from '../../application/assistant/assistant-turn-publisher.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
 import { SessionService } from '../../application/session/session.service';
+import { SettingsFollowerService } from '../../application/shell/settings-follower.service';
+import { SHELL_RELOADS_ON_FOLD } from '../../application/shell/shell-reloads-on-fold.token';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../domain/constants/assistant.constants';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
@@ -60,11 +67,22 @@ export class BarComponent implements OnInit {
   private readonly publisher = inject(AssistantTurnPublisherService);
   private readonly session = inject(SessionService);
   private readonly shell = inject(ShellSignalService);
+  private readonly panel = inject(AssistantPanelService);
+  private readonly settings = inject(SettingsFollowerService);
+  private readonly reloadsOnFold = inject(SHELL_RELOADS_ON_FOLD);
   private readonly destroyRef = inject(DestroyRef);
   private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
   private readonly document = inject(DOCUMENT);
   private readonly field = viewChild(KcBarFieldDirective);
   private readonly hidden = signal(false);
+  private readonly foldRefused = signal(false);
+  private readonly lostByFold = computed(() => {
+    if (!this.reloadsOnFold) return null;
+    if (this.mic.phase() !== 'idle') return 'bar.stays-open.dictation';
+    if (this.turns.running() || this.turns.actionBusy()) return 'bar.stays-open.answer';
+    if (this.turns.messages().some((line) => line.action?.state === 'pending')) return 'bar.stays-open.card';
+    return this.input.text().trim() === '' ? null : 'bar.stays-open.text';
+  });
 
   protected readonly icons = BAR_ICONS;
   protected readonly barRole = ASSISTANT_BAR_ROLE;
@@ -75,7 +93,8 @@ export class BarComponent implements OnInit {
   protected readonly signInNeeded = computed(() => this.session.state() !== null && !this.signedIn());
   protected readonly loading = computed(() => this.session.state() === null && !this.session.checkFailed());
   protected readonly canSend = computed(() => this.signedIn() && this.input.canSend());
-  protected readonly canFold = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
+  protected readonly canFold = computed(() => this.mic.phase() === 'idle');
+  protected readonly foldRefusal = computed(() => (this.foldRefused() ? this.lostByFold() : null));
   protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
 
   constructor() {
@@ -97,7 +116,10 @@ export class BarComponent implements OnInit {
       });
     });
     effect(() => {
-      if (this.hidden() && this.mic.listening()) untracked(() => this.speech.stop());
+      if (this.hidden()) untracked(() => this.speech.stop());
+    });
+    effect(() => {
+      if (this.lostByFold() === null) untracked(() => this.foldRefused.set(false));
     });
     effect(() => {
       if (this.field() !== undefined) untracked(() => this.input.focus());
@@ -106,6 +128,7 @@ export class BarComponent implements OnInit {
 
   ngOnInit(): void {
     this.publisher.start();
+    this.settings.start();
     this.publisher.panelClosed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.conversationShown.set(false));
     this.turns.answerEvents.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event.kind !== 'begin') return;
@@ -127,6 +150,7 @@ export class BarComponent implements OnInit {
       this.checkSession();
       return;
     }
+    this.speech.refresh();
     this.mic.refresh();
     this.input.focus();
   }
@@ -159,6 +183,10 @@ export class BarComponent implements OnInit {
 
   protected fold(): void {
     if (!this.canFold()) return;
+    if (this.lostByFold() !== null) {
+      this.foldRefused.set(true);
+      return;
+    }
     this.speech.stop();
     this.mic.cancel();
     this.shell.close();
@@ -169,8 +197,11 @@ export class BarComponent implements OnInit {
   }
 
   protected escape(): void {
+    const shown = this.conversationShown();
     this.conversationShown.set(false);
-    this.shell.escape();
+    if (this.lostByFold() === null) this.shell.escape();
+    else if (shown) this.shell.toggleConversation();
+    else this.foldRefused.set(true);
   }
 
   protected toggleConversation(): void {
@@ -197,6 +228,7 @@ export class BarComponent implements OnInit {
     this.speech.stop();
     this.mic.cancel();
     this.input.clear();
+    this.panel.requestClose();
     this.conversationShown.set(false);
   }
 }

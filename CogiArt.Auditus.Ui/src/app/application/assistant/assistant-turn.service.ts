@@ -15,7 +15,9 @@
  * shows the failure code.
  * Cards are not part of the stored thread: after a reload only their fixed lines remain. askSetupHelp sends the fixed sentence
  * that asks for help where a setup playbook ends, marked as setup help (it carries no card to confirm); it answers false while
- * another turn runs.
+ * another turn runs. askNotificationHelp sends the fixed question of the notification card.
+ * @param barAvailable - A turn can be asked: always here, in a mirror only while the input bar is shown
+ * @param speechFailureKey - In a mirror: why the last spoken reply of the input bar failed; null here
  * @param messages - The lines of the thread, oldest first
  * @param running - A turn is running
  * @param currentSkill - The name of the skill the assistant uses at this moment, else null
@@ -29,6 +31,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription } from 'rxjs';
+import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../domain/constants/owner-notification-assistant.constants';
 import { ASSISTANT_ACTION_QUESTION_KEY, ASSISTANT_ACTION_SPOKEN_PAUSE, AssistantActionErrorCodes } from '../../domain/constants/assistant-action.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS, SETUP_HELP_ASK_KEY } from '../../domain/constants/assistant.constants';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
@@ -82,6 +85,8 @@ export class AssistantTurnService {
   readonly overlayOpen = signal(false);
   readonly clearing = signal(false);
   readonly actionBusy = signal(false);
+  readonly barAvailable = signal(true);
+  readonly speechFailureKey = signal<string | null>(null);
   readonly answerEvents = new Subject<AssistantAnswerEvent>();
   private readonly navigationRequests = new Subject<SourceKind>();
   readonly navigations = this.navigationRequests.asObservable();
@@ -131,6 +136,10 @@ export class AssistantTurnService {
       }
     }
     return true;
+  }
+
+  askNotificationHelp(): Promise<boolean> {
+    return this.send(this.translate.instant(OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY));
   }
 
   askSetupHelp(): Promise<boolean> {

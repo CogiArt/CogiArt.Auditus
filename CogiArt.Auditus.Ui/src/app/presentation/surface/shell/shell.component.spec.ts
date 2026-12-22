@@ -14,6 +14,8 @@ import { BundledTranslateLoader } from '../../../testing/bundled-translate-loade
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
 import { ShellWindowService } from '../../../application/shell/shell-window.service';
+import { FakeSpeechApi } from '../../../testing/fake-speech-api.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 
 const NO_BRIEFING = { offered: false, sinceUtc: '2026-12-11T08:00:00Z', untilUtc: '2026-12-11T13:00:00Z', newCount: 0, points: [], pauseHours: 3 };
 
@@ -236,6 +238,19 @@ describe('ShellComponent', () => {
       expect(host.querySelector('.shell-main')?.classList).toContain('shell-main-hosted');
       TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/channel-setup/auto-open?atStart=true' });
     });
+  });
+
+  it('reads the voice state once inside the client shell, so the pages can read aloud', async () => {
+    const api = new FakeSpeechApi();
+    const voice = vi.spyOn(api, 'voiceStatus');
+    configure([{ provide: ShellWindowService, useValue: { hosted: true, usesMirror: true } }, ...speechTesting(api)]);
+    TestBed.inject(Router).navigated = true;
+    const fixture = TestBed.createComponent(ShellComponent);
+    shown = fixture;
+
+    await render(fixture);
+
+    expect(voice).toHaveBeenCalledOnce();
   });
 
   it('keeps the input bar in a plain browser', async () => {

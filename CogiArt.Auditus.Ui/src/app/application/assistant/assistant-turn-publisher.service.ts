@@ -4,7 +4,7 @@
  * The bar's side of the bridge between the windows inside the client shell: it sends the state and the lines of the turn (all of
  * them when it starts and when a window says hello, then only what changed) and carries out the commands of the mirrors. A card
  * command acts only on the line with that key whose card still waits (or can still be undone) with exactly the id the command
- * names, so a mirror can never approve a card other than the one the owner saw. A question (setup help) is refused while the bar
+ * names, so a mirror can never approve a card other than the one the owner saw. A fixed question (setup help, notification help) is refused while the bar
  * window is hidden, signed out or busy. Outside a shell window it does nothing.
  * @param panelClosed - The panel was closed (its button or Escape there)
  */
@@ -74,6 +74,7 @@ export class AssistantTurnPublisherService {
       clearing: this.turns.clearing(),
       actionBusy: this.turns.actionBusy(),
       barVisible: this.visible(),
+      speechFailureKey: this.speech.failureKey(),
     };
   }
 
@@ -117,7 +118,10 @@ export class AssistantTurnPublisherService {
         this.turns.clearHistory();
         break;
       case AssistantBridgeCommandName.SETUP_HELP:
-        this.askSetupHelp();
+        this.ask(() => this.turns.askSetupHelp());
+        break;
+      case AssistantBridgeCommandName.NOTIFICATION_HELP:
+        this.ask(() => this.turns.askNotificationHelp());
         break;
       case AssistantBridgeCommandName.CONFIRM:
         if (this.waitingCard(command.key, command.pendingId) !== null) this.turns.confirmCard(command.key);
@@ -131,10 +135,10 @@ export class AssistantTurnPublisherService {
     }
   }
 
-  private askSetupHelp(): void {
+  private ask(question: () => Promise<boolean>): void {
     if (this.document.visibilityState === 'hidden' || this.session.state() !== 'SignedIn' || this.turns.running()) return;
     this.speech.prepare();
-    void this.turns.askSetupHelp();
+    void question();
   }
 
   private cardOf(key: string): AssistantActionCard | null {

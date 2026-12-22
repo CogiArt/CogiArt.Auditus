@@ -13,6 +13,11 @@ One dated section per deploy, with a short German summary for the owner (plan
   vorgelesene Antwort das Mikrofon zum Unterbrechen offen hält, stoppt die Stimme.
 - Live prüfen (nur du kannst es, braucht Ianus mit der Rolle): anmelden, fragen, Karte im Panel bestätigen und zurücknehmen,
   diktieren und dabei die Rolle wechseln, Escape, Abmelden im Textfenster.
+- Nach der Prüfung: Die Leiste klappt nicht ein, solange Diktat oder Antwort laufen, eine Karte offen ist oder ungesendeter Text im Feld
+  steht (Ianus lädt beim Einklappen neu); sie sagt warum. Thema, Sprache und Sprech-Vorgaben aus dem Textfenster kommen in Leiste und
+  Panel an. «Assistent hilft», Vorlesen von Briefing und Warnbanner und der Stimmen-Fehler im Panel gehen jetzt. Jedes Verstecken der
+  Leiste stoppt das Vorlesen. Das Panel hat nur noch eine Bildlaufleiste, das Eingabefeld keinen dunklen Kasten beim Fokus, die
+  Bildlaufleisten folgen dem hellen oder dunklen Thema.
 - Dodi: ja, neuer Text `AssistantBarInIanus`, `AssistantBar` ergänzt; das Wissen steckt im API-Bauteil, also erst mit dem
   nächsten Release sichtbar.
 - Technical: CogiArt.Common pin `ee00ce0` -> `774c34a`; routes `/bar` and `/panel` outside the shell; the bar window owns the

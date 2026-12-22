@@ -279,6 +279,15 @@ describe('AssistantTranscriptComponent', () => {
     expect(textOf(host.querySelector('#assistant-speech-error'))).toBe('Speech output is busy right now. Ask again if you want to hear the answer.');
   });
 
+  it('shows why the spoken reply of the bar window failed', async () => {
+    await open();
+
+    turns.speechFailureKey.set('bar.sign-in-needed');
+    await settle(fixture);
+
+    expect(textOf(host.querySelector('#assistant-speech-error'))).toBe('Sign in to Auditus to ask.');
+  });
+
   it('has icon commands with a label and no text, the delete one in the danger tone', async () => {
     await open();
     turns.messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);

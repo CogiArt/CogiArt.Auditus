@@ -12,6 +12,7 @@ import { AssistantTurnService } from '../../application/assistant/assistant-turn
 import { SessionExpiryService } from '../../application/session/session-expiry.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ShellWindowService } from '../../application/shell/shell-window.service';
+import { SHELL_RELOADS_ON_FOLD } from '../../application/shell/shell-reloads-on-fold.token';
 import { AssistantStreamEvent } from '../../domain/models/assistant/assistant-stream-event.type';
 import { DataAssistantStreamService } from '../../infrastructure/api/data-assistant-stream.service';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
@@ -23,6 +24,17 @@ import { BarComponent } from './bar.component';
 
 const SESSION_URL = '/api/session';
 const HISTORY_URL = '/api/assistant/history';
+const CARD = {
+  pendingId: 'p1',
+  logId: null,
+  kind: 'DailyTokenLimit',
+  state: 'pending',
+  count: 0,
+  notes: [],
+  value: '0',
+  before: '40000',
+  canUndo: false,
+} as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('BarComponent', () => {
@@ -35,12 +47,19 @@ describe('BarComponent', () => {
 
   const session = (state: string) => ({ state, passwordMinLength: 12, passwordMaxLength: 128 });
 
-  const create = async (state = 'SignedIn'): Promise<void> => {
+  let reply: () => AsyncGenerator<AssistantStreamEvent>;
+
+  const answer = async function* (): AsyncGenerator<AssistantStreamEvent> {
+    yield { kind: 'content', text: 'Answer' };
+    yield { kind: 'done' };
+  };
+
+  const create = async (state = 'SignedIn', reloadsOnFold = true): Promise<void> => {
     bus = new FakeBroadcast();
     signals = Object.fromEntries(
       ['ready', 'sent', 'close', 'escape', 'login', 'toggleConversation', 'openSettings', 'drag', 'closePanel'].map((name) => [name, vi.fn()]),
     );
-    speech = { refresh: vi.fn(), prepare: vi.fn(), stop: vi.fn(), speaking: signal(false) };
+    speech = { refresh: vi.fn(), prepare: vi.fn(), stop: vi.fn(), speaking: signal(false), failureKey: signal(null) };
     TestBed.configureTestingModule({
       imports: [BarComponent],
       providers: [
@@ -51,15 +70,11 @@ describe('BarComponent', () => {
         { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
         { provide: ShellWindowService, useValue: { hosted: true, usesMirror: false } },
         { provide: ShellSignalService, useValue: signals },
+        { provide: SHELL_RELOADS_ON_FOLD, useValue: reloadsOnFold },
         { provide: AssistantSpeechService, useValue: speech },
         {
           provide: DataAssistantStreamService,
-          useValue: {
-            open: async function* (): AsyncGenerator<AssistantStreamEvent> {
-              yield { kind: 'content', text: 'Answer' };
-              yield { kind: 'done' };
-            },
-          },
+          useValue: { open: () => reply() },
         },
       ],
     });
@@ -82,6 +97,30 @@ describe('BarComponent', () => {
     field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve));
     await settle(fixture);
+  };
+
+  beforeEach(() => (reply = answer));
+
+  const press = (key: string): void => {
+    field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  };
+
+  const escape = async (): Promise<void> => {
+    press('Escape');
+    await settle(fixture);
+  };
+
+  const foldButton = (): HTMLButtonElement => host.querySelector<HTMLButtonElement>('.kc-bar-fold')!;
+  const reason = (): string => host.querySelector('#bar-fold-refused')?.textContent?.trim() ?? '';
+
+  const type = async (text: string): Promise<void> => {
+    typeInto(field(), text);
+    await settle(fixture);
+  };
+
+  const expectNoFold = (): void => {
+    expect(signals['escape']).not.toHaveBeenCalled();
+    expect(signals['close']).not.toHaveBeenCalled();
   };
 
   afterEach(() => {
@@ -163,5 +202,125 @@ describe('BarComponent', () => {
     fixture.debugElement.injector.get(KC_SPEECH_SETTINGS_OPENER)();
 
     expect(signals['openSettings']).toHaveBeenCalledOnce();
+  });
+
+  describe('while the shell loads the pages again on fold', () => {
+    it('neither folds on Escape nor on the fold button while text is in the field, and says why', async () => {
+      await create();
+      await type('not sent yet');
+      expect(reason()).toBe('');
+
+      await escape();
+      expectNoFold();
+      expect(reason()).toBe('Stays open: text is not sent yet.');
+
+      foldButton().click();
+      await settle(fixture);
+      expectNoFold();
+      expect(field().value).toBe('not sent yet');
+
+      await type('');
+      expect(reason()).toBe('');
+      foldButton().click();
+      expect(signals['close']).toHaveBeenCalledOnce();
+    });
+
+    it('does not fold on an Escape pressed right after Enter, while the answer runs', async () => {
+      reply = async function* (): AsyncGenerator<AssistantStreamEvent> {
+        await new Promise<void>(() => undefined);
+        yield { kind: 'done' };
+      };
+      await create();
+      await type('question');
+
+      press('Enter');
+      press('Escape');
+      await settle(fixture);
+
+      expectNoFold();
+      expect(signals['toggleConversation']).toHaveBeenCalledOnce();
+
+      await escape();
+      foldButton().click();
+      await settle(fixture);
+      expectNoFold();
+      expect(signals['toggleConversation']).toHaveBeenCalledOnce();
+      expect(reason()).toBe('Stays open: the answer is still running.');
+    });
+
+    it('hides the panel but does not fold while a card waits', async () => {
+      reply = async function* (): AsyncGenerator<AssistantStreamEvent> {
+        yield { kind: 'action-proposed', card: CARD };
+        yield { kind: 'done' };
+      };
+      await create();
+      await ask('question');
+
+      await escape();
+      expectNoFold();
+      expect(signals['toggleConversation']).toHaveBeenCalledOnce();
+
+      await escape();
+      foldButton().click();
+      await settle(fixture);
+      expectNoFold();
+      expect(reason()).toBe('Stays open: a card waits for your answer.');
+    });
+
+    it('does not fold while dictated text is still being recognised', async () => {
+      await create();
+      const mic = fixture.debugElement.injector.get(SpeechInputController);
+      Object.defineProperty(mic, 'phase', { value: signal('transcribing') });
+      await type(' ');
+
+      await escape();
+
+      expectNoFold();
+    });
+  });
+
+  describe('once the shell only hides on fold', () => {
+    it('passes Escape on and folds although text is in the field', async () => {
+      await create('SignedIn', false);
+      await type('not sent yet');
+
+      await escape();
+      foldButton().click();
+
+      expect(signals['escape']).toHaveBeenCalledOnce();
+      expect(signals['close']).toHaveBeenCalledOnce();
+      expect(reason()).toBe('');
+    });
+  });
+
+  it('reads the voice state again when it gets the focus', async () => {
+    await create();
+    const refresh = speech['refresh'] as ReturnType<typeof vi.fn>;
+    refresh.mockClear();
+
+    window.dispatchEvent(new Event('focus'));
+    await settle(fixture);
+
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('stops all speech whenever the window is hidden', async () => {
+    await create();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle(fixture);
+
+    expect(speech['stop']).toHaveBeenCalled();
+  });
+
+  it('closes an open panel when the session ends', async () => {
+    await create();
+    await ask('one');
+
+    TestBed.inject(SessionExpiryService).end();
+    await settle(fixture);
+
+    expect(bus.posted).toContainEqual({ type: 'close-panel' });
   });
 });

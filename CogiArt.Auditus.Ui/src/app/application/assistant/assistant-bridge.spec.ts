@@ -46,7 +46,7 @@ describe('the bridge between the bar and a mirror', () => {
   let turns: AssistantTurnService;
   let state: ReturnType<typeof signal<SessionState | null>>;
   let events: AssistantStreamEvent[];
-  let speech: { prepare: ReturnType<typeof vi.fn> };
+  let speech: { prepare: ReturnType<typeof vi.fn>; failureKey: ReturnType<typeof signal<string | null>> };
 
   const flushEffects = (): void => TestBed.tick();
 
@@ -76,7 +76,7 @@ describe('the bridge between the bar and a mirror', () => {
     bus = new FakeBroadcast();
     events = [{ kind: 'content', text: 'Hi' }, { kind: 'action-proposed', card: CARD }, { kind: 'done' }];
     state = signal<SessionState | null>('SignedIn');
-    speech = { prepare: vi.fn() };
+    speech = { prepare: vi.fn(), failureKey: signal<string | null>(null) };
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
@@ -235,5 +235,41 @@ describe('the bridge between the bar and a mirror', () => {
     const mirror = openMirror();
 
     expect(await mirror.send()).toBe(false);
+  });
+
+  it('asks the bar for the help with the notification bot without sending any text', async () => {
+    openBar();
+    const send = vi.spyOn(turns, 'send').mockResolvedValue(true);
+    const mirror = openMirror();
+
+    await expect(mirror.askNotificationHelp()).resolves.toBe(true);
+
+    expect(bus.posted).toContainEqual({ type: 'command', command: 'notification-help' });
+    expect(speech.prepare).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledExactlyOnceWith('notifications.assistant-question');
+  });
+
+  it('tells the mirror whether a bar is there to take a question', async () => {
+    const lonely = openMirror();
+    expect(lonely.barAvailable()).toBe(false);
+
+    openBar();
+    flushEffects();
+    expect(lonely.barAvailable()).toBe(true);
+
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    flushEffects();
+    expect(lonely.barAvailable()).toBe(false);
+  });
+
+  it('shows the mirror why the voice of the bar failed', () => {
+    openBar();
+    const mirror = openMirror();
+
+    speech.failureKey.set('assistant.speech.busy');
+    flushEffects();
+
+    expect(mirror.speechFailureKey()).toBe('assistant.speech.busy');
   });
 });

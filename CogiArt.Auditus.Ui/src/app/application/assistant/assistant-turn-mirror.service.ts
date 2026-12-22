@@ -3,7 +3,7 @@
 /**
  * The assistant turn as the panel and the text window see it inside the client shell: the same surface as AssistantTurnService,
  * filled from what the input bar publishes. It calls no server and runs no turn: stop, confirm, cancel, undo, delete history and
- * the setup-help question become commands to the bar, sent only while this window is visible. Its answerEvents, navigations and
+ * the fixed help questions become commands to the bar, sent only while this window is visible. Its answerEvents, navigations and
  * guideOpenings never emit (the bar speaks the answer and follows the assistant's requests). Showing and hiding the conversation
  * stays local to this window. A sign-out empties it.
  */
@@ -23,10 +23,10 @@ import { AssistantTurnService } from './assistant-turn.service';
 export class AssistantTurnMirrorService extends AssistantTurnService {
   private readonly channel = inject(AssistantBridgeChannel);
   private readonly view = inject(DOCUMENT);
-  private barVisible = false;
 
   constructor() {
     super();
+    this.barAvailable.set(false);
     const session = inject(SessionService);
     this.channel.connect();
     this.channel.messages.pipe(takeUntilDestroyed()).subscribe((message) => this.receive(message));
@@ -41,8 +41,11 @@ export class AssistantTurnMirrorService extends AssistantTurnService {
   }
 
   override askSetupHelp(): Promise<boolean> {
-    if (this.running() || !this.barVisible) return Promise.resolve(false);
-    return Promise.resolve(this.command({ command: AssistantBridgeCommandName.SETUP_HELP }));
+    return this.ask({ command: AssistantBridgeCommandName.SETUP_HELP });
+  }
+
+  override askNotificationHelp(): Promise<boolean> {
+    return this.ask({ command: AssistantBridgeCommandName.NOTIFICATION_HELP });
   }
 
   override stop(): void {
@@ -83,6 +86,12 @@ export class AssistantTurnMirrorService extends AssistantTurnService {
     this.errorCode.set(null);
     this.clearing.set(false);
     this.actionBusy.set(false);
+    this.speechFailureKey.set(null);
+  }
+
+  private ask(command: AssistantBridgeCommand): Promise<boolean> {
+    if (this.running() || !this.barAvailable()) return Promise.resolve(false);
+    return Promise.resolve(this.command(command));
   }
 
   private waitingPendingId(key: string): string | null {
@@ -102,7 +111,8 @@ export class AssistantTurnMirrorService extends AssistantTurnService {
   }
 
   private follow(state: AssistantBridgeState): void {
-    this.barVisible = state.barVisible;
+    this.barAvailable.set(state.barVisible);
+    this.speechFailureKey.set(state.speechFailureKey);
     this.running.set(state.running);
     this.currentSkill.set(state.currentSkill);
     this.errorCode.set(state.errorCode);

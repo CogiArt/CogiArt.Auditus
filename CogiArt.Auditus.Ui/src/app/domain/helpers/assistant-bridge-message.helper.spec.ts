@@ -14,7 +14,8 @@ const CARD = {
   canUndo: false,
 };
 const LINE = { key: 'local-1', role: 'Assistant', content: '', createdUtc: '2026-12-22T08:00:00.000Z', action: CARD };
-const STATE = { running: false, currentSkill: null, errorCode: null, clearing: false, actionBusy: false, barVisible: true };
+const SETTINGS = { type: 'settings-changed', theme: 'dark', language: 'de', talkMode: true, bargeIn: false, pauseMs: 1500 };
+const STATE = { running: false, currentSkill: null, errorCode: null, clearing: false, actionBusy: false, barVisible: true, speechFailureKey: null };
 
 describe('assistantBridgeMessageOf', () => {
   it.each([
@@ -22,6 +23,9 @@ describe('assistantBridgeMessageOf', () => {
     { type: 'signed-in' },
     { type: 'signed-out' },
     { type: 'panel-closed' },
+    { type: 'close-panel' },
+    SETTINGS,
+    { type: 'command', command: 'notification-help' },
     { type: 'state', state: STATE },
     { type: 'lines', replace: true, lines: [LINE] },
     { type: 'command', command: 'stop' },
@@ -39,6 +43,11 @@ describe('assistantBridgeMessageOf', () => {
     {},
     { type: 'unknown' },
     { type: 'state' },
+    { type: 'state', state: { ...STATE, speechFailureKey: 1 } },
+    { ...SETTINGS, theme: 1 },
+    { ...SETTINGS, language: null },
+    { ...SETTINGS, talkMode: 'on' },
+    { ...SETTINGS, pauseMs: '1500' },
     { type: 'state', state: { ...STATE, running: 'no' } },
     { type: 'lines', replace: true, lines: {} },
     { type: 'lines', replace: true, lines: [{ ...LINE, role: 'System' }] },

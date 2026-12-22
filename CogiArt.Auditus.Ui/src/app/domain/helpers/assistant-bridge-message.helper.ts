@@ -47,13 +47,22 @@ const isState = (value: unknown): boolean =>
   isTextOrNull(value['errorCode']) &&
   isFlag(value['clearing']) &&
   isFlag(value['actionBusy']) &&
-  isFlag(value['barVisible']);
+  isFlag(value['barVisible']) &&
+  isTextOrNull(value['speechFailureKey']);
+
+const isSettings = (value: Fields): boolean =>
+  isId(value['theme']) &&
+  isId(value['language']) &&
+  isFlag(value['talkMode']) &&
+  isFlag(value['bargeIn']) &&
+  Number.isFinite(value['pauseMs']);
 
 const isCommand = (value: Fields): boolean => {
   switch (value['command']) {
     case AssistantBridgeCommandName.STOP:
     case AssistantBridgeCommandName.CLEAR:
     case AssistantBridgeCommandName.SETUP_HELP:
+    case AssistantBridgeCommandName.NOTIFICATION_HELP:
       return true;
     case AssistantBridgeCommandName.CONFIRM:
     case AssistantBridgeCommandName.CANCEL:
@@ -71,7 +80,10 @@ const isMessage = (value: Fields): boolean => {
     case AssistantBridgeMessageType.SIGNED_IN:
     case AssistantBridgeMessageType.SIGNED_OUT:
     case AssistantBridgeMessageType.PANEL_CLOSED:
+    case AssistantBridgeMessageType.CLOSE_PANEL:
       return true;
+    case AssistantBridgeMessageType.SETTINGS_CHANGED:
+      return isSettings(value);
     case AssistantBridgeMessageType.STATE:
       return isState(value['state']);
     case AssistantBridgeMessageType.LINES:

@@ -14,12 +14,15 @@ export const AssistantBridgeMessageType = {
   SIGNED_IN: 'signed-in',
   SIGNED_OUT: 'signed-out',
   PANEL_CLOSED: 'panel-closed',
+  CLOSE_PANEL: 'close-panel',
+  SETTINGS_CHANGED: 'settings-changed',
 } as const;
 
 export const AssistantBridgeCommandName = {
   STOP: 'stop',
   CLEAR: 'clear',
   SETUP_HELP: 'setup-help',
+  NOTIFICATION_HELP: 'notification-help',
   CONFIRM: 'confirm',
   CANCEL: 'cancel',
   UNDO: 'undo',

@@ -6,7 +6,11 @@ Typing, sending, stopping, the microphone, "Insert original" and stopping a spok
 
 Signing in: without a session the bar shows "Sign in to Auditus to ask"; the button opens the sign-in page in the Ianus text window. Signing out in one window signs out the bar and the panel and empties the conversation shown there.
 
-Switching Ianus to another role only hides the window: a running recording stops, the typed text stays.
+Switching Ianus to another role only hides the window: a running recording stops, the typed text stays. A spoken reply stops too.
+
+Folding the bar (the fold icon or Esc) loads bar and panel again, which would lose what is not finished. So the bar stays open while dictation or an answer runs, a card waits for a decision or unsent text is in the field, and it says which of these it is. Esc then only hides the panel. A lost connection or closing Ianus can still fold the bar.
+
+Theme, language and speech settings changed in the text window reach the bar and the panel at once; talk mode and interruption are switched on there once the bar is visible and the microphone is allowed. The help icon of the notification card asks through the bar and is missing while the bar is not shown.
 
 When the assistant wants to open the dialog of a channel or the setup guide, the settings open in the text window; the right dialog does not open by itself there yet. The setup guide itself appears on the pages in the text window.
 

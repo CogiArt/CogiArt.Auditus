@@ -66,6 +66,13 @@ describe('PanelComponent', () => {
     expect(TestBed.inject(AssistantTurnService).overlayOpen()).toBe(true);
   });
 
+  it('hides when the bar asks for it', async () => {
+    bus.open('auditus-assistant').postMessage({ type: 'close-panel' });
+    await settle(fixture);
+
+    expect(closePanel).toHaveBeenCalledOnce();
+  });
+
   it('hides on Escape', async () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     await settle(fixture);

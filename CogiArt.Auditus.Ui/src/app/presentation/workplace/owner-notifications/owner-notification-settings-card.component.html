@@ -125,7 +125,7 @@
             {{ 'notifications.state.last-sent' | translate: last }}
           }
         </p>
-        @if (notConfigured()) {
+        @if (notConfigured() && turns.barAvailable()) {
           <button
             appIconCommand
             type="button"

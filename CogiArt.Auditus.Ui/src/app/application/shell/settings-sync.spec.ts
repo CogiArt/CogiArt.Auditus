@@ -1,0 +1,127 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { LanguageService } from '@cogiart/common/language';
+import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
+import { SpeechInputPreferencesService } from '@cogiart/common/speech/settings/speech-input-preferences.service';
+import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
+import { ThemeService } from '@cogiart/common/theme';
+import { TranslateModule } from '@ngx-translate/core';
+import { AssistantBridgeChannel } from '../../infrastructure/broadcast/assistant-bridge.channel';
+import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
+import { FakeBroadcast } from '../../testing/fake-broadcast.testing';
+import { SettingsAnnouncerService } from './settings-announcer.service';
+import { SettingsFollowerService } from './settings-follower.service';
+import { ShellWindowService } from './shell-window.service';
+
+describe('the settings of the text window in the other windows', () => {
+  let bus: FakeBroadcast;
+  let granted: boolean;
+  let probe: ReturnType<typeof vi.fn>;
+  let text: EnvironmentInjector;
+  let bar: EnvironmentInjector;
+
+  const settled = async (): Promise<void> => {
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+  };
+
+  const openWindow = (hosted: boolean, usesMirror: boolean): EnvironmentInjector =>
+    createEnvironmentInjector(
+      [
+        AssistantBridgeChannel,
+        ThemeService,
+        LanguageService,
+        SpeechSettingsRevisionService,
+        SpeechInputPreferencesService,
+        SettingsAnnouncerService,
+        SettingsFollowerService,
+        { provide: MicrophoneAccessService, useValue: { microphoneGranted: async () => granted, probe } },
+        { provide: ShellWindowService, useValue: { hosted, usesMirror } },
+      ],
+      TestBed.inject(EnvironmentInjector),
+    );
+
+  const open = async (hosted = true): Promise<void> => {
+    bar = openWindow(hosted, false);
+    text = openWindow(hosted, true);
+    bar.get(SettingsFollowerService).start();
+    text.get(SettingsAnnouncerService).start();
+    await settled();
+  };
+
+  const announced = (): number => bus.posted.filter((message) => (message as { type: string }).type === 'settings-changed').length;
+
+  beforeEach(() => {
+    localStorage.clear();
+    bus = new FakeBroadcast();
+    granted = true;
+    probe = vi.fn().mockResolvedValue('ok');
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [{ provide: BROADCAST_PORT_FACTORY, useValue: bus.open }],
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('says nothing when the window opens', async () => {
+    await open();
+
+    expect(announced()).toBe(0);
+  });
+
+  it('applies theme, language and speech presets chosen in the text window, once and without an echo', async () => {
+    await open();
+    const revision = bar.get(SpeechSettingsRevisionService).revision();
+    const theme = bar.get(ThemeService).theme() === 'dark' ? 'light' : 'dark';
+
+    text.get(ThemeService).setTheme(theme);
+    text.get(LanguageService).setLanguage('de');
+    text.get(SpeechInputPreferencesService).setPauseMs(2500);
+    await settled();
+
+    expect(bar.get(ThemeService).theme()).toBe(theme);
+    expect(bar.get(LanguageService).language()).toBe('de');
+    expect(bar.get(SpeechInputPreferencesService).pauseMs()).toBe(2500);
+    expect(bar.get(SpeechSettingsRevisionService).revision()).toBeGreaterThan(revision);
+    expect(announced()).toBe(1);
+  });
+
+  it('switches talk mode and interruption on only while the microphone is already allowed', async () => {
+    await open();
+    const presets = bar.get(SpeechInputPreferencesService);
+    granted = false;
+
+    await text.get(SpeechInputPreferencesService).switchTalkMode(true);
+    await text.get(SpeechInputPreferencesService).switchBargeIn(true);
+    probe.mockClear();
+    await settled();
+
+    expect(presets.talkMode()).toBe(false);
+    expect(presets.bargeIn()).toBe(false);
+    expect(probe).not.toHaveBeenCalled();
+    expect(localStorage.getItem('auditus.talk-mode')).toBe('on');
+
+    granted = true;
+    window.dispatchEvent(new Event('focus'));
+    await settled();
+
+    expect(presets.talkMode()).toBe(true);
+    expect(presets.bargeIn()).toBe(true);
+  });
+
+  it('does nothing in a plain browser', async () => {
+    await open(false);
+
+    text.get(ThemeService).setTheme('dark');
+    await settled();
+
+    expect(bus.opened).toEqual([]);
+  });
+});

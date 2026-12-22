@@ -20,6 +20,9 @@
   (moveStarted)="move()"
   (microphonePressed)="onMicrophonePressed()"
 >
+  @if (foldRefusal(); as key) {
+    <span kcBarStatus class="bar-hint" id="bar-fold-refused" role="status">{{ key | translate }}</span>
+  }
   @if (signedIn()) {
     <input
       class="form-control bar-input"

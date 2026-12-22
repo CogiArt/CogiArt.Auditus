@@ -5,6 +5,7 @@
  */
 import { AssistantMessage } from '../assistant/assistant-message.interface';
 import { AssistantBridgeCommand } from './assistant-bridge-command.type';
+import { AssistantBridgeSettings } from './assistant-bridge-settings.interface';
 import { AssistantBridgeState } from './assistant-bridge-state.interface';
 
 export type AssistantBridgeMessage =
@@ -14,4 +15,6 @@ export type AssistantBridgeMessage =
   | ({ readonly type: 'command' } & AssistantBridgeCommand)
   | { readonly type: 'signed-in' }
   | { readonly type: 'signed-out' }
-  | { readonly type: 'panel-closed' };
+  | { readonly type: 'panel-closed' }
+  | { readonly type: 'close-panel' }
+  | ({ readonly type: 'settings-changed' } & AssistantBridgeSettings);

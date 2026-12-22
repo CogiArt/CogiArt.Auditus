@@ -5,6 +5,6 @@
  * gave that card, so it can only act on the very card the owner saw in the mirror. No command carries text of a question.
  */
 export type AssistantBridgeCommand =
-  | { readonly command: 'stop' | 'clear' | 'setup-help' }
+  | { readonly command: 'stop' | 'clear' | 'setup-help' | 'notification-help' }
   | { readonly command: 'confirm' | 'cancel'; readonly key: string; readonly pendingId: string }
   | { readonly command: 'undo'; readonly key: string; readonly logId: string };
