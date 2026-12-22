@@ -27,6 +27,20 @@ html.auditus-panel-page body {
   background-color: transparent;
 }
 
+html {
+  color-scheme: var(--colorScheme);
+}
+
+html.auditus-bar-page,
+html.auditus-panel-page {
+  color-scheme: normal;
+}
+
+html.auditus-bar-page body,
+html.auditus-panel-page body {
+  color-scheme: var(--colorScheme);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

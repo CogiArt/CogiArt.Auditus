@@ -2,6 +2,7 @@
 @use "colors";
 
 :root {
+  --colorScheme: light;
   --VersionNumberColor: #bdc3c7;
   --backgroundColorWorkplace: #e6ebef;
   --backgroundColorWindow: #f2f4f4;
@@ -168,6 +169,7 @@ body {
 }
 
 :root[data-theme="dark"] {
+  --colorScheme: dark;
   --VersionNumberColor: #b6b6c3;
   --backgroundColorWorkplace: #34495e;
   --backgroundColorWindow: #17202a;
@@ -305,6 +307,7 @@ body {
 }
 
 :root[data-theme="high-contrast"] {
+  --colorScheme: light;
   --VersionNumberColor: #000000;
   --backgroundColorWorkplace: #ffffff;
   --backgroundColorWindow: #ffffff;
@@ -447,6 +450,7 @@ body {
 }
 
 :root[data-theme="blue"] {
+  --colorScheme: light;
   --VersionNumberColor: #8faabe;
   --backgroundColorWorkplace: #e8eef4;
   --backgroundColorWindow: #f0f4f8;
@@ -589,6 +593,7 @@ body {
 }
 
 :root[data-theme="warm"] {
+  --colorScheme: light;
   --VersionNumberColor: #b8a99a;
   --backgroundColorWorkplace: #f5f0e8;
   --backgroundColorWindow: #faf7f2;
@@ -731,6 +736,7 @@ body {
 }
 
 :root[data-theme="oled"] {
+  --colorScheme: dark;
   --VersionNumberColor: #555555;
   --backgroundColorWorkplace: #000000;
   --backgroundColorWindow: #000000;
@@ -877,6 +883,7 @@ body {
 }
 
 :root[data-theme="dimmed"] {
+  --colorScheme: dark;
   --VersionNumberColor: #808080;
   --backgroundColorWorkplace: #2d3436;
   --backgroundColorWindow: #1e272e;
@@ -1023,6 +1030,7 @@ body {
 }
 
 :root[data-theme="klacks"] {
+  --colorScheme: light;
   --VersionNumberColor: #bdc3c7;
   --backgroundColorWorkplace: #e8eeed;
   --backgroundColorWindow: #f4f6f5;
