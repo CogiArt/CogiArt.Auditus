@@ -1,0 +1,17 @@
+@use "../layout";
+
+:host {
+  position: fixed;
+  inset-inline: layout.$rail-width 0;
+  bottom: layout.$footer-height;
+  z-index: 100;
+  display: block;
+  padding: var(--spaceMd) var(--space3xl);
+  pointer-events: none;
+}
+
+@media (max-width: layout.$narrow-breakpoint) {
+  :host {
+    inset-inline-start: 0;
+  }
+}

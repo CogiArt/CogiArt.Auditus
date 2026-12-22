@@ -32,6 +32,10 @@
   padding-bottom: calc(var(--shellPaddingBlock) + var(--controlHeight) + 4 * var(--spaceMd));
 }
 
+.shell-main.shell-main-hosted {
+  padding-bottom: var(--shellPaddingBlock);
+}
+
 .shell-footer {
   grid-area: footer;
   display: block;

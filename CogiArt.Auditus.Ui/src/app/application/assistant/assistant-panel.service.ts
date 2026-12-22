@@ -1,0 +1,24 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * What the panel of the client shell does besides showing the turn: it hides itself through the shell and tells the input bar, so
+ * the bar's conversation command offers "show" again. In a plain browser it does nothing.
+ */
+import { inject, Injectable } from '@angular/core';
+import { AssistantBridgeMessageType } from '../../domain/constants/assistant-bridge.constants';
+import { AssistantBridgeChannel } from '../../infrastructure/broadcast/assistant-bridge.channel';
+import { ShellSignalService } from '../shell/shell-signal.service';
+import { ShellWindowService } from '../shell/shell-window.service';
+
+@Injectable({ providedIn: 'root' })
+export class AssistantPanelService {
+  private readonly channel = inject(AssistantBridgeChannel);
+  private readonly shell = inject(ShellSignalService);
+  private readonly shellWindow = inject(ShellWindowService);
+
+  close(): void {
+    if (!this.shellWindow.hosted) return;
+    this.channel.post({ type: AssistantBridgeMessageType.PANEL_CLOSED });
+    this.shell.closePanel();
+  }
+}

@@ -2,9 +2,9 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { importProvidersFrom } from '@angular/core';
+import { importProvidersFrom, Provider } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { LanguageService } from '@cogiart/common/language';
@@ -13,6 +13,7 @@ import { UiLanguage } from '../../../domain/models/preferences/ui-language.type'
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
+import { ShellWindowService } from '../../../application/shell/shell-window.service';
 
 const NO_BRIEFING = { offered: false, sinceUtc: '2026-12-11T08:00:00Z', untilUtc: '2026-12-11T13:00:00Z', newCount: 0, points: [], pauseHours: 3 };
 
@@ -30,7 +31,7 @@ describe('ShellComponent', () => {
   const LOAD_ERROR = 'Theme and language could not be loaded from the server. Until then, what this browser showed last applies.';
   let shown: ComponentFixture<ShellComponent> | undefined;
 
-  const configure = (): void => {
+  const configure = (extra: Provider[] = []): void => {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       deferBlockBehavior: DeferBlockBehavior.Manual,
@@ -39,6 +40,7 @@ describe('ShellComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         importProvidersFrom(TranslateModule.forRoot({ loader: { provide: TranslateLoader, useClass: BundledTranslateLoader } })),
+        ...extra,
       ],
     });
     TestBed.inject(TranslateService).use('en');
@@ -218,5 +220,28 @@ describe('ShellComponent', () => {
 
       expect(toastTexts()).toEqual([]);
     });
+  });
+
+  describe('inside the client shell', () => {
+    it('has no input bar and offers the channel setup guide from the page frame', async () => {
+      configure([{ provide: ShellWindowService, useValue: { hosted: true, usesMirror: true } }]);
+      TestBed.inject(Router).navigated = true;
+      const fixture = TestBed.createComponent(ShellComponent);
+      shown = fixture;
+      await render(fixture);
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(host.querySelector('app-assistant-bar')).toBeNull();
+      expect(host.querySelector('app-channel-setup-bubble')).not.toBeNull();
+      expect(host.querySelector('.shell-main')?.classList).toContain('shell-main-hosted');
+      TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/channel-setup/auto-open?atStart=true' });
+    });
+  });
+
+  it('keeps the input bar in a plain browser', async () => {
+    const host = await create();
+
+    expect(host.querySelector('app-assistant-bar')).not.toBeNull();
+    expect(host.querySelector('app-hosted-channel-guide')).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 <div class="shell">
   <app-header class="shell-header" />
   <app-nav class="shell-nav" [items]="navItems" [bottomItems]="navBottomItems" />
-  <main class="shell-main" id="main-content">
+  <main class="shell-main" id="main-content" [class.shell-main-hosted]="hosted">
     @defer (on immediate) {
       <app-alerts-missing-banner />
       <app-sign-in-cancel-notice-banner />
@@ -12,7 +12,13 @@
     <router-outlet />
   </main>
   <app-footer class="shell-footer" />
-  @defer (on immediate) {
-    <app-assistant-bar />
+  @if (hosted) {
+    @defer (on immediate) {
+      <app-hosted-channel-guide />
+    }
+  } @else {
+    @defer (on immediate) {
+      <app-assistant-bar />
+    }
   }
 </div>

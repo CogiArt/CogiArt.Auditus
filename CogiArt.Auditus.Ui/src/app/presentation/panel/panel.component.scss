@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  padding: var(--spaceSm);
+  overflow: hidden;
+}
+
+app-assistant-transcript {
+  height: 100%;
+}

@@ -9,6 +9,11 @@
   box-shadow: var(--shadowFloating);
 }
 
+:host(.transcript-fill) .transcript {
+  height: 100%;
+  max-height: none;
+}
+
 .transcript-head {
   display: flex;
   align-items: center;

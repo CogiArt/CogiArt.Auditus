@@ -25,6 +25,10 @@ export const routes: Routes = [
     loadComponent: () => import('./presentation/bar/bar.component').then((m) => m.BarComponent),
   },
   {
+    path: AppPaths.PANEL,
+    loadComponent: () => import('./presentation/panel/panel.component').then((m) => m.PanelComponent),
+  },
+  {
     path: AppPaths.CANCEL_CHANGES,
     loadComponent: () => import('./presentation/auth/cancel-changes/cancel-changes.component').then((m) => m.CancelChangesComponent),
   },
