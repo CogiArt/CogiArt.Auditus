@@ -2,7 +2,7 @@
 
 /**
  * The input bar of the assistant, fixed at the bottom of the main area above the footer. Its row is the shared bar frame of CogiArt.Common
- * with the listen role (a turquoise stripe and an ear icon at its start): the frame draws the send icon (a paper plane; while a turn runs
+ * with the listen role (a pill row with a turquoise edge and an ear icon at its start): the frame draws the send icon (a paper plane; while a turn runs
  * it is replaced by stop, a square), the microphone with its level meter and the mark for a text the AI correction did not reach, the grip,
  * the fold command and the conversation toggle (the toggle of the transcript overlay), and
  * it takes Enter (send), Esc (inside the bar only: it cancels a recording, else hides the overlay and the greeting) and the hold-to-talk
@@ -21,7 +21,7 @@
  * ends two quick drags is not taken for a reset, the frame reports the two as separate requests). It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
  * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
  * appears and forgotten when it goes away (sign-out), so a thread never stays in the memory of the page for the next owner.
- * An angle-right button next to the grip folds the bar to a round robot icon (so it covers little of a small screen); a click on the icon
+ * An angle-right button next to the grip folds the bar to a round button with the ear of the listening role (so it covers little of a small screen); a click on the icon
  * unfolds the bar and puts the focus in the field (folding puts it on the icon). The folded state is remembered on this device and holds on every page. Folding is
  * refused while a recording or a question runs; it closes the overlay and the greeting, ends a spoken reply and drops a listening
  * microphone, so nothing runs while the bar is folded; a question that another page asks of the assistant unfolds the bar (without moving the focus), so its answer is never hidden. The folded icon keeps to the bottom end of the main area (it is not moved
@@ -44,7 +44,15 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { KcBarComponent, KcBarFieldDirective, KcBarMove, KcBarPointer, KcBarTextChange, KcBarTranscriptDirective } from '@cogiart/common/bar';
+import {
+  KcBarComponent,
+  KcBarFieldDirective,
+  KcBarMove,
+  KcBarPointer,
+  KcBarTextChange,
+  KcBarTranscriptDirective,
+  KcIconEarComponent,
+} from '@cogiart/common/bar';
 import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -81,6 +89,7 @@ import { ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
     KcBarComponent,
     KcBarFieldDirective,
     KcBarTranscriptDirective,
+    KcIconEarComponent,
     KcSpeechLocalUnreachableHintComponent,
     AssistantTranscriptComponent,
     AssistantGreetingBubbleComponent,

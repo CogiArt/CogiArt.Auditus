@@ -858,6 +858,7 @@ describe('AssistantBarComponent', () => {
       await dictate('   ');
 
       expect(textOf(hint())).toBe('Nothing was recognised. Speak again or type the question.');
+      expect(hint()?.closest('.kc-bar-row')).toBeNull();
 
       typeInto(input(), 'a');
       await settle(fixture);
@@ -914,6 +915,7 @@ describe('AssistantBarComponent', () => {
 
         expect(mic.localUnreachable()).toBe(true);
         expect(unreachableHint()?.tagName).toBe('KC-SPEECH-LOCAL-UNREACHABLE-HINT');
+        expect(unreachableHint()?.closest('.kc-bar-row')).toBeNull();
         expect(hint()).toBeNull();
         expect(micButton()?.getAttribute('aria-disabled')).toBe('true');
 
@@ -965,6 +967,15 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('collapse to the round icon', () => {
+    it('folds to a circle that shows the icon of the listening role', async () => {
+      await create();
+
+      collapseButton().click();
+      await settle(fixture);
+
+      expect(roundButton()?.querySelector('kc-icon-ear')).not.toBeNull();
+    });
+
     it("shows the field and the frame's angle-right command to fold it while the bar is open, with a label and a tooltip", async () => {
       await create();
 
@@ -999,7 +1010,7 @@ describe('AssistantBarComponent', () => {
       }
     });
 
-    it('folds to only the round robot button, stores that and keeps the typed text for the next unfolding', async () => {
+    it('folds to only the round button with the ear, stores that and keeps the typed text for the next unfolding', async () => {
       await create();
       typeInto(input(), 'Half a question');
       await settle(fixture);
@@ -1013,7 +1024,7 @@ describe('AssistantBarComponent', () => {
       expect(roundButton()?.getAttribute('aria-label')).toBe(EXPAND_LABEL);
       expect(roundButton()?.getAttribute('title')).toBe(EXPAND_LABEL);
       expect(roundButton()?.getAttribute('aria-expanded')).toBe('false');
-      expect(roundButton()?.querySelector('svg[data-icon="robot"]')).not.toBeNull();
+      expect(roundButton()?.querySelector('kc-icon-ear')).not.toBeNull();
       expect(globalThis.localStorage.getItem(COLLAPSED_KEY)).toBe('collapsed');
 
       roundButton()?.click();

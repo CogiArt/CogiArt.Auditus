@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Whether the assistant bar is folded to its round robot icon on this device: read once from the preference store (never from
+ * Whether the assistant bar is folded to its round button on this device: read once from the preference store (never from
  * the server), the same for every page because the bar lives in the shell. The default, and the state after expand, stores nothing;
  * only the folded state is stored, so a narrow device starts with the full bar until the owner folds it.
  * @param collapsed - The bar is folded to the round icon

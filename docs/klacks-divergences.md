@@ -565,3 +565,7 @@ The pin moved from e4ef609 to ee00ce0 (one library commit). It only pins the Atr
 ### Pin 774c34a0240003e6932fe3176d8956988d143b83: shell detection, a hidden window ends the recording (2026-12-22)
 
 The pin moved from ee00ce0 to 774c34a (four library commits): `KcShellHostService` detects the Ianus marker (with a shell detection guard), a hidden window ends a running recording and drops a starting one, and the AI settings card no longer warns about a missing default model while every task runs on its own model. The full UI suite passed unchanged apart from the residue guard, which was already red on this machine (untracked `.claude/` folder, git-ignored chunks in `Api/wwwroot`).
+
+### Pin 4f18a42705b8923a7d347c38818c5eeca832de85: round bar, app-link and frame in the library (2026-12-22)
+
+The pin moved from 774c34a to 4f18a42. Auditus takes the pill form of the shared bar (tokens copied into `standard-tokens.scss`, the own field styles removed). The library's app-link areas, shared AI providers and app frame are not switched on.

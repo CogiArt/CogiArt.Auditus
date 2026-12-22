@@ -241,14 +241,14 @@ describe('AssistantBarComponent on the shared frame', () => {
     expect(host.querySelector(BAR_FRAME.uncorrectedMark)).toBeNull();
   });
 
-  it('shows the hint of the microphone once, in the row, and leaves the frame without a second message of its own', async () => {
+  it('shows the hint of the microphone once, above the row so the field keeps its width, and leaves the frame without a second message of its own', async () => {
     await create();
     await recognitionReady();
 
     await dictate('   ', 'corrected');
 
     expect(textOf(host.querySelector('#assistant-microphone-hint'))).toBe('Nothing was recognised. Speak again or type the question.');
-    expect(host.querySelector(BAR_FRAME.row)?.contains(host.querySelector('#assistant-microphone-hint'))).toBe(true);
+    expect(host.querySelector(BAR_FRAME.row)?.contains(host.querySelector('#assistant-microphone-hint'))).toBe(false);
     expect(host.querySelector(BAR_FRAME.speechMessage)).toBeNull();
   });
 

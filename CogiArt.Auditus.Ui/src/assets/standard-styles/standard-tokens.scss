@@ -16,6 +16,14 @@
   --space5xl: 40px;
   --space6xl: 48px;
   --kcRoleStripeListen: var(--standartTealColor);
+  --kcRoleStripeWrite: var(--standartPurpleColor);
+  --kcRoleStripeConduct: var(--standartBlueColor);
+  --kcRoleIconSize: 28px;
+  --kcRoleIconStroke: 2;
+  --kcRoleIconEarScale: 1.35;
+  --kcBarRadius: calc(var(--controlHeight) / 2 + var(--spaceMd) + var(--borderWidthThick));
+  --kcBarRadiusNarrow: calc(var(--controlHeight) / 2 + var(--spaceXs) + var(--borderWidthThick));
+  --kcBarFieldRadius: calc(var(--controlHeight) / 2);
   --cardInset: 30px;
   --pageInsetWide: 80px;
   --shellPaddingBlock: var(--spaceXl);

@@ -10,9 +10,14 @@
       aria-expanded="false"
       (click)="unfold()"
     >
-      <fa-icon [icon]="icons.robot" aria-hidden="true" />
+      <kc-icon-ear />
     </button>
   } @else {
+    @if (mic.localUnreachable()) {
+      <kc-speech-local-unreachable-hint class="bar-notice" id="assistant-microphone-unreachable" />
+    } @else if (mic.messageKey(); as key) {
+      <p class="bar-notice" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
+    }
     <kc-bar
       #bar
       class="bar-frame"
@@ -46,11 +51,6 @@
       </div>
       @if (turns.overlayOpen()) {
         <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" />
-      }
-      @if (mic.localUnreachable()) {
-        <kc-speech-local-unreachable-hint class="bar-hint" id="assistant-microphone-unreachable" />
-      } @else if (mic.messageKey(); as key) {
-        <p class="bar-hint" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
       }
       <input
         class="form-control bar-input"

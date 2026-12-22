@@ -361,7 +361,7 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("10 pixels per press");
         text.ShouldContain("Home on the grip or a double click puts the bar back");
         text.ShouldContain("remembered on this device");
-        text.ShouldContain("small round robot icon");
+        text.ShouldContain("small round button with an ear");
         text.ShouldContain("not possible during a recording");
         text.ShouldContain("shows or hides the conversation");
         text.ShouldContain("Shift+Enter starts no new line");

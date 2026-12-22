@@ -17,14 +17,6 @@
   flex: 1;
   height: var(--controlHeight);
   min-width: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-input.bar-input.form-control,
-input.bar-input.form-control:focus {
-  background-color: transparent;
 }
 
 .bar-replace {
@@ -39,4 +31,12 @@ input.bar-input.form-control:focus {
   flex: 1;
   min-width: 0;
   color: var(--colorLabel);
+}
+
+@media (max-width: 480px) {
+  .bar-hint {
+    flex: 2;
+    font-size: var(--fontSizeSmall);
+    line-height: 1.2;
+  }
 }

@@ -2,7 +2,7 @@
 
 The assistant is the input bar at the bottom of every Auditus page. The owner types a question (or speaks it with the microphone icon, see "microphone input") and the answer streams in an overlay; it can also be read aloud (see "spoken replies").
 
-The bar is called Ianus (its role in Auditus: "Auditus"). It folds into a small round robot icon, can be moved, and shows or hides the conversation; see "assistant_bar". The folded state and the place are remembered on this device.
+The bar is called Ianus (its role in Auditus: "Auditus"). It folds into a small round button with an ear, can be moved, and shows or hides the conversation; see "assistant_bar". The folded state and the place are remembered on this device.
 
 It can:
 - list and search the owner's notes (the distilled summaries of messages), and show one note in detail;

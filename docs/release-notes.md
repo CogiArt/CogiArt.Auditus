@@ -5,6 +5,17 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-22: the round bar, fold keeps everything (pin 4f18a42)
+
+- Für dich: Die Eingabeleiste ist jetzt halbrund mit dünnem Rand in der Rollenfarbe, im Browser, am Telefon und in Ianus. Eingeklappt
+  zeigt sie im Browser einen Kreis mit dem Ohr statt des Roboters. Mit dem aktuellen Ianus bleibt beim Einklappen alles stehen; die
+  Sperre gegen das Einklappen greift nur noch mit einem älteren Ianus.
+  Hinweise zum Mikrofon stehen jetzt als eigene Karte über der Leiste, damit das Feld auch auf dem Telefon breit bleibt.
+- Live prüfen (nur du kannst es): Leiste am Telefon ansehen; in Ianus mit Text im Feld einklappen und wieder öffnen.
+- Dodi: ja, `AssistantBar`, `AssistantBarInIanus` und `WhatTheAssistantCanDo` angepasst; erst mit dem nächsten Release sichtbar.
+- Technical: CogiArt.Common pin `774c34a` -> `4f18a42`. Field edge and fill come from the library. New bar tokens in
+  `standard-tokens.scss`. `SHELL_RELOADS_ON_FOLD` is derived from the marker (`keepsOnFold`). No API contract or database change by Auditus.
+
 ### 2026-12-22: Auditus as a role in Ianus, the web side (pin 774c34a)
 
 - Für dich: Läuft Auditus in Ianus, haben die Seiten keine eigene Eingabeleiste mehr. Ianus zeigt die Leiste als eigenes Fenster
