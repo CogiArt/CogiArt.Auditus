@@ -1,0 +1,85 @@
+<kc-bar
+  #bar
+  class="bar-frame"
+  [role]="barRole"
+  [roleName]="'assistant.bar.role-name' | translate"
+  [speech]="signedIn() ? mic : null"
+  [canFold]="canFold()"
+  [showConversation]="signedIn()"
+  [conversationShown]="conversationShown()"
+  [canSend]="canSend()"
+  [busy]="turns.running()"
+  [microphoneLocked]="microphoneLocked()"
+  escapeScope="document"
+  (submitted)="send()"
+  (stopRequested)="stop()"
+  (dictated)="onDictated($event)"
+  (escaped)="escape()"
+  (foldRequested)="fold()"
+  (conversationToggled)="toggleConversation()"
+  (moveStarted)="move()"
+  (microphonePressed)="onMicrophonePressed()"
+>
+  @if (signedIn()) {
+    <input
+      class="form-control bar-input"
+      type="text"
+      id="assistant-input"
+      name="assistant-question"
+      autocomplete="off"
+      [maxLength]="maxChars"
+      [value]="input.text()"
+      [kcBarField]="input.text()"
+      [kcBarTalk]="bar.holdToTalk()"
+      kcBarRestore="always"
+      [placeholder]="(mic.available() && mic.talkMode() ? 'assistant.input.placeholder-talk' : 'assistant.input.placeholder') | translate"
+      [attr.aria-label]="'assistant.input.label' | translate"
+      (textRestored)="input.text.set($event)"
+      (textChange)="onTextChange($event)"
+    />
+  }
+  @if (signedIn() && input.canInsertOriginal()) {
+    <button
+      kcBarFieldActions
+      appIconCommand
+      type="button"
+      id="assistant-insert-original"
+      [label]="'assistant.microphone.insert-original' | translate"
+      (click)="input.insertOriginal()"
+    >
+      <fa-icon [icon]="icons.original" aria-hidden="true" />
+    </button>
+  }
+  @if (signedIn() && speech.speaking()) {
+    <button
+      kcBarFieldActions
+      appIconCommand
+      type="button"
+      id="assistant-speech-stop"
+      tone="attention"
+      [label]="'assistant.speech.stop' | translate"
+      (click)="stopSpeaking()"
+    >
+      <fa-icon [icon]="icons.stopSpeaking" aria-hidden="true" />
+    </button>
+  }
+  @if (unreachable()) {
+    <span kcBarReplace class="bar-replace" id="bar-unreachable-row">
+      <span class="bar-hint" role="status">{{ 'bar.unreachable' | translate }}</span>
+      <button type="button" appIconCommand id="bar-retry" tone="attention" [label]="'bar.retry' | translate" (click)="checkSession()">
+        <fa-icon [icon]="icons.retry" aria-hidden="true" />
+      </button>
+    </span>
+  }
+  @if (signInNeeded()) {
+    <span kcBarReplace class="bar-replace" id="bar-sign-in-row">
+      <span class="bar-hint" role="status">{{ 'bar.sign-in-needed' | translate }}</span>
+      <button type="button" appIconCommand id="bar-sign-in" tone="attention" [label]="'bar.sign-in' | translate" (click)="signIn()">
+        <fa-icon [icon]="icons.signIn" aria-hidden="true" />
+      </button>
+    </span>
+  }
+  @if (loading()) {
+    <span kcBarReplace class="bar-replace"><span class="bar-hint" role="status">{{ 'common.loading' | translate }}</span></span>
+  }
+</kc-bar>

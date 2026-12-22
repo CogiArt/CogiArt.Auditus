@@ -22,12 +22,12 @@
       [canFold]="canCollapse()"
       [conversationShown]="turns.overlayOpen()"
       [ownSpeechMessage]="false"
-      [canSend]="canSend()"
+      [canSend]="input.canSend()"
       [busy]="turns.running()"
       [microphoneLocked]="microphoneLocked()"
       (submitted)="send()"
       (stopRequested)="stop()"
-      (dictated)="onDictated($event)"
+      (dictated)="input.dictated($event)"
       (escaped)="onEscape()"
       (foldRequested)="fold()"
       (conversationToggled)="turns.toggleOverlay()"
@@ -59,23 +59,23 @@
         name="assistant-question"
         autocomplete="off"
         [maxLength]="maxChars"
-        [value]="text()"
-        [kcBarField]="text()"
+        [value]="input.text()"
+        [kcBarField]="input.text()"
         [kcBarTalk]="bar.holdToTalk()"
         kcBarRestore="always"
         [placeholder]="(mic.available() && mic.talkMode() ? 'assistant.input.placeholder-talk' : 'assistant.input.placeholder') | translate"
         [attr.aria-label]="'assistant.input.label' | translate"
-        (textRestored)="text.set($event)"
+        (textRestored)="input.text.set($event)"
         (textChange)="onTextChange($event)"
       />
-      @if (canInsertOriginal()) {
+      @if (input.canInsertOriginal()) {
         <button
           kcBarFieldActions
           appIconCommand
           type="button"
           id="assistant-insert-original"
           [label]="'assistant.microphone.insert-original' | translate"
-          (click)="insertOriginal()"
+          (click)="input.insertOriginal()"
         >
           <fa-icon [icon]="icons.original" aria-hidden="true" />
         </button>

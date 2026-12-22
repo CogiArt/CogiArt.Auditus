@@ -1,0 +1,202 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+/**
+ * The input bar /bar of the client shell (Ianus): a window of its own, about 72 px high, outside the page frame, on the shared bar
+ * frame of CogiArt.Common with the listen role. It owns the assistant turn of all windows (AssistantTurnPublisherService publishes
+ * it to the panel and the text window and carries out their commands). The field, dictation, "insert original" and send are
+ * AssistantBarInput, like in the bar of the pages. It reports ready at once (the shell keeps it hidden until then), sends the shell
+ * a signal with a fresh random id for every question (the shell then shows the panel), and asks the shell to fold, move, hide or
+ * show the panel and open the text window. When the assistant asks to open the add dialog of a channel or the setup guide, the
+ * settings open in the text window. The hint that the local speech service does not answer opens the settings the same way.
+ * Without a session it shows a sign-in row; it never navigates its own route. It asks for no start greeting and no setup guide:
+ * the shell loads it hidden, so nothing that counts as seen may happen here. A hidden window ends a recording (CogiArt.Common);
+ * the typed text stays. While hidden, a spoken answer during which the microphone would listen for an interruption is stopped, so
+ * no microphone stays open in a window the owner does not see.
+ * @param signedIn - The server says this browser has a session
+ * @param conversationShown - What the bar last asked for or caused: the panel is shown
+ * @param canFold - No recording and no question runs
+ */
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { KcBarComponent, KcBarDictation, KcBarFieldActionsDirective, KcBarFieldDirective, KcBarReplaceDirective, KcBarTextChange } from '@cogiart/common/bar';
+import { KC_SPEECH_SETTINGS_OPENER } from '@cogiart/common/core';
+import { SpeechInputController } from '@cogiart/common/speech/input/speech-input.controller';
+import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { TranslateModule } from '@ngx-translate/core';
+import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
+import { AssistantTurnPublisherService } from '../../application/assistant/assistant-turn-publisher.service';
+import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
+import { SessionService } from '../../application/session/session.service';
+import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../domain/constants/assistant.constants';
+import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
+import { ASSISTANT_BAR_ROLE } from '../surface/assistant-bar/assistant-bar-frame.constants';
+import { AssistantBarInput } from '../surface/assistant-bar/assistant-bar-input.service';
+import { BAR_ICONS } from './bar-icons.constants';
+
+const BAR_PAGE_CLASS = 'auditus-bar-page';
+
+const barSpeechSettingsOpener = (): (() => void) => {
+  const shell = inject(ShellSignalService);
+  return () => shell.openSettings();
+};
+
+@Component({
+  selector: 'app-bar',
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, KcBarComponent, KcBarFieldDirective, KcBarFieldActionsDirective, KcBarReplaceDirective],
+  providers: [SpeechInputController, AssistantBarInput, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
+  templateUrl: './bar.component.html',
+  styleUrl: './bar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:focus)': 'onFocus()', '(document:visibilitychange)': 'onVisibility()' },
+})
+export class BarComponent implements OnInit {
+  protected readonly turns = inject(AssistantTurnService);
+  protected readonly speech = inject(AssistantSpeechService);
+  protected readonly mic = inject(SpeechInputController);
+  protected readonly input = inject(AssistantBarInput);
+  private readonly publisher = inject(AssistantTurnPublisherService);
+  private readonly session = inject(SessionService);
+  private readonly shell = inject(ShellSignalService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
+  private readonly document = inject(DOCUMENT);
+  private readonly field = viewChild(KcBarFieldDirective);
+  private readonly hidden = signal(false);
+
+  protected readonly icons = BAR_ICONS;
+  protected readonly barRole = ASSISTANT_BAR_ROLE;
+  protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
+  protected readonly conversationShown = signal(false);
+  protected readonly signedIn = computed(() => this.session.state() === 'SignedIn');
+  protected readonly unreachable = computed(() => this.session.state() === null && this.session.checkFailed());
+  protected readonly signInNeeded = computed(() => this.session.state() !== null && !this.signedIn());
+  protected readonly loading = computed(() => this.session.state() === null && !this.session.checkFailed());
+  protected readonly canSend = computed(() => this.signedIn() && this.input.canSend());
+  protected readonly canFold = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
+  protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
+
+  constructor() {
+    const root = this.document.documentElement;
+    root.classList.add(BAR_PAGE_CLASS);
+    this.destroyRef.onDestroy(() => root.classList.remove(BAR_PAGE_CLASS));
+    this.input.attach(this.field);
+    effect(() => {
+      const state = this.session.state();
+      untracked(() => {
+        if (state === 'SignedIn') this.enter();
+        else if (state !== null) this.leave();
+      });
+    });
+    effect(() => {
+      this.settingsRevision();
+      untracked(() => {
+        if (this.signedIn()) this.mic.refresh();
+      });
+    });
+    effect(() => {
+      if (this.hidden() && this.mic.listening()) untracked(() => this.speech.stop());
+    });
+    effect(() => {
+      if (this.field() !== undefined) untracked(() => this.input.focus());
+    });
+  }
+
+  ngOnInit(): void {
+    this.publisher.start();
+    this.publisher.panelClosed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.conversationShown.set(false));
+    this.turns.answerEvents.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event.kind !== 'begin') return;
+      this.conversationShown.set(true);
+      this.shell.sent(crypto.randomUUID());
+    });
+    this.turns.navigations.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.shell.openSettings());
+    this.turns.guideOpenings.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.shell.openSettings());
+    this.shell.ready();
+    this.checkSession();
+  }
+
+  protected onVisibility(): void {
+    this.hidden.set(this.document.visibilityState === 'hidden');
+  }
+
+  protected onFocus(): void {
+    if (!this.signedIn()) {
+      this.checkSession();
+      return;
+    }
+    this.mic.refresh();
+    this.input.focus();
+  }
+
+  protected send(): void {
+    if (this.canSend()) this.input.send();
+  }
+
+  protected stop(): void {
+    this.turns.stop();
+    this.input.focus();
+  }
+
+  protected stopSpeaking(): void {
+    this.speech.stop();
+    this.input.focus();
+  }
+
+  protected onTextChange(change: KcBarTextChange): void {
+    this.input.change(change);
+  }
+
+  protected onDictated(dictation: KcBarDictation): void {
+    this.input.dictated(dictation);
+  }
+
+  protected onMicrophonePressed(): void {
+    if (this.mic.talkModeOffered) this.input.focus();
+  }
+
+  protected fold(): void {
+    if (!this.canFold()) return;
+    this.speech.stop();
+    this.mic.cancel();
+    this.shell.close();
+  }
+
+  protected move(): void {
+    this.shell.drag();
+  }
+
+  protected escape(): void {
+    this.conversationShown.set(false);
+    this.shell.escape();
+  }
+
+  protected toggleConversation(): void {
+    this.conversationShown.update((shown) => !shown);
+    this.shell.toggleConversation();
+  }
+
+  protected signIn(): void {
+    this.shell.login();
+  }
+
+  protected checkSession(): void {
+    this.session.refresh().subscribe();
+  }
+
+  private enter(): void {
+    this.turns.loadHistory();
+    this.speech.refresh();
+    this.mic.refresh();
+  }
+
+  private leave(): void {
+    this.turns.reset();
+    this.speech.stop();
+    this.mic.cancel();
+    this.input.clear();
+    this.conversationShown.set(false);
+  }
+}

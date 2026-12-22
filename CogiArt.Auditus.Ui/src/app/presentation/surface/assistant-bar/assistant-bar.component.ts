@@ -10,9 +10,7 @@
  * from), the microphone hint, the icon commands "Original einsetzen" and "stop the voice", the bubbles above the row and the overlay itself. When the speech recognition is ready the microphone icon
  * switches the talk mode on and off (and puts the focus in the field, so holding the space bar talks); while it is on, holding the space bar
  * records the question and letting go ends the recording. On a phone or tablet the icon records itself (a second click ends the recording).
- * The recognised text goes into the field behind what was typed, announced to the field directive as dictated, where the owner sends it.
- * When the server smoothed the dictation, "Original einsetzen" puts the text before the smoothing into the field instead, offered only
- * while the field still holds exactly what the recording put there and nothing was sent.
+ * The field itself (text, dictation, "insert original", send) is AssistantBarInput, which /bar uses too.
  * The microphone is the headless speech input of CogiArt.Common (SpeechInputController, provided by the bar itself); the controller keeps
  * how the AI correction of the last text went (resetCorrection after the text was sent), reads the state of the recognition when the bar
  * appears, when the window gets the focus and when the speech settings changed, and says when the local speech service does not answer
@@ -38,18 +36,15 @@
  * below dialogs when the conversation closes, the dialog closes or another dialog opens (for example the confirmation of the bar's own
  * deletion of the history). Known limit: ng-bootstrap hides everything outside an open dialog from screen readers (aria-hidden)
  * and keeps the Tab key in the dialog, so the lifted answer is seen and scrolled with the mouse, not reached by a screen reader.
- * @param text - What the owner has typed or pasted so far (the field's text change, whatever its origin)
  * @param microphoneLocked - An answer runs and no recording does: the frame locks the microphone (a recording that an interruption started during an answer still ends with a click)
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
- * @param originalOffer - The field as the last smoothed recording left it and the field with the text before the smoothing; null
- *   when there is nothing to offer
  * @param canCollapse - No recording and no question runs, so the bar may be folded
  */
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { KcBarComponent, KcBarDictation, KcBarFieldDirective, KcBarMove, KcBarOrigin, KcBarPointer, KcBarTextChange, KcBarTranscriptDirective } from '@cogiart/common/bar';
+import { KcBarComponent, KcBarFieldDirective, KcBarMove, KcBarPointer, KcBarTextChange, KcBarTranscriptDirective } from '@cogiart/common/bar';
 import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
@@ -64,18 +59,17 @@ import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../../domain/constants/assistant
 import { AssistantBarPosition } from '../../../domain/constants/assistant-bar-position.constants';
 import { EXPLAIN_TOPICS } from '../../../domain/constants/explain-topics.constants';
 import { BAR_HOME, clampBarOffset, isBarHome, overlayPlacementOf, shiftBarRect } from '../../../domain/helpers/assistant-bar-position.helper';
-import { appendTranscript } from '../../../domain/helpers/transcript-append.helper';
 import { AssistantBarDrag } from '../../../domain/models/assistant/assistant-bar-drag.interface';
 import { AssistantBarOffset } from '../../../domain/models/assistant/assistant-bar-offset.interface';
 import { AssistantBarRect } from '../../../domain/models/assistant/assistant-bar-rect.interface';
 import { AssistantOverlaySide } from '../../../domain/models/assistant/assistant-overlay-side.type';
-import { OriginalTranscriptOffer } from '../../../domain/models/assistant/original-transcript-offer.interface';
 import { ExplainTopic } from '../../../domain/models/assistant/explain-topic.type';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { AssistantGreetingBubbleComponent } from '../assistant-greeting/assistant-greeting-bubble.component';
 import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-transcript.component';
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
+import { AssistantBarInput } from './assistant-bar-input.service';
 import { ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
 
 @Component({
@@ -92,7 +86,7 @@ import { ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
     AssistantGreetingBubbleComponent,
     ChannelSetupBubbleComponent,
   ],
-  providers: [SpeechInputController],
+  providers: [SpeechInputController, AssistantBarInput],
   templateUrl: './assistant-bar.component.html',
   styleUrl: './assistant-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,11 +118,8 @@ export class AssistantBarComponent implements OnInit {
   protected readonly icons = ASSISTANT_BAR_ICONS;
   protected readonly barRole = ASSISTANT_BAR_ROLE;
   protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
-  protected readonly text = signal('');
-  private readonly originalOffer = signal<OriginalTranscriptOffer | null>(null);
-  protected readonly canInsertOriginal = computed(() => !this.turns.running() && this.originalOffer()?.shown === this.text());
+  protected readonly input = inject(AssistantBarInput);
   protected readonly overlaySide = signal<AssistantOverlaySide>('above');
-  protected readonly canSend = computed(() => !this.turns.running() && this.text().trim() !== '');
   protected readonly collapsed = this.collapseState.collapsed;
   protected readonly canCollapse = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
   protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
@@ -139,6 +130,7 @@ export class AssistantBarComponent implements OnInit {
   );
 
   constructor() {
+    this.input.attach(this.field);
     afterNextRender(() => this.refit());
     this.explain.attach(this.turns.running);
     inject(DestroyRef).onDestroy(() => {
@@ -246,8 +238,7 @@ export class AssistantBarComponent implements OnInit {
 
   protected onTextChange(change: KcBarTextChange): void {
     this.greeting.dismiss();
-    this.text.set(change.text);
-    this.mic.clearMessage();
+    this.input.change(change);
   }
 
   protected onEscape(): void {
@@ -259,36 +250,10 @@ export class AssistantBarComponent implements OnInit {
     if (this.mic.talkModeOffered) this.focusField();
   }
 
-  protected onDictated(dictation: KcBarDictation): void {
-    const current = this.text();
-    const shown = appendTranscript(current, dictation.text, this.maxChars);
-    this.field()?.adopt(shown, dictation.origin);
-    this.text.set(shown);
-    this.originalOffer.set(
-      dictation.beforeCleanup === null ? null : { shown, original: appendTranscript(current, dictation.beforeCleanup, this.maxChars) },
-    );
-    this.focusFieldAfterRender();
-  }
-
-  protected insertOriginal(): void {
-    const offer = this.originalOffer();
-    if (offer === null || !this.canInsertOriginal()) return;
-    this.field()?.adopt(offer.original, KcBarOrigin.DICTATED);
-    this.text.set(offer.original);
-    this.originalOffer.set(null);
-    this.focusFieldAfterRender();
-  }
-
   protected send(): void {
-    if (!this.canSend()) return;
-    const question = this.text();
-    this.text.set('');
-    this.originalOffer.set(null);
-    this.mic.resetCorrection();
+    if (!this.input.canSend()) return;
     this.greeting.dismiss();
-    this.speech.prepare();
-    void this.turns.send(question);
-    this.focusField();
+    this.input.send();
   }
 
   private askExplanation(topic: ExplainTopic): void {
@@ -301,11 +266,7 @@ export class AssistantBarComponent implements OnInit {
   }
 
   protected focusField(): void {
-    this.field()?.focus();
-  }
-
-  private focusFieldAfterRender(): void {
-    afterNextRender(() => this.focusField(), { injector: this.injector });
+    this.input.focus();
   }
 
   protected stopSpeaking(): void {
