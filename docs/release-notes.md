@@ -5,6 +5,20 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-22: Auditus as a role in Ianus, the web side (pin 774c34a)
+
+- Für dich: Läuft Auditus in Ianus, haben die Seiten keine eigene Eingabeleiste mehr. Ianus zeigt die Leiste als eigenes Fenster
+  (`/bar`), das Gespräch mit den Karten als zweites (`/panel`). Im normalen Browser bleibt alles wie bisher. Noch nicht in Ianus:
+  Begrüssung, Erklär-Symbole, Vorlese-Symbol pro Antwort, und der passende Kanal-Dialog öffnet sich nicht von selbst. Wird das Leisten-Fenster verdeckt, während eine
+  vorgelesene Antwort das Mikrofon zum Unterbrechen offen hält, stoppt die Stimme.
+- Live prüfen (nur du kannst es, braucht Ianus mit der Rolle): anmelden, fragen, Karte im Panel bestätigen und zurücknehmen,
+  diktieren und dabei die Rolle wechseln, Escape, Abmelden im Textfenster.
+- Dodi: ja, neuer Text `AssistantBarInIanus`, `AssistantBar` ergänzt; das Wissen steckt im API-Bauteil, also erst mit dem
+  nächsten Release sichtbar.
+- Technical: CogiArt.Common pin `ee00ce0` -> `774c34a`; routes `/bar` and `/panel` outside the shell; the bar window owns the
+  assistant turn, other windows inside the shell get `AssistantTurnMirrorService` over the same-origin BroadcastChannel
+  `auditus-assistant`. Signal paths are copies of the shell's contract 1. No API contract, database or storage change.
+
 ### 2026-12-21: the bar takes over what the library offered (no pin change)
 
 - Für dich: In der Eingabeleiste «Ianus» ist das Mikrofon-Symbol gesperrt, solange eine Antwort läuft (Screenreader: deaktiviert); ein

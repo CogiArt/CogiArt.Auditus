@@ -1,6 +1,6 @@
 # The assistant bar
 
-The input bar at the bottom of every Auditus page is the bar the owner talks to the assistant with. It is the shared input bar of the Klacks apps, which is called Ianus; its role in Auditus is called "Auditus". So its name for a screen reader and its tooltip read "Ianus, role Auditus". A turquoise stripe with an ear icon at its start shows that it listens. The assistant's own name does not appear in the bar.
+In a normal browser, the input bar at the bottom of every Auditus page is the bar the owner talks to the assistant with. It is the shared input bar of the Klacks apps, which is called Ianus; its role in Auditus is called "Auditus". So its name for a screen reader and its tooltip read "Ianus, role Auditus". A turquoise stripe with an ear icon at its start shows that it listens. The assistant's own name does not appear in the bar. Inside the Ianus desktop app the pages have no bar; the bar is a window of its own (see "assistant_bar_in_ianus").
 
 Moving: the grip at the start of the bar ("Leiste verschieben") moves it. Drag it with the mouse, a finger or a pen, or focus it and press the arrow keys (10 pixels per press; with Ctrl, Alt or Meta the key is left to the browser and does not move the bar). Home on the grip or a double click puts the bar back at its standard place. The bar stays inside the content area, also on a small screen, and stays usable above an open explanation dialog. The place is remembered on this device, not on the server.
 

@@ -371,6 +371,20 @@ public class AuditusKnowledgeCatalogueTests
     }
 
     [Test]
+    public void The_ianus_bar_nugget_says_where_the_bar_is_what_stays_and_what_is_missing_there()
+    {
+        var text = _knowledge.Read(AuditusKnowledgeTopic.AssistantBarInIanus);
+
+        _knowledge.NameOf(AuditusKnowledgeTopic.AssistantBarInIanus).ShouldBe("assistant_bar_in_ianus");
+        text.ShouldContain("no Auditus page has an input bar of its own");
+        text.ShouldContain("In a normal browser nothing changes");
+        text.ShouldContain("The panel has no input");
+        text.ShouldContain("a running recording stops, the typed text stays");
+        text.ShouldContain("the start greeting, the explain icons");
+        _knowledge.Read(AuditusKnowledgeTopic.AssistantBar).ShouldContain(_knowledge.NameOf(AuditusKnowledgeTopic.AssistantBarInIanus));
+    }
+
+    [Test]
     public void The_bar_is_found_from_what_the_assistant_can_do_and_from_the_microphone_nugget()
     {
         var name = _knowledge.NameOf(AuditusKnowledgeTopic.AssistantBar);

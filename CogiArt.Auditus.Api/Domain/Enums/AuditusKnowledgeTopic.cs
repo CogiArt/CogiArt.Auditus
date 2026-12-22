@@ -58,6 +58,7 @@ public enum AuditusKnowledgeTopic
     ApprovedPrivateDestinations,
     SpeechCleanup,
     SignInLocks,
+    AssistantBarInIanus,
     CommandIcons,
     ServiceMailLinks,
     LiabilityAndWarranty,
