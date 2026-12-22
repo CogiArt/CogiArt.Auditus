@@ -213,6 +213,7 @@ public class SecurityAlertDispatchTests
                 SignInEventKind.NotificationRecipientChanged, SignInEventKind.NotificationRecipientRemoved,
                 SignInEventKind.LlmProviderEndpointChanged, SignInEventKind.PendingChangesCancelled,
                 SignInEventKind.PrivateDestinationsChanged, SignInEventKind.ChannelPluginsChanged,
+                SignInEventKind.AppConnected,
             ],
             ignoreOrder: true);
     }

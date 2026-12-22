@@ -62,7 +62,7 @@ public class AuditusSharedAiProviderReaderTests
         var repository = Repository([Provider("openai", Key, isEnabled: true)], []);
         protector.UnprotectFails = true;
 
-        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()));
+        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable());
 
         await Should.ThrowAsync<CryptographicException>(() => reader.ReadAsync(CancellationToken.None));
     }
@@ -72,13 +72,26 @@ public class AuditusSharedAiProviderReaderTests
     public async Task The_lock_of_the_it_is_reported(bool locked)
     {
         var reader = new AuditusSharedAiProviderReader(
-            Repository([], []), _protector, Options.Create(new AdministrationOptions { ProviderSettingsLocked = locked }));
+            Repository([], []), _protector, Options.Create(new AdministrationOptions { ProviderSettingsLocked = locked }), Reachable());
 
         (await reader.IsLockedAsync(CancellationToken.None)).ShouldBe(locked);
     }
 
+    [Test]
+    public async Task Without_an_address_a_linked_app_could_reach_it_counts_as_locked()
+    {
+        var reader = new AuditusSharedAiProviderReader(
+            Repository([], []), _protector, Options.Create(new AdministrationOptions()),
+            Options.Create(new DeploymentOptions { ListeningUrls = "http://unix:/run/auditus/api.sock" }));
+
+        (await reader.IsLockedAsync(CancellationToken.None)).ShouldBeTrue();
+    }
+
+    private static IOptions<DeploymentOptions> Reachable() =>
+        Options.Create(new DeploymentOptions { ListeningUrls = "http://127.0.0.1:5080" });
+
     private AuditusSharedAiProviderReader Reader(ILlmSettingsRepository repository) =>
-        new(repository, _protector, Options.Create(new AdministrationOptions()));
+        new(repository, _protector, Options.Create(new AdministrationOptions()), Reachable());
 
     private static ILlmSettingsRepository Repository(List<LlmProviderSetting> providers, List<LlmModelSetting> models)
     {

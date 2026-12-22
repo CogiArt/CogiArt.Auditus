@@ -18,6 +18,7 @@ namespace CogiArt.Auditus.Tests.Api;
 [TestFixture]
 public partial class RequestGuardTests
 {
+    private const string AppLinkExchangeRoute = "api/app-link/exchange";
     private const string NotesPath = "/api/notes";
     private const string RunPath = "/api/pipeline/run";
     private const string PathPlaceholderValue = "x";
@@ -115,7 +116,7 @@ public partial class RequestGuardTests
         var routeEndpoints = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
         routeEndpoints.Count(IsMcpEndpoint).ShouldBe(McpEndpointCount);
         var writeEndpoints = routeEndpoints
-            .Where(endpoint => !IsMcpEndpoint(endpoint))
+            .Where(endpoint => !IsMcpEndpoint(endpoint) && endpoint.RoutePattern.RawText!.TrimStart('/') != AppLinkExchangeRoute)
             .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => !ReadOnlyMethods.Contains(method, StringComparer.OrdinalIgnoreCase))
                 .Select(method => (Method: new HttpMethod(method), Path: ToRequestPath(endpoint.RoutePattern.RawText!))))

@@ -23,184 +23,6 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CogiArt.Common.Api.Mcp.Tokens.McpAccessToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_utc");
-
-                    b.Property<string>("DisplaySuffix")
-                        .IsRequired()
-                        .HasMaxLength(4)
-                        .HasColumnType("character varying(4)")
-                        .HasColumnName("display_suffix");
-
-                    b.Property<DateTime>("ExpiresUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_utc");
-
-                    b.Property<string>("Label")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("label");
-
-                    b.Property<DateTime?>("LastUsedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_used_utc");
-
-                    b.Property<int>("OwnerId")
-                        .HasColumnType("integer")
-                        .HasColumnName("owner_id");
-
-                    b.Property<DateTime?>("RevokedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("revoked_utc");
-
-                    b.Property<string>("Scope")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("scope");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character(64)")
-                        .HasColumnName("token_hash");
-
-                    b.HasKey("Id")
-                        .HasName("pk_mcp_access_token");
-
-                    b.HasIndex("OwnerId")
-                        .HasDatabaseName("ix_mcp_access_token_owner_id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ux_mcp_access_token_token_hash");
-
-                    b.ToTable("mcp_access_token", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_mcp_access_token_expiry", "expires_utc > created_utc");
-
-                            t.HasCheckConstraint("ck_mcp_access_token_label", "char_length(label) BETWEEN 1 AND 60");
-                        });
-                });
-
-            modelBuilder.Entity("CogiArt.Common.Api.Preferences.OwnerPreference", b =>
-                {
-                    b.Property<int>("OwnerId")
-                        .HasColumnType("integer")
-                        .HasColumnName("owner_id");
-
-                    b.Property<string>("Theme")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("theme");
-
-                    b.Property<string>("UiLanguage")
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)")
-                        .HasColumnName("ui_language");
-
-                    b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_utc");
-
-                    b.HasKey("OwnerId")
-                        .HasName("pk_owner_preference");
-
-                    b.ToTable("owner_preference", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_owner_preference_theme", "theme IS NULL OR theme IN ('light', 'klacks', 'dark', 'high-contrast', 'blue', 'warm', 'oled', 'dimmed')");
-
-                            t.HasCheckConstraint("ck_owner_preference_ui_language", "ui_language IS NULL OR ui_language IN ('de', 'en', 'fr', 'it')");
-                        });
-                });
-
-            modelBuilder.Entity("CogiArt.Common.Api.Speech.Glossary.SpeechGlossaryEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_utc");
-
-                    b.PrimitiveCollection<List<string>>("Mishearings")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("mishearings");
-
-                    b.Property<string>("Term")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("term");
-
-                    b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_utc");
-
-                    b.HasKey("Id")
-                        .HasName("pk_speech_glossary_entry");
-
-                    b.ToTable("speech_glossary_entry", (string)null);
-                });
-
-            modelBuilder.Entity("CogiArt.Common.Api.Speech.Settings.SpeechSetting", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    b.Property<bool?>("AiCorrection")
-                        .HasColumnType("boolean")
-                        .HasColumnName("ai_correction");
-
-                    b.Property<bool?>("Cleanup")
-                        .HasColumnType("boolean")
-                        .HasColumnName("cleanup");
-
-                    b.Property<int>("Engine")
-                        .HasColumnType("integer")
-                        .HasColumnName("engine");
-
-                    b.Property<string>("RecognitionModel")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("recognition_model");
-
-                    b.Property<string>("ReplyVoice")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("reply_voice");
-
-                    b.Property<bool?>("SpokenReplies")
-                        .HasColumnType("boolean")
-                        .HasColumnName("spoken_replies");
-
-                    b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_utc");
-
-                    b.HasKey("Id")
-                        .HasName("pk_speech_setting");
-
-                    b.ToTable("speech_setting", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_speech_setting_recognition_model", "recognition_model IN ('parakeet-tdt-0.6b-v3-int8', 'ribbon-1-int8', 'cloud-openai', 'cloud-mistral', 'cloud-groq')");
-
-                            t.HasCheckConstraint("ck_speech_setting_reply_voice", "reply_voice IN ('supertonic:F1', 'supertonic:F2', 'supertonic:F3', 'supertonic:F4', 'supertonic:F5', 'supertonic:M1', 'supertonic:M2', 'supertonic:M3', 'supertonic:M4', 'supertonic:M5')");
-
-                            t.HasCheckConstraint("ck_speech_setting_single_row", "id = 1");
-                        });
-                });
-
             modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.ApprovedPrivateDestination", b =>
                 {
                     b.Property<Guid>("Id")
@@ -318,6 +140,62 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("assistant_message", null, t =>
                         {
                             t.HasCheckConstraint("ck_assistant_message_content_length", "char_length(content) <= 8000");
+                        });
+                });
+
+            modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.AuditusSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AutoPollingEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("auto_polling_enabled");
+
+                    b.Property<int?>("BriefingPauseHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("briefing_pause_hours");
+
+                    b.Property<bool>("BriefingSentence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("briefing_sentence");
+
+                    b.Property<int?>("DailyTokenBudget")
+                        .HasColumnType("integer")
+                        .HasColumnName("daily_token_budget");
+
+                    b.Property<string>("NoteLanguage")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("note_language");
+
+                    b.Property<bool>("NoteLanguageChosen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("note_language_chosen");
+
+                    b.Property<int?>("PollIntervalMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("poll_interval_minutes");
+
+                    b.Property<short?>("StartGreeting")
+                        .HasColumnType("smallint")
+                        .HasColumnName("start_greeting");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_auditus_setting");
+
+                    b.ToTable("auditus_setting", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_auditus_setting_single_row", "id = 1");
                         });
                 });
 
@@ -628,62 +506,6 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("chat_cursor", null, t =>
                         {
                             t.HasCheckConstraint("ck_chat_cursor_plugin_state", "plugin_state IS NULL OR cursor_kind = 6");
-                        });
-                });
-
-            modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.AuditusSetting", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    b.Property<bool>("AutoPollingEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("auto_polling_enabled");
-
-                    b.Property<int?>("BriefingPauseHours")
-                        .HasColumnType("integer")
-                        .HasColumnName("briefing_pause_hours");
-
-                    b.Property<bool>("BriefingSentence")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true)
-                        .HasColumnName("briefing_sentence");
-
-                    b.Property<int?>("DailyTokenBudget")
-                        .HasColumnType("integer")
-                        .HasColumnName("daily_token_budget");
-
-                    b.Property<string>("NoteLanguage")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("note_language");
-
-                    b.Property<bool>("NoteLanguageChosen")
-                        .HasColumnType("boolean")
-                        .HasColumnName("note_language_chosen");
-
-                    b.Property<int?>("PollIntervalMinutes")
-                        .HasColumnType("integer")
-                        .HasColumnName("poll_interval_minutes");
-
-                    b.Property<short?>("StartGreeting")
-                        .HasColumnType("smallint")
-                        .HasColumnName("start_greeting");
-
-                    b.Property<DateTime>("UpdatedUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_utc");
-
-                    b.HasKey("Id")
-                        .HasName("pk_auditus_setting");
-
-                    b.ToTable("auditus_setting", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_auditus_setting_single_row", "id = 1");
                         });
                 });
 
@@ -1897,7 +1719,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_sign_in_event_device_platform", "device_platform IN (0, 1, 2, 3, 4, 5, 6)");
 
-                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)");
+                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26)");
 
                             t.HasCheckConstraint("ck_sign_in_event_method", "method IS NULL OR method IN (0, 1, 2, 3)");
 
@@ -2289,24 +2111,257 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CogiArt.Common.Api.AppLink.Source.AppLinkClient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AllowedSections")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("allowed_sections");
+
+                    b.Property<DateTime?>("CodeExpiresUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_utc");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTime?>("LastUsedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_utc");
+
+                    b.Property<string>("ProtectedCodeSecret")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("protected_code_secret");
+
+                    b.Property<string>("ProtectedLinkKey")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("protected_link_key");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_link_client");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_app_link_client_code_hash");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_app_link_client_token_hash");
+
+                    b.ToTable("app_link_client", (string)null);
+                });
+
             modelBuilder.Entity("CogiArt.Common.Api.Mcp.Tokens.McpAccessToken", b =>
                 {
-                    b.HasOne("CogiArt.Auditus.Api.Domain.Models.OwnerAccount", null)
-                        .WithMany()
-                        .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("DisplaySuffix")
                         .IsRequired()
-                        .HasConstraintName("fk_mcp_access_token_owner_account_owner_id");
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("display_suffix");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_utc");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTime?>("LastUsedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_utc");
+
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_utc");
+
+                    b.Property<string>("Scope")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("scope");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mcp_access_token");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_mcp_access_token_owner_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_mcp_access_token_token_hash");
+
+                    b.ToTable("mcp_access_token", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_mcp_access_token_expiry", "expires_utc > created_utc");
+
+                            t.HasCheckConstraint("ck_mcp_access_token_label", "char_length(label) BETWEEN 1 AND 60");
+                        });
                 });
 
             modelBuilder.Entity("CogiArt.Common.Api.Preferences.OwnerPreference", b =>
                 {
-                    b.HasOne("CogiArt.Auditus.Api.Domain.Models.OwnerAccount", null)
-                        .WithOne()
-                        .HasForeignKey("CogiArt.Common.Api.Preferences.OwnerPreference", "OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.Property<int>("OwnerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Theme")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("theme");
+
+                    b.Property<string>("UiLanguage")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("ui_language");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("OwnerId")
+                        .HasName("pk_owner_preference");
+
+                    b.ToTable("owner_preference", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_owner_preference_theme", "theme IS NULL OR theme IN ('light', 'klacks', 'dark', 'high-contrast', 'blue', 'warm', 'oled', 'dimmed')");
+
+                            t.HasCheckConstraint("ck_owner_preference_ui_language", "ui_language IS NULL OR ui_language IN ('de', 'en', 'fr', 'it')");
+                        });
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.Speech.Glossary.SpeechGlossaryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.PrimitiveCollection<List<string>>("Mishearings")
                         .IsRequired()
-                        .HasConstraintName("fk_owner_preference_owner_account_owner_id");
+                        .HasColumnType("text[]")
+                        .HasColumnName("mishearings");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("term");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_speech_glossary_entry");
+
+                    b.ToTable("speech_glossary_entry", (string)null);
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.Speech.Settings.SpeechSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<bool?>("AiCorrection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ai_correction");
+
+                    b.Property<bool?>("Cleanup")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cleanup");
+
+                    b.Property<int>("Engine")
+                        .HasColumnType("integer")
+                        .HasColumnName("engine");
+
+                    b.Property<string>("RecognitionModel")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("recognition_model");
+
+                    b.Property<string>("ReplyVoice")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("reply_voice");
+
+                    b.Property<bool?>("SpokenReplies")
+                        .HasColumnType("boolean")
+                        .HasColumnName("spoken_replies");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_speech_setting");
+
+                    b.ToTable("speech_setting", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_speech_setting_recognition_model", "recognition_model IN ('parakeet-tdt-0.6b-v3-int8', 'ribbon-1-int8', 'cloud-openai', 'cloud-mistral', 'cloud-groq')");
+
+                            t.HasCheckConstraint("ck_speech_setting_reply_voice", "reply_voice IN ('supertonic:F1', 'supertonic:F2', 'supertonic:F3', 'supertonic:F4', 'supertonic:F5', 'supertonic:M1', 'supertonic:M2', 'supertonic:M3', 'supertonic:M4', 'supertonic:M5')");
+
+                            t.HasCheckConstraint("ck_speech_setting_single_row", "id = 1");
+                        });
                 });
 
             modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.ChatCursor", b =>
@@ -2453,6 +2508,26 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PluginId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_source_account_channel_plugin_plugin_id");
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.Mcp.Tokens.McpAccessToken", b =>
+                {
+                    b.HasOne("CogiArt.Auditus.Api.Domain.Models.OwnerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mcp_access_token_owner_account_owner_id");
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.Preferences.OwnerPreference", b =>
+                {
+                    b.HasOne("CogiArt.Auditus.Api.Domain.Models.OwnerAccount", null)
+                        .WithOne()
+                        .HasForeignKey("CogiArt.Common.Api.Preferences.OwnerPreference", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_owner_preference_owner_account_owner_id");
                 });
 #pragma warning restore 612, 618
         }

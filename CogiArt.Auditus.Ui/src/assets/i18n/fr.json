@@ -2136,6 +2136,7 @@
   "profile.sign-ins.empty": "Aucune entrée pour le moment.",
   "profile.sign-ins.hint": "Les dernières étapes liées à votre connexion, les plus récentes en premier. Auditus les conserve 180 jours, sans mot de passe ni cookie. Si vous voyez une connexion qui ne vient pas de vous, déconnectez-vous partout et changez votre mot de passe.",
   "profile.sign-ins.kind.address-locked": "Adresse bloquée",
+  "profile.sign-ins.kind.app-connected": "Application connectée",
   "profile.sign-ins.kind.channel-plugins-changed": "Plugins de canal modifiés",
   "profile.sign-ins.kind.device-sign-out": "Appareil déconnecté",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "Adresse d'un fournisseur d'IA définie",

@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Mcp;
@@ -19,6 +20,9 @@ namespace CogiArt.Auditus.Api.Presentation.Middleware;
 /// or DELETE on exactly <c>/mcp</c> (ordinal; <c>/MCP</c>, <c>/mcp/</c>, <c>//mcp</c> are not exempt) needs no custom header, because
 /// MCP clients do not send it and must get 401 from the token check instead; cross-site stays 403 there, and an <c>Origin</c> header
 /// that is not in <c>Auditus:Mcp:AllowedOrigins</c> is 403. No handler acts on DELETE there: the library's MCP route answers it with 405.
+/// A second exception: a POST on exactly <c>/api/app-link/exchange</c> (ordinal) needs no custom header: a linked app calls it without
+/// a browser; the route uses no cookie, proves the caller with the link code and refuses every request with an <c>Origin</c> header.
+/// The cross-site and the foreign-origin rule stay in front of it.
 /// In the internet mode a write (any method but GET, HEAD and OPTIONS) whose <c>Origin</c> header is present and is not exactly the
 /// public origin (one value, compared without regard to case) is 403 as well, on every path; a write without <c>Origin</c> passes this
 /// rule. It is a second line for browsers that send no <c>Sec-Fetch-Site</c>, and it adds to the stricter rule of <c>/mcp</c>.
@@ -31,6 +35,8 @@ namespace CogiArt.Auditus.Api.Presentation.Middleware;
 /// <param name="deployment">The section <c>Auditus:Deployment</c>, for the mode and the public origin</param>
 public sealed class RequestGuardMiddleware(RequestDelegate next, IOptions<McpOptions> mcpOptions, IOptions<DeploymentOptions> deployment)
 {
+    private const string AppLinkExchangePath = "/" + AppLinkRoutes.Exchange;
+
     public Task InvokeAsync(HttpContext context)
     {
         if (IsUiRead(context.Request))
@@ -58,7 +64,7 @@ public sealed class RequestGuardMiddleware(RequestDelegate next, IOptions<McpOpt
             return McpOriginRule.IsRefused(context.Request, mcpOptions.Value.AllowedOrigins) ? Refuse(context) : next(context);
         }
 
-        if (!IsReadOnly(context.Request) && !HasRequiredHeader(context.Request))
+        if (!IsReadOnly(context.Request) && !IsAppLinkExchange(context.Request) && !HasRequiredHeader(context.Request))
         {
             return Refuse(context);
         }
@@ -88,6 +94,9 @@ public sealed class RequestGuardMiddleware(RequestDelegate next, IOptions<McpOpt
 
     private static bool IsMcpException(HttpRequest request) =>
         McpRoutes.IsExactPath(request.Path) && (HttpMethods.IsPost(request.Method) || HttpMethods.IsDelete(request.Method));
+
+    private static bool IsAppLinkExchange(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method) && string.Equals(request.Path.Value, AppLinkExchangePath, StringComparison.Ordinal);
 
     private static bool IsReadOnly(HttpRequest request) =>
         HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);

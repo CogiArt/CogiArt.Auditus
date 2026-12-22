@@ -43,6 +43,7 @@ public partial class AnonymousEndpointGuardTests
         "POST api/session/passkey",
         "POST api/session/pending-changes/cancel",
         "POST api/vault/device/pair",
+        "POST api/app-link/exchange",
         "GET health",
         "HEAD health",
         "GET {*path:nonfile}",

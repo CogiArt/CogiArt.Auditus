@@ -2136,6 +2136,7 @@
   "profile.sign-ins.empty": "Ancora nessuna voce.",
   "profile.sign-ins.hint": "Gli ultimi passaggi legati al tuo accesso, i più recenti per primi. Auditus li conserva 180 giorni, senza password e senza cookie. Se vedi un accesso che non è tuo, disconnettiti ovunque e cambia la password.",
   "profile.sign-ins.kind.address-locked": "Indirizzo bloccato",
+  "profile.sign-ins.kind.app-connected": "App collegata",
   "profile.sign-ins.kind.channel-plugins-changed": "Plugin di canale modificati",
   "profile.sign-ins.kind.device-sign-out": "Dispositivo disconnesso",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "Indirizzo di un fornitore di IA impostato",

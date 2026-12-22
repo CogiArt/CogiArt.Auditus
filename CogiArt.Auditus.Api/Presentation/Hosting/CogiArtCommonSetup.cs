@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Serialization;
+using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Core.Usage;
 using CogiArt.Common.Api.Hosting;
@@ -43,7 +44,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Auditus:Speech</c>) after Auditus' own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
 /// local host (otherwise there is none). The LLM area stays switched off (Auditus' own LLM code serves it until slice 4); the MCP area
-/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>). The library's hosting area stays in its local mode; its host filter and Origin rule run in
+/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>), and Auditus is the source of AppLink (<see cref="AuditusAppLinkSetup"/>). The library's hosting area stays in its local mode; its host filter and Origin rule run in
 /// front of Auditus' own rules (<see cref="DeploymentSetup"/>, the request guard, the security headers) as
 /// <see cref="AuditusHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
 /// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
@@ -79,6 +80,8 @@ public static class CogiArtCommonSetup
         services.AddScoped<ILlmUsageMeter, AuditusLlmUsageMeter>();
         services.AddScoped<ISpokenTextFilter, AuditusSpokenTextFilter>();
         services.AddScoped<ISpeechSettingsReader, SpeechSettingsReader>();
+        services.AddScoped<ISharedAiProviderReader, AuditusSharedAiProviderReader>();
+        services.AddScoped<IAppLinkEvents, AuditusAppLinkEvents>();
         services.AddCogiArtCommon<AuditusDbContext>(options =>
         {
             options.SupportedUiLanguages = UiLanguages.All;
@@ -89,6 +92,7 @@ public static class CogiArtCommonSetup
             options.Llm.Enabled = false;
             AuditusMcpSetup.Apply(options.Mcp);
             hosting.Apply(options.Hosting);
+            AuditusAppLinkSetup.Apply(options.AppLink, configuration);
         });
         if (hosting.NarrowsHostFilter)
         {
@@ -112,6 +116,7 @@ public static class CogiArtCommonSetup
         endpoints.MapCogiArtCommonPreferences(KcEndpointKindPolicies.Apply);
         endpoints.MapCogiArtCommonSpeech(KcEndpointKindPolicies.Apply);
         endpoints.MapAuditusMcp();
+        endpoints.MapAuditusAppLink();
         return endpoints;
     }
 }

@@ -3,6 +3,7 @@
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Domain.Models;
 using Microsoft.Extensions.Options;
 
@@ -16,12 +17,14 @@ namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 /// <param name="settings">The stored providers and models</param>
 /// <param name="protector">Decrypts the stored keys</param>
 /// <param name="administration">The IT lock on the provider settings; no link code is created while it is on</param>
+/// <param name="deployment">Without an address a linked app could reach (<see cref="EffectiveLinkBaseUrl"/>), no link code is created either</param>
 public sealed class AuditusSharedAiProviderReader(
-    ILlmSettingsRepository settings, ISecretProtector protector, IOptions<AdministrationOptions> administration)
+    ILlmSettingsRepository settings, ISecretProtector protector, IOptions<AdministrationOptions> administration,
+    IOptions<DeploymentOptions> deployment)
     : ISharedAiProviderReader
 {
     public Task<bool> IsLockedAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(administration.Value.ProviderSettingsLocked);
+        Task.FromResult(administration.Value.ProviderSettingsLocked || EffectiveLinkBaseUrl.Of(deployment.Value) is null);
 
     public async Task<SharedAiProviderSet> ReadAsync(CancellationToken cancellationToken)
     {

@@ -37,6 +37,7 @@ public static class SecurityAlertTriggers
         SignInEventKind.PendingChangesCancelled,
         SignInEventKind.PrivateDestinationsChanged,
         SignInEventKind.ChannelPluginsChanged,
+        SignInEventKind.AppConnected,
     ];
 
     private static readonly SignInEventKind[] LockKindList =

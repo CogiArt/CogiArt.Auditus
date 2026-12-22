@@ -2136,6 +2136,7 @@
   "profile.sign-ins.empty": "No entries yet.",
   "profile.sign-ins.hint": "The recent steps around your sign-in, newest first. Auditus keeps them 180 days, without password and without cookie. If you see a sign-in that was not you, sign out everywhere and change your password.",
   "profile.sign-ins.kind.address-locked": "Address locked",
+  "profile.sign-ins.kind.app-connected": "App connected",
   "profile.sign-ins.kind.channel-plugins-changed": "Channel plugins changed",
   "profile.sign-ins.kind.device-sign-out": "Device signed out",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "AI provider address set",
