@@ -569,3 +569,8 @@ The pin moved from ee00ce0 to 774c34a (four library commits): `KcShellHostServic
 ### Pin 4f18a42705b8923a7d347c38818c5eeca832de85: round bar, app-link and frame in the library (2026-12-22)
 
 The pin moved from 774c34a to 4f18a42. Auditus takes the pill form of the shared bar (tokens copied into `standard-tokens.scss`, the own field styles removed). The library's app-link areas, shared AI providers and app frame are not switched on.
+
+### Pin 1a79f77021ad95017f0c95ffa9b69ec5a1eafc3b: theme and language across windows, speech in a hidden shell window
+
+Base of the shared AI provider settings (AppLink source). `origin/main` of the library was already one commit further (`e833868`,
+bar text hand-over) when this pin was set; it is not taken.

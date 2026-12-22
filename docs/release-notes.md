@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-22: theme, language and reading aloud across windows (pin 1a79f77)
+
+- Für dich: Stellst du Thema oder Sprache in einem Fenster um, ziehen die anderen offenen Fenster von selbst nach. Vorgelesen wird in
+  einem versteckten Fenster nur noch innerhalb von Ianus nicht; im Browser und am Telefon läuft es weiter.
+- Live prüfen (nur du kannst es): zwei Fenster offen, Thema umstellen; in Ianus die Leiste während des Vorlesens einklappen.
+- Dodi: nein, keine neue Regel, die er erklären muss.
+- Technical: CogiArt.Common pin `4f18a42` -> `1a79f77`. No API, database or security change.
+
 ### 2026-12-22: the round bar, fold keeps everything (pin 4f18a42)
 
 - Für dich: Die Eingabeleiste ist jetzt halbrund mit dünnem Rand in der Rollenfarbe, im Browser, am Telefon und in Ianus. Eingeklappt
