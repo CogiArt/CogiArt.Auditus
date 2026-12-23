@@ -27,6 +27,7 @@ public sealed class UnrestrictedRouteGuardTests
     private const string DisplayPreference =
         "a display choice of the owner (colour theme, UI language); the note language follows the UI language only while the owner has not chosen one, a change PUT api/settings allows anyway";
     private const string DeviceToken = "device token only (vault extension); no session of any kind reaches it";
+    private const string LinkToken = "link token only (a linked app ends its own link); no session of any kind reaches it";
     private const string McpToken =
         "MCP token only (an external AI tool, read skills only); no session of any kind reaches it, and it answers 404 while the owner's switch is off";
     private const string OwnNotice = "deletes only the asking session's own notice of what its sign-in cancelled (F47); a restricted session never has one";
@@ -75,6 +76,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/assistant/actions/log/{logId:guid}/undo"] = NormalWork,
         ["POST api/vault/device/pair"] = Anonymous,
         ["POST api/app-link/exchange"] = Anonymous,
+        ["DELETE api/app-link/link"] = LinkToken,
         ["PUT api/vault/device/vault/key"] = DeviceToken,
         ["POST api/vault/device/entries"] = DeviceToken,
         ["PUT api/vault/device/entries/{id:guid}"] = DeviceToken,

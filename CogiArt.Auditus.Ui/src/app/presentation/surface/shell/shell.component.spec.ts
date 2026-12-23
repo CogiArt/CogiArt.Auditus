@@ -208,17 +208,21 @@ describe('ShellComponent', () => {
 
     const actions = Array.from(host.querySelectorAll('.kc-frame-actions button')).map((button) => button.className);
     expect(actions).toEqual(['kc-frame-bell', 'kc-frame-sign-out']);
-    expect(host.querySelector('.kc-frame-filter select option')).toBeNull();
+    expect(host.querySelector('.kc-frame-filter')).toBeNull();
   });
 
-  it('keeps the places of search and filter, invisible and out of reach, on a page without them', async () => {
+  it('keeps the place of the search, invisible and out of reach, on a page without one', async () => {
     const host = await create();
 
-    for (const selector of ['.kc-frame-search', '.kc-frame-filter']) {
-      const place = host.querySelector(selector);
-      expect(place?.classList.contains('kc-frame-concealed'), selector).toBe(true);
-      expect(place?.hasAttribute('inert'), selector).toBe(true);
-    }
+    const place = host.querySelector('.kc-frame-search');
+    expect(place?.classList.contains('kc-frame-concealed')).toBe(true);
+    expect(place?.hasAttribute('inert')).toBe(true);
+  });
+
+  it('leaves the filter of the frame out, because a hidden one takes a row of its own on a narrow window', async () => {
+    const host = await create();
+
+    expect(host.querySelector('.kc-frame-filter')).toBeNull();
   });
 
   it('shows the profile picture in the rail instead of the user icon', async () => {

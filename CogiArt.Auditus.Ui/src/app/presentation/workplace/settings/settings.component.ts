@@ -1,27 +1,23 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The page "Einstellungen", laid out as the shared sections of the CogiArt.Common library (kc-app-sections): first the section of
- * all apps (theme and language are on the profile page, so it only points there), then the section "Auditus" with its groups, which
- * stay collapsible: the AI (providers, models, general), the accounts (mailboxes, Slack, Telegram) with the hidden senders
- * of mail and the approved private destinations (two cards of their own that load on their own and take no part in the scrolling), the speech
- * recognition, the name list of the speech recognition, the voice and the test of the microphone and the speech recognition (the four
- * cards of CogiArt.Common, worded by Auditus' language files), the notifications, the external AI tools (MCP; a card of its own that loads on its own and takes
- * no part in the scrolling) and the channel vault (the last section; its card loads on its own as well), each in a section with a header that opens and closes it (all open when the page opens; a closed section stays in the page, only hidden, so its
- * data and open dialogs are not lost). A link to the page with the fragment "accounts" (the old accounts page, the dashboard)
- * opens the accounts section and scrolls to its card, and scrolls once more when the AI and the accounts section have their first
- * answer (the cards above grow then and push the accounts card down). The same holds for the fragment "speech" and the speech
- * section, which comes last and loads on its own (it does not take part in that second scroll). Profile, theme and language stay on the profile page.
- * The same holds for the fragments "notifications" (the notifications section, which comes last and loads on its own) and "ai" (the first section; the bell links a used-up budget there).
+ * The page "Einstellungen", laid out as the shared sections of the CogiArt.Common library (kc-app-sections). The section of all
+ * apps holds the AI (providers, models, general) and the speech recognition (name list, voice and the test of the microphone, the
+ * four cards of CogiArt.Common, worded by Auditus' language files). The section "Auditus" holds the accounts (mailboxes, Slack,
+ * Telegram) with the hidden senders, the approved private destinations, the channel plugins and the closed block "Advanced" (an own
+ * Microsoft application id), the pass (automatic reading and the start briefing), the notifications, the external AI tools (MCP)
+ * and the channel vault. Theme and language stay on the profile page. Each group has a header that opens and closes it (all open
+ * when the page opens; a closed group stays in the page, only hidden, so its data and open dialogs are not lost), and two icon
+ * commands next to the title open or close all at once.
+ * A link with the fragment "accounts", "speech", "notifications" or "ai" (the bell links a used-up budget there) opens that group
+ * and scrolls to its card, and keeps it in place while the cards above load (SettingsScrollKeeper).
  * When the start greeting leads the owner to a first step (FirstStepGuideService), the page also does this for the target of the
- * guide, even when it is already open at that fragment, and after the last scroll it highlights the card of the target control for a
- * few seconds (no pulse with reduced motion) and focuses that control; without the control it focuses the section itself, so the
- * focus never falls back to the page. A plain link with a fragment gets no highlight and no focus.
- * Two icon commands next to the title open or close all sections at once. Below the accounts card sits the closed block "Erweitert"
- * (an own Microsoft application id), which loads on its own and takes no part in the scrolling.
- * @param open - Which sections are open
+ * guide, even when it is already open at that fragment, and once the AI and the accounts have their first answer it highlights the
+ * card of the target control for a few seconds (no pulse with reduced motion) and focuses that control; without the control it
+ * focuses the section itself, so the focus never falls back to the page. A plain link with a fragment gets no highlight and no focus.
+ * @param open - Which groups are open
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, Injector, afterNextRender, signal, untracked, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, Injector, afterNextRender, signal, untracked, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -65,6 +61,7 @@ import {
   SETTINGS_GUIDE_TABINDEX_ATTRIBUTE,
 } from './settings-guide.constants';
 import { SETTINGS_COMMAND_ICONS } from './settings-icons.constants';
+import { SettingsScrollKeeper } from './settings-scroll-keeper';
 import { SettingsSection } from './settings-section.type';
 
 const LOADING_SECTION_COUNT = 2;
@@ -102,6 +99,8 @@ export class SettingsComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly guide = inject(FirstStepGuideService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private keeper: SettingsScrollKeeper | null = null;
 
   protected readonly role = KcShellRoleNames.LISTEN;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
@@ -128,6 +127,7 @@ export class SettingsComponent implements OnInit {
       });
     });
     this.destroyRef.onDestroy(() => {
+      this.keeper?.stop();
       if (this.highlightTimer !== null) clearTimeout(this.highlightTimer);
     });
   }
@@ -168,6 +168,20 @@ export class SettingsComponent implements OnInit {
     this.scrollTarget = fragment;
     this.scrollAgainWhenAnswered = this.answered.size < LOADING_SECTION_COUNT;
     this.scrollToTarget();
+    this.keepInPlace();
+  }
+
+  private keepInPlace(): void {
+    this.keeper?.stop();
+    afterNextRender(
+      () => {
+        const content = this.host.nativeElement.firstElementChild;
+        if (!(content instanceof HTMLElement)) return;
+        this.keeper = new SettingsScrollKeeper(content, () => document.getElementById(this.scrollTarget)?.scrollIntoView({ block: 'start' }));
+        this.keeper.start();
+      },
+      { injector: this.injector },
+    );
   }
 
   private scrollToTarget(): void {

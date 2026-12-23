@@ -26,8 +26,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// <summary>
 /// Auditus as the source of the library's AppLink, through the real pipeline: the owner creates a link code with a fresh, unrestricted
 /// sign-in only; the library's own linked-side client (no cookie, no guard header, no fetch metadata) exchanges it and pulls the sealed
-/// providers; the connection is written to the sign-in log; the request guard lets exactly one more write pass without its header; the
-/// link token opens the section route and nothing else.
+/// providers; the connection is written to the sign-in log; the request guard lets exactly two more writes pass without its header (the
+/// exchange and a linked app leaving); the link token opens the section route and the leave route and nothing else.
 /// </summary>
 [TestFixture]
 public class AppLinkSourceApiTests
@@ -36,6 +36,7 @@ public class AppLinkSourceApiTests
     private const string ClientsPath = "/api/app-link/clients";
     private const string ExchangePath = "/api/app-link/exchange";
     private const string SectionPath = "/api/app-link/sections/ai-providers";
+    private const string LinkPath = "/api/app-link/link";
     private const string McpTokensPath = "/api/mcp/tokens";
     private const string LinkedAppName = "Dictor";
     private const string ProviderId = "app-link-test";
@@ -207,6 +208,52 @@ public class AppLinkSourceApiTests
     }
 
     [Test]
+    public async Task A_linked_app_ends_its_own_link_with_its_token_and_without_the_guard_header()
+    {
+        await AddProviderAsync();
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        var linked = new AppLinkSourceClient(BareClients());
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        using var bare = new HttpClient(_factory.Server.CreateHandler()) { BaseAddress = new Uri("http://127.0.0.1") };
+
+        (await LeaveAsync(bare, null)).ShouldBe(HttpStatusCode.Unauthorized);
+        (await LeaveAsync(bare, "not-a-link-token")).ShouldBe(HttpStatusCode.Unauthorized);
+        (await LeaveAsync(bare, grant.Token)).ShouldBe(HttpStatusCode.NoContent);
+
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<AppLinkClient>().AsNoTracking().SingleAsync()).State.ShouldBe(AppLinkClientState.Revoked);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
+        fetched.Answer.Content.ShouldBeNull();
+    }
+
+    [TestCase("DELETE", LinkPath + "/")]
+    [TestCase("DELETE", "/API/app-link/link")]
+    [TestCase("DELETE", "//api/app-link/link")]
+    [TestCase("DELETE", LinkPath + "/x")]
+    [TestCase("POST", LinkPath)]
+    [TestCase("PUT", LinkPath)]
+    [TestCase("PATCH", LinkPath)]
+    public async Task Only_the_exact_leave_delete_passes_without_the_guard_header(string method, string path)
+    {
+        using var bare = _factory.CreateClient();
+
+        var response = await bare.SendAsync(new HttpRequestMessage(new HttpMethod(method), "http://127.0.0.1" + path));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task A_cross_site_request_cannot_end_a_link()
+    {
+        using var bare = new HttpClient(_factory.Server.CreateHandler()) { BaseAddress = new Uri("http://127.0.0.1") };
+        using var request = new HttpRequestMessage(HttpMethod.Delete, LinkPath);
+        request.Headers.Add("Sec-Fetch-Site", "cross-site");
+
+        (await bare.SendAsync(request)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task A_disconnected_app_is_told_so_and_gets_no_providers()
     {
         await AddProviderAsync();
@@ -315,6 +362,17 @@ public class AppLinkSourceApiTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, SectionPath);
         request.Headers.Add("X-Kc-Link-Request", RequestNumber);
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return (await client.SendAsync(request)).StatusCode;
+    }
+
+    private static async Task<HttpStatusCode> LeaveAsync(HttpClient client, string? token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, LinkPath);
         if (token is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

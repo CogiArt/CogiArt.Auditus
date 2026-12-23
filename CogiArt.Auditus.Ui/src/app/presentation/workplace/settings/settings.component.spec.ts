@@ -340,6 +340,40 @@ describe('SettingsComponent', () => {
       expect(scrolled.map((element) => element.id)).toEqual(['speech', 'speech']);
     });
 
+    it('keeps the card in view when a card above it grows later, until the owner scrolls', async () => {
+      let grow: () => void = () => undefined;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private watching = false;
+          constructor(callback: () => void) {
+            grow = () => {
+              if (this.watching) callback();
+            };
+          }
+          observe(): void {
+            this.watching = true;
+          }
+          unobserve(): void {
+            this.watching = false;
+          }
+          disconnect(): void {
+            this.watching = false;
+          }
+        },
+      );
+      await open('/settings#speech');
+      const before = scrolled.length;
+
+      grow();
+      expect(scrolled.slice(before).map((element) => element.id)).toEqual(['speech']);
+
+      document.dispatchEvent(new Event('wheel'));
+      grow();
+      expect(scrolled.length).toBe(before + 1);
+      vi.unstubAllGlobals();
+    });
+
     it('opens the speech section first when it was closed', async () => {
       await open();
       header(1).click();

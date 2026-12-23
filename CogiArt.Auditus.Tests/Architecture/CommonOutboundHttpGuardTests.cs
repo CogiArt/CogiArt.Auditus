@@ -28,6 +28,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// Pin 4f18a42 added the AppLink area. Its linked side is the only part that calls out (the link exchange and the pull from the source
 /// app; one named client without redirects, proxy, cookies or client logs). Auditus switches on <c>AppLink.SourceEnabled</c> only, which
 /// calls nothing out, and never <c>AppLink.LinkedEnabled</c>, so the library registers no client; switching the linked side on needs a new decision here.
+/// Pin 0674c97 added the shared sign-in. Its linked side calls the source app; Auditus registers neither side of it, so it is dormant
+/// code here, listed for the same reason; switching it on needs a new decision.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
@@ -59,6 +61,7 @@ public class CommonOutboundHttpGuardTests
     private static readonly string[] Senders =
     [
         "AppLink/Linked/AppLinkSourceClient.cs",
+        "AppLink/SignIn/Linked/SignInSourceClient.cs",
         "Core/Outbound/KcCheckedConnector.cs",
         "Core/Outbound/KcOutboundAddressRule.cs",
         "Llm/Clients/Anthropic/AnthropicLlmProviderClient.cs",

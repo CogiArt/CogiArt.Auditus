@@ -2,12 +2,11 @@
 
 /**
  * Profile page of the owner, laid out as the shared sections of the CogiArt.Common library (kc-app-sections): the headline, then the
- * section of all apps and the section "Auditus". The first holds the personal tiles (theme and language: the appearance card of the
- * library; the profile picture) and, below the heading "Anmeldung und Sicherheit" (a plain heading, not collapsible), the password
- * change, the passkeys (internet mode only) and the signed-in devices. The section of Auditus holds the authenticator app and
- * recovery codes, the announced changes and the sign-in log. The tiles wrap on a narrow window. The test of the microphone and the
- * speech recognition is not part of this page: it is a card of the section "Sprache" of the settings. Personal data and messengers of
- * the sister page are left out on purpose (single owner account).
+ * section of all apps and the section "Auditus". The first holds the appearance card of the library (theme and language) and the
+ * profile picture. The section of Auditus holds, below the heading "Sign-in and security" (a plain heading, not collapsible), the
+ * password change, the authenticator app and recovery codes, the passkeys (internet mode only), the signed-in devices, the announced
+ * changes and the sign-in log. The test of the microphone and the speech recognition is not part of this page: it is a card of the
+ * speech group of the settings. Personal data and messengers of the sister page are left out on purpose (single owner account).
  */
 import { KcShellRoleNames } from '@cogiart/common/core';
 import { KcAppSectionsComponent } from '@cogiart/common/frame';

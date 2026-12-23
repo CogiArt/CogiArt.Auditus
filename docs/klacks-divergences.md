@@ -603,7 +603,7 @@ scripts fall back to a system font), the four `--kcRoleFill*` tokens in `color-t
 confirm, step-up and dialog components, so the library's guard does not cover them; its other dialogs do not refuse held keys yet.
 Not wired: `kcUnsavedInputGuard` (needs the app frame's sections, which Auditus does not switch on).
 
-### Pin 0674c975: shared app frame, sections and looks (2026-12-23)
+### Pin 0674c9764278d5571033aea157ebabaa3f3f5cb6: shared app frame, sections and looks (2026-12-23)
 
 Taken: `kc-app-frame` (header, rail, footer, search, bell, sign-out; search and filter are concealed in place on pages without
 them), `kc-app-sections` for settings and profile, `kcUnsavedInputGuard` and `kcReportUnsavedInput` (Auditus' guard only lets a
@@ -616,4 +616,7 @@ speech settings and the token budget belong to Auditus' own server: "For all app
 only for apps connected to Auditus.
 
 Not wired: `kcReloadOnChunkError` / `KcReloadAfterUpdateService` (`@cogiart/common/reload`). Not registered: the server part of the
-shared sign-in (`AppLink/SignIn`).
+shared sign-in (`AppLink/SignIn`; its linked side holds an HTTP client that stays dormant).
+
+Server: the pin adds `DELETE api/app-link/link` (a linked app ends its own link). The request guard lets exactly this method on
+exactly this path pass without `X-Auditus-Request`.
