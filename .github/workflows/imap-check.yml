@@ -3,8 +3,6 @@
 name: imap-check
 on:
   workflow_dispatch:
-  push:
-    branches: [ci/imap-check]
 permissions:
   contents: read
 concurrency:
