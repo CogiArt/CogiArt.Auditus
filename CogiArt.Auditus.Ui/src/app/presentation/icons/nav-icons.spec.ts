@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { IconNotesComponent } from './icon-notes.component';
 import { IconTrayComponent } from './icon-tray.component';
 import { IconRefreshComponent } from './icon-refresh.component';
-import { IconSettingComponent } from './icon-setting.component';
 import { IconUserComponent } from './icon-user.component';
 import { NavIcon } from './nav-icon.interface';
 
@@ -15,7 +14,6 @@ const ICONS: readonly (readonly [string, Type<NavIcon>])[] = [
   ['user', IconUserComponent],
   ['notes', IconNotesComponent],
   ['tray', IconTrayComponent],
-  ['setting', IconSettingComponent],
   ['refresh', IconRefreshComponent],
 ];
 

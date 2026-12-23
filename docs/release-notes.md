@@ -5,6 +5,20 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-23: gemeinsamer App-Rahmen (pin 9c67796)
+
+- Für dich: Kopfzeile, Seitenleiste, Fusszeile und die Suche sind jetzt der Rahmen, den alle CogiArt-Apps teilen. Einstellungen zeigen oben
+  «Allgemein» (Verweis auf Profil für Thema und Sprache), darunter «Auditus» mit den bisherigen Gruppen. «Mein Profil» heisst «Profil»:
+  oben Darstellung, Bild, Passwort, Passkeys und Geräte, darunter unter «Auditus» zweiter Faktor, offene Änderungen und Anmeldungen.
+- Verhalten geändert: Solange ein Verbindungscode, ein Kopplungscode oder unbestätigte Wiederherstellungscodes angezeigt werden, fragt
+  Auditus vor dem Verlassen der Seite nach.
+- Sichtbar anders: Die nicht gewählten Symbole der Seitenleiste sind gedämpfter, die Glocke hat keinen gelben Hintergrund mehr (die Zahl
+  bleibt).
+- Live prüfen (nur du kannst es): im Client das Textfenster in Ianus ansehen.
+- Dodi: ja, die Texte nennen jetzt «Profil».
+- Technical: CogiArt.Common pin `844ced4` -> `9c67796`; own header, nav, footer and search components removed. No API contract, settings or
+  database change.
+
 ### 2026-12-23: a held key confirms nothing, shared font (pin 844ced4)
 
 - Für dich: Auf den Aktionskarten des Assistenten und in diesen Dialogen bestätigt eine gedrückt gehaltene Enter- oder Leertaste nichts mehr:

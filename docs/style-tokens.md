@@ -249,7 +249,7 @@ transcript inside it, with `--spaceMd` as fallback). The shell calc mirrors the 
 `--spaceMd` of the shared bar frame (the row itself belongs to CogiArt.Common, which also gives it the role stripe and the corner
 radius), input height `--controlHeight`. Changing one of them means changing the shell sum too (the Sass variables that used to
 compute it are gone, because the guard does not allow Sass values in guarded properties). The stripe colour of the bar is the token
-`--kcRoleStripeListen` of `standard-tokens.scss` (the teal of the theme).
+`--kcRoleStripeListen` of CogiArt.Common's `kc-role-tokens.scss` (the teal of the theme).
 
 ## Snap list (visible changes)
 
