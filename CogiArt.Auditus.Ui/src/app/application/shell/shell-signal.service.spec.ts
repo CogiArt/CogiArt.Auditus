@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { KcKeepPageService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ShellSignalService } from './shell-signal.service';
@@ -13,6 +14,17 @@ describe('ShellSignalService', () => {
     TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }] });
     return { signals: TestBed.inject(ShellSignalService), assign };
   };
+
+  it('does not let a signal to the shell ask about unsaved input', () => {
+    const { signals, assign } = create({ contract: 1 });
+    const keptPage = TestBed.inject(KcKeepPageService);
+    let kept = false;
+    assign.mockImplementation(() => (kept = keptPage.consume()));
+
+    signals.close();
+
+    expect(kept).toBe(true);
+  });
 
   it('sends the signals of the bar and the panel inside the client shell', () => {
     const { signals, assign } = create({ contract: 1 });

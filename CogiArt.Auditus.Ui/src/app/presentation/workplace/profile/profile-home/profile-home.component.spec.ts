@@ -37,9 +37,11 @@ describe('ProfileHomeComponent', () => {
     expect(sectionTitles(host)).toEqual(['General', 'Auditus']);
     const all = host.querySelector('#kc-section-all');
     expect(tagsOf(all?.querySelector('#profile-home-row') ?? null)).toEqual(['kc-appearance-card', 'app-profile-picture']);
-    expect(tagsOf(all?.querySelector('#profile-home-security-row') ?? null)).toEqual(['app-profile-password', 'app-profile-devices']);
-    expect(tagsOf(host.querySelector('#kc-section-listen #profile-home-auditus-row'))).toEqual([
+    expect(all?.querySelector('#profile-home-security-row')).toBeNull();
+    expect(tagsOf(host.querySelector('#kc-section-listen #profile-home-security-row'))).toEqual([
+      'app-profile-password',
       'app-profile-second-factor',
+      'app-profile-devices',
       'app-profile-pending-changes',
       'app-profile-sign-ins',
     ]);
@@ -56,10 +58,17 @@ describe('ProfileHomeComponent', () => {
     expect(host.querySelector('section[aria-labelledby="profile-home-security-heading"] #profile-home-security-row')).not.toBeNull();
   });
 
-  it('puts the passkeys between the password and the devices only when the API offers them', () => {
+  it('puts the passkeys between the second factor and the devices only when the API offers them', () => {
     const host = create(true);
 
-    expect(tagsOf(host.querySelector('#profile-home-security-row'))).toEqual(['app-profile-password', 'app-profile-passkeys', 'app-profile-devices']);
+    expect(tagsOf(host.querySelector('#profile-home-security-row'))).toEqual([
+      'app-profile-password',
+      'app-profile-second-factor',
+      'app-profile-passkeys',
+      'app-profile-devices',
+      'app-profile-pending-changes',
+      'app-profile-sign-ins',
+    ]);
   });
 
   it('no longer shows the test of the microphone: it is a card of the section "Speech" of the settings', () => {

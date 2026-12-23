@@ -9,7 +9,7 @@
  * session at that moment. A waiting key that expired (10 minutes, or 5 confirming attempts) can be renewed with "Start again". The key
  * and the codes live only in this dialog. Open it with openGuardedDialog and canLeaveTotpEnrolment.
  */
-import { UnsavedInputService } from '../../../../application/shell/unsaved-input.service';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -54,7 +54,7 @@ export class TotpEnrolmentDialogComponent implements OnInit {
   readonly groupedKey = computed(() => groupTotpKey(this.enrolment()?.secret ?? ''));
 
   constructor() {
-    inject(UnsavedInputService).watch(() => this.recoveryCodes().length > 0 && !this.codesSaved(), this.destroyRef);
+    kcReportUnsavedInput({ once: () => this.recoveryCodes().length > 0 && !this.codesSaved() });
     this.destroyRef.onDestroy(() => this.forget());
   }
 

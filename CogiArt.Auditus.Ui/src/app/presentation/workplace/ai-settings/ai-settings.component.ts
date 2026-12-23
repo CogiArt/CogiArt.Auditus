@@ -3,7 +3,7 @@
 /**
  * The section "KI" of the settings page: what the AI provider receives, a notice when the default model cannot write notes, and
  * the cards: the AI providers (address, key, on/off), the models (update, add, switch on or off, delete, choose the
- * default), the log of the model update, the general settings (daily token budget), the schedule of the automatic reading and the connected apps (the library's card:
+ * default), the log of the model update, the general settings (daily token budget) and the connected apps (the library's card:
  * other CogiArt apps that pull the AI providers; creating its code asks for a fresh sign-in). The page service loads the three lists
  * and the log when the section opens and is shared by the cards and their dialogs; it ends with the section.
  * @param loaded - Emits once, when the first load of the three lists has ended (answered or failed), so the page can scroll again after the cards have grown
@@ -13,8 +13,6 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AiSettingsPageService } from '../../../application/ai-settings/ai-settings-page.service';
 import { GeneralSettingsCardComponent } from './general-settings-card/general-settings-card.component';
 import { ModelsCardComponent } from './models-card/models-card.component';
-import { BriefingSettingsCardComponent } from './briefing-settings-card/briefing-settings-card.component';
-import { PollingSettingsCardComponent } from './polling-settings-card/polling-settings-card.component';
 import { ProvidersCardComponent } from './providers-card/providers-card.component';
 import { ExplanationComponent } from '../../shared/explanation/explanation.component';
 import { SyncLogCardComponent } from './sync-log-card/sync-log-card.component';
@@ -22,7 +20,7 @@ import { ConnectedAppsComponent } from './connected-apps/connected-apps.componen
 
 @Component({
   selector: 'app-ai-settings',
-  imports: [TranslateModule, ExplanationComponent, ProvidersCardComponent, ModelsCardComponent, SyncLogCardComponent, GeneralSettingsCardComponent, PollingSettingsCardComponent, BriefingSettingsCardComponent, ConnectedAppsComponent],
+  imports: [TranslateModule, ExplanationComponent, ProvidersCardComponent, ModelsCardComponent, SyncLogCardComponent, GeneralSettingsCardComponent, ConnectedAppsComponent],
   providers: [AiSettingsPageService],
   templateUrl: './ai-settings.component.html',
   styleUrl: './ai-settings.component.scss',

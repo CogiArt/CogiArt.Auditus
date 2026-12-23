@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { SessionService } from '../../../application/session/session.service';
-import { UnsavedInputService } from '../../../application/shell/unsaved-input.service';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -484,13 +484,13 @@ describe('VaultSettingsCardComponent', () => {
   it('counts a shown pairing code as unsaved input, until it is gone', async () => {
     await create();
     TestBed.inject(SessionService).state.set('SignedIn');
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
 
     await showCode();
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(true);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(true);
 
     fixture.destroy();
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
   });
 
   describe('keeping the card up to date', () => {

@@ -2291,6 +2291,7 @@
   "settings.section.ai": "IA",
   "settings.section.mcp": "Strumenti IA esterni (MCP)",
   "settings.section.notifications": "Notifiche",
+  "settings.section.run": "Recupero",
   "settings.section.speech": "Voce",
   "settings.section.vault": "Cassaforte dei canali",
   "settings.sender-block.add": "Nascondi un mittente",

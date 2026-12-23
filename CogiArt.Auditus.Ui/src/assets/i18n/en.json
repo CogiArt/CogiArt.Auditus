@@ -2291,6 +2291,7 @@
   "settings.section.ai": "AI",
   "settings.section.mcp": "External AI tools (MCP)",
   "settings.section.notifications": "Notifications",
+  "settings.section.run": "Pass",
   "settings.section.speech": "Speech",
   "settings.section.vault": "Channel vault",
   "settings.sender-block.add": "Hide a sender",

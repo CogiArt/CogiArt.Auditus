@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { inject } from '@angular/core';
-import { kcUnsavedInputGuard } from '@cogiart/common/frame';
+import { auditusUnsavedInputGuard } from './application/shell/unsaved-input.guard';
 import { Router, Routes } from '@angular/router';
 import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
@@ -78,7 +78,7 @@ export const routes: Routes = [
       { path: AppPaths.AI_SETTINGS, redirectTo: () => inject(Router).createUrlTree([`/${AppPaths.SETTINGS}`]) },
       {
         path: AppPaths.SETTINGS,
-        canDeactivate: [kcUnsavedInputGuard],
+        canDeactivate: [auditusUnsavedInputGuard],
         loadComponent: () => import('./presentation/workplace/settings/settings.component').then((m) => m.SettingsComponent),
       },
       {
@@ -87,7 +87,7 @@ export const routes: Routes = [
       },
       {
         path: AppPaths.PROFILE,
-        canDeactivate: [kcUnsavedInputGuard],
+        canDeactivate: [auditusUnsavedInputGuard],
         loadComponent: () => import('./presentation/workplace/profile/profile-home/profile-home.component').then((m) => m.ProfileHomeComponent),
       },
     ],

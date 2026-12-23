@@ -5,6 +5,7 @@
  * which the shell cancels and turns into an action. Nothing is sent outside a shell window, because there the navigation would
  * really happen.
  */
+import { KcKeepPageService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import {
@@ -27,6 +28,7 @@ import { ShellWindowService } from './shell-window.service';
 export class ShellSignalService {
   private readonly document = inject(DOCUMENT);
   private readonly shellWindow = inject(ShellWindowService);
+  private readonly keptPage = inject(KcKeepPageService);
 
   ready(): void {
     this.send(BAR_READY_URL, { [BAR_CONTRACT_PARAMETER]: BAR_CONTRACT_VALUE });
@@ -67,6 +69,6 @@ export class ShellSignalService {
   private send(path: string, query?: Readonly<Record<string, string>>): void {
     if (!this.shellWindow.hosted) return;
     const url = query === undefined ? path : `${path}?${new URLSearchParams(query).toString()}`;
-    this.document.defaultView?.location.assign(url);
+    this.keptPage.run(() => this.document.defaultView?.location.assign(url));
   }
 }

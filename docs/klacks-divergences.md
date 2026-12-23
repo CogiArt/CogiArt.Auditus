@@ -603,12 +603,14 @@ scripts fall back to a system font), the four `--kcRoleFill*` tokens in `color-t
 confirm, step-up and dialog components, so the library's guard does not cover them; its other dialogs do not refuse held keys yet.
 Not wired: `kcUnsavedInputGuard` (needs the app frame's sections, which Auditus does not switch on).
 
-### Pin 9c6779677e3eac03ed7e1f6cfcbb95a60955ec7c: shared app frame and sections (2026-12-23)
+### Pin 0e39ef9cf23cef0fd20d3707487fdc98a512ea44: shared app frame and sections (2026-12-23)
 
 Taken: `kc-app-frame` (header, rail, footer, search, bell, sign-out), `kc-app-sections` for settings and profile,
-`kcUnsavedInputGuard` with `KC_SECTIONS_CONFIG`, `kc-role-tokens.scss` and `standard-search-input.scss` (Auditus' copies and role
-tokens are removed). Differences that come from the library and are not overridden here: inactive rail icons use `--colorInactive`;
-the bell has no attention tone; the bell tooltip stays over its open panel while the pointer rests on the button; outside the client
-the first section is headed "General". The app-link connect code is detected by the element `#kc-app-link-code`, because the
-library's card exposes no signal for it; a library change to that id would silently drop the leave question for this one code.
+`kcUnsavedInputGuard` and `kcReportUnsavedInput` (Auditus' guard only lets a signed-out window go), `kc-role-tokens.scss` and
+`standard-search-input.scss` (Auditus' copies and role tokens are removed). Differences that come from the library and are not
+overridden here: inactive rail icons use `--colorInactive`; the bell has no attention tone; the header has no option to hide the
+search or filter while keeping their space, so on narrow windows the rail sits higher on settings and profile than on the notes;
+outside the client the first section is headed "General". The speech settings and the token budget belong to Auditus' own server:
+"For all apps" is only true for the AI providers, and there only for apps connected to Auditus.
 
+Not wired: `kcReloadOnChunkError` / `KcReloadAfterUpdateService` (`@cogiart/common/reload`).

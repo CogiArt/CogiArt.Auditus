@@ -129,14 +129,15 @@ describe('SettingsComponent', () => {
     }
   });
 
-  it('has the headline "Settings" and six sections in this order: the AI, the accounts, the speech, the notifications, the external AI tools and the channel vault', async () => {
+  it('has the headline "Settings" and seven sections in this order: the AI, the speech, the accounts, the pass, the notifications, the external AI tools and the channel vault', async () => {
     await open();
 
     expect(textOf(host.querySelector('h1'))).toBe('Settings');
     expect(Array.from(host.querySelectorAll('button.section-header')).map((button) => textOf(button))).toEqual([
       'AI',
-      'Accounts',
       'Speech',
+      'Accounts',
+      'Pass',
       'Notifications',
       'External AI tools (MCP)',
       'Channel vault',
@@ -145,18 +146,22 @@ describe('SettingsComponent', () => {
     expect(body('settings-section-accounts').querySelector('app-accounts-card')).not.toBeNull();
     expect(body('settings-section-speech').querySelector('kc-speech-settings-card')).not.toBeNull();
     expect(body('settings-section-speech').querySelector('kc-speech-microphone-test-card')).not.toBeNull();
+    expect(body('settings-section-run').querySelector('app-polling-settings-card')).not.toBeNull();
+    expect(body('settings-section-run').querySelector('app-briefing-settings-card')).not.toBeNull();
     expect(body('settings-section-notifications').querySelector('app-owner-notification-settings-card')).not.toBeNull();
     expect(body('settings-section-mcp').querySelector('app-mcp-settings-card')).not.toBeNull();
     expect(body('settings-section-vault').querySelector('app-vault-settings-card')).not.toBeNull();
   });
 
-  it('shows the pointer to the profile first and then the section of Auditus with the collapsible groups one level below it', async () => {
+  it('shows the AI and the speech under the heading for all apps and the rest under Auditus, with the groups one level below', async () => {
     await open();
 
-    expect(textOf(host.querySelector('#kc-section-all'))).toContain('Theme and language: see');
-    expect(host.querySelector('#kc-section-all a')?.getAttribute('href')).toBe('/profile');
-    expect(textOf(host.querySelector('#kc-section-listen kc-section-header h2'))).toBe('Auditus');
-    expect(host.querySelectorAll('#kc-section-listen app-settings-section-header h3').length).toBe(6);
+    const all = host.querySelector('#kc-section-all') as HTMLElement;
+    const own = host.querySelector('#kc-section-listen') as HTMLElement;
+    const groups = (block: HTMLElement) => Array.from(block.querySelectorAll('app-settings-section-header h3 button')).map((button) => textOf(button));
+    expect(groups(all)).toEqual(['AI', 'Speech']);
+    expect(textOf(own.querySelector('kc-section-header h2'))).toBe('Auditus');
+    expect(groups(own)).toEqual(['Accounts', 'Pass', 'Notifications', 'External AI tools (MCP)', 'Channel vault']);
     expect(host.querySelectorAll('#settings-container h2.settings-section-header').length).toBe(0);
   });
 
@@ -195,11 +200,11 @@ describe('SettingsComponent', () => {
     await open();
 
     expect(header(0).getAttribute('aria-expanded')).toBe('true');
-    expect(header(1).getAttribute('aria-expanded')).toBe('true');
     expect(header(2).getAttribute('aria-expanded')).toBe('true');
-    expect(header(2).getAttribute('aria-controls')).toBe('settings-section-speech');
+    expect(header(1).getAttribute('aria-expanded')).toBe('true');
+    expect(header(1).getAttribute('aria-controls')).toBe('settings-section-speech');
     expect(header(0).getAttribute('aria-controls')).toBe('settings-section-ai');
-    expect(header(1).getAttribute('aria-controls')).toBe('settings-section-accounts');
+    expect(header(2).getAttribute('aria-controls')).toBe('settings-section-accounts');
     expect(body('settings-section-ai').hidden).toBe(false);
     expect(body('settings-section-accounts').hidden).toBe(false);
   });
@@ -223,7 +228,7 @@ describe('SettingsComponent', () => {
 
   it('closes all sections and opens them all again with the two commands next to the headline, without loading again', async () => {
     await open();
-    const sections = ['ai', 'accounts', 'speech', 'notifications', 'mcp', 'vault'].map((name) => `settings-section-${name}`);
+    const sections = ['ai', 'speech', 'accounts', 'run', 'notifications', 'mcp', 'vault'].map((name) => `settings-section-${name}`);
     const collapseAll = host.querySelector('button.collapse-all') as HTMLButtonElement;
     const expandAll = host.querySelector('button.expand-all') as HTMLButtonElement;
     expect(collapseAll.getAttribute('aria-label')).toBe('Close all sections');
@@ -308,10 +313,10 @@ describe('SettingsComponent', () => {
   it('keeps the speech card when its section is closed and opened again, without loading again', async () => {
     await open();
 
-    header(2).click();
+    header(1).click();
     await settle(harness.fixture);
     expect(body('settings-section-speech').hidden).toBe(true);
-    header(2).click();
+    header(1).click();
     await settle(harness.fixture);
 
     expect(body('settings-section-speech').hidden).toBe(false);
@@ -337,14 +342,14 @@ describe('SettingsComponent', () => {
 
     it('opens the speech section first when it was closed', async () => {
       await open();
-      header(2).click();
+      header(1).click();
       await settle(harness.fixture);
       expect(body('settings-section-speech').hidden).toBe(true);
 
       await harness.navigateByUrl('/settings#speech');
       await settle(harness.fixture);
 
-      expect(header(2).getAttribute('aria-expanded')).toBe('true');
+      expect(header(1).getAttribute('aria-expanded')).toBe('true');
       expect(body('settings-section-speech').hidden).toBe(false);
       expect(scrolled.map((element) => element.id)).toEqual(['speech']);
     });
@@ -354,8 +359,8 @@ describe('SettingsComponent', () => {
     it('is the last section, open when the page opens, and its card loads on its own without a scroll', async () => {
       await open();
 
-      expect(header(4).getAttribute('aria-expanded')).toBe('true');
-      expect(header(4).getAttribute('aria-controls')).toBe('settings-section-mcp');
+      expect(header(5).getAttribute('aria-expanded')).toBe('true');
+      expect(header(5).getAttribute('aria-controls')).toBe('settings-section-mcp');
       expect(textOf(body('settings-section-mcp').querySelector('h3'))).toBe('External AI tools (MCP)');
       expect(scrolled).toEqual([]);
     });
@@ -363,12 +368,12 @@ describe('SettingsComponent', () => {
     it('closes and opens with its header and stays in the page while closed', async () => {
       await open();
 
-      header(4).click();
+      header(5).click();
       await settle(harness.fixture);
       expect(body('settings-section-mcp').hidden).toBe(true);
       expect(body('settings-section-mcp').querySelector('app-mcp-settings-card')).not.toBeNull();
 
-      header(4).click();
+      header(5).click();
       await settle(harness.fixture);
       expect(body('settings-section-mcp').hidden).toBe(false);
     });
@@ -378,8 +383,8 @@ describe('SettingsComponent', () => {
     it('is the last section, open when the page opens, and its card loads on its own without a scroll', async () => {
       await open();
 
-      expect(header(5).getAttribute('aria-expanded')).toBe('true');
-      expect(header(5).getAttribute('aria-controls')).toBe('settings-section-vault');
+      expect(header(6).getAttribute('aria-expanded')).toBe('true');
+      expect(header(6).getAttribute('aria-controls')).toBe('settings-section-vault');
       expect(textOf(body('settings-section-vault').querySelector('h3'))).toBe('Channel vault');
       expect(scrolled).toEqual([]);
     });
@@ -387,12 +392,12 @@ describe('SettingsComponent', () => {
     it('closes and opens with its header and stays in the page while closed', async () => {
       await open();
 
-      header(5).click();
+      header(6).click();
       await settle(harness.fixture);
       expect(body('settings-section-vault').hidden).toBe(true);
       expect(body('settings-section-vault').querySelector('app-vault-settings-card')).not.toBeNull();
 
-      header(5).click();
+      header(6).click();
       await settle(harness.fixture);
       expect(body('settings-section-vault').hidden).toBe(false);
     });
@@ -405,19 +410,19 @@ describe('SettingsComponent', () => {
       const card = body('settings-section-notifications').querySelector('app-owner-notification-settings-card') as HTMLElement;
       expect(card.id).toBe('notifications');
       expect(card.classList.contains('container-setting-small')).toBe(true);
-      expect(header(3).getAttribute('aria-controls')).toBe('settings-section-notifications');
+      expect(header(4).getAttribute('aria-controls')).toBe('settings-section-notifications');
     });
 
     it('opens and scrolls to the card for a link with the fragment "notifications"', async () => {
       await open();
-      header(3).click();
+      header(4).click();
       await settle(harness.fixture);
       expect(body('settings-section-notifications').hidden).toBe(true);
 
       await harness.navigateByUrl('/settings#notifications');
       await settle(harness.fixture);
 
-      expect(header(3).getAttribute('aria-expanded')).toBe('true');
+      expect(header(4).getAttribute('aria-expanded')).toBe('true');
       expect(body('settings-section-notifications').hidden).toBe(false);
       expect(scrolled.map((element) => element.id)).toEqual(['notifications']);
     });
@@ -487,14 +492,14 @@ describe('SettingsComponent', () => {
 
     it('opens the accounts section first when it was closed', async () => {
       await open();
-      header(1).click();
+      header(2).click();
       await settle(harness.fixture);
       expect(body('settings-section-accounts').hidden).toBe(true);
 
       await harness.navigateByUrl('/settings#accounts');
       await settle(harness.fixture);
 
-      expect(header(1).getAttribute('aria-expanded')).toBe('true');
+      expect(header(2).getAttribute('aria-expanded')).toBe('true');
       expect(body('settings-section-accounts').hidden).toBe(false);
       expect(scrolled.map((element) => element.id)).toEqual(['accounts']);
     });

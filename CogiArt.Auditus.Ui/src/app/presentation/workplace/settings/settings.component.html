@@ -12,8 +12,8 @@
   </div>
 
   <kc-app-sections page="settings" [role]="role">
-    <div kcSectionOwn>
-      <div class="settings-body first">
+    <div kcSectionAll>
+      <div class="first">
         <app-settings-section-header
           titleKey="settings.section.ai"
           controls="settings-section-ai"
@@ -24,6 +24,24 @@
           <app-ai-settings [id]="aiFragment" (loaded)="onLoaded('ai')" />
         </div>
 
+        <app-settings-section-header
+          titleKey="settings.section.speech"
+          controls="settings-section-speech"
+          [expanded]="isOpen('speech')"
+          (toggled)="toggle('speech')"
+        />
+        <div id="settings-section-speech" [hidden]="!isOpen('speech')">
+          <div class="container-profilline">
+            <kc-speech-settings-card [id]="speechFragment" class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-glossary-card class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div kcSectionOwn>
+      <div class="settings-body">
         <app-settings-section-header
           titleKey="settings.section.accounts"
           controls="settings-section-accounts"
@@ -45,17 +63,15 @@
         </div>
 
         <app-settings-section-header
-          titleKey="settings.section.speech"
-          controls="settings-section-speech"
-          [expanded]="isOpen('speech')"
-          (toggled)="toggle('speech')"
+          titleKey="settings.section.run"
+          controls="settings-section-run"
+          [expanded]="isOpen('run')"
+          (toggled)="toggle('run')"
         />
-        <div id="settings-section-speech" [hidden]="!isOpen('speech')">
+        <div id="settings-section-run" [hidden]="!isOpen('run')">
           <div class="container-profilline">
-            <kc-speech-settings-card [id]="speechFragment" class="container-setting-small border-right-card border-bottom-card" />
-            <kc-speech-glossary-card class="container-setting-small border-right-card border-bottom-card" />
-            <kc-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
-            <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
+            <app-polling-settings-card class="container-setting-small border-right-card border-bottom-card" />
+            <app-briefing-settings-card class="container-setting-small border-right-card border-bottom-card" />
           </div>
         </div>
 

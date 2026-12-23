@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { SessionService } from '../../../../application/session/session.service';
-import { UnsavedInputService } from '../../../../application/shell/unsaved-input.service';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
@@ -77,12 +77,12 @@ describe('TotpEnrolmentDialogComponent', () => {
     expect(host.querySelector('#recovery-codes-list')?.textContent).toContain('ABCDE-FGH23');
     expect(canLeaveTotpEnrolment(fixture.componentInstance)).toBe(false);
     TestBed.inject(SessionService).state.set('SignedIn');
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(true);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(true);
     (host.querySelector('#totp-enrolment-finish') as HTMLButtonElement).click();
     expect(activeModal.close).not.toHaveBeenCalled();
     (host.querySelector('#recovery-codes-saved') as HTMLInputElement).click();
     await refresh();
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
     (host.querySelector('#totp-enrolment-finish') as HTMLButtonElement).click();
     expect(activeModal.close).toHaveBeenCalledWith(true);
   });

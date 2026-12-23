@@ -2291,6 +2291,7 @@
   "settings.section.ai": "KI",
   "settings.section.mcp": "Externe KI-Werkzeuge (MCP)",
   "settings.section.notifications": "Benachrichtigungen",
+  "settings.section.run": "Abruf",
   "settings.section.speech": "Sprache",
   "settings.section.vault": "Kanal-Tresor",
   "settings.sender-block.add": "Absender ausblenden",

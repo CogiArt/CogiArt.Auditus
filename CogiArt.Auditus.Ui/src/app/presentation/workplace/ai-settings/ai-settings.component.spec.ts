@@ -5,8 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { briefingSettingsOf, modelOf, pollingSettingsOf, providerOf, settingsOf } from '../../../testing/ai-settings.testing';
-import { dashboardStatus } from '../../../testing/dashboard.testing';
+import { modelOf, providerOf, settingsOf } from '../../../testing/ai-settings.testing';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AiSettingsComponent } from './ai-settings.component';
@@ -44,14 +43,11 @@ describe('AiSettingsComponent', () => {
     reply('/api/llm/models', [modelOf({ isDefault: true })], 'models');
     reply('/api/settings', settingsOf(), 'settings');
     if (withLog) reply(SYNC_LOG, [], 'syncLog');
-    if (withLog) answerPollingCard();
+    if (withLog) answerConnectedApps();
     await settle(fixture);
   };
 
-  const answerPollingCard = (): void => {
-    http.expectOne('/api/settings/polling').flush(pollingSettingsOf());
-    http.expectOne('/api/pipeline/status').flush(dashboardStatus());
-    http.expectOne('/api/settings/briefing').flush(briefingSettingsOf());
+  const answerConnectedApps = (): void => {
     http.expectOne('/api/app-link/clients').flush({ locked: false, linked: false, clients: [] });
   };
 
@@ -116,7 +112,7 @@ describe('AiSettingsComponent', () => {
     expect(textOf(host.querySelector('app-models-card .rows'))).toContain('deepseek-chat');
   });
 
-  it('lays the seven small cards out in one row that wraps with the width, the log of the model update last', async () => {
+  it('lays the five small cards out in one row that wraps with the width, the log of the model update last', async () => {
     await create();
     await answer();
 
@@ -126,8 +122,6 @@ describe('AiSettingsComponent', () => {
       'app-providers-card',
       'app-models-card',
       'app-general-settings-card',
-      'app-polling-settings-card',
-      'app-briefing-settings-card',
       'app-connected-apps',
       'app-sync-log-card',
     ]);
@@ -155,7 +149,7 @@ describe('AiSettingsComponent', () => {
           modelTestResults: [],
         },
       ]);
-      answerPollingCard();
+      answerConnectedApps();
       await settle(fixture);
 
       expect(textOf(host.querySelector('app-sync-log-card .provider-name'))).toBe('DeepSeek');
@@ -177,7 +171,7 @@ describe('AiSettingsComponent', () => {
       http.expectOne('/api/llm/models').flush(models);
       http.expectOne('/api/settings').flush(settingsOf());
       http.expectOne(SYNC_LOG).flush([]);
-      answerPollingCard();
+      answerConnectedApps();
       await settle(fixture);
     };
     const warning = (): string => textOf(host.querySelector('.readiness-warning'));
@@ -231,7 +225,7 @@ describe('AiSettingsComponent', () => {
     http.expectOne('/api/llm/models').flush([]);
     http.expectOne('/api/settings').flush(settingsOf());
     http.expectOne(SYNC_LOG).flush([]);
-    answerPollingCard();
+    answerConnectedApps();
     await settle(fixture);
 
     expect(textOf(host.querySelector('.load-error'))).toContain('Auditus does not answer');

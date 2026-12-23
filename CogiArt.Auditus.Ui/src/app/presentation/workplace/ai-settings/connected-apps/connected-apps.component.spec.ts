@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { SessionService } from '../../../../application/session/session.service';
-import { UnsavedInputService } from '../../../../application/shell/unsaved-input.service';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
@@ -74,14 +74,14 @@ describe('ConnectedAppsComponent', () => {
 
   it('counts a shown connect code as unsaved input, until it is hidden', async () => {
     TestBed.inject(SessionService).state.set('SignedIn');
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
 
     await createCode(true);
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(true);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(true);
 
     host.querySelector<HTMLButtonElement>('#kc-app-link-dismiss')?.click();
     await settle(fixture);
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
   });
 
   it('says nothing and reads no notification settings before a code is asked for', () => {

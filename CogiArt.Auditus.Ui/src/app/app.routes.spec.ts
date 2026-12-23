@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { kcUnsavedInputGuard } from '@cogiart/common/frame';
+import { auditusUnsavedInputGuard } from './application/shell/unsaved-input.guard';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from './app.routes';
@@ -36,7 +36,7 @@ describe('the routes of the settings page', () => {
   });
 
   it.each(['settings', 'profile'])('asks before unsaved input of the %s page is lost', (path) => {
-    expect(pages.find((page) => page.path === path)?.canDeactivate).toEqual([kcUnsavedInputGuard]);
+    expect(pages.find((page) => page.path === path)?.canDeactivate).toEqual([auditusUnsavedInputGuard]);
   });
 
   it('keeps no page of its own for the old addresses', () => {

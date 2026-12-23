@@ -2291,6 +2291,7 @@
   "settings.section.ai": "IA",
   "settings.section.mcp": "Outils d'IA externes (MCP)",
   "settings.section.notifications": "Notifications",
+  "settings.section.run": "Relève",
   "settings.section.speech": "Voix",
   "settings.section.vault": "Coffre des canaux",
   "settings.sender-block.add": "Masquer un expéditeur",

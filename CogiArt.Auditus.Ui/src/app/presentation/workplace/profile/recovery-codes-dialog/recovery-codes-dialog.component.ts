@@ -6,7 +6,7 @@
  * opener says so (currentCodeNeeded, from replaceNeedsCurrentCode of the status) it asks for a current code of the authenticator app
  * and sends it along. The codes live only in this dialog. Open it with openGuardedDialog and canLeaveRecoveryCodes.
  */
-import { UnsavedInputService } from '../../../../application/shell/unsaved-input.service';
+import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -41,7 +41,7 @@ export class RecoveryCodesDialogComponent {
   readonly errorParams = signal<Readonly<Record<string, number>>>({});
 
   constructor() {
-    inject(UnsavedInputService).watch(() => this.codes().length > 0 && !this.codesSaved(), this.destroyRef);
+    kcReportUnsavedInput({ once: () => this.codes().length > 0 && !this.codesSaved() });
     this.destroyRef.onDestroy(() => {
       this.codes.set([]);
       this.code.set('');

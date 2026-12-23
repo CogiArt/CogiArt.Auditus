@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { SessionService } from '../../../../application/session/session.service';
-import { UnsavedInputService } from '../../../../application/shell/unsaved-input.service';
+import { KcUnsavedInputService } from '@cogiart/common/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
@@ -61,15 +61,15 @@ describe('RecoveryCodesDialogComponent', () => {
   it('counts shown codes as unsaved input until the owner confirmed keeping them', async () => {
     await create(false);
     TestBed.inject(SessionService).state.set('SignedIn');
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
     await submit();
     http.expectOne({ method: 'POST', url: '/api/session/recovery-codes' }).flush({ recoveryCodes: ['ABCDE-FGH23'] });
     await refresh();
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(true);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(true);
 
     fixture.componentInstance.codesSaved.set(true);
 
-    expect(TestBed.inject(UnsavedInputService).hasUnsaved()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
   });
 
   it('asks for a current code when the status says so, sends it along and says a wrong one', async () => {

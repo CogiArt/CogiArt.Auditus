@@ -44,6 +44,8 @@ import {
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { SettingsSectionHeaderComponent } from '../../shared/settings-section-header/settings-section-header.component';
 import { AiSettingsComponent } from '../ai-settings/ai-settings.component';
+import { BriefingSettingsCardComponent } from '../ai-settings/briefing-settings-card/briefing-settings-card.component';
+import { PollingSettingsCardComponent } from '../ai-settings/polling-settings-card/polling-settings-card.component';
 import { AccountsCardComponent } from '../mailboxes/accounts-card.component';
 import { ChannelPluginsCardComponent } from '../channel-plugins/channel-plugins-card.component';
 import { MicrosoftAdvancedComponent } from '../mailboxes/microsoft-advanced/microsoft-advanced.component';
@@ -71,6 +73,8 @@ const LOADING_SECTION_COUNT = 2;
   selector: 'app-settings',
   imports: [
     TranslateModule,
+    PollingSettingsCardComponent,
+    BriefingSettingsCardComponent,
     FaIconComponent,
     IconCommandDirective,
     SettingsSectionHeaderComponent,
@@ -111,7 +115,7 @@ export class SettingsComponent implements OnInit {
   private guideTarget: string | null = null;
   private highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
-  protected readonly open = signal<Readonly<Record<SettingsSection, boolean>>>({ ai: true, accounts: true, speech: true, notifications: true, mcp: true, vault: true });
+  protected readonly open = signal<Readonly<Record<SettingsSection, boolean>>>({ ai: true, speech: true, accounts: true, run: true, notifications: true, mcp: true, vault: true });
 
   constructor() {
     effect(() => {
@@ -141,7 +145,7 @@ export class SettingsComponent implements OnInit {
   }
 
   protected setAll(open: boolean): void {
-    this.open.set({ ai: open, accounts: open, speech: open, notifications: open, mcp: open, vault: open });
+    this.open.set({ ai: open, speech: open, accounts: open, run: open, notifications: open, mcp: open, vault: open });
   }
 
   protected onLoaded(section: SettingsSection): void {
