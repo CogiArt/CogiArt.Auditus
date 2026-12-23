@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 /// session's step-up is no alert). A single failed attempt is never an alert. Locks are the one kind of alert somebody without access
 /// can cause, so they are a group of their own with their own limit (<see cref="IsLock"/>). A protected change announced by a
 /// restricted session (outcome <see cref="SignInEventOutcome.Announced"/>) is an alert too; announcements, new passkeys and sign-ins with
-/// a recovery code are never folded into a summary (<see cref="IsRecoveryWay"/>), and so are the reminders of what still waits
+/// a recovery code and newly connected apps are never folded into a summary (<see cref="IsRecoveryWay"/>), and so are the reminders of what still waits
 /// (outcome <see cref="SignInEventOutcome.Reminder"/>) and every cancel of that way.
 /// </summary>
 public static class SecurityAlertTriggers
@@ -89,14 +89,14 @@ public static class SecurityAlertTriggers
     /// <param name="kind">What the row records</param>
     public static bool IsLock(SignInEventKind kind) => LockKinds.Contains(kind);
 
-    /// <summary>An alert of the recovery way, which is never folded into a summary: an announced change, a new passkey, a sign-in with a
-    /// recovery code.</summary>
+    /// <summary>An alert that is never folded into a summary: the recovery way (an announced change, a new passkey, a sign-in with a
+    /// recovery code) and a newly connected app, which holds the provider keys.</summary>
     /// <param name="kind">What the row records</param>
     /// <param name="outcome">How the step ended</param>
     /// <param name="method">The method of the row</param>
     public static bool IsRecoveryWay(SignInEventKind kind, SignInEventOutcome outcome, OwnerAuthMethod? method) =>
         outcome is SignInEventOutcome.Announced or SignInEventOutcome.Reminder
-        || kind is SignInEventKind.PasskeyAdded or SignInEventKind.PendingChangesCancelled
+        || kind is SignInEventKind.PasskeyAdded or SignInEventKind.PendingChangesCancelled or SignInEventKind.AppConnected
         || (kind == SignInEventKind.SignIn && method == OwnerAuthMethod.PasswordRecoveryCode);
 
     /// <summary>The replacement or removal of the notification recipient, which has a limit of its own.</summary>

@@ -219,6 +219,10 @@ public class SecurityAlertDispatchTests
     }
 
     [Test]
+    public void A_connected_app_is_never_folded_into_a_summary() =>
+        SecurityAlertTriggers.IsRecoveryWay(SignInEventKind.AppConnected, SignInEventOutcome.Succeeded, null).ShouldBeTrue();
+
+    [Test]
     public async Task An_alert_at_night_goes_at_once_and_leaves_the_schedule_of_the_other_notifications_alone()
     {
         GoTo(27, 0);
