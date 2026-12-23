@@ -593,3 +593,12 @@ only. Differences from Dictor's version, which pins the older e833868: a click o
 `switchTo`, so it also switches with an empty field; no text travels when Ianus does not allow Auditus itself to hand over; text taken over
 never confirms an action card (the next send goes without the card id until the field was empty again) and is sent by itself only when it is
 proven to come from this computer and holds no foreign run.
+
+### Pin 844ced4: held keys, short hand-over texts, shared font (2026-12-23)
+
+The pin moved to 844ced4, which holds both 4f1569e and 1a79f77. Taken: `kcRefuseHeldKey` on the
+confirmations of Auditus, a held-Enter refusal on the element that opened a dialog (`refuseHeldEnter` in `openGuardedDialog`;
+not on the root component, because the capture listener would hide the repeat from the bar field, which uses it to cancel send on release), `failureDetailKey` in the bar, the library's Roboto files (latin and latin-ext only: other
+scripts fall back to a system font), the four `--kcRoleFill*` tokens in `color-themes.scss`. Auditus has its own
+confirm, step-up and dialog components, so the library's guard does not cover them; its other dialogs do not refuse held keys yet.
+Not wired: `kcUnsavedInputGuard` (needs the app frame's sections, which Auditus does not switch on).

@@ -5,6 +5,17 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-23: a held key confirms nothing, shared font (pin 844ced4)
+
+- Für dich: Eine gedrückt gehaltene Enter- oder Leertaste bestätigt nichts mehr, und die Enter, die eine Rückfrage bestätigt hat, öffnet sie
+  nicht gleich wieder. Die Fehlermeldung beim Übergeben von Text ist in der Leiste kurz; der ganze Satz steht im Tooltip und für die
+  Sprachausgabe des Bildschirmlesers.
+- Live prüfen (nur du kannst es): eine Löschen-Rückfrage mit gehaltener Enter bestätigen; Schrift in Browser, Leiste und Panel ansehen
+  (die dünne Stärke 300 gibt es nicht mehr).
+- Dodi: nein, keine neue Regel, die er erklären muss.
+- Technical: CogiArt.Common pin `4f1569e`/`1a79f77` -> `844ced4`. Roboto comes from the library (`kc-fonts.scss` in `angular.json`),
+  `@fontsource/roboto` is removed, licence catalogue updated. No API contract, settings or database change by Auditus.
+
 ### 2026-12-23: the bar in Ianus recognises the app a text is meant for (pin 4f1569e)
 
 - Für dich: Läuft Auditus in Ianus neben den anderen Apps, wechselt beim Tippen und Diktieren nur das Rollen-Symbol; mit Enter geht der Text an

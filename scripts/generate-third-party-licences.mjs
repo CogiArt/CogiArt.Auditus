@@ -90,6 +90,14 @@ const RUNTIME_NOTICE_PACKAGES = ['Microsoft.Bcl.Cryptography', 'Microsoft.AspNet
 
 const NPM_UPSTREAM = { '@ngx-translate/core': { file: 'npm_ngx-translate_core.txt', licence: 'MIT' } };
 
+const VENDORED_WEB = [{
+  name: 'Roboto (font files of CogiArt.Common)',
+  version: 'latin and latin-ext, 400 to 700',
+  licence: 'OFL-1.1',
+  source: 'https://github.com/googlefonts/roboto-classic',
+  textFile: join(repoRoot, 'common', 'CogiArt.Common', 'CogiArt.Common.Ui', 'src', 'core', 'assets', 'fonts', 'roboto', 'OFL.txt'),
+}];
+
 const NOTICE_TEXTS = new Set();
 const NOTICES_LABEL = 'Third-party notices';
 const DOTNET_LIBRARY_LICENCE = '.NET Library License';
@@ -198,7 +206,8 @@ function bundledPackages() {
 function webEntries() {
   const declared = Object.keys(JSON.parse(readFileSync(join(uiRoot, 'package.json'), 'utf8')).dependencies);
   const names = [...new Set([...bundledPackages(), ...declared])].sort((a, b) => a.localeCompare(b));
-  return names.map((name) => {
+  const vendored = VENDORED_WEB.map(({ textFile, ...component }) => entry({ ...component, texts: [read(textFile)] }));
+  const packages = names.map((name) => {
     const dir = join(uiRoot, 'node_modules', ...name.split('/'));
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     const texts = filesIn(dir, LICENCE_FILE).map(read);
@@ -206,6 +215,7 @@ function webEntries() {
     if (upstream) texts.push(read(join(upstreamDir, upstream.file)));
     return entry({ name, version: manifest.version, licence: upstream?.licence ?? (typeof manifest.license === 'string' ? manifest.license : JSON.stringify(manifest.license ?? '')), source: manifest.homepage, texts });
   });
+  return [...packages, ...vendored].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function runtimeEntry(publishDir, packageNames) {

@@ -373,7 +373,10 @@ describe('BarComponent: role recognition and hand-over', () => {
       await post(result('refused', 'busy'));
 
       expect(field().value).toBe(FOR_DICTOR);
-      expect(query('#bar-handover')?.textContent).toContain('handover-busy');
+      const hint = query('#bar-handover') as HTMLElement;
+      expect(hint.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('bar.handover-busy');
+      expect(hint.querySelector('.visually-hidden')?.textContent?.trim()).toBe('bar.handover-busy-detail');
+      expect(hint.title).toBe('bar.handover-busy-detail');
       expect(asked).toEqual([]);
     });
 

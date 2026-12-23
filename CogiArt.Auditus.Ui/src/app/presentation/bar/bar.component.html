@@ -27,7 +27,10 @@
   }
   @if (handOverKey(); as key) {
     <span kcBarStatus class="bar-hint bar-error" id="bar-handover" role="alert"
-          [title]="key | translate: handOverParams()">{{ key | translate: handOverParams() }}</span>
+          [title]="handOverDetailKey() ?? key | translate: handOverParams()">
+      <span aria-hidden="true">{{ key | translate: handOverParams() }}</span>
+      <span class="visually-hidden">{{ handOverDetailKey() ?? key | translate: handOverParams() }}</span>
+    </span>
   }
   @if (signedIn()) {
     <input

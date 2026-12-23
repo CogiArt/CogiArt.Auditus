@@ -159,6 +159,7 @@ export class BarComponent implements OnInit {
     return this.handOver.switchableRoles().length > 1 || this.input.text().trim() !== '' || this.mic.phase() === 'recording';
   });
   protected readonly handOverKey = computed(() => this.handOverNotice() ?? this.handOver.failureKey());
+  protected readonly handOverDetailKey = computed(() => this.handOverNotice() ?? this.handOver.failureDetailKey());
   protected readonly handOverParams = this.handOver.failureParams;
   protected readonly canFold = computed(() => this.mic.phase() === 'idle');
   protected readonly foldRefusal = computed(() => (this.foldRefused() ? this.lostByFold() : null));

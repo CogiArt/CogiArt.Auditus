@@ -125,7 +125,7 @@ These files started from a Klacks.Ui file but share less than 60% of their lines
 | `assets/images/login-background.jpg` with `app/presentation/auth/_auth-card.scss` | `assets/png/login-background.png` and the background of `app/presentation/auth/_auth-card.scss` | the owner's darkened JPEG of the sister product's sign-in photo (a person at a laptop), chosen by the owner 2026-11-27; **source and licence of the photo not recorded: clarify (stock licence that allows redistribution, model release) before this repository goes public, otherwise replace it** |
 | `app/presentation/icons/icon-logo.component.ts` | `app/presentation/icons/icon-logo.component.ts` | only the ring and its colouring (`--iconSelectedColor` at 0.6); inside it since 2026-12-22 the owner's ear (the paths of the library's `KcIconEarComponent`) as a stroke in `--iconStandartColor` |
 
-The nav icons are the owner's icons of the sister product (owner, 2026-11-27: bought long ago, his, mostly modified by him). Nothing else was copied: no images, photos, logos or flags (the remaining small icons in buttons come from `@fortawesome/free-solid-svg-icons`), no fonts of Klacks (the font is `@fontsource/roboto`), no Klacks text. `src/assets/` holds the SCSS files named above and the four language files in `assets/i18n/` (de, en, fr, it; fr and it machine-translated and checked, shared terms taken from the sister product's fr/it files). A new text needs all four files; the catalogue guard checks this.
+The nav icons are the owner's icons of the sister product (owner, 2026-11-27: bought long ago, his, mostly modified by him). Nothing else was copied: no images, photos, logos or flags (the remaining small icons in buttons come from `@fortawesome/free-solid-svg-icons`), no fonts of Klacks (the font is Roboto, shipped by CogiArt.Common under the OFL-1.1), no Klacks text. `src/assets/` holds the SCSS files named above and the four language files in `assets/i18n/` (de, en, fr, it; fr and it machine-translated and checked, shared terms taken from the sister product's fr/it files). A new text needs all four files; the catalogue guard checks this.
 
 ### Packages that end up in the delivered files
 
@@ -141,7 +141,7 @@ Licences as declared in each package's own `package.json` (`license`) and checke
 | `@fortawesome/angular-fontawesome` (5.1.0) | MIT | yes |
 | `@fortawesome/fontawesome-svg-core` (7.3.1) | MIT | yes (`LICENSE.txt`) |
 | `@fortawesome/free-solid-svg-icons` (6.7.2) | CC-BY-4.0 for the icons and MIT for the code. Attribution: "Font Awesome Free by Fonticons, Inc. - https://fontawesome.com" | yes (`LICENSE.txt`) |
-| `@fontsource/roboto` (5.3.0) | SIL Open Font License 1.1 (the font files); the package declares only OFL-1.1 | yes |
+| Roboto font files of `common/CogiArt.Common` (`kc-fonts.scss` in `angular.json`; no npm package) | SIL Open Font License 1.1 | yes (`OFL.txt` next to the files) |
 | `rxjs` (7.8.2) | Apache-2.0 | yes (`LICENSE.txt`) |
 | `zone.js` (0.15.1) | MIT | yes |
 | `tslib` (2.9.1) | 0BSD | yes (`LICENSE.txt`) |
