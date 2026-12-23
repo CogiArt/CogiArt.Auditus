@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The Auditus logo: the owner's ear (the paths of the library's listening role icon, KcIconEarComponent) in a ring. The ring is
- * painted in the selection colour of the active theme, the ear in its standard icon colour. The ear is scaled about the box centre
+ * The Auditus logo: the owner's ear (the paths of the library's listening role icon, KcIconEarComponent) in a ring. Both
+ * are painted in the colour of the listening role, like the edge and the ear of the bar. The ear is scaled about the box centre
  * so that it keeps its distance to the ring. scripts/generate-favicons.mjs reads the two paths from this file.
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';

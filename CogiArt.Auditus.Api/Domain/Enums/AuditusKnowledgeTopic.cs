@@ -66,4 +66,5 @@ public enum AuditusKnowledgeTopic
     ChannelPluginSafety,
     WindowsInstallation,
     AssistantBar,
+    ConnectedApps,
 }

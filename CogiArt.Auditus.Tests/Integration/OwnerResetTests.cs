@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -141,6 +142,55 @@ public class OwnerResetTests
         var setting = await check.OwnerNotificationSettings.SingleAsync();
         (setting.ProtectedBotToken, setting.BotUserName, setting.ChatId, setting.PairedUtc, setting.ChannelState)
             .ShouldBe(((string?)null, (string?)null, (long?)null, (DateTime?)null, OwnerNotificationChannelState.NotConfigured));
+    }
+
+    [Test]
+    public async Task The_reset_disconnects_every_connected_app_and_drops_a_waiting_code()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        var earlier = Now.AddDays(-3);
+        await SeedAppLinksAsync(
+            Link("active", AppLinkClientState.Active, tokenHash: new string('a', 64)),
+            Link("waiting", AppLinkClientState.Waiting, codeHash: new string('b', 64)),
+            Link("revoked", AppLinkClientState.Revoked, tokenHash: new string('c', 64), revokedUtc: earlier));
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        var links = await check.Set<AppLinkClient>().AsNoTracking().OrderBy(link => link.Label).ToListAsync();
+        links.Select(link => (link.Label, link.State, link.RevokedUtc)).ShouldBe(
+        [
+            ("active", AppLinkClientState.Revoked, (DateTime?)Now),
+            ("revoked", AppLinkClientState.Revoked, (DateTime?)earlier),
+        ]);
+        links[0].TokenHash.ShouldNotBeNull();
+        links[0].ProtectedLinkKey.ShouldNotBeNull();
+    }
+
+    private static AppLinkClient Link(
+        string label, AppLinkClientState state, string? tokenHash = null, string? codeHash = null, DateTime? revokedUtc = null) => new()
+    {
+        Id = Guid.NewGuid(),
+        Label = label,
+        State = state,
+        TokenHash = tokenHash,
+        ProtectedLinkKey = tokenHash is null ? null : "protected-link-key",
+        CodeHash = codeHash,
+        ProtectedCodeSecret = codeHash is null ? null : "protected-code-secret",
+        CodeExpiresUtc = codeHash is null ? null : Now.AddMinutes(10),
+        AllowedSections = "ai-providers",
+        CreatedUtc = Now.AddDays(-5),
+        RevokedUtc = revokedUtc,
+    };
+
+    private static async Task SeedAppLinksAsync(params AppLinkClient[] links)
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.Set<AppLinkClient>().AddRange(links);
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedRecipientAsync()

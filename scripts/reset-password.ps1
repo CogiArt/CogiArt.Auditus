@@ -8,7 +8,8 @@
 # and last step are columns of the owner row) the recovery codes (owner_recovery_code) and the passkeys (owner_passkey), which both belong to the owner row, go
 # with it too, so every way in is reset and the setup sets up a new authenticator. In the same statement every lock
 # of the sign-in brake is lifted (auth_throttle is emptied) and one row "SignInReset" is written to the sign-in log (sign_in_event,
-# which stays otherwise). The connection string is read from the user secrets of the Api project
+# which stays otherwise). Every connected app (app_link_client) is disconnected: a waiting link code is deleted, an active link is marked
+# revoked, so the app is told. The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
 # database other than "auditus" is refused.
 #
@@ -32,6 +33,8 @@ $succeededOutcome = 0
 $unknownPlatform = 0
 $otherBrowser = 0
 $deleteSql = "WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1), " +
+    "dropped AS (DELETE FROM app_link_client WHERE state = 'Waiting' RETURNING 1), " +
+    "disconnected AS (UPDATE app_link_client SET state = 'Revoked', revoked_utc = now() WHERE state = 'Active' RETURNING 1), " +
     "logged AS (INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser) " +
     "VALUES (gen_random_uuid(), now(), $signInResetKind, $succeededOutcome, $unknownPlatform, $otherBrowser) RETURNING 1) " +
     "SELECT count(*) FROM removed;"
@@ -155,6 +158,7 @@ if ($null -eq $removed) {
     Stop-AuditusScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
 }
 Write-Host 'Erledigt: Das Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
+Write-Host 'Verbundene Apps wurden getrennt. Nach einer Übernahme auch die Schlüssel bei den Anbietern ersetzen.' -ForegroundColor Yellow
 Write-Host 'Den alten Eintrag «Auditus» in deiner Authenticator-App kannst du löschen; er gilt nicht mehr.'
 Write-Host 'Als Nächstes: Öffne Auditus im Browser oder starte smoke-setup.ps1 und lege ein neues Passwort fest (12 bis 128 Zeichen).'
 Write-Host 'Die API musst du dafür nicht neu starten.'

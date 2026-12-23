@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Services;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
@@ -17,5 +18,5 @@ internal static class ProviderEndpointComparison
     }
 
     internal static string? HostOf(string baseUrl) =>
-        Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var uri) ? uri.Host : null;
+        Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var uri) && WebScheme.IsHttp(uri) ? uri.Host : null;
 }

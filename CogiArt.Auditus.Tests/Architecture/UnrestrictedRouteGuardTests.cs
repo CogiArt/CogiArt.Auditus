@@ -12,7 +12,7 @@ namespace CogiArt.Auditus.Tests.Architecture;
 [TestFixture]
 public sealed class UnrestrictedRouteGuardTests
 {
-    private const string Anonymous = "anonymous: needs no session at all (sign-in, set-up, cancel with the app code)";
+    private const string Anonymous = "anonymous: needs no session at all (sign-in, set-up, cancel with the app code, the exchange of a link code)";
     private const string AnnounceGate = "the change waits 48 hours on the recovery way (announce gate in the handler)";
     private const string StepUp = "confirms the own session only; restricted sessions stay restricted";
     private const string NormalWork = "normal work the owner decided to keep open (notes, display names, icons, the assistant, the channel setup guide's own state)";
@@ -74,6 +74,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["DELETE api/assistant/actions/{pendingId:guid}"] = NormalWork,
         ["POST api/assistant/actions/log/{logId:guid}/undo"] = NormalWork,
         ["POST api/vault/device/pair"] = Anonymous,
+        ["POST api/app-link/exchange"] = Anonymous,
         ["PUT api/vault/device/vault/key"] = DeviceToken,
         ["POST api/vault/device/entries"] = DeviceToken,
         ["PUT api/vault/device/entries/{id:guid}"] = DeviceToken,

@@ -22,7 +22,9 @@ public sealed class OwnerReset(AuditusDbContext context)
     /// <param name="cancellationToken">Cancels the query</param>
     public Task<bool> OwnerExistsAsync(CancellationToken cancellationToken) => context.OwnerAccounts.AnyAsync(cancellationToken);
 
-    /// <summary>Removes the owner, lifts every lock and logs the reset, in one statement; on request removes the recipient first.</summary>
+    /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one statement; on request
+    /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
+    /// told and drops its copy.</summary>
     /// <param name="occurredUtc">The time of the reset for the sign-in log</param>
     /// <param name="clearRecipient">True to remove the bot and the paired chat of the notifications too</param>
     /// <param name="cancellationToken">Cancels the statement</param>
@@ -46,7 +48,9 @@ public sealed class OwnerReset(AuditusDbContext context)
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1)
+            WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1),
+                dropped AS (DELETE FROM app_link_client WHERE state = 'Waiting' RETURNING 1),
+                disconnected AS (UPDATE app_link_client SET state = 'Revoked', revoked_utc = {occurredUtc} WHERE state = 'Active' RETURNING 1)
             INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser)
             VALUES ({Guid.NewGuid()}, {occurredUtc}, {(short)SignInEventKind.SignInReset}, {(short)SignInEventOutcome.Succeeded},
                     {(short)DevicePlatform.Unknown}, {(short)DeviceBrowser.Other})

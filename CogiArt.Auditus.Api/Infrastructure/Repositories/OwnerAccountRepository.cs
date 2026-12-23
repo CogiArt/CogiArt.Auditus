@@ -84,6 +84,7 @@ public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAcc
         await context.OwnerSessions
             .Where(session => session.Id != keptSessionId && session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, changedUtc), cancellationToken);
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
     }

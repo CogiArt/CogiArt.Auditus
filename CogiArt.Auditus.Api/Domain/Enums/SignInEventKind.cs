@@ -11,7 +11,8 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// script writes the number of <c>SignInReset</c>).
 /// <c>PrivateDestinationsChanged</c> records that the list of approved private destinations of the internet mode was changed (an
 /// entry added, changed or removed). <c>ChannelPluginsChanged</c> records that a channel plugin was installed, updated, switched on or
-/// off, or removed: foreign code that reads messages.
+/// off, or removed: foreign code that reads messages. <c>AppConnected</c> records that another app connected with a link code and
+/// pulls the AI providers with their keys from then on.
 /// </summary>
 public enum SignInEventKind : short
 {
@@ -41,4 +42,5 @@ public enum SignInEventKind : short
     PendingChangesCancelled = 23,
     PrivateDestinationsChanged = 24,
     ChannelPluginsChanged = 25,
+    AppConnected = 26,
 }

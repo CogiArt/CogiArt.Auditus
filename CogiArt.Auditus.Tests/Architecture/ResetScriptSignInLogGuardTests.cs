@@ -34,6 +34,19 @@ public class ResetScriptSignInLogGuardTests
     }
 
     [Test]
+    public void Both_resets_disconnect_the_connected_apps_in_the_same_statement()
+    {
+        var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
+        var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
+
+        foreach (var statement in new[] { script, source })
+        {
+            statement.ShouldContain("DELETE FROM app_link_client WHERE state = 'Waiting'");
+            statement.ShouldContain("UPDATE app_link_client SET state = 'Revoked', revoked_utc = ");
+        }
+    }
+
+    [Test]
     public void The_command_line_reset_runs_the_same_statement_as_the_script()
     {
         var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));

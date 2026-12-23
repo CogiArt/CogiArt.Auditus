@@ -1,0 +1,7 @@
+<kc-app-link-clients-card (click)="noteCodeRequest($event)" />
+@if (codeAsked() && settings()?.securityAlertsReach === false) {
+  <p class="alert alert-warning" role="status">
+    {{ 'ai-settings.connected-apps.no-alert-recipient' | translate }}
+    <a [routerLink]="settingsPath" [fragment]="fragment">{{ 'ai-settings.connected-apps.set-up-notifications' | translate }}</a>
+  </p>
+}

@@ -570,6 +570,22 @@ The pin moved from ee00ce0 to 774c34a (four library commits): `KcShellHostServic
 
 The pin moved from 774c34a to 4f18a42. Auditus takes the pill form of the shared bar (tokens copied into `standard-tokens.scss`, the own field styles removed). The library's app-link areas, shared AI providers and app frame are not switched on.
 
+### Pin 1a79f77021ad95017f0c95ffa9b69ec5a1eafc3b: theme and language across windows, speech in a hidden shell window
+
+Base of the shared AI provider settings (AppLink source). `origin/main` of the library was already one commit further (`e833868`,
+bar text hand-over) when this pin was set; it is not taken.
+
+### AppLink: Auditus is a source of the shared AI provider settings (2026-12-23)
+
+Auditus switches on `AppLink.SourceEnabled` only. Own parts: the reader over its own provider tables, the alarm (sign-in log kind
+`AppConnected`), the cookie scheme with `UnrestrictedSessionRequirement.PolicyName` as fresh sign-in, one exact-path request-guard
+exception for the exchange, and the card in the AI section (its step-up runs through `freshSignInInterceptor`; the library's own
+step-up form is never shown, its sign-in routes do not exist here). The source stays on even without an address a linked app could
+reach (the library refuses a model with the table and the source off); such an installation creates no codes. Open for the security
+review: a sign-in reset marks every connected app revoked (in the same statement) and deletes a waiting code; "sign out
+everywhere" and a password change delete only a waiting code, connected apps stay until the owner disconnects them. A newly
+connected app is an alert that is not folded into a summary.
+
 ### Pin 4f1569ebd37c719a6d326ae8b3a5204495998be6: the bar hands text over to the other apps (2026-12-23)
 
 The pin moved from 4f18a42 to 4f1569e. Auditus joins the automatic role switch of the bar (shell contract 2) as the third app, in `/bar`

@@ -11,6 +11,7 @@
 /// @param modelId - The model id of the call
 /// </summary>
 
+using CogiArt.Auditus.Api.Domain.Services;
 using System.Net;
 using System.Net.Sockets;
 
@@ -44,7 +45,7 @@ public static class LocalModelEndpoint
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(baseUrl) || !Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var uri))
+        if (string.IsNullOrWhiteSpace(baseUrl) || !Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var uri) || !WebScheme.IsHttp(uri))
         {
             return false;
         }

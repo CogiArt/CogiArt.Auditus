@@ -31,7 +31,7 @@ public static class OwnerResetCommandLine
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
 
     private const string KeptSettingsNotice =
-        "A reset keeps every setting except the colour theme and the UI language, which the next sign-in takes over from the browser it is made in. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings.";
+        "A reset keeps every setting except the colour theme and the UI language, which the next sign-in takes over from the browser it is made in. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings. Connected apps were disconnected; after a takeover also replace the keys at the providers.";
 
     /// <summary>True only when the first argument is exactly <see cref="ResetSwitch"/>.</summary>
     /// <param name="args">The command line arguments</param>

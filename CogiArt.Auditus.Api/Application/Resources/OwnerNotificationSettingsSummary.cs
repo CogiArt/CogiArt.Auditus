@@ -19,6 +19,7 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// <param name="LastSentUtc">When the last message was reserved, or null</param>
 /// <param name="QuietHours">The quiet hours as text, read-only</param>
 /// <param name="TimeZoneId">The installation's time zone the quiet hours follow</param>
+/// <param name="SecurityAlertsReach">Whether a security alert reaches the owner as the settings stand</param>
 public sealed record OwnerNotificationSettingsSummary(
     bool TelegramEnabled,
     bool HasBotToken,
@@ -30,7 +31,8 @@ public sealed record OwnerNotificationSettingsSummary(
     OwnerNotificationChannelState ChannelState,
     DateTime? LastSentUtc,
     string QuietHours,
-    string TimeZoneId)
+    string TimeZoneId,
+    bool SecurityAlertsReach)
 {
     public override string ToString() => nameof(OwnerNotificationSettingsSummary);
 }

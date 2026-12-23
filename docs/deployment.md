@@ -248,7 +248,7 @@ release; not before.
 
 ```
 auditus-reset-owner            # only says whether an owner exists, and which database it would touch
-auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; lifts every lock
+auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; disconnects connected apps; lifts every lock
 auditus-reset-owner --confirm --clear-recipient  # the same, and removes the notification recipient (bot and paired chat)
 systemctl restart auditus-api  # --confirm deleted the old setup code file; the start writes a new code to /var/lib/auditus/setup-code.txt
 auditus-setup-link             # shows the new setup link
@@ -259,7 +259,8 @@ setting stay**, also those a stranger who was signed in may have changed; only t
 owner and come back from the browser of the next sign-in. After the new setup check: the notification recipient
 (Settings, "Notifications"; a stranger's bot would receive every later alert, so after a takeover use `--clear-recipient`, which
 removes it before the reset is logged, and pair your own again), the AI providers and their addresses (Settings, "AI"; an address
-of a stranger receives the notes), the accounts and the MCP settings. In the internet mode the link address of the messages is
+of a stranger receives the notes), the accounts and the MCP settings. Connected apps were disconnected (the app is told the next time
+it asks and drops its copy); after a takeover also replace the keys at the providers. In the internet mode the link address of the messages is
 always the public origin; in the local mode it is the address Auditus listens on; the web UI has no field for it.
 
 A sign-in with a recovery code is restricted (see "Recovery restriction" in `docs/api.md`): it can add a passkey, but it can change

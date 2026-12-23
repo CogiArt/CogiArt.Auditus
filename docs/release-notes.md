@@ -19,6 +19,27 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: CogiArt.Common pin `4f18a42` -> `4f1569e`. Shell contract 2 hand-over and role switch in `/bar` only. Both bars send the card id
   only when the field holds no foreign run. No API contract, settings or database change.
 
+### 2026-12-23: connected apps can use Auditus' AI providers
+
+- Für dich: In den Einstellungen, Bereich «KI», gibt es die Karte «Verbundene Apps». Mit einem Code holt sich eine andere
+  CogiArt-App deine KI-Anbieter samt Schlüsseln; du trägst sie nur noch in Auditus ein.
+- Live prüfen (nur du kannst es): Code erzeugen, in der zweiten App einfügen (deren Seite ist noch nicht in Auditus enthalten),
+  Telegram-Alarm abwarten, App wieder trennen. Ein Server braucht dafür die neue Datenbank-Migration (läuft beim Start).
+- Ein Zurücksetzen der Anmeldung auf dem Server trennt alle verbundenen Apps. «Überall abmelden» und ein Passwortwechsel löschen
+  nur einen wartenden Code. Ohne Empfänger für Sicherheitsmeldungen sagt die Karte das nach «App verbinden».
+- Ebenfalls behoben: Als Adresse eines KI-Anbieters gelten nur noch http und https.
+- Dodi: neues Thema «connected_apps», Security-Alerts, Anmeldung und Wiederherstellungsweg ergänzt.
+- Technical: library area AppLink with `SourceEnabled` only; routes `api/app-link/*`; migration `AppLinkClients` (table
+  `app_link_client`, sign-in event kind 26); one new request-guard exception (POST `api/app-link/exchange`, exact path).
+
+### 2026-12-22: theme, language and reading aloud across windows (pin 1a79f77)
+
+- Für dich: Stellst du Thema oder Sprache in einem Fenster um, ziehen die anderen offenen Fenster von selbst nach. Vorgelesen wird in
+  einem versteckten Fenster nur noch innerhalb von Ianus nicht; im Browser und am Telefon läuft es weiter.
+- Live prüfen (nur du kannst es): zwei Fenster offen, Thema umstellen; in Ianus die Leiste während des Vorlesens einklappen.
+- Dodi: nein, keine neue Regel, die er erklären muss.
+- Technical: CogiArt.Common pin `4f18a42` -> `1a79f77`. No API, database or security change.
+
 ### 2026-12-22: the round bar, fold keeps everything (pin 4f18a42)
 
 - Für dich: Die Eingabeleiste ist jetzt halbrund mit dünnem Rand in der Rollenfarbe, im Browser, am Telefon und in Ianus. Eingeklappt

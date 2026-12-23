@@ -15,3 +15,5 @@ Right after a key was saved, Auditus asks that provider for its models and tests
 Default model: when no default model is set yet, the update makes one model the default and names it in the result window: first one of the models it just switched on, else one that was already switched on at a provider it could ask. For DeepSeek it prefers deepseek-flash; otherwise it takes the first suitable model. Auditus never changes a default model the owner chose; the owner can pick another default with the star in the card of the models.
 
 The button "Update models" asks every provider that is switched on. When a provider has a key but is switched off, the result window of this button says so by name (for example "DeepSeek has a key but is switched off"), because Auditus does not ask switched-off providers.
+
+Another CogiArt app can use these providers without entering them again: see "connected_apps".

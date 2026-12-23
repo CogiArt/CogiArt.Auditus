@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Constants;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Mime;
@@ -190,6 +191,33 @@ public partial class OwnerNotificationsApiTests
         summary.GetProperty("hasBotToken").GetBoolean().ShouldBeTrue();
         summary.GetProperty("telegramEnabled").GetBoolean().ShouldBeFalse();
         summary.GetProperty("language").GetString().ShouldBe("en");
+    }
+
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, true)]
+    public async Task The_settings_say_whether_a_security_alert_reaches_the_owner(bool paired, bool enabled, bool expected)
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var row = await context.OwnerNotificationSettings.FirstOrDefaultAsync();
+            if (row is null)
+            {
+                row = new OwnerNotificationSetting { Id = SingleRowIds.OwnerNotificationSetting, UpdatedUtc = _clock.UtcNow };
+                context.OwnerNotificationSettings.Add(row);
+            }
+
+            row.TelegramEnabled = enabled;
+            row.ProtectedBotToken = paired ? "protected" : null;
+            row.ChatId = paired ? ChatId : null;
+            row.PairedUtc = paired ? _clock.UtcNow : null;
+            row.ChannelState = paired ? OwnerNotificationChannelState.Ready : OwnerNotificationChannelState.NotConfigured;
+            await context.SaveChangesAsync();
+        }
+
+        var summary = await GetJsonAsync(SettingsPath);
+
+        summary.GetProperty("securityAlertsReach").GetBoolean().ShouldBe(expected);
     }
 
     [Test]

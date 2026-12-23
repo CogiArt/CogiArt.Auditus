@@ -26,8 +26,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// area's proxy-network rule, the shared client address key in <c>Core/Tokens</c> and the sign-in throttle's counters, the outbound
 /// guard's address ranges; the MCP area's own client address file no longer imports it) and may use no socket type of it (<see cref="SocketTypeTokens"/>).
 /// Pin 4f18a42 added the AppLink area. Its linked side is the only part that calls out (the link exchange and the pull from the source
-/// app; one named client without redirects, proxy, cookies or client logs). Auditus sets neither <c>AppLink.SourceEnabled</c> nor
-/// <c>AppLink.LinkedEnabled</c>, so the library registers none of it; switching the area on needs a new decision here.
+/// app; one named client without redirects, proxy, cookies or client logs). Auditus switches on <c>AppLink.SourceEnabled</c> only, which
+/// calls nothing out, and never <c>AppLink.LinkedEnabled</c>, so the library registers no client; switching the linked side on needs a new decision here.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
