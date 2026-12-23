@@ -733,6 +733,25 @@ public class PasskeyApiTests
     }
 
     [Test]
+    public async Task A_step_up_without_user_verification_is_refused_and_the_session_stays_stale()
+    {
+        var factory = await InternetFactoryAsync();
+        using var passkey = await RegisterAsync(factory);
+        using var client = await SignInWithCodeAsync(factory);
+        _time.Advance(TimeSpan.FromMinutes(OwnerSessionDefaults.FreshMinutes + 1));
+        passkey.VerifiesUser = false;
+
+        var options = await client.PostAsync(StepUpOptionsPath, null);
+        options.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.PostAsync(StepUpPath, JsonContent.Create(new { credential = passkey.Assert(await options.Content.ReadAsStringAsync(), PublicOrigin, PublicHost) })))
+            .StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        var stale = await client.PostAsync(RegistrationOptionsPath, null);
+        stale.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        stale.Headers.GetValues(FreshSignInRequirement.ResponseHeaderName).Single().ShouldBe(FreshSignInRequirement.ResponseHeaderValue);
+    }
+
+    [Test]
     public async Task A_known_passkey_is_not_registered_twice_and_twenty_is_the_limit()
     {
         var factory = await InternetFactoryAsync();
