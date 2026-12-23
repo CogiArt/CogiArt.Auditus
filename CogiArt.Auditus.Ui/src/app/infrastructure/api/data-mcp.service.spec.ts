@@ -25,7 +25,7 @@ describe('DataMcpService', () => {
 
     const settings = http.expectOne(ACCESS_URL);
     expect(settings.request.method).toBe('GET');
-    settings.flush({ enabled: false, allowedByConfiguration: true, internetMode: false });
+    settings.flush({ enabled: false, allowedByConfiguration: true, internetMode: false, sameMachineOnly: false });
   });
 
   it('sets the switch with a PUT of {enabled} and the guard header', () => {

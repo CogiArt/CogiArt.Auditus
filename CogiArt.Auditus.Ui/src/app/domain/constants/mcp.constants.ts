@@ -16,4 +16,5 @@ export const McpRefusalResult = {
  * another port shows a wrong address here. Known limit.
  */
 export const MCP_PUBLIC_BASE_URL = 'http://127.0.0.1:5080';
-export const MCP_ENDPOINT_URL = `${MCP_PUBLIC_BASE_URL}/mcp`;
+export const MCP_PATH = '/mcp';
+export const MCP_ENDPOINT_URL = `${MCP_PUBLIC_BASE_URL}${MCP_PATH}`;

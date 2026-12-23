@@ -1,7 +1,9 @@
 <section class="instructions" aria-labelledby="mcp-connect-title">
   <h4 class="part-title" id="mcp-connect-title">{{ 'mcp.connect.title' | translate }}</h4>
 
-  @if (internetMode()) {
+  @if (sameMachineOnly()) {
+    <p class="card-note" id="mcp-connect-same-machine" role="note">{{ 'mcp.connect.same-machine' | translate: serverLineParams }}</p>
+  } @else if (internetMode()) {
     <p class="card-note warning" id="mcp-connect-internet-later" role="note">{{ 'mcp.connect.internet-later' | translate }}</p>
   } @else {
     <p class="intro" id="mcp-connect-intro">{{ 'mcp.connect.intro' | translate }}</p>

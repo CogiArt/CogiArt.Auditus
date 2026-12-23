@@ -12,6 +12,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Api.Presentation.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,7 +28,7 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// <c>Auditus:Mcp:AllowedOrigins</c>), its tools (one per read skill, <see cref="AuditusMcpToolSource"/>), the knowledge resources, the
 /// call log with its count per token in the list (<see cref="AuditusMcpCallCounter"/>), the pseudonym maps and the per-token call gate.
 /// The owner routes keep Auditus' session rules by kind (<see cref="KcEndpointKindPolicies"/>) and create no token in the internet mode
-/// (409 <c>NotAvailableInInternetMode</c>). The main switch and the installation's hard switch stay Auditus'
+/// (409 <c>NotAvailableInInternetMode</c>) unless MCP for programs on the same server is on (<see cref="McpSameMachineAccess"/>). The main switch and the installation's hard switch stay Auditus'
 /// (<see cref="McpGateMiddleware"/>).
 /// </summary>
 public static class AuditusMcpSetup
@@ -69,6 +70,12 @@ public static class AuditusMcpSetup
                 Resources(request.Services).ReadResourceAsync(request, cancellationToken));
         services.TryAddSingleton(McpCallLimits.Default);
         services.AddSingleton<McpTokenCallGate>();
+        services.AddSingleton(provider =>
+        {
+            var mcp = provider.GetRequiredService<IOptions<McpOptions>>().Value;
+            return new McpSameMachineAccess(
+                mcp.Allowed && mcp.AllowFromSameMachine && provider.GetRequiredService<DeploymentProxyTrust>().TrustsUnixSocket);
+        });
         services.AddSingleton<McpPseudonymMapStore>();
         services.AddScoped<McpSessionFactory>();
         services.AddScoped<McpKnowledgeResources>();
@@ -90,9 +97,13 @@ public static class AuditusMcpSetup
         if (kind == KcEndpointKind.SecretWrite)
         {
             endpoint.AddEndpointFilter(async (context, next) =>
-                context.HttpContext.RequestServices.GetRequiredService<IOptions<DeploymentOptions>>().Value.IsInternet
-                    ? Results.Conflict(new McpRefusal(nameof(McpTokenRefusal.NotAvailableInInternetMode)))
-                    : await next(context));
+            {
+                var services = context.HttpContext.RequestServices;
+                return services.GetRequiredService<IOptions<DeploymentOptions>>().Value.IsInternet
+                    && !services.GetRequiredService<McpSameMachineAccess>().IsOn
+                        ? Results.Conflict(new McpRefusal(nameof(McpTokenRefusal.NotAvailableInInternetMode)))
+                        : await next(context);
+            });
         }
     }
 

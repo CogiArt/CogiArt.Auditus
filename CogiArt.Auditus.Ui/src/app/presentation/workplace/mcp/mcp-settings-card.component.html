@@ -30,7 +30,7 @@
           id="mcp-enabled"
           name="mcp-enabled"
           [checked]="stored.enabled"
-          [disabled]="!stored.allowedByConfiguration || stored.internetMode"
+          [disabled]="!stored.allowedByConfiguration || (stored.internetMode && !stored.sameMachineOnly)"
           [attr.aria-disabled]="busy()"
           [attr.aria-busy]="busy()"
           aria-describedby="mcp-enabled-hint mcp-error"
@@ -43,7 +43,12 @@
           [title]="'mcp.switch-hint-title' | translate"
           [text]="'mcp.switch-hint' | translate"
         />
-        @if (stored.internetMode) {
+        @if (stored.sameMachineOnly) {
+          <p class="forbidden" id="mcp-same-machine" role="note">
+            <fa-icon [icon]="icons.warning" aria-hidden="true" />
+            {{ 'mcp.same-machine' | translate }}
+          </p>
+        } @else if (stored.internetMode) {
           <p class="forbidden" id="mcp-internet-mode" role="note">
             <fa-icon [icon]="icons.warning" aria-hidden="true" />
             {{ internetModeKey | translate }}
@@ -65,12 +70,15 @@
   </div>
 </section>
 
-@if (page.settings()?.internetMode === false || page.settingsErrorKey() !== null) {
+@if (page.settings()?.internetMode === false || page.settings()?.sameMachineOnly === true || page.settingsErrorKey() !== null) {
   <kc-mcp-token-card id="mcp-tokens" class="mcp-tile" />
 }
 
 <div class="card mcp-tile">
   <div class="card-body">
-    <app-mcp-connect-instructions [internetMode]="page.settings()?.internetMode ?? false" />
+    <app-mcp-connect-instructions
+      [internetMode]="page.settings()?.internetMode ?? false"
+      [sameMachineOnly]="page.settings()?.sameMachineOnly ?? false"
+    />
   </div>
 </div>

@@ -15,7 +15,9 @@ sein eigenes Aufrufprotokoll.
 - Auditus läuft auf diesem Computer und du bist angemeldet (siehe README, «Der erste Start»).
 - Ein Werkzeug, das auf **demselben Computer** läuft: Claude Code, oder Claude Desktop mit dem Hilfsprogramm `mcp-remote` (es setzt
   Node.js voraus). Auditus lauscht nur auf diesem Computer (`127.0.0.1`). **ChatGPT und claude.ai erreichen Auditus deshalb nicht**, auch
-  mit einem Token nicht; dafür bräuchte es einen Internet-Modus, den es noch nicht gibt.
+  mit einem Token nicht; dafür bräuchte es eine eigene Anmeldung über das Internet, die es noch nicht gibt. Läuft Auditus auf einem
+  Linux-Server, können nur Programme auf demselben Server lesen, und nur, wenn du das eingeschaltet hast (siehe
+  [`deployment.md`](deployment.md), «MCP for programs on the same server»). Die Zeilen unten sind für den eigenen Computer.
 - **Bekannte Grenze, die Adresse:** Auditus zeigt und die Zeilen unten benutzen die feste Adresse `http://127.0.0.1:5080/mcp`. Sie
   spiegelt die Einstellung `Urls` der API (Standard `http://127.0.0.1:5080`); die Oberfläche kann diese Einstellung nicht lesen. Lauscht
   deine Installation auf einem anderen Port, ersetze den Port in allen Zeilen selbst.

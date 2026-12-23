@@ -5,6 +5,18 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-23: MCP für Programme auf demselben Server
+
+- Für dich: Auf einem Linux-Server kann ein Programm auf demselben Server (zum Beispiel Ratio) Auditus lesen. Standardmässig aus. Von
+  aussen bleibt `/mcp` geschlossen, auch mit Token.
+- Einschalten (nur du): Caddyfile neu einspielen (`deploy/server-setup.sh`), in `/etc/auditus/auditus.env`
+  `Auditus__Mcp__AllowFromSameMachine=true`, Dienst neu starten, dann in den Einstellungen den Schalter setzen und einen Token erstellen
+  (`docs/deployment.md`, «MCP for programs on the same server»).
+- Live prüfen (nur du kannst es): vom Server aus geht `/mcp` mit Token, von deinem PC aus antwortet er 404.
+- Dodi: ja, die Wissenstexte nennen den neuen Zustand.
+- Technical: setting `Auditus:Mcp:AllowFromSameMachine`; `GET /api/mcp-access` has the new field `sameMachineOnly`; new lock in
+  `deploy/Caddyfile`. No migration, request guard unchanged, CogiArt.Common unchanged.
+
 ### 2026-12-23: gemeinsamer App-Rahmen (pin 0674c97)
 
 - Für dich: Kopfzeile, Seitenleiste, Fusszeile und die Suche sind jetzt der Rahmen, den alle CogiArt-Apps teilen. Einstellungen zeigen oben

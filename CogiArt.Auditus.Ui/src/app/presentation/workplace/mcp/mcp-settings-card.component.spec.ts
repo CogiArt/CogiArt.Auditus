@@ -51,7 +51,7 @@ describe('McpSettingsCardComponent', () => {
     await settle(fixture);
     answerSwitch(settings);
     await settle(fixture);
-    if (settings?.internetMode !== true) answerTokenCard(tokens);
+    if (settings?.internetMode !== true || settings.sameMachineOnly) answerTokenCard(tokens);
     await fixture.whenStable();
     await settle(fixture);
   };
@@ -185,6 +185,18 @@ describe('McpSettingsCardComponent', () => {
         'External AI tools are not available in the internet mode yet. Access over the internet follows later.',
       );
       expect(textOf(field('mcp-connect-internet-later'))).toContain('Access for AI tools over the internet follows later');
+    });
+
+    it('works in the internet mode with the access for programs on the same server, with its note and the public address', async () => {
+      await create(mcpSettingsOf({ internetMode: true, sameMachineOnly: true }));
+
+      expect(field<HTMLInputElement>('mcp-enabled').disabled).toBe(false);
+      expect(field('mcp-internet-mode')).toBeNull();
+      expect(textOf(field('mcp-same-machine'))).toContain('only programs on the same server');
+      expect(textOf(field('mcp-connect-same-machine'))).toContain(`${location.origin}/mcp`);
+      expect(field('mcp-connect-internet-later')).toBeNull();
+      expect(field('mcp-tokens')).not.toBeNull();
+      expect(fixture.debugElement.query(By.directive(KcMcpTokenCardComponent)).injector.get(KC_MCP_PUBLIC_BASE_URL)).toBe(location.origin);
     });
 
     it('shows no internet note in the local mode', async () => {

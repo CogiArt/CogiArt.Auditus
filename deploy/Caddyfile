@@ -4,7 +4,7 @@
 # by deploy/server-setup.sh, with AUDITUS_HOST replaced by the public host name.
 #
 # - TLS from Let's Encrypt (automatic), HTTP is redirected to HTTPS. HSTS is sent by Auditus itself (internet mode), not here.
-# - Nothing reaches Auditus unless the client address is in /etc/caddy/auditus-allowlist.caddy. That file is EMPTY at first: then the
+# - Apart from /mcp for this server itself (below), nothing reaches Auditus unless the client address is in /etc/caddy/auditus-allowlist.caddy. That file is EMPTY at first: then the
 #   only route is the 403 below and every client is refused. Opening Auditus for everybody happens only after gate L7.
 # - The proxy talks to Auditus over the unix socket /run/auditus/api.sock (no TCP port): only caddy (group auditus-proxy) may open
 #   it. It overwrites X-Forwarded-For with the address it saw; Auditus trusts exactly one hop, and only on that socket (a connection
@@ -26,6 +26,39 @@
 	}
 }
 
+# MCP (/mcp, any letter case, any slashes) is for programs on this server only. Caddy refuses it for every other address before the
+# allowlist is even looked at, so this holds also after gate L7. The test is remote_ip, the address of the connection, never
+# client_ip. Auditus checks the same on its own and answers 404 unless Auditus__Mcp__AllowFromSameMachine=true.
+# Caddy matches paths cleaned but forwards them as sent. So that both read the same path, a request with a "." or ".." segment
+# (also written as %2e or between %2F) is refused for everybody: no browser or client library sends one.
+(auditus_mcp) {
+	@dot_segments vars_regexp {http.request.orig_uri.path} (?i)(/|%2f)(\.|%2e){1,2}(/|%2f|$)
+	handle @dot_segments {
+		respond 404 {
+			close
+		}
+	}
+
+	@mcp_elsewhere {
+		path_regexp (?i)^/+mcp/*$
+		not remote_ip 127.0.0.0/8 ::1/128
+	}
+	handle @mcp_elsewhere {
+		respond 404 {
+			close
+		}
+	}
+
+	@mcp_local {
+		path_regexp (?i)^/+mcp/*$
+		remote_ip 127.0.0.0/8 ::1/128
+	}
+	handle @mcp_local {
+		rewrite * /mcp
+		import auditus_upstream
+	}
+}
+
 (auditus_upstream) {
 	reverse_proxy unix//run/auditus/api.sock {
 		header_up X-Forwarded-For {remote_host}
@@ -40,6 +73,7 @@ AUDITUS_HOST {
 
 	header -Server
 
+	import auditus_mcp
 	import /etc/caddy/auditus-allowlist.caddy
 
 	handle {

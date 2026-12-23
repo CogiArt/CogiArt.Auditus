@@ -3,7 +3,8 @@
 Delivery L5 of the login design (`docs/superpowers/specs/2026-12-02-cogiart-auditus-internet-login-design.md` in the Klacks super
 repository). Owner decision 2026-12-05: **native installation, no Docker.** Auditus, Klacks.Stt, PostgreSQL and Caddy run as systemd
 services on one Ubuntu 26.04 server; the server never builds anything (no SDK, no Node, no Go there). Until gate L7 Caddy lets
-**only the owner's address** through; everyone else gets 403.
+**only the owner's address** through; everyone else gets 403 (404 on `/mcp`, which only this server itself can reach, see "MCP for
+programs on the same server").
 
 ## Layout
 
@@ -240,9 +241,28 @@ caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 `systemctl reload caddy` runs `caddy reload` as the caddy user over the admin socket. When the admin address itself changes (as
 with the move from `localhost:2019` to the socket), use `systemctl restart caddy` once instead.
 
-An empty file (comments only) means every client gets 403. Use `remote_ip`, never `client_ip`. **Opening Auditus for everybody**
+An empty file (comments only) means every client gets 403 (only this server itself reaches `/mcp`, see "MCP for programs on the
+same server"). Use `remote_ip`, never `client_ip`. **Opening Auditus for everybody**
 (removing the allowlist so that every address reaches the `handle` with the upstream) happens only after gate L7 and the owner's
 release; not before.
+
+## MCP for programs on the same server
+
+Off by default. With it on, a program **on this server** (for example a sibling app) can read Auditus through `/mcp` with a token;
+from every other computer `/mcp` stays 404 (rules: `docs/api.md`, "External AI tools (MCP)").
+
+1. The server needs the current `/etc/caddy/Caddyfile` with the `auditus_mcp` block. A release does **not** update it: run
+   `deploy/server-setup.sh` again (it keeps secrets and the allowlist) or copy the Caddyfile and set the host name, then
+   `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
+2. Add `Auditus__Mcp__AllowFromSameMachine=true` to `/etc/auditus/auditus.env`, then `systemctl restart auditus-api`.
+3. Sign in to Auditus as usual, "Settings", "External AI tools (MCP)": switch it on and create a token.
+4. The program calls `https://<host>/mcp`, and `<host>` must resolve to `127.0.0.1` or `::1` **for that program** (a private hosts
+   file of its systemd unit). A call that goes to the server's public address is refused.
+
+What "same server" means: every local user and process can reach `/mcp` (the token is what stops them), and whatever relays outside
+traffic to Caddy over loopback (an SSH port forward, a tunnel, another local proxy that forwards to port 443) counts as this server.
+A data folder moved from a PC keeps its MCP tokens and switch; they work again once this is on, so revoke what you do not want.
+Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
 ## Resetting every way in
 
@@ -323,7 +343,8 @@ The first call after a start or after `Stt:IdleUnloadSeconds` (300 s) also loads
 ## Checking from outside
 
 From any computer that is not on the allowlist: `curl -sS -o /dev/null -w '%{http_code}\n' https://<host>/` gives 403 (also with
-`-4`, `-6` and against the bare addresses, where no certificate matches). On the server `ss -tlnp` shows only 22, 80 and 443 on
+`-4`, `-6` and against the bare addresses, where no certificate matches).
+`https://<host>/mcp` gives 404 from every other computer, allowlisted or not. On the server `ss -tlnp` shows only 22, 80 and 443 on
 public addresses (TCP; no UDP 443); 5095 (Stt) listens on loopback only and the API on no TCP port at all; the API, PostgreSQL and
 the Caddy admin API listen on unix sockets only. Through the socket:
 `curl -sS -o /dev/null -w '%{http_code}\n' --unix-socket /run/auditus/api.sock -H 'Host: <host>' http://auditus/api/session` gives 200 as

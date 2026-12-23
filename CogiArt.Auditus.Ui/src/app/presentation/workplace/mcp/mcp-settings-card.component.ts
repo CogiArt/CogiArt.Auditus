@@ -6,12 +6,15 @@
  * internet mode, each with its note), the token card of CogiArt.Common (what a connected tool can do and who receives the data, the
  * scopes masked and unmasked, the second only after an explicit confirmation, create a token and see it once, the list with calls in
  * 30 days and revoke, connection examples with a placeholder) and Auditus' own instructions to connect a tool. The token card appears
- * once the switch is read (or its read failed) and is left out in the internet mode, because the access waits for its own sign-in there. The token itself never passes through Auditus'
- * code. The card provides the token card's address (KC_MCP_PUBLIC_BASE_URL: the fixed local address tools connect to, not the page's
- * origin), so the library's MCP entry stays out of the first bundle. A token needs a fresh sign-in; the fresh sign-in interceptor asks for it and repeats the request.
+ * once the switch is read (or its read failed) and is left out in the internet mode, because the access waits for its own sign-in there,
+ * unless that mode has the access on for programs on the same server; the switch then works, a note says who can connect, and the token
+ * card gets the page's public address (the one such a program calls). The token itself never passes through Auditus'
+ * code. The card provides the token card's address (KC_MCP_PUBLIC_BASE_URL: in the local mode the fixed local address tools connect to,
+ * not the page's origin), so the library's MCP entry stays out of the first bundle. A token needs a fresh sign-in; the fresh sign-in interceptor asks for it and repeats the request.
  * @param busy - A save of the switch is running
  * @param errorKey - i18n key of the refusal of the last switch save; null when there is none
  */
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -31,7 +34,14 @@ import { MCP_ICONS } from './mcp-icons.constants';
 @Component({
   selector: 'app-mcp-settings-card',
   imports: [TranslateModule, FaIconComponent, IconCommandDirective, KcMcpTokenCardComponent, McpConnectInstructionsComponent, ExplanationComponent],
-  providers: [McpSettingsPageService, { provide: KC_MCP_PUBLIC_BASE_URL, useValue: MCP_PUBLIC_BASE_URL }],
+  providers: [
+    McpSettingsPageService,
+    {
+      provide: KC_MCP_PUBLIC_BASE_URL,
+      useFactory: (): string =>
+        inject(McpSettingsPageService).settings()?.sameMachineOnly ? inject(DOCUMENT).location.origin : MCP_PUBLIC_BASE_URL,
+    },
+  ],
   templateUrl: './mcp-settings-card.component.html',
   styleUrl: './mcp-settings-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
