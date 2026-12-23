@@ -19,8 +19,10 @@
  * role icon and the colour follow while typing, Enter hands the text over to that app, a click on the icon moves it to the next one at
  * once, or switches without it while the field is empty or the shell does not allow the text to travel. The text stays in the field until
  * the other bar took it. The bar also takes text from the other apps (KcHandOverTargetService): it refuses while signed out, while a
- * turn, a card action or a recording runs, while a card waits and while the field holds text; it sends at once only words proven to be
- * typed or dictated on this computer, else it only puts them into the field. Taken-over text never confirms a card (AssistantBarInput).
+ * turn, a card action or a recording runs, while a card waits, while the field holds text and, for a text it would send, while the
+ * default AI model is known to be unusable (read on sign-in, on focus and after such a refusal); it sends at once only words proven to be
+ * typed or dictated on this computer, else it only puts them into the field. When the session ended between check and commit the text
+ * is dropped. Taken-over text never confirms a card (AssistantBarInput).
  * @param signedIn - The server says this browser has a session
  * @param conversationShown - What the bar last asked for or caused: the panel is shown
  * @param canFold - No recording or recognition runs
@@ -65,6 +67,7 @@ import { SpeechInputController } from '@cogiart/common/speech/input/speech-input
 import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { NoteWritingReadinessService } from '../../application/ai-settings/note-writing-readiness.service';
 import { AssistantPanelService } from '../../application/assistant/assistant-panel.service';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
 import { AssistantTurnPublisherService } from '../../application/assistant/assistant-turn-publisher.service';
@@ -101,7 +104,7 @@ const barSpeechSettingsOpener = (): (() => void) => {
     KcBarReplaceDirective,
     KcBarStatusDirective,
   ],
-  providers: [BarRoleController, SpeechInputController, AssistantBarInput, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
+  providers: [BarRoleController, NoteWritingReadinessService, SpeechInputController, AssistantBarInput, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
   styleUrl: './bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +129,7 @@ export class BarComponent implements OnInit {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly injector = inject(Injector);
   protected readonly roles = inject(BarRoleController);
+  private readonly model = inject(NoteWritingReadinessService);
   private readonly field = viewChild(KcBarFieldDirective);
   private readonly frame = viewChild.required<KcBarComponent>('bar');
   private readonly handOverNotice = signal<string | null>(null);
@@ -233,6 +237,7 @@ export class BarComponent implements OnInit {
     }
     this.speech.refresh();
     this.mic.refresh();
+    this.model.refresh();
     this.input.focus();
   }
 
@@ -327,6 +332,7 @@ export class BarComponent implements OnInit {
     this.turns.loadHistory();
     this.speech.refresh();
     this.mic.refresh();
+    this.model.refresh();
   }
 
   private leave(): void {
@@ -354,13 +360,17 @@ export class BarComponent implements OnInit {
   }
 
   private refusalOf(handOver: KcHandOver): KcHandOverRefusal | null {
-    return receiveRefusal({
+    const wouldSend = handOver.mode === MODE_SEND && handOver.provenOnThisPc && !holdsForeignText(handOver.runs);
+    const refusal = receiveRefusal({
       signedIn: this.signedIn(),
       sessionKnown: this.session.state() !== null,
       occupied: this.occupied(),
+      ready: !wouldSend || this.model.problem() === null,
       length: handOver.text.length,
       maxLength: this.maxChars,
     });
+    if (refusal === 'not-ready' && this.signedIn()) this.model.refresh();
+    return refusal;
   }
 
   private occupied(): boolean {
@@ -368,12 +378,12 @@ export class BarComponent implements OnInit {
   }
 
   private receive(handOver: KcHandOver): void {
-    const free = this.signedIn() && !this.occupied();
+    if (!this.signedIn()) return;
+    const free = !this.occupied();
     const lines = singleLineRuns(handOver.runs);
     const runs = handOver.provenOnThisPc ? lines : foreignRuns(lines);
     this.clearHandOverMessage();
-    if (this.field() === undefined) this.input.text.set(this.input.text() + runs.map((run) => run.text).join(''));
-    else this.frame().takeOver(runs);
+    this.frame().takeOver(runs);
     this.input.markTakenOver();
     this.roles.keepOwn();
     this.changes.detectChanges();

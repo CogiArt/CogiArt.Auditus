@@ -9,6 +9,7 @@ import { KC_SPEECH_SETTINGS_OPENER } from '@cogiart/common/core';
 import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { SpeechInputController } from '@cogiart/common/speech/input/speech-input.controller';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
+import { NoteWritingReadinessService } from '../../application/ai-settings/note-writing-readiness.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
 import { SessionExpiryService } from '../../application/session/session-expiry.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
@@ -79,6 +80,7 @@ describe('BarComponent', () => {
         },
       ],
     });
+    TestBed.overrideProvider(NoteWritingReadinessService, { useValue: { problem: signal(null), refresh: vi.fn() } });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BarComponent);

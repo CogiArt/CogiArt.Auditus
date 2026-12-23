@@ -3,7 +3,9 @@
 /**
  * The field of an assistant input bar: the typed or dictated text, "insert original" and sending it to the assistant. Both bars use
  * it (the bar in the pages and /bar); each provides its own, next to its own SpeechInputController, and attaches its field.
- * Text that another app's bar handed over is marked (markTakenOver): until the field is empty again it never confirms an open card.
+ * A message confirms an open card only when the whole field was typed or dictated by the person: a field with any foreign part (pasted,
+ * dropped, brought back by undo, written by a program) never does. Text that another app's bar handed over is marked (markTakenOver):
+ * until the field is empty again it never confirms either, also when its words are the person's own.
  * @param text - What the owner has typed, pasted or dictated so far
  * @param canSend - There is text and no turn runs
  * @param canInsertOriginal - The field still holds exactly what a smoothed recording put there
@@ -16,6 +18,7 @@ import { AssistantTurnService } from '../../../application/assistant/assistant-t
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../../domain/constants/assistant.constants';
 import { appendTranscript } from '../../../domain/helpers/transcript-append.helper';
 import { OriginalTranscriptOffer } from '../../../domain/models/assistant/original-transcript-offer.interface';
+import { holdsForeignText } from '../../bar/bar-hand-over.helper';
 
 @Injectable()
 export class AssistantBarInput {
@@ -76,7 +79,8 @@ export class AssistantBarInput {
   send(): void {
     if (!this.canSend()) return;
     const question = this.text();
-    const mayConfirm = !this.takenOver;
+    const runs = this.field?.()?.takeSubmission();
+    const mayConfirm = !this.takenOver && runs !== undefined && !holdsForeignText(runs);
     this.clear();
     this.mic.resetCorrection();
     this.speech.prepare();

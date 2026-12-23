@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NgZone, signal } from '@angular/core';
@@ -1626,6 +1627,43 @@ describe('AssistantBarComponent', () => {
       await press('Home', grip());
       await settle(fixture);
       expect(host.querySelector('app-assistant-transcript')?.classList.contains('bar-transcript-below')).toBe(false);
+    });
+  });
+
+  describe('a confirmation must be the own words', () => {
+    const waitingCard = {
+      pendingId: 'p1', logId: null, kind: 'DailyTokenLimit', state: 'pending', count: 0, notes: [], value: '0', before: '40000', canUndo: false,
+    } as const;
+
+    const enterWith = async (inputType: 'insertText' | 'insertFromPaste' | 'historyUndo'): Promise<void> => {
+      await create();
+      turns.messages.set([{ key: 'k', role: 'Assistant', content: '', createdUtc: '2026-01-01T00:00:00Z', action: waitingCard }]);
+      if (inputType === 'insertFromPaste') input().dispatchEvent(pasteEvent('ja'));
+      else input().dispatchEvent(beforeInput(inputType, inputType === 'insertText' ? 'ja' : null));
+      input().value = 'ja';
+      input().dispatchEvent(inputEvent(inputType, inputType === 'insertText' ? 'ja' : null));
+      await settle(fixture);
+      await press('Enter');
+    };
+
+    const sentWith = (): unknown => open.mock.calls[0][2];
+
+    it('confirms with a typed "ja"', async () => {
+      await enterWith('insertText');
+
+      expect(sentWith()).toMatchObject({ confirmsPendingId: 'p1' });
+    });
+
+    it('does not confirm with a pasted "ja"', async () => {
+      await enterWith('insertFromPaste');
+
+      expect(sentWith()).toMatchObject({ confirmsPendingId: null });
+    });
+
+    it('does not confirm with a "ja" that undo brought back', async () => {
+      await enterWith('historyUndo');
+
+      expect(sentWith()).toMatchObject({ confirmsPendingId: null });
     });
   });
 });

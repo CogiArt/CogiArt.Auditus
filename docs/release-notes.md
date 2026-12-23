@@ -10,11 +10,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Für dich: Läuft Auditus in Ianus neben den anderen Apps, wechselt beim Tippen und Diktieren nur das Rollen-Symbol; mit Enter geht der Text an
   diese App und sie kommt nach vorne. Ein Klick auf das Symbol wechselt sofort, auch bei leerem Feld. Dein Text verschwindet erst, wenn die
   andere App ihn angenommen hat. Auditus nimmt selbst auch Text an; er bestätigt nie eine Aktionskarte und wird nur gesendet, wenn er
-  nachweislich an diesem Computer getippt oder gesprochen wurde. Im Browser ändert sich nichts.
+  nachweislich an diesem Computer getippt oder gesprochen wurde.
+- **Verhalten geändert, auch im Browser:** Ein «ja» bestätigt eine Aktionskarte nur noch, wenn du es selbst getippt oder gesprochen hast.
+  Ein eingefügtes, hineingezogenes oder durch Rückgängig wiederhergestelltes «ja» bestätigt nicht mehr (bisher tat es das); dann nimmst du
+  den Haken auf der Karte. Sonst ändert sich im Browser nichts.
 - Live prüfen (nur du kannst es, braucht Ianus): in beide Richtungen übergeben, per Klick wechseln, bei offener Karte übergeben (Ablehnung).
 - Dodi: ja, `AssistantBarInIanus` angepasst; erst mit dem nächsten Release sichtbar.
-- Technical: CogiArt.Common pin `4f18a42` -> `4f1569e`. Shell contract 2 hand-over and role switch in `/bar` only. No API contract, settings or
-  database change.
+- Technical: CogiArt.Common pin `4f18a42` -> `4f1569e`. Shell contract 2 hand-over and role switch in `/bar` only. Both bars send the card id
+  only when the field holds no foreign run. No API contract, settings or database change.
 
 ### 2026-12-22: the round bar, fold keeps everything (pin 4f18a42)
 

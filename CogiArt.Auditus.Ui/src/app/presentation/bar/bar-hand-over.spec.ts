@@ -16,6 +16,8 @@ import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.
 import { FakeShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
+import { SessionExpiryService } from '../../application/session/session-expiry.service';
+import { SessionService } from '../../application/session/session.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ShellWindowService } from '../../application/shell/shell-window.service';
 import { SHELL_RELOADS_ON_FOLD } from '../../application/shell/shell-reloads-on-fold.token';
@@ -32,6 +34,10 @@ import { BarComponent } from './bar.component';
 
 const SESSION_URL = '/api/session';
 const HISTORY_URL = '/api/assistant/history';
+const PROVIDERS_URL = '/api/llm/providers';
+const MODELS_URL = '/api/llm/models';
+const PROVIDER = { providerId: 'pr', providerName: 'P', isEnabled: true, requiresApiKey: false, hasApiKey: false, baseUrl: 'https://llm.example' };
+const MODEL = { isDefault: true, isEnabled: true, providerId: 'pr', modelName: 'm' };
 const HAND_OVER_ID = 'id-1';
 const HAND_OVER_PREFIX = '/bar/__handover#';
 const RESULT_PREFIX = '/bar/__handover-result?';
@@ -78,6 +84,7 @@ describe('BarComponent: role recognition and hand-over', () => {
   let shellWindow: FakeShell;
   let asked: { message: string; context: AssistantTurnContext }[];
   let reply: () => AsyncGenerator<AssistantStreamEvent>;
+  let models: unknown[];
   const signals = Object.fromEntries(
     ['ready', 'sent', 'close', 'escape', 'login', 'toggleConversation', 'openSettings', 'drag', 'closePanel'].map((name) => [name, vi.fn()]),
   );
@@ -102,7 +109,11 @@ describe('BarComponent: role recognition and hand-over', () => {
     fixture.detectChanges();
     http.expectOne(SESSION_URL).flush({ state, passwordMinLength: 12, passwordMaxLength: 128 });
     await settle(fixture);
-    if (state === 'SignedIn') http.expectOne(HISTORY_URL).flush([]);
+    if (state === 'SignedIn') {
+      http.expectOne(HISTORY_URL).flush([]);
+      http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
+      http.expectOne(MODELS_URL).flush(models);
+    }
     await pause();
   };
 
@@ -127,6 +138,25 @@ describe('BarComponent: role recognition and hand-over', () => {
     field().dispatchEvent(beforeInput('deleteContentBackward', null));
     field().value = '';
     field().dispatchEvent(inputEvent('deleteContentBackward', null));
+    await pause();
+  };
+
+  const undoInto = async (text: string): Promise<void> => {
+    field().dispatchEvent(beforeInput('historyUndo', null));
+    field().value = text;
+    field().dispatchEvent(inputEvent('historyUndo', null));
+    await pause();
+  };
+
+  const pasteInto = async (text: string): Promise<void> => {
+    field().dispatchEvent(pasteEvent(text));
+    field().value = text;
+    field().dispatchEvent(inputEvent('insertFromPaste', null));
+    await pause();
+  };
+
+  const cardWaits = async (): Promise<void> => {
+    turns().messages.set([{ key: 'k', role: 'Assistant', content: '', createdUtc: '2026-01-01T00:00:00Z', action: CARD }]);
     await pause();
   };
 
@@ -194,6 +224,7 @@ describe('BarComponent: role recognition and hand-over', () => {
     vi.clearAllMocks();
     localStorage.clear();
     asked = [];
+    models = [MODEL];
     reply = async function* (): AsyncGenerator<AssistantStreamEvent> {
       yield { kind: 'content', text: 'Answer' };
       yield { kind: 'done' };
@@ -480,9 +511,16 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(answers()).toEqual([refusedWith('busy')]);
     });
 
-    it('refuses a text that is too long', async () => {
+    it('takes a text of exactly 2000 characters', async () => {
       await ready();
-      await post(offer({ runs: [{ origin: 'Typed', text: 'a'.repeat(8001) }] }));
+      await post(offer({ runs: [{ origin: 'Typed', text: 'a'.repeat(2000) }] }));
+
+      expect(answers()).toEqual([`${RESULT_PREFIX}id=in-1&status=taken`]);
+    });
+
+    it('refuses a text of 2001 characters', async () => {
+      await ready();
+      await post(offer({ runs: [{ origin: 'Typed', text: 'a'.repeat(2001) }] }));
 
       expect(answers()).toEqual([refusedWith('too-long')]);
     });
@@ -525,12 +563,71 @@ describe('BarComponent: role recognition and hand-over', () => {
       await ready();
       await take({ mode: 'move' });
       expect(asked).toEqual([]);
-      turns().messages.set([{ key: 'k', role: 'Assistant', content: '', createdUtc: '2026-01-01T00:00:00Z', action: CARD }]);
-      await pause();
+      await cardWaits();
 
       await pressEnter();
 
       expect(asked[0].context.confirmsPendingId).toBeNull();
+    });
+
+    it('never lets restored taken-over text confirm a card (undo after emptying the field)', async () => {
+      await ready();
+      await take({ mode: 'move' });
+      await emptyField();
+      await undoInto('ja');
+      await cardWaits();
+      await pressEnter();
+
+      expect(asked[0].context.confirmsPendingId).toBeNull();
+    });
+
+    it('never lets a pasted "ja" confirm a card', async () => {
+      await ready();
+      await cardWaits();
+      await pasteInto('ja');
+      await pressEnter();
+
+      expect(asked[0].context.confirmsPendingId).toBeNull();
+    });
+
+    it('does not keep the text when the session ended between check and commit', async () => {
+      await ready();
+      await post(offer({ runs: [{ origin: 'Typed', text: OWN_QUESTION }] }));
+      TestBed.inject(SessionExpiryService).end();
+      await pause();
+      await post(commit);
+
+      expect(asked).toEqual([]);
+      expect(query('#bar-handover')).toBeNull();
+      TestBed.inject(SessionService).refresh().subscribe();
+      http.expectOne(SESSION_URL).flush({ state: 'SignedIn', passwordMinLength: 12, passwordMaxLength: 128 });
+      await pause();
+      http.expectOne(HISTORY_URL).flush([]);
+      http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
+      http.expectOne(MODELS_URL).flush(models);
+      await pause();
+      expect(field().value).toBe('');
+    });
+
+    it('refuses text it would send while no AI model is set up', async () => {
+      models = [];
+      await ready();
+      await post(offer());
+
+      expect(answers()).toEqual([refusedWith('not-ready')]);
+      http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
+      http.expectOne(MODELS_URL).flush([MODEL]);
+      await pause();
+      await post(offer({ id: 'in-2' }));
+      expect(answers()[1]).toBe(`${RESULT_PREFIX}id=in-2&status=taken`);
+    });
+
+    it('takes moved text although no AI model is set up', async () => {
+      models = [];
+      await ready();
+      await post(offer({ mode: 'move' }));
+
+      expect(answers()).toEqual([`${RESULT_PREFIX}id=in-1&status=taken`]);
     });
 
     it('confirms again with words typed after the taken-over text was removed', async () => {
