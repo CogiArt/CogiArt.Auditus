@@ -12,8 +12,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   andere App ihn angenommen hat. Auditus nimmt selbst auch Text an; er bestätigt nie eine Aktionskarte und wird nur gesendet, wenn er
   nachweislich an diesem Computer getippt oder gesprochen wurde.
 - **Verhalten geändert, auch im Browser:** Ein «ja» bestätigt eine Aktionskarte nur noch, wenn du es selbst getippt oder gesprochen hast.
-  Ein eingefügtes, hineingezogenes oder durch Rückgängig wiederhergestelltes «ja» bestätigt nicht mehr (bisher tat es das); dann nimmst du
-  den Haken auf der Karte. Sonst ändert sich im Browser nichts.
+  Ein eingefügtes, hineingezogenes oder durch Rückgängig wiederhergestelltes «ja» bestätigt nicht mehr (bisher tat es das). Sendest du es trotzdem, verfällt die Karte wie bei jeder anderen Nachricht; nimm vorher
+  den Haken auf der Karte oder bitte den Assistenten erneut. Sonst ändert sich im Browser nichts.
 - Live prüfen (nur du kannst es, braucht Ianus): in beide Richtungen übergeben, per Klick wechseln, bei offener Karte übergeben (Ablehnung).
 - Dodi: ja, `AssistantBarInIanus` angepasst; erst mit dem nächsten Release sichtbar.
 - Technical: CogiArt.Common pin `4f18a42` -> `4f1569e`. Shell contract 2 hand-over and role switch in `/bar` only. Both bars send the card id
