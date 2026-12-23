@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Services;
 using System.Net;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -25,7 +26,7 @@ public sealed class ProviderConnectivityProbe(IHttpClientFactory httpClientFacto
 
     public async Task<ProviderConnectivity> ProbeAsync(string baseUrl, CancellationToken cancellationToken)
     {
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri))
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) || !WebScheme.IsHttp(baseUri))
         {
             return ProviderConnectivity.Unreachable;
         }

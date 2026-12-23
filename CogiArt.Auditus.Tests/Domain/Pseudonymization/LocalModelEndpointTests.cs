@@ -45,6 +45,10 @@ public class LocalModelEndpointTests
     [TestCase(null, "llama3", false)]
     [TestCase("", "llama3", false)]
     [TestCase("not a url", "llama3", false)]
+    [TestCase("//ollama/v1", "llama3", false)]
+    [TestCase("file://localhost/v1", "llama3", false)]
+    [TestCase("file:///v1", "llama3", false)]
+    [TestCase("ftp://localhost:11434/v1", "llama3", false)]
     public void IsLocal(string? baseUrl, string model, bool expected)
     {
         LocalModelEndpoint.IsLocal(baseUrl, model).ShouldBe(expected);

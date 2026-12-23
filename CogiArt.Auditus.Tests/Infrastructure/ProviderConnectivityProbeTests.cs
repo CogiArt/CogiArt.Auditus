@@ -39,6 +39,18 @@ public class ProviderConnectivityProbeTests
         request.Headers.Select(header => header.Key).ShouldNotContain("x-goog-api-key");
     }
 
+    [TestCase("//api.groq.com/openai/v1/")]
+    [TestCase("file:///openai/v1/")]
+    [TestCase("ftp://api.groq.com/openai/v1/")]
+    public async Task An_address_that_is_not_http_or_https_is_unreachable_and_nothing_is_sent(string address)
+    {
+        var handler = new FuncHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+        (await ProbeWith(handler).ProbeAsync(address, CancellationToken.None)).ShouldBe(ProviderConnectivity.Unreachable);
+
+        handler.Requests.ShouldBeEmpty();
+    }
+
     [Test]
     public async Task A_network_failure_or_a_blocked_address_is_unreachable()
     {
