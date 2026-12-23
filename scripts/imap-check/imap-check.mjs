@@ -307,8 +307,8 @@ async function run() {
   check(items.length === Markers.length, `notes in the list: ${items.length}`);
   check(items.some((item) => item.subject === 'ERSTEMAIL Anfrage für Zürich'), 'an encoded subject is shown decoded');
 
-  const untouched = [Mailbox, AttachmentMailbox].map((mailbox) => mailFiles(mailbox, 'new').length);
-  check(untouched.join() === '4,3', `every mail is still in its mailbox: ${untouched.join(' and ')}`);
+  const kept = [Mailbox, AttachmentMailbox].map((mailbox) => mailFiles(mailbox, 'new').length + mailFiles(mailbox, 'cur').length);
+  check(kept.join() === '4,3', `every mail is still in its mailbox: ${kept.join(' and ')}`);
   check([Mailbox, AttachmentMailbox].every((mailbox) => mailFiles(mailbox, 'cur').length === 0), 'the mailboxes were only opened for reading: no mail was marked or even moved out of "new"');
 
   const rows = execFileSync('psql', [databaseUrl, '-At', '-c', "select database_to_xml(true, false, '')"], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
