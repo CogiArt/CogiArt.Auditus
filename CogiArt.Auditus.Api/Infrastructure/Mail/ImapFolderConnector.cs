@@ -70,7 +70,7 @@ public sealed class ImapFolderConnector
             await ImapAuthenticator.AuthenticateAsync(client, account.UserName, credential, cancellationToken);
 
             var folder = await client.GetFolderAsync(account.Folder, cancellationToken);
-            await folder.OpenAsync(FolderAccess.ReadOnly, cancellationToken);
+            await folder.OpenAsync(FolderAccess.ReadWrite, cancellationToken);
             return new ImapFolderSession(client, folder);
         }
         catch
