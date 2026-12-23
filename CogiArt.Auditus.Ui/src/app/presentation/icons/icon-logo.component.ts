@@ -21,7 +21,7 @@ const EAR_STROKE_WIDTH = 1.5;
     aria-hidden="true"
     focusable="false"
   >
-    <circle class="logo-ring" cx="12" cy="12" r="10.75" fill="none" stroke-width="2.25" opacity="0.6" />
+    <circle class="logo-ring" cx="12" cy="12" r="10.75" fill="none" stroke-width="2.25" />
     <g
       class="logo-mark"
       fill="none"

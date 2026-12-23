@@ -80,10 +80,11 @@ describe('ShellComponent header', () => {
     expect(input()?.value).toBe('anna');
   });
 
-  it('has no search on a page without search data', async () => {
+  it('conceals the search on a page without search data', async () => {
     await create('/mailboxes');
 
-    expect(host.querySelector('[role="search"]')).toBeNull();
+    expect(host.querySelector('[role="search"]')?.classList.contains('kc-frame-concealed')).toBe(true);
+    expect(host.querySelector('[role="search"]')?.hasAttribute('inert')).toBe(true);
   });
 
   it('puts the term into the address on Enter', async () => {

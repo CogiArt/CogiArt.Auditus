@@ -208,7 +208,17 @@ describe('ShellComponent', () => {
 
     const actions = Array.from(host.querySelectorAll('.kc-frame-actions button')).map((button) => button.className);
     expect(actions).toEqual(['kc-frame-bell', 'kc-frame-sign-out']);
-    expect(host.querySelector('.kc-frame-filter')).toBeNull();
+    expect(host.querySelector('.kc-frame-filter select option')).toBeNull();
+  });
+
+  it('keeps the places of search and filter, invisible and out of reach, on a page without them', async () => {
+    const host = await create();
+
+    for (const selector of ['.kc-frame-search', '.kc-frame-filter']) {
+      const place = host.querySelector(selector);
+      expect(place?.classList.contains('kc-frame-concealed'), selector).toBe(true);
+      expect(place?.hasAttribute('inert'), selector).toBe(true);
+    }
   });
 
   it('shows the profile picture in the rail instead of the user icon', async () => {

@@ -143,7 +143,7 @@ describe('look values come only from the global style tokens', () => {
 
   it('scans the stylesheets, templates and components under src but not the token definitions', () => {
     expect(files).toContain('src/styles.scss');
-    expect(files).toContain('src/assets/standard-styles/standard-icon-command.scss');
+    expect(files).toContain('src/assets/standard-styles/standard-controls.scss');
     expect(files).toContain('src/app/app.component.ts');
     for (const definition of TOKEN_DEFINITION_FILES) {
       expect(existsSync(join(UI_ROOT, definition)), definition).toBe(true);
@@ -171,7 +171,7 @@ describe('look values come only from the global style tokens', () => {
     expect(
       scanUndefinedCustomProperties(UI_ROOT),
       'A misspelt or missing custom property makes the declaration fall back or drop silently. Bootstrap variables (--bs-*) count ' +
-        'only where src/styles.scss or standard-bootstrap-accents.scss set them, since the others do not follow the theme.',
+        'only where src/styles.scss or the adopted stylesheets of CogiArt.Common set them, since the others do not follow the theme.',
     ).toEqual([]);
   });
 

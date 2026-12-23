@@ -12,15 +12,17 @@ import { BUILD_OUTPUT_FOLDERS, collectFiles } from './testing/source-files.testi
 const APP_ROOT = dirname(fileURLToPath(import.meta.url));
 const UI_ROOT = resolve(APP_ROOT, '..', '..');
 const GLOBAL_STYLESHEET = 'src/styles.scss';
-const ICON_COMMAND_PARTIAL = 'src/assets/standard-styles/standard-icon-command.scss';
+const ICON_COMMAND_PARTIAL = '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/standard-icon-command.scss';
+const ADOPT_STYLESHEET = '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-adopt.scss';
+const WORKSPACE_FILE = 'angular.json';
 const SCANNED_ROOTS: readonly string[] = ['src'];
 const STYLESHEET_EXTENSION = '.scss';
 const BASE_LOOK_LINE = /^[ \t]*@(?:mixin|include)\s+(?:[\w-]+\.)?icon-command(?![\w-])/m;
 const GLOBAL_RULE_LINE = /^\.icon-command\s*\{/m;
 const PARTIAL_USE = /@(use|forward|import)\s+["'](?:[^"']*\/)?standard-icon-command(\.scss)?["']/;
 const RULE =
-  'The base look of .icon-command lives in src/assets/standard-styles/standard-icon-command.scss and is loaded once by ' +
-  'src/styles.scss. A component stylesheet must not include or define a mixin for it; it may only override what is special to it ' +
+  'The base look of .icon-command lives in CogiArt.Common (standard-icon-command.scss) and is loaded once, through ' +
+  'kc-adopt.scss in the styles of angular.json. A component stylesheet must not include or define a mixin for it; it may only override what is special to it ' +
   '(size, margin) in its own .icon-command rule.';
 
 const toPosix = (value: string): string => value.split('\\').join('/');
@@ -36,14 +38,15 @@ describe('the look of an icon command is emitted by the global stylesheet only',
 
   it('scans the global stylesheet and the icon command partial, which holds the one global rule', () => {
     expect(stylesheets).toContain(GLOBAL_STYLESHEET);
-    expect(stylesheets).toContain(ICON_COMMAND_PARTIAL);
     expect(GLOBAL_RULE_LINE.test(source(ICON_COMMAND_PARTIAL)), RULE).toBe(true);
   });
 
-  it('loads the partial from src/styles.scss and from nowhere else', () => {
+  it('loads the partial through kc-adopt.scss in angular.json and from no stylesheet of the app', () => {
     const users = stylesheets.filter((file) => PARTIAL_USE.test(source(file)));
 
-    expect(users, RULE).toEqual([GLOBAL_STYLESHEET]);
+    expect(users, RULE).toEqual([]);
+    expect(source(WORKSPACE_FILE), RULE).toContain(ADOPT_STYLESHEET);
+    expect(source(ADOPT_STYLESHEET), RULE).toContain('standard-icon-command.scss');
   });
 
   it('keeps every mixin or include of an icon command look out of all stylesheets', () => {

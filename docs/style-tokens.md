@@ -1,5 +1,7 @@
 # Style tokens: one consistent look
 
+> Since 2026-12-23 `standard-button.scss`, `standard-icon-command.scss`, `standard-bootstrap-accents.scss`, `standard-card-interior.scss` and `standard-chip.scss` come from CogiArt.Common through `kc-adopt.scss` (styles of angular.json); where this document names them, read the library files.
+
 Owner decision of 2026-12-13. This file holds the rule, the token scale and the record of the migration, which ended with
 package P4 on 2026-12-13 (no file is exempt any more beyond the named exceptions below); the guard
 `CogiArt.Auditus.Ui/src/app/style-tokens-only.guard.spec.ts` enforces the rule. The final token list is at the end.

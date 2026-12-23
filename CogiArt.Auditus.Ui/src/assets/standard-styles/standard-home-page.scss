@@ -60,28 +60,10 @@
 
 
 
-.container-profilline {
-  display: flex;
-  flex-flow: row;
-
-  padding-top: var(--space5xl);
-  max-width: 100%;
-
-}
-
-
 .container-profile {
   width: 940px;
   border-radius: var(--radiusMd);
   background-color: var(--backgroundColorCard);
-}
-
-.container-setting-small {
-  width: 460px;
-  height: 390px;
-  border-radius: var(--radiusMd);
-  margin-inline-end: var(--space2xl);
-  background-color:var(--backgroundColorCard);
 }
 
 .border-bottom-card{

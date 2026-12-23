@@ -5,7 +5,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
-### 2026-12-23: gemeinsamer App-Rahmen (pin 0e39ef9)
+### 2026-12-23: gemeinsamer App-Rahmen (pin 0674c97)
 
 - Für dich: Kopfzeile, Seitenleiste, Fusszeile und die Suche sind jetzt der Rahmen, den alle CogiArt-Apps teilen. Einstellungen zeigen oben
   «Allgemein» (in Ianus «Für alle Apps») mit KI und Sprache, darunter «Auditus» mit Konten, Abruf (automatisches Lesen und
@@ -17,7 +17,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   bleibt).
 - Live prüfen (nur du kannst es): im Client das Textfenster in Ianus ansehen.
 - Dodi: ja, die Texte nennen jetzt «Profil».
-- Technical: CogiArt.Common pin `844ced4` -> `0e39ef9`; own header, nav, footer and search components removed. No settings or
+- Technical: CogiArt.Common pin `844ced4` -> `0674c97`; own header, nav, footer and search components removed. No settings or
   database change of Auditus; the library's app-link code changed (a disconnecting app signs off at its source).
 
 ### 2026-12-23: a held key confirms nothing, shared font (pin 844ced4)

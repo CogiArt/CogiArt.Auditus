@@ -33,8 +33,12 @@ export const TOKEN_DEFINITION_FILES: readonly string[] = [
 export const GLOBAL_CUSTOM_PROPERTY_FILES: readonly string[] = [
   ...TOKEN_DEFINITION_FILES,
   'src/styles.scss',
-  'src/assets/standard-styles/standard-bootstrap-accents.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/standard-bootstrap-accents.scss',
   '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-role-tokens.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-action-tokens.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-adopt.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/standard-card-interior.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-shared-looks.scss',
 ];
 
 export const FOREIGN_CUSTOM_PROPERTIES: readonly ForeignCustomProperty[] = [

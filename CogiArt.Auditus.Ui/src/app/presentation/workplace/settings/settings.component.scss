@@ -1,5 +1,4 @@
 @use "../../../../assets/standard-styles/standard-home-page.scss";
-@use "../../surface/layout";
 
 .container-headline {
   justify-content: flex-start space-around;
@@ -28,33 +27,14 @@
   padding-bottom: var(--space6xl);
 }
 
-.container-profilline {
-  flex-wrap: wrap;
-  gap: var(--space2xl);
-  padding-top: var(--space2xl);
-}
-
 .container-setting-small {
   display: block;
-  width: min(460px, 100%);
-  height: auto;
-  min-height: 390px;
-  margin-inline-end: 0;
 }
 
-.container-setting-double {
-  display: block;
-  width: min(940px, 100%);
-}
-
+.container-setting-double,
 .container-profile {
   display: block;
-  width: 100%;
-}
-
-@media (max-width: layout.$narrow-breakpoint) {
-  .container-setting-small {
-    height: auto;
-    min-height: 0;
-  }
+  grid-column: 1 / -1;
+  width: auto;
+  min-width: 0;
 }

@@ -603,14 +603,17 @@ scripts fall back to a system font), the four `--kcRoleFill*` tokens in `color-t
 confirm, step-up and dialog components, so the library's guard does not cover them; its other dialogs do not refuse held keys yet.
 Not wired: `kcUnsavedInputGuard` (needs the app frame's sections, which Auditus does not switch on).
 
-### Pin 0e39ef9cf23cef0fd20d3707487fdc98a512ea44: shared app frame and sections (2026-12-23)
+### Pin 0674c975: shared app frame, sections and looks (2026-12-23)
 
-Taken: `kc-app-frame` (header, rail, footer, search, bell, sign-out), `kc-app-sections` for settings and profile,
-`kcUnsavedInputGuard` and `kcReportUnsavedInput` (Auditus' guard only lets a signed-out window go), `kc-role-tokens.scss` and
-`standard-search-input.scss` (Auditus' copies and role tokens are removed). Differences that come from the library and are not
-overridden here: inactive rail icons use `--colorInactive`; the bell has no attention tone; the header has no option to hide the
-search or filter while keeping their space, so on narrow windows the rail sits higher on settings and profile than on the notes;
-outside the client the first section is headed "General". The speech settings and the token budget belong to Auditus' own server:
-"For all apps" is only true for the AI providers, and there only for apps connected to Auditus.
+Taken: `kc-app-frame` (header, rail, footer, search, bell, sign-out; search and filter are concealed in place on pages without
+them), `kc-app-sections` for settings and profile, `kcUnsavedInputGuard` and `kcReportUnsavedInput` (Auditus' guard only lets a
+signed-out window go) and `kc-adopt.scss` in the styles of angular.json (role and action colours, buttons, icon commands, accents,
+card buttons, chips, card grid). Auditus' copies of those partials and its own card widths are removed. The bell panel and narrow
+header come from the library. Differences that come from the library or are kept on purpose: inactive rail icons use
+`--colorInactive`; the bell has no attention tone; its tooltip can show over the open panel; outside the client the first section
+is headed "General"; Auditus' cards keep their right and bottom edge only, the library's appearance card has a full frame. The
+speech settings and the token budget belong to Auditus' own server: "For all apps" is only true for the AI providers, and there
+only for apps connected to Auditus.
 
-Not wired: `kcReloadOnChunkError` / `KcReloadAfterUpdateService` (`@cogiart/common/reload`).
+Not wired: `kcReloadOnChunkError` / `KcReloadAfterUpdateService` (`@cogiart/common/reload`). Not registered: the server part of the
+shared sign-in (`AppLink/SignIn`).
