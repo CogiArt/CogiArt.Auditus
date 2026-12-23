@@ -2029,7 +2029,7 @@
   "profile.devices.browser.safari": "Safari",
   "profile.devices.error.gone": "This sign-in no longer exists. The list has been reloaded.",
   "profile.devices.everywhere": "Sign out everywhere",
-  "profile.devices.everywhere-question": "This ends every sign-in to Auditus, on this and on every other device. Afterwards you sign in again with your password.",
+  "profile.devices.everywhere-question": "This ends every sign-in to Auditus, on this and on every other device. Afterwards you sign in again with your password. Connected apps stay connected. You disconnect them under Settings, AI.",
   "profile.devices.hint": "Every sign-in is its own session. It ends after 48 hours without use and at the latest 7 days after the sign-in.",
   "profile.devices.last-used": "last used {{time}}",
   "profile.devices.platform.android": "Android",

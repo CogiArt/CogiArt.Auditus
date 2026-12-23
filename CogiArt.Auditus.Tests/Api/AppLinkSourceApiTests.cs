@@ -48,15 +48,17 @@ public class AppLinkSourceApiTests
     public async Task SetUp()
     {
         await TestDatabase.ResetAsync();
+        await TestDatabase.RemoveOwnerAsync();
         _factory = new AuditusApiFactory();
         _client = await _factory.CreateSignedInClientAsync();
     }
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _client.Dispose();
         _factory.Dispose();
+        await TestDatabase.RemoveOwnerAsync();
     }
 
     [Test]
@@ -216,6 +218,44 @@ public class AppLinkSourceApiTests
         var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Signing_out_everywhere_voids_a_waiting_code_and_keeps_the_connected_app()
+    {
+        await ConnectAndLeaveACodeWaitingAsync();
+
+        (await _client.DeleteAsync("/api/session/devices")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await ShouldHaveOnlyTheConnectedAppAsync();
+    }
+
+    [Test]
+    public async Task A_password_change_voids_a_waiting_code_and_keeps_the_connected_app()
+    {
+        await ConnectAndLeaveACodeWaitingAsync();
+
+        var response = await _client.PostAsJsonAsync(
+            "/api/session/password",
+            new { currentPassword = AuditusApiFactory.TestOwnerPassword, newPassword = "another-long-test-password-7" });
+
+        response.IsSuccessStatusCode.ShouldBeTrue();
+        await ShouldHaveOnlyTheConnectedAppAsync();
+    }
+
+    private async Task ConnectAndLeaveACodeWaitingAsync()
+    {
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        (await new AppLinkSourceClient(BareClients()).ExchangeAsync(code, LinkedAppName, CancellationToken.None))
+            .Grant.ShouldNotBeNull();
+        await CreateCodeAsync();
+    }
+
+    private static async Task ShouldHaveOnlyTheConnectedAppAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<AppLinkClient>().AsNoTracking().Select(link => link.State).ToListAsync())
+            .ShouldBe([AppLinkClientState.Active]);
     }
 
     private IHttpClientFactory BareClients()

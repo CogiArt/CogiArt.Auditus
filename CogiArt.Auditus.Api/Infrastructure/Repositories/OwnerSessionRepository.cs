@@ -106,10 +106,13 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
                     .SetProperty(session => session.PasskeyVerifiedUtc, session => byPasskey ? authenticatedUtc : session.PasskeyVerifiedUtc),
                 cancellationToken) == 1;
 
-    public Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken) =>
-        context.OwnerSessions
+    public async Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
+    {
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+        return await context.OwnerSessions
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);
+    }
 
     public Task<int> DeleteEndedBeforeAsync(DateTime cutoffUtc, CancellationToken cancellationToken) =>
         context.OwnerSessions
