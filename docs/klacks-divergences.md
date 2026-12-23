@@ -594,7 +594,7 @@ only. Differences from Dictor's version, which pins the older e833868: a click o
 never confirms an action card (the next send goes without the card id until the field was empty again) and is sent by itself only when it is
 proven to come from this computer and holds no foreign run.
 
-### Pin 844ced4: held keys, short hand-over texts, shared font (2026-12-23)
+### Pin 844ced4ba2fa5766e6ea1445f1a8fd59e760d66a: held keys, short hand-over texts, shared font (2026-12-23)
 
 The pin moved to 844ced4, which holds both 4f1569e and 1a79f77. Taken: `kcRefuseHeldKey` on the
 confirmations of Auditus, a held-Enter refusal on the element that opened a dialog (`refuseHeldEnter` in `openGuardedDialog`;
