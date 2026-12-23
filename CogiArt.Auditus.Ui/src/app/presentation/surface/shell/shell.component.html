@@ -1,24 +1,44 @@
-<div class="shell">
-  <app-header class="shell-header" />
-  <app-nav class="shell-nav" [items]="navItems" [bottomItems]="navBottomItems" />
-  <main class="shell-main" id="main-content" [class.shell-main-hosted]="hosted">
-    @defer (on immediate) {
-      <app-alerts-missing-banner />
-      <app-sign-in-cancel-notice-banner />
-      <app-announced-changes-banner />
-    }
-    <app-briefing-banner />
-    <app-briefing-panel />
-    <router-outlet />
-  </main>
-  <app-footer class="shell-footer" />
-  @if (hosted) {
-    @defer (on immediate) {
-      <app-hosted-channel-guide />
-    }
-  } @else {
-    @defer (on immediate) {
-      <app-assistant-bar />
-    }
+<kc-app-frame
+  [role]="role"
+  [pages]="pages()"
+  [footerLinks]="footerLinks()"
+  [logoLabel]="appName"
+  [logoPath]="dashboardPath"
+  [showSearch]="search.page() !== null"
+  [searchPlaceholder]="searchPlaceholder()"
+  [searchValue]="search.term()"
+  [searchMaxLength]="searchMaxLength"
+  [headerSlot]="slot.template()"
+  [notificationCount]="notificationCount()"
+  [notificationProblem]="notificationProblem()"
+  [notificationPanel]="notificationPanel"
+  [barSpace]="!hosted"
+  [profilePicture]="profilePicture()"
+  [signOutBusy]="signOut.busy()"
+  (searchValueChange)="search.type($event)"
+  (searchSubmitted)="search.submit($event)"
+  (signOutSelected)="signOut.ask()"
+>
+  @defer (on immediate) {
+    <app-alerts-missing-banner />
+    <app-sign-in-cancel-notice-banner />
+    <app-announced-changes-banner />
   }
-</div>
+  <app-briefing-banner />
+  <app-briefing-panel />
+  <router-outlet />
+</kc-app-frame>
+
+<ng-template #notificationPanel let-close>
+  <app-notification-panel (linkFollowed)="close()" />
+</ng-template>
+
+@if (hosted) {
+  @defer (on immediate) {
+    <app-hosted-channel-guide />
+  }
+} @else {
+  @defer (on immediate) {
+    <app-assistant-bar />
+  }
+}

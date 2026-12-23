@@ -11,8 +11,11 @@
  * The hint of the library that the local speech service does not answer opens the speech section of the settings (SpeechSettingsOpenerService).
  * Inside the client shell every window but the input bar shows the bar's assistant turn (assistantTurnServiceFactory), and the
  * windows keep their sign-in in step (AssistantSessionSyncService).
+ * The shared sections of settings and profile and their leave guard ask UnsavedInputService whether leaving would lose something.
  * Before the router starts, the setup code of a setup link leaves the address (SetupLinkCodeService).
  */
+import { KC_SECTIONS_CONFIG, KcSectionsConfig } from '@cogiart/common/frame';
+import { UnsavedInputService } from './application/shell/unsaved-input.service';
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
@@ -44,6 +47,11 @@ const notificationLanguageHooks = (): KcLanguageHooks => {
   return { changed: (language) => notificationLanguage.follow(language) };
 };
 
+const sectionsConfig = (): KcSectionsConfig => {
+  const unsaved = inject(UnsavedInputService);
+  return { hasUnsavedInput: () => unsaved.hasUnsaved() };
+};
+
 const speechSettingsOpener = (): (() => void) => {
   const opener = inject(SpeechSettingsOpenerService);
   return () => opener.open();
@@ -62,6 +70,7 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     provideCogiArtCommon(AUDITUS_COGIART_COMMON_CONFIG),
+    { provide: KC_SECTIONS_CONFIG, useFactory: sectionsConfig },
     { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: AssistantTurnService, useFactory: assistantTurnServiceFactory },

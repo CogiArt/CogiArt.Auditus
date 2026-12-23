@@ -1,7 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The page "Einstellungen": the AI (providers, models, general), the accounts (mailboxes, Slack, Telegram) with the hidden senders
+ * The page "Einstellungen", laid out as the shared sections of the CogiArt.Common library (kc-app-sections): first the section of
+ * all apps (theme and language are on the profile page, so it only points there), then the section "Auditus" with its groups, which
+ * stay collapsible: the AI (providers, models, general), the accounts (mailboxes, Slack, Telegram) with the hidden senders
  * of mail and the approved private destinations (two cards of their own that load on their own and take no part in the scrolling), the speech
  * recognition, the name list of the speech recognition, the voice and the test of the microphone and the speech recognition (the four
  * cards of CogiArt.Common, worded by Auditus' language files), the notifications, the external AI tools (MCP; a card of its own that loads on its own and takes
@@ -29,6 +31,8 @@ import {
   SpeechSettingsCardComponent,
   SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
+import { KcShellRoleNames } from '@cogiart/common/core';
+import { KcAppSectionsComponent } from '@cogiart/common/frame';
 import { TranslateModule } from '@ngx-translate/core';
 import { FirstStepGuideService } from '../../../application/assistant/first-step-guide.service';
 import {
@@ -70,6 +74,7 @@ const LOADING_SECTION_COUNT = 2;
     FaIconComponent,
     IconCommandDirective,
     SettingsSectionHeaderComponent,
+    KcAppSectionsComponent,
     AiSettingsComponent,
     AccountsCardComponent,
     MicrosoftAdvancedComponent,
@@ -94,6 +99,7 @@ export class SettingsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly guide = inject(FirstStepGuideService);
 
+  protected readonly role = KcShellRoleNames.LISTEN;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
   protected readonly speechFragment = SETTINGS_SPEECH_FRAGMENT;
   protected readonly aiFragment = SETTINGS_AI_FRAGMENT;

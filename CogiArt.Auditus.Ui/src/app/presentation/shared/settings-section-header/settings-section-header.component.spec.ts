@@ -34,7 +34,7 @@ describe('SettingsSectionHeaderComponent', () => {
   it('is a level-2 heading, and the cards below it use level 3', () => {
     render(true);
 
-    expect(fixture.nativeElement.querySelector('h2.section-heading > button.section-header')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('h3.section-heading > button.section-header')).not.toBeNull();
   });
 
   it('says in aria-expanded whether the section is open and follows the input', () => {

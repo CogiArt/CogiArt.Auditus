@@ -1,6 +1,6 @@
 # The explain icon ("Vom Assistenten erklären lassen")
 
-Next to the explanations and hints in the settings, the account dialogs, the channel setup guide, the channel vault, the speech settings and "My profile" sits a small icon with a question mark. Its tooltip reads "Vom Assistenten erklären lassen" (owner decision 2026-12-10: no setting should stay unexplained).
+Next to the explanations and hints in the settings, the account dialogs, the channel setup guide, the channel vault, the speech settings and "Profile" sits a small icon with a question mark. Its tooltip reads "Vom Assistenten erklären lassen" (owner decision 2026-12-10: no setting should stay unexplained).
 
 A click sends a fixed question about that topic to the assistant, in the owner's language, for example "Was ist die eigene Anwendungs-ID bei Microsoft unter «Erweitert», und brauche ich sie?". The conversation opens and the answer appears there, also above an open dialog, so the owner does not lose what he typed in the dialog (seen and scrolled with the mouse there; a screen reader does not reach it while the dialog is open). The question names only the topic: never a value of a field, a password, a key or a code.
 

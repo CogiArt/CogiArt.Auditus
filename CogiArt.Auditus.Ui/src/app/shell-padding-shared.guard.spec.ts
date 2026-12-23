@@ -13,7 +13,7 @@ import { scssDeclarations } from './testing/style-tokens.testing';
 
 const UI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TOKENS = 'src/assets/standard-styles/standard-tokens.scss';
-const SHELL = 'src/app/presentation/surface/shell/shell.component.scss';
+const FRAME = '../common/CogiArt.Common/CogiArt.Common.Ui/src/frame/kc-app-frame.component.scss';
 const NOTES = 'src/app/presentation/workplace/notes/notes.component.scss';
 const BLOCK = 'var(--shellPaddingBlock)';
 const INLINE = 'var(--shellPaddingInline)';
@@ -33,11 +33,12 @@ describe('the notes sticky head and the shell share one padding', () => {
     expect(properties).toContain('--shellPaddingInline');
   });
 
-  it('pads the scrolling main area of the shell with those tokens', () => {
-    const main = declarationsOf(SHELL, '.shell-main');
+  it('finds the main area of the shared frame padded with those tokens', () => {
+    const main = declarationsOf(FRAME, '.kc-frame-main');
+    const barSpace = declarationsOf(FRAME, '.kc-frame-main-bar-space');
 
     expect(main['padding']).toBe(`${BLOCK} ${INLINE}`);
-    expect(main['padding-bottom'].startsWith(`calc(${BLOCK} +`)).toBe(true);
+    expect(barSpace['padding-bottom'].startsWith(`calc(${BLOCK} +`)).toBe(true);
   });
 
   it('cancels and repeats exactly that padding in the sticky head of the notes page', () => {

@@ -20,12 +20,12 @@ The message has fixed words only: what happened, the way, the device type and br
 
 Rules:
 - at once, also at night: the quiet hours and the limit of one message every 2 hours do not apply, and an alert does not delay the other notifications;
-- at most 5 messages about sign-ins and changes and at most 2 about locks per hour (a summary counts as one message); the last message of a limit sums up the rest ("N more security events"), the details are in "My Profile", "Security: sign-ins";
+- at most 5 messages about sign-ins and changes and at most 2 about locks per hour (a summary counts as one message); the last message of a limit sums up the rest ("N more security events"), the details are in "Profile", "Security: sign-ins";
 - the language is the owner's profile language;
 - without a working bot and paired chat nothing is sent; the alerts wait and go once a chat is paired again (alerts older than 6 hours then in one summary, except those of the recovery way); a warning on every page and on the card "Notifications" says so;
 - in the internet mode the switch "Notify over Telegram" cannot silence security alerts; only removing the bot or the chat stops them. In the local mode the switch stops them too;
 - Auditus looks back only 6 hours in the sign-in log.
 
-What to do with an alert the owner did not cause: sign out everywhere ("My Profile", under "Sign-in and security", "Signed-in devices"), change the password, check the passkeys and renew the recovery codes. A lock of the password sign-in means somebody tries passwords. A lock of the recovery-code sign-in counts only attempts with the right password: somebody knows the password, so change it at once.
+What to do with an alert the owner did not cause: sign out everywhere ("Profile", under "Sign-in and security", "Signed-in devices"), change the password, check the passkeys and renew the recovery codes. A lock of the password sign-in means somebody tries passwords. A lock of the recovery-code sign-in counts only attempts with the right password: somebody knows the password, so change it at once.
 
 The assistant cannot read the sign-in log or the security alerts and cannot send, mute or change them.

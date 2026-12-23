@@ -30,6 +30,7 @@
  * @param copied - The text whose copy icon shows the check mark; null when none
  * @param activeBeforeCode - The ids of the browsers that were active when the code was shown; null until the overview is known
  */
+import { UnsavedInputService } from '../../../application/shell/unsaved-input.service';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -152,6 +153,7 @@ export class VaultSettingsCardComponent implements OnInit {
   private destroyed = false;
 
   constructor() {
+    inject(UnsavedInputService).watch(() => this.pairing() !== null, this.destroyRef);
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.clearPairing();

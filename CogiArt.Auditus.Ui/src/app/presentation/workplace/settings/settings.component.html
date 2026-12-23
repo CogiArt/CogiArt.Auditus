@@ -11,89 +11,93 @@
     </span>
   </div>
 
-  <div class="settings-body first">
-    <app-settings-section-header
-      titleKey="settings.section.ai"
-      controls="settings-section-ai"
-      [expanded]="isOpen('ai')"
-      (toggled)="toggle('ai')"
-    />
-    <div id="settings-section-ai" [hidden]="!isOpen('ai')">
-      <app-ai-settings [id]="aiFragment" (loaded)="onLoaded('ai')" />
-    </div>
-
-    <app-settings-section-header
-      titleKey="settings.section.accounts"
-      controls="settings-section-accounts"
-      [expanded]="isOpen('accounts')"
-      (toggled)="toggle('accounts')"
-    />
-    <div id="settings-section-accounts" [hidden]="!isOpen('accounts')">
-      <div class="container-profilline">
-        <app-accounts-card
-          [id]="accountsFragment"
-          class="container-profile border-right-card border-bottom-card"
-          (loaded)="onLoaded('accounts')"
+  <kc-app-sections page="settings" [role]="role">
+    <div kcSectionOwn>
+      <div class="settings-body first">
+        <app-settings-section-header
+          titleKey="settings.section.ai"
+          controls="settings-section-ai"
+          [expanded]="isOpen('ai')"
+          (toggled)="toggle('ai')"
         />
-        <app-sender-block-card class="container-setting-small border-right-card border-bottom-card" />
-        <app-private-destinations-card class="container-setting-small border-right-card border-bottom-card" />
-        <app-channel-plugins-card class="container-setting-small border-right-card border-bottom-card" />
-      </div>
-      <app-microsoft-advanced />
-    </div>
+        <div id="settings-section-ai" [hidden]="!isOpen('ai')">
+          <app-ai-settings [id]="aiFragment" (loaded)="onLoaded('ai')" />
+        </div>
 
-    <app-settings-section-header
-      titleKey="settings.section.speech"
-      controls="settings-section-speech"
-      [expanded]="isOpen('speech')"
-      (toggled)="toggle('speech')"
-    />
-    <div id="settings-section-speech" [hidden]="!isOpen('speech')">
-      <div class="container-profilline">
-        <kc-speech-settings-card [id]="speechFragment" class="container-setting-small border-right-card border-bottom-card" />
-        <kc-speech-glossary-card class="container-setting-small border-right-card border-bottom-card" />
-        <kc-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
-        <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
-      </div>
-    </div>
-
-    <app-settings-section-header
-      titleKey="settings.section.notifications"
-      controls="settings-section-notifications"
-      [expanded]="isOpen('notifications')"
-      (toggled)="toggle('notifications')"
-    />
-    <div id="settings-section-notifications" [hidden]="!isOpen('notifications')">
-      <div class="container-profilline">
-        <app-owner-notification-settings-card
-          [id]="notificationsFragment"
-          class="container-setting-small border-right-card border-bottom-card"
+        <app-settings-section-header
+          titleKey="settings.section.accounts"
+          controls="settings-section-accounts"
+          [expanded]="isOpen('accounts')"
+          (toggled)="toggle('accounts')"
         />
-      </div>
-    </div>
+        <div id="settings-section-accounts" [hidden]="!isOpen('accounts')">
+          <div class="container-profilline">
+            <app-accounts-card
+              [id]="accountsFragment"
+              class="container-profile border-right-card border-bottom-card"
+              (loaded)="onLoaded('accounts')"
+            />
+            <app-sender-block-card class="container-setting-small border-right-card border-bottom-card" />
+            <app-private-destinations-card class="container-setting-small border-right-card border-bottom-card" />
+            <app-channel-plugins-card class="container-setting-small border-right-card border-bottom-card" />
+          </div>
+          <app-microsoft-advanced />
+        </div>
 
-    <app-settings-section-header
-      titleKey="settings.section.mcp"
-      controls="settings-section-mcp"
-      [expanded]="isOpen('mcp')"
-      (toggled)="toggle('mcp')"
-    />
-    <div id="settings-section-mcp" [hidden]="!isOpen('mcp')">
-      <div class="container-profilline">
-        <app-mcp-settings-card class="container-setting-double border-right-card border-bottom-card" />
-      </div>
-    </div>
+        <app-settings-section-header
+          titleKey="settings.section.speech"
+          controls="settings-section-speech"
+          [expanded]="isOpen('speech')"
+          (toggled)="toggle('speech')"
+        />
+        <div id="settings-section-speech" [hidden]="!isOpen('speech')">
+          <div class="container-profilline">
+            <kc-speech-settings-card [id]="speechFragment" class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-glossary-card class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
+            <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
+          </div>
+        </div>
 
-    <app-settings-section-header
-      titleKey="settings.section.vault"
-      controls="settings-section-vault"
-      [expanded]="isOpen('vault')"
-      (toggled)="toggle('vault')"
-    />
-    <div id="settings-section-vault" [hidden]="!isOpen('vault')">
-      <div class="container-profilline">
-        <app-vault-settings-card class="container-setting-double border-right-card border-bottom-card" />
+        <app-settings-section-header
+          titleKey="settings.section.notifications"
+          controls="settings-section-notifications"
+          [expanded]="isOpen('notifications')"
+          (toggled)="toggle('notifications')"
+        />
+        <div id="settings-section-notifications" [hidden]="!isOpen('notifications')">
+          <div class="container-profilline">
+            <app-owner-notification-settings-card
+              [id]="notificationsFragment"
+              class="container-setting-small border-right-card border-bottom-card"
+            />
+          </div>
+        </div>
+
+        <app-settings-section-header
+          titleKey="settings.section.mcp"
+          controls="settings-section-mcp"
+          [expanded]="isOpen('mcp')"
+          (toggled)="toggle('mcp')"
+        />
+        <div id="settings-section-mcp" [hidden]="!isOpen('mcp')">
+          <div class="container-profilline">
+            <app-mcp-settings-card class="container-setting-double border-right-card border-bottom-card" />
+          </div>
+        </div>
+
+        <app-settings-section-header
+          titleKey="settings.section.vault"
+          controls="settings-section-vault"
+          [expanded]="isOpen('vault')"
+          (toggled)="toggle('vault')"
+        />
+        <div id="settings-section-vault" [hidden]="!isOpen('vault')">
+          <div class="container-profilline">
+            <app-vault-settings-card class="container-setting-double border-right-card border-bottom-card" />
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+  </kc-app-sections>
 </div>

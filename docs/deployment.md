@@ -93,7 +93,7 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
    (the part after `#` never reaches the server, so it is in no Caddy or API log), removes it from the address bar and asks only for
    the password, then for one second way, a passkey (recommended; Windows or the browser opens its own window, on a PC without a
    fingerprint reader the phone works by QR code) or the authenticator app, and shows the recovery codes. The other way can be
-   added later in "Mein Profil". A browser without passkey support is offered only the app. Lost the link? `sudo auditus-setup-link` on the server shows it again (it
+   added later in "Profil". A browser without passkey support is offered only the app. Lost the link? `sudo auditus-setup-link` on the server shows it again (it
    reads `PublicOrigin` and `SetupCodePath` from `/etc/auditus/auditus.env`, default **`/var/lib/auditus/setup-code.txt`**, 0600, user
    `auditus`, and first asks the API over its socket whether the setup is still open, so it never shows a dead link). Opening the link
    checks the code silently (`POST /api/session/setup/code`) and goes straight on to the password; the code window appears only when

@@ -40,6 +40,7 @@
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param canCollapse - No recording and no question runs, so the bar may be folded
  */
+import { KC_FRAME_MAIN_ID } from '@cogiart/common/frame';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -300,7 +301,7 @@ export class AssistantBarComponent implements OnInit {
   }
 
   private bounds(): AssistantBarRect {
-    const area = this.hostElement.ownerDocument.getElementById(AssistantBarPosition.BOUNDS_ELEMENT_ID);
+    const area = this.hostElement.ownerDocument.getElementById(KC_FRAME_MAIN_ID);
     const rect = area === null ? null : area.getBoundingClientRect();
     return rect === null
       ? { left: 0, top: 0, right: globalThis.innerWidth, bottom: globalThis.innerHeight }

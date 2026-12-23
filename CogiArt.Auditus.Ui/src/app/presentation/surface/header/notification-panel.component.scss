@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.bell-list {
+  margin: 0 0 var(--spaceMd);
+  padding: 0;
+  list-style: none;
+}
+
+.bell-line {
+  padding: var(--spaceSm) 0;
+  border-bottom: var(--borderWidthThin) solid var(--cardBorderColor);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.bell-link {
+  color: var(--standartTextColor);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.bell-empty {
+  margin: 0 0 var(--spaceMd);
+  color: var(--colorLabel);
+}
+
+.bell-channel {
+  margin: 0 0 var(--spaceMd);
+  font-size: var(--fontSizeLabel);
+  color: var(--colorLabel);
+}
+
+.bell-channel-problem {
+  color: var(--standartRedColor);
+}
+
+.bell-settings {
+  font-size: var(--fontSizeLabel);
+}

@@ -24,8 +24,6 @@ export const OwnerNotificationStateKeys = {
 } as const;
 
 export const OwnerNotificationBellKeys = {
-  LABEL: 'notifications.bell',
-  LABEL_COUNT: 'notifications.bell-count',
   EMPTY: 'notifications.bell.empty',
   SETTINGS: 'notifications.bell.settings',
   TELEGRAM_OFF: 'notifications.bell.telegram-off',

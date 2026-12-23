@@ -10,8 +10,6 @@ import { textOf } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { ProfileHomeComponent } from './profile-home.component';
 
-const TILE_CLASS = 'container-profile-small container-profile-login-margin border-right-card border-bottom-card';
-const FIRST_TILE_CLASS = 'container-profile-small container-profile-login-margin first border-right-card border-bottom-card';
 
 describe('ProfileHomeComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
@@ -30,45 +28,38 @@ describe('ProfileHomeComponent', () => {
 
   const tagsOf = (row: Element | null): string[] => Array.from(row?.children ?? []).map((tile) => tile.tagName.toLowerCase());
 
-  it('shows the headline, the personal tiles in a first row and the security tiles in a second row', () => {
+  const sectionTitles = (host: HTMLElement): string[] => Array.from(host.querySelectorAll('kc-section-header h2')).map((heading) => textOf(heading));
+
+  it('is laid out as the shared sections: what belongs to the account for all apps, then the section of Auditus', () => {
     const host = create();
 
-    expect(textOf(host.querySelector('h1#profile-home-headline.container-headline'))).toBe('My Profile');
-    const rows = Array.from(host.querySelectorAll('.container-dashboard > .container-profilline, .container-dashboard > section > .container-profilline'));
-    expect(rows.map((row) => row.id)).toEqual(['profile-home-row', 'profile-home-security-row']);
-    expect(tagsOf(rows[0])).toEqual(['kc-appearance-card', 'app-profile-picture']);
-    expect(tagsOf(rows[1])).toEqual(['app-profile-password', 'app-profile-second-factor', 'app-profile-pending-changes', 'app-profile-devices', 'app-profile-sign-ins']);
-    expect(Array.from(rows[0].children).map((tile) => tile.className)).toEqual([FIRST_TILE_CLASS, TILE_CLASS]);
-    expect(Array.from(rows[1].children).map((tile) => tile.className)).toEqual([FIRST_TILE_CLASS, TILE_CLASS, `${TILE_CLASS} d-none`, TILE_CLASS, TILE_CLASS]);
+    expect(textOf(host.querySelector('h1#profile-home-headline.container-headline'))).toBe('Profile');
+    expect(sectionTitles(host)).toEqual(['General', 'Auditus']);
+    const all = host.querySelector('#kc-section-all');
+    expect(tagsOf(all?.querySelector('#profile-home-row') ?? null)).toEqual(['kc-appearance-card', 'app-profile-picture']);
+    expect(tagsOf(all?.querySelector('#profile-home-security-row') ?? null)).toEqual(['app-profile-password', 'app-profile-devices']);
+    expect(tagsOf(host.querySelector('#kc-section-listen #profile-home-auditus-row'))).toEqual([
+      'app-profile-second-factor',
+      'app-profile-pending-changes',
+      'app-profile-sign-ins',
+    ]);
     expect(host.querySelector('.container-dashboard > .bottom-border-space')).not.toBeNull();
   });
 
-  it('puts the heading "Sign-in and security" between the two rows, as a plain heading that does not collapse', () => {
+  it('keeps the heading "Sign-in and security" above the cards of the sign-in, one level below the section', () => {
     const host = create();
 
-    const section = host.querySelector('#profile-home-container > section');
-    expect(section?.getAttribute('aria-labelledby')).toBe('profile-home-security-heading');
-    const sectionChildren = Array.from(section?.children ?? []).map((child) => child.id);
-    expect(sectionChildren).toEqual(['profile-home-security-heading', 'profile-home-security-row']);
-    expect(host.querySelector('#profile-home-container > #profile-home-row')).not.toBeNull();
     const heading = host.querySelector('#profile-home-security-heading');
-    expect(heading?.tagName).toBe('H2');
+    expect(heading?.tagName).toBe('H3');
     expect(textOf(heading)).toBe('Sign-in and security');
     expect(heading?.querySelector('button')).toBeNull();
-    expect(heading?.hasAttribute('aria-expanded')).toBe(false);
+    expect(host.querySelector('section[aria-labelledby="profile-home-security-heading"] #profile-home-security-row')).not.toBeNull();
   });
 
-  it('puts the passkeys between the second factor and the devices only when the API offers them', () => {
+  it('puts the passkeys between the password and the devices only when the API offers them', () => {
     const host = create(true);
 
-    expect(tagsOf(host.querySelector('#profile-home-security-row'))).toEqual([
-      'app-profile-password',
-      'app-profile-second-factor',
-      'app-profile-passkeys',
-      'app-profile-pending-changes',
-      'app-profile-devices',
-      'app-profile-sign-ins',
-    ]);
+    expect(tagsOf(host.querySelector('#profile-home-security-row'))).toEqual(['app-profile-password', 'app-profile-passkeys', 'app-profile-devices']);
   });
 
   it('no longer shows the test of the microphone: it is a card of the section "Speech" of the settings', () => {

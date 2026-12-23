@@ -614,7 +614,7 @@ describe('SetupComponent', () => {
   it('asks after the password for the second way in, recommends the passkey and sends nothing yet', async () => {
     await toChoice();
 
-    expect(host.querySelector('#setup-choice-intro')?.textContent).toContain('My profile');
+    expect(host.querySelector('#setup-choice-intro')?.textContent).toContain('Profile');
     expect(host.querySelector('#setup-choose-passkey')?.textContent).toContain('Passkey (recommended)');
     expect(host.querySelector('#setup-choose-app')).not.toBeNull();
     expect(host.querySelector('#setup-no-passkey')).toBeNull();

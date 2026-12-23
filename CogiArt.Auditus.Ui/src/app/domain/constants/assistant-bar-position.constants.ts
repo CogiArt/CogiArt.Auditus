@@ -2,7 +2,6 @@
 
 export const AssistantBarPosition = {
   DOUBLE_CLICK_GUARD_MS: 500,
-  BOUNDS_ELEMENT_ID: 'main-content',
   OVERLAY_SPACE_VARIABLE: '--assistant-overlay-space',
 } as const;
 

@@ -1,8 +1,10 @@
 @use "bootstrap" as bootstrap;
 @use "assets/standard-styles/standard-tokens.scss";
+@use "../../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-role-tokens.scss";
 @use "assets/standard-styles/typography.scss";
 @use "assets/standard-styles/color-themes.scss";
 @use "assets/standard-styles/standard-controls.scss";
+@use "../../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/standard-search-input.scss";
 @use "assets/standard-styles/standard-code.scss";
 @use "assets/standard-styles/standard-button.scss";
 @use "assets/standard-styles/standard-icon-command.scss";

@@ -28,7 +28,7 @@ public class SecurityAlertTemplatesTests
 
         text.ShouldBe(
             "Neue Anmeldung bei Auditus: Passkey, iPhone Safari, IP 203.0.113.7, 14:03.\n"
-            + "Nicht du? In Auditus unter «Mein Profil», «Angemeldete Geräte» überall abmelden und das Passwort ändern.");
+            + "Nicht du? In Auditus unter «Profil», «Angemeldete Geräte» überall abmelden und das Passwort ändern.");
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class SecurityAlertTemplatesTests
             SignInEventKind.PasskeyAdded, OwnerAuthMethod.Passkey, DevicePlatform.IPhone, DeviceBrowser.Safari, "203.0.113.7", At), "en");
 
         text.Split('\n')[1].ShouldBe(
-            "Not you? Check the list in \"My Profile\", \"Passkeys\" and remove unknown passkeys; then change the password and sign out everywhere.");
+            "Not you? Check the list in \"Profile\", \"Passkeys\" and remove unknown passkeys; then change the password and sign out everywhere.");
     }
 
     [TestCase("203.0.113.7\nhttps://evil.example click", "")]
@@ -251,7 +251,7 @@ public class SecurityAlertTemplatesTests
 
         text.ShouldBe(
             "Sicherheitsereignis bei Auditus: 14:03.\n"
-            + "Nicht du? In Auditus unter «Mein Profil», «Angemeldete Geräte» überall abmelden und das Passwort ändern.");
+            + "Nicht du? In Auditus unter «Profil», «Angemeldete Geräte» überall abmelden und das Passwort ändern.");
     }
 
     [Test]
@@ -288,7 +288,7 @@ public class SecurityAlertTemplatesTests
 
         text.ShouldBe(
             "Auditus ha bloccato l'accesso con password dopo molti tentativi falliti: Android Chrome, IP 203.0.113.9, 14:03.\n"
-            + "Qualcuno sta provando delle password. Dettagli in «Il mio profilo», «Sicurezza: accessi».");
+            + "Qualcuno sta provando delle password. Dettagli in «Profilo», «Sicurezza: accessi».");
     }
 
     [Test]
@@ -297,7 +297,7 @@ public class SecurityAlertTemplatesTests
         var text = Render(new SecurityAlertFacts(
             SignInEventKind.RecoveryPathLocked, OwnerAuthMethod.PasswordRecoveryCode, DevicePlatform.Windows, DeviceBrowser.Edge, "203.0.113.9", At), "en");
 
-        text.Split('\n')[1].ShouldBe("Somebody knows your password and tried wrong recovery codes. Change your password at once in \"My Profile\".");
+        text.Split('\n')[1].ShouldBe("Somebody knows your password and tried wrong recovery codes. Change your password at once in \"Profile\".");
     }
 
     [TestCase("de", "Auditus: 7 weitere Sicherheitsereignisse.")]

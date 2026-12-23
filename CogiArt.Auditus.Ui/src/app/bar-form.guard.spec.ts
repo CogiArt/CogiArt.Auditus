@@ -8,6 +8,7 @@ const APP = dirname(fileURLToPath(import.meta.url));
 const SOURCES = resolve(APP, '..');
 const STYLES = join(SOURCES, 'assets/standard-styles');
 const COMMON_BAR = resolve(APP, '../../../common/CogiArt.Common/CogiArt.Common.Ui/src/bar');
+const ROLE_TOKENS = resolve(APP, '../../../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-role-tokens.scss');
 const APP_BARS: readonly string[] = ['presentation/bar/bar.component.scss', 'presentation/surface/assistant-bar/assistant-bar.component.scss'];
 const DRAWN_BY_THE_LIBRARY = /^\s*(border|border-radius|border-color|background|background-color|box-shadow|padding|padding-inline)\s*:/m;
 
@@ -21,7 +22,7 @@ const fieldRules = (source: string): string[] => [...source.matchAll(/[^{}]*\.ba
 
 describe('the pill form of the shared bar', () => {
   it('finds every token the bar of the library reads in the styles of the app', () => {
-    const defined = new Set(stylesheets(STYLES).flatMap((source) => [...source.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((match) => match[1])));
+    const defined = new Set([...stylesheets(STYLES), readFileSync(ROLE_TOKENS, 'utf8')].flatMap((source) => [...source.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((match) => match[1])));
     const read = new Set(stylesheets(COMMON_BAR).flatMap((source) => [...source.matchAll(/var\((--[A-Za-z0-9-]+)/g)].map((match) => match[1])));
 
     expect(read.size).toBeGreaterThan(20);

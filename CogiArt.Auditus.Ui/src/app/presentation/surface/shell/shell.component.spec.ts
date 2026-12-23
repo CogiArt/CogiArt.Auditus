@@ -2,15 +2,21 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { importProvidersFrom, Provider } from '@angular/core';
+import { importProvidersFrom, Provider, signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { LanguageService } from '@cogiart/common/language';
+import { ProfilePictureService } from '../../../application/profile/profile-picture.service';
 import { ThemeService } from '@cogiart/common/theme';
+import { SOURCE_CODE_URL } from '../../../domain/constants/source-code.constants';
 import { UiLanguage } from '../../../domain/models/preferences/ui-language.type';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
+import { SessionService } from '../../../application/session/session.service';
+import { ownerNotificationOverviewOf } from '../../../testing/owner-notifications.testing';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../toast/toast.service';
 import { ShellComponent } from './shell.component';
 import { ShellWindowService } from '../../../application/shell/shell-window.service';
@@ -91,19 +97,21 @@ describe('ShellComponent', () => {
     globalThis.localStorage.clear();
   });
 
-  it('renders header, navigation, the page outlet and footer', async () => {
+  it('sits in the shared frame: header, rail, the page outlet in the main area and the footer', async () => {
     const host = await create();
 
-    expect(host.querySelector('app-header')).not.toBeNull();
-    expect(host.querySelector('app-nav')).not.toBeNull();
+    expect(host.querySelector('kc-app-frame header.kc-frame-header')).not.toBeNull();
+    expect(host.querySelector('kc-app-frame nav.kc-frame-nav')).not.toBeNull();
     expect(host.querySelector('main#main-content router-outlet')).not.toBeNull();
-    expect(host.querySelector('app-footer')).not.toBeNull();
+    expect(host.querySelector('kc-app-frame footer.kc-frame-footer')).not.toBeNull();
+    expect(host.querySelector('.kc-bar-role-listen')).not.toBeNull();
+    expect(host.querySelector('kc-app-frame')?.hasAttribute('role')).toBe(false);
   });
 
   it('starts reading the open notifications once, for the bell in the header', async () => {
     const host = await create();
 
-    expect(host.querySelector('app-header app-notification-bell #header-notifications')).not.toBeNull();
+    expect(host.querySelector('header .kc-frame-bell')).not.toBeNull();
   });
 
   it('stops reading the open notifications when the frame ends, and reads again for the next sign-in', async () => {
@@ -114,7 +122,7 @@ describe('ShellComponent', () => {
 
     const again = await open();
 
-    expect(again.querySelector('#header-notifications')).not.toBeNull();
+    expect(again.querySelector('.kc-frame-bell')).not.toBeNull();
   });
 
   it('carries the assistant bar outside the page outlet, so it stays on every page', async () => {
@@ -143,14 +151,79 @@ describe('ShellComponent', () => {
     expect(TestBed.inject(HttpTestingController).match({ method: 'POST', url: WELCOME_URL })).toHaveLength(1);
   });
 
-  it('puts the profile and below it the settings into the bottom group of the rail, like the sister product', async () => {
+  it('shows the pages at the top of the rail and the profile above the settings at its foot', async () => {
+    const host = await create();
+    shown?.detectChanges();
+
+    const links = (selector: string) => Array.from(host.querySelectorAll(`${selector} a`)).map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
+    expect(links('.kc-frame-nav-main')).toEqual([
+      ['/notes', 'Notes'],
+      ['/messages', 'Stored and given up'],
+      ['/run', 'Pass'],
+    ]);
+    expect(links('.kc-frame-nav-foot')).toEqual([
+      ['/profile', 'Profile'],
+      ['/settings', 'Settings'],
+    ]);
+    expect(host.querySelector('.kc-frame-nav-main app-icon-notes')).not.toBeNull();
+  });
+
+  it('labels the rail, the footer and the logo in the chosen language', async () => {
     const host = await create();
 
-    const bottom = Array.from(host.querySelectorAll('app-nav .nav-bottom a'));
-    expect(bottom.map((link) => link.getAttribute('href'))).toEqual(['/profile', '/settings']);
-    expect(bottom[0].getAttribute('aria-label')).toBe('My Profile');
-    expect(host.querySelector('app-nav .nav-main a[href="/profile"]')).toBeNull();
-    expect(host.querySelector('app-nav .nav-main a[href="/settings"]')).toBeNull();
+    TestBed.inject(TranslateService).use('de');
+    shown?.detectChanges();
+
+    expect(host.querySelector('.kc-frame-nav-main a')?.getAttribute('aria-label')).toBe('Notizen');
+    expect(host.querySelector('.kc-frame-footer a')?.textContent?.trim()).toBe('Impressum');
+    expect(host.querySelector('a.kc-frame-logo')?.getAttribute('aria-label')).toBe('Auditus – Übersicht');
+  });
+
+  it('shows the role ear in one ring as a link to the dashboard, named "Auditus – Overview"', async () => {
+    const host = await create();
+    shown?.detectChanges();
+
+    const logo = host.querySelector('a.kc-frame-logo');
+    expect(logo?.getAttribute('href')).toBe('/dashboard');
+    expect(logo?.getAttribute('aria-label')).toBe('Auditus – Overview');
+    expect(logo?.querySelectorAll('.kc-frame-logo-ring')).toHaveLength(1);
+    expect(logo?.querySelectorAll('.kc-frame-logo-ring circle.logo-ring')).toHaveLength(0);
+    expect(logo?.querySelector('.kc-frame-logo-ring svg')).not.toBeNull();
+  });
+
+  it('links imprint, privacy and the source code of the running version in the footer', async () => {
+    const host = await create();
+    shown?.detectChanges();
+
+    const links = Array.from(host.querySelectorAll('.kc-frame-footer a'));
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Legal notice', 'Privacy policy', 'Source code (AGPL-3.0)']);
+    expect(links.map((link) => link.getAttribute('href')).slice(0, 2)).toEqual(['/imprint', '/privacy']);
+    expect(links[2].getAttribute('href')).toBe(SOURCE_CODE_URL);
+    expect(links[2].getAttribute('rel')).toBe('noopener noreferrer');
+    expect(links[2].getAttribute('target')).toBe('_blank');
+  });
+
+  it('shows the bell before the sign-out, and neither a filter nor a language or theme button', async () => {
+    const host = await create();
+
+    const actions = Array.from(host.querySelectorAll('.kc-frame-actions button')).map((button) => button.className);
+    expect(actions).toEqual(['kc-frame-bell', 'kc-frame-sign-out']);
+    expect(host.querySelector('.kc-frame-filter')).toBeNull();
+  });
+
+  it('shows the profile picture in the rail instead of the user icon', async () => {
+    configure([{ provide: ProfilePictureService, useValue: { url: signal('/api/profile-picture?v=1') } }]);
+    const host = await open();
+    shown?.detectChanges();
+
+    const picture = host.querySelector<HTMLImageElement>('#kc-frame-nav-profile img');
+    expect(picture?.getAttribute('src')).toBe('/api/profile-picture?v=1');
+  });
+
+  it('keeps room below the page for the floating bar', async () => {
+    const host = await create();
+
+    expect(host.querySelector('main')?.classList).toContain('kc-frame-main-bar-space');
   });
 
   describe('preferences', () => {
@@ -235,7 +308,7 @@ describe('ShellComponent', () => {
 
       expect(host.querySelector('app-assistant-bar')).toBeNull();
       expect(host.querySelector('app-channel-setup-bubble')).not.toBeNull();
-      expect(host.querySelector('.shell-main')?.classList).toContain('shell-main-hosted');
+      expect(host.querySelector('main')?.classList).not.toContain('kc-frame-main-bar-space');
       TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/channel-setup/auto-open?atStart=true' });
     });
   });
@@ -258,5 +331,182 @@ describe('ShellComponent', () => {
 
     expect(host.querySelector('app-assistant-bar')).not.toBeNull();
     expect(host.querySelector('app-hosted-channel-guide')).toBeNull();
+  });
+
+  describe('the bell', () => {
+    const group = (count: number) => ({ kind: 'DeadlineSoon', count, firstDueUtc: '2026-12-03T08:00:00Z', reported: false });
+
+    const openWith = async (change: object): Promise<HTMLElement> => {
+      configure();
+      const fixture = TestBed.createComponent(ShellComponent);
+      shown = fixture;
+      await render(fixture);
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne('/api/owner-notifications/open').flush(ownerNotificationOverviewOf(change));
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    const bell = (host: HTMLElement) => host.querySelector('.kc-frame-bell') as HTMLButtonElement;
+    const panel = (host: HTMLElement) => host.querySelector('.kc-frame-bell-panel');
+    const click = (element: Element | null) => {
+      (element as HTMLElement).click();
+      shown?.detectChanges();
+    };
+
+    it('has no badge when nothing is open, and no panel before the click', async () => {
+      const host = await openWith({});
+
+      expect(host.querySelector('.kc-frame-badge')).toBeNull();
+      expect(bell(host).getAttribute('aria-label')).toBe('Notifications');
+      expect(bell(host).getAttribute('aria-expanded')).toBe('false');
+      expect(panel(host)).toBeNull();
+    });
+
+    it('sums the open kinds into the badge and keeps the word "open" for screen readers', async () => {
+      const host = await openWith({ groups: [group(4)] });
+
+      expect(host.querySelector('.kc-frame-badge')?.textContent?.trim()).toBe('4');
+      expect(bell(host).getAttribute('aria-label')).toBe('Notifications, 4 open');
+    });
+
+    it('is red when the channel has a problem', async () => {
+      const host = await openWith({ channelState: 'TokenRejected' });
+
+      expect(bell(host).classList).toContain('kc-frame-bell-problem');
+    });
+
+    it('opens the list with the channel state, and closes it with the icon, Escape, a click outside and a click on a link', async () => {
+      const host = await openWith({ groups: [group(1)] });
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      click(bell(host));
+      expect(panel(host)?.querySelector('#header-notifications-channel')?.textContent?.trim()).toBe('Telegram is ready.');
+      click(bell(host));
+      expect(panel(host)).toBeNull();
+
+      click(bell(host));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      shown?.detectChanges();
+      expect(panel(host)).toBeNull();
+
+      click(bell(host));
+      click(document.body);
+      expect(panel(host)).toBeNull();
+
+      click(bell(host));
+      click(panel(host)?.querySelector('.bell-link') ?? null);
+      expect(panel(host)).toBeNull();
+    });
+  });
+
+  describe('sign out', () => {
+    const LOGOUT = '/api/session/logout';
+
+    const answer = (result: Promise<unknown>) => {
+      const configureDialog = vi.fn();
+      const openSpy = vi.spyOn(TestBed.inject(NgbModal), 'open').mockReturnValue({
+        componentInstance: { configure: configureDialog },
+        result,
+        dismiss: vi.fn(),
+      } as unknown as NgbModalRef);
+      return { openSpy, configureDialog };
+    };
+
+    const settled = async (): Promise<void> => {
+      await shown?.whenStable();
+      shown?.detectChanges();
+    };
+
+    const button = (host: HTMLElement) => host.querySelector('.kc-frame-sign-out') as HTMLButtonElement;
+
+    const ask = async (host: HTMLElement, openSpy: ReturnType<typeof answer>['openSpy']): Promise<void> => {
+      button(host).click();
+      await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
+      await settled();
+    };
+
+    it('is named for screen readers and drawn as an icon only', async () => {
+      const host = await create();
+
+      expect(button(host).getAttribute('aria-label')).toBe('Sign out on this device; other devices stay signed in');
+      expect(button(host).textContent?.trim()).toBe('');
+      expect(button(host).querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('asks first, then signs out and opens the sign-in page', async () => {
+      const host = await create();
+      const { openSpy, configureDialog } = answer(Promise.resolve(true));
+      const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const session = TestBed.inject(SessionService);
+      session.state.set('SignedIn');
+
+      await ask(host, openSpy);
+
+      expect(openSpy.mock.calls[0][0]).toBe(ConfirmDialogComponent);
+      expect(configureDialog).toHaveBeenCalledWith({
+        titleKey: 'header.sign-out',
+        message: TestBed.inject(TranslateService).instant('header.sign-out-question'),
+        confirmKey: 'header.sign-out',
+      });
+      TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: LOGOUT }).flush(null, { status: 204, statusText: 'No Content' });
+      await settled();
+
+      expect(session.state()).toBe('SignedOut');
+      expect(navigateByUrl).toHaveBeenCalledWith('/login');
+    });
+
+    it('does nothing when the question is cancelled', async () => {
+      const host = await create();
+      const { openSpy } = answer(Promise.reject(new Error('dismissed')));
+
+      await ask(host, openSpy);
+
+      TestBed.inject(HttpTestingController).expectNone(LOGOUT);
+    });
+
+    it('stays signed in and says so when the sign-out did not reach the API', async () => {
+      const host = await create();
+      const { openSpy } = answer(Promise.resolve(true));
+      const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const showError = vi.spyOn(TestBed.inject(ToastService), 'showError');
+      const session = TestBed.inject(SessionService);
+      session.state.set('SignedIn');
+
+      await ask(host, openSpy);
+      TestBed.inject(HttpTestingController).expectOne(LOGOUT).error(new ProgressEvent('error'), { status: 0, statusText: '' });
+      await settled();
+
+      expect(showError).toHaveBeenCalledWith(TestBed.inject(TranslateService).instant('header.sign-out-failed'));
+      expect(navigateByUrl).not.toHaveBeenCalled();
+      expect(session.state()).toBe('SignedIn');
+    });
+
+    it('opens no question when the frame ends before the dialog is loaded', async () => {
+      const host = await create();
+      const { openSpy } = answer(Promise.resolve(true));
+
+      button(host).click();
+      shown?.destroy();
+      await import('../../shared/confirm-dialog/confirm-dialog.component');
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(openSpy).not.toHaveBeenCalled();
+      TestBed.inject(HttpTestingController).expectNone(LOGOUT);
+    });
+
+    it('signs out only once while a sign-out runs', async () => {
+      const host = await create();
+      const { openSpy } = answer(Promise.resolve(true));
+
+      await ask(host, openSpy);
+      expect(button(host).disabled).toBe(true);
+      button(host).click();
+      await settled();
+
+      const requests = TestBed.inject(HttpTestingController).match(LOGOUT);
+      expect(requests.length).toBe(1);
+      requests[0].flush(null, { status: 204, statusText: 'No Content' });
+    });
   });
 });

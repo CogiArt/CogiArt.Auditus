@@ -150,6 +150,16 @@ describe('SettingsComponent', () => {
     expect(body('settings-section-vault').querySelector('app-vault-settings-card')).not.toBeNull();
   });
 
+  it('shows the pointer to the profile first and then the section of Auditus with the collapsible groups one level below it', async () => {
+    await open();
+
+    expect(textOf(host.querySelector('#kc-section-all'))).toContain('Theme and language: see');
+    expect(host.querySelector('#kc-section-all a')?.getAttribute('href')).toBe('/profile');
+    expect(textOf(host.querySelector('#kc-section-listen kc-section-header h2'))).toBe('Auditus');
+    expect(host.querySelectorAll('#kc-section-listen app-settings-section-header h3').length).toBe(6);
+    expect(host.querySelectorAll('#settings-container h2.settings-section-header').length).toBe(0);
+  });
+
   it('gives the channel vault card the width of the MCP card above it', async () => {
     await open();
 

@@ -34,6 +34,7 @@ export const GLOBAL_CUSTOM_PROPERTY_FILES: readonly string[] = [
   ...TOKEN_DEFINITION_FILES,
   'src/styles.scss',
   'src/assets/standard-styles/standard-bootstrap-accents.scss',
+  '../common/CogiArt.Common/CogiArt.Common.Ui/src/core/styles/standard-styles/kc-role-tokens.scss',
 ];
 
 export const FOREIGN_CUSTOM_PROPERTIES: readonly ForeignCustomProperty[] = [
