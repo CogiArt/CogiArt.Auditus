@@ -9,7 +9,6 @@
  * @param loaded - Emits once, when the first load of the three lists has ended (answered or failed), so the page can scroll again after the cards have grown
  */
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, output } from '@angular/core';
-import { KcAppLinkClientsCardComponent } from '@cogiart/common/app-link';
 import { TranslateModule } from '@ngx-translate/core';
 import { AiSettingsPageService } from '../../../application/ai-settings/ai-settings-page.service';
 import { GeneralSettingsCardComponent } from './general-settings-card/general-settings-card.component';
@@ -19,10 +18,11 @@ import { PollingSettingsCardComponent } from './polling-settings-card/polling-se
 import { ProvidersCardComponent } from './providers-card/providers-card.component';
 import { ExplanationComponent } from '../../shared/explanation/explanation.component';
 import { SyncLogCardComponent } from './sync-log-card/sync-log-card.component';
+import { ConnectedAppsComponent } from './connected-apps/connected-apps.component';
 
 @Component({
   selector: 'app-ai-settings',
-  imports: [TranslateModule, ExplanationComponent, ProvidersCardComponent, ModelsCardComponent, SyncLogCardComponent, GeneralSettingsCardComponent, PollingSettingsCardComponent, BriefingSettingsCardComponent, KcAppLinkClientsCardComponent],
+  imports: [TranslateModule, ExplanationComponent, ProvidersCardComponent, ModelsCardComponent, SyncLogCardComponent, GeneralSettingsCardComponent, PollingSettingsCardComponent, BriefingSettingsCardComponent, ConnectedAppsComponent],
   providers: [AiSettingsPageService],
   templateUrl: './ai-settings.component.html',
   styleUrl: './ai-settings.component.scss',

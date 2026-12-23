@@ -128,7 +128,7 @@ describe('AiSettingsComponent', () => {
       'app-general-settings-card',
       'app-polling-settings-card',
       'app-briefing-settings-card',
-      'kc-app-link-clients-card',
+      'app-connected-apps',
       'app-sync-log-card',
     ]);
     expect(Array.from(rows[0].children).every((card) => card.classList.contains('container-setting-small'))).toBe(true);

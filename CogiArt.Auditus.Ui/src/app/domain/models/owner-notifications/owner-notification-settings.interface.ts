@@ -14,4 +14,5 @@ export interface OwnerNotificationSettings {
   readonly lastSentUtc: string | null;
   readonly quietHours: string;
   readonly timeZoneId: string;
+  readonly securityAlertsReach?: boolean;
 }

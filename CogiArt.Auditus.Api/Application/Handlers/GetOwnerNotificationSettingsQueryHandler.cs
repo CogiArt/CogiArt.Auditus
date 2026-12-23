@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Services;
 using System.Globalization;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
@@ -19,8 +20,10 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// </summary>
 /// <param name="settings">Reads the single settings row</param>
 /// <param name="options">Names the installation's time zone</param>
+/// <param name="deployment">The run mode, which decides whether the switch can silence a security alert</param>
 public sealed class GetOwnerNotificationSettingsQueryHandler(
-    IOwnerNotificationSettingsRepository settings, IOptions<AuditusOptions> options)
+    IOwnerNotificationSettingsRepository settings, IOptions<AuditusOptions> options,
+    IOptions<DeploymentOptions> deployment)
     : IRequestHandler<GetOwnerNotificationSettingsQuery, OwnerNotificationSettingsSummary>
 {
     public async Task<OwnerNotificationSettingsSummary> Handle(GetOwnerNotificationSettingsQuery request, CancellationToken cancellationToken)
@@ -37,6 +40,7 @@ public sealed class GetOwnerNotificationSettingsQueryHandler(
             setting.ChannelState,
             setting.LastSentUtc,
             string.Format(CultureInfo.InvariantCulture, OwnerNotificationRules.QuietHoursFormat, OwnerNotificationRules.QuietStartHour, OwnerNotificationRules.QuietEndHour),
-            options.Value.TimeZoneId);
+            options.Value.TimeZoneId,
+            OwnerNotificationReadiness.CanCarrySecurityAlert(setting, deployment.Value.IsInternet));
     }
 }
