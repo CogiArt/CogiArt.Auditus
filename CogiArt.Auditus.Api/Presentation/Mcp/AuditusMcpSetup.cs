@@ -25,7 +25,8 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// <c>/mcp</c> with its Origin rule and failure brake, the call limits, the tool dispatcher with its untrusted frame and result cap, and
 /// the token card. Auditus adds the options (its token prefix, server name and version, instructions, the frame notice of the chat, the
 /// scopes masked (default) and unmasked, the second only with an explicit confirmation, the result limit of the chat, and the origins of
-/// <c>Auditus:Mcp:AllowedOrigins</c>), its tools (one per read skill, <see cref="AuditusMcpToolSource"/>), the knowledge resources, the
+/// <c>Auditus:Mcp:AllowedOrigins</c>; in the internet mode the token prefix is the server's own, so a token made in the local mode and
+/// carried to a server with the data folder is refused there), its tools (one per read skill, <see cref="AuditusMcpToolSource"/>), the knowledge resources, the
 /// call log with its count per token in the list (<see cref="AuditusMcpCallCounter"/>), the pseudonym maps and the per-token call gate.
 /// The owner routes keep Auditus' session rules by kind (<see cref="KcEndpointKindPolicies"/>) and create no token in the internet mode
 /// (409 <c>NotAvailableInInternetMode</c>) unless MCP for programs on the same server is on (<see cref="McpSameMachineAccess"/>). The main switch and the installation's hard switch stay Auditus'
@@ -51,8 +52,9 @@ public static class AuditusMcpSetup
 
     public static IServiceCollection AddAuditusMcpServer(this IServiceCollection services)
     {
-        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>>((options, mcpOptions) =>
+        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>, IOptions<DeploymentOptions>>((options, mcpOptions, deployment) =>
         {
+            options.Mcp.TokenPrefix = deployment.Value.IsInternet ? McpDefaults.ServerTokenPrefix : McpDefaults.TokenPrefix;
             var origins = mcpOptions.Value.AllowedOrigins;
             options.Mcp.OriginMode = origins.Length > 0 ? McpOriginMode.AllowList : McpOriginMode.RefuseAny;
             options.Mcp.AllowedOrigins = origins;

@@ -4,7 +4,8 @@ namespace CogiArt.Auditus.Api.Domain.Constants;
 
 /// <summary>
 /// The fixed numbers and words of Auditus' MCP tools and call log on top of the MCP area of CogiArt.Common (which brings the tokens,
-/// their sign-in, the brakes and the call limits per minute): the token prefix and server name the library uses for Auditus, how long
+/// their sign-in, the brakes and the call limits per minute): the token prefixes (a server in the internet mode has its own) and
+/// server name the library uses for Auditus, how long
 /// the call log is kept and how far its count per token looks back, how long and how large the pseudonym map of one token may grow
 /// before a new one begins, how long a second call of the same token waits and how long a call may run, the sweep interval of the call
 /// log, the word for a tool name the token cannot call, the address form and type of the knowledge resources and the first protocol
@@ -13,6 +14,7 @@ namespace CogiArt.Auditus.Api.Domain.Constants;
 public static class McpDefaults
 {
     public const string TokenPrefix = "auditus_mcp_";
+    public const string ServerTokenPrefix = "auditus_server_mcp_";
     public const string ServerName = "cogiart-auditus";
 
     public const int CallLogRetentionDays = 30;

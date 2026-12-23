@@ -161,5 +161,6 @@ describe('McpConnectInstructionsComponent', () => {
     const commands = [...host.querySelectorAll('button:not(.explanation-toggle):not(.explanation-speak):not(.explain-ask), a[href]')].map((element) => element.id);
     expect(commands).toEqual(['mcp-connect-address-copy']);
     expect(host.innerHTML).not.toContain('auditus_mcp_');
+    expect(host.innerHTML).not.toContain('auditus_server_mcp_');
   });
 });

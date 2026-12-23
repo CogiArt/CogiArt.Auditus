@@ -9,9 +9,11 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: Auf einem Linux-Server kann ein Programm auf demselben Server (zum Beispiel Ratio) Auditus lesen. Standardmässig aus. Von
   aussen bleibt `/mcp` geschlossen, auch mit Token.
-- Einschalten (nur du): Caddyfile neu einspielen (`deploy/server-setup.sh`), in `/etc/auditus/auditus.env`
-  `Auditus__Mcp__AllowFromSameMachine=true`, Dienst neu starten, dann in den Einstellungen den Schalter setzen und einen Token erstellen
-  (`docs/deployment.md`, «MCP for programs on the same server»).
+- Einschalten (nur du): **nur** das Caddyfile ersetzen (sichern, vergleichen, Hostname eintragen, `caddy validate`, neu laden; nicht
+  `server-setup.sh` erneut ausführen), in `/etc/auditus/auditus.env` `Auditus__Mcp__AllowFromSameMachine=true`, Dienst neu starten, dann
+  in den Einstellungen den Schalter setzen und einen Token erstellen (`docs/deployment.md`, «MCP for programs on the same server»).
+- Tokens vom PC gelten auf dem Server nicht (dort beginnen sie mit `auditus_server_mcp_`). Nach einem Umzug des Datenordners stehen die
+  alten noch als aktiv in der Liste; widerrufe sie dort.
 - Live prüfen (nur du kannst es): vom Server aus geht `/mcp` mit Token, von deinem PC aus antwortet er 404.
 - Dodi: ja, die Wissenstexte nennen den neuen Zustand.
 - Technical: setting `Auditus:Mcp:AllowFromSameMachine`; `GET /api/mcp-access` has the new field `sameMachineOnly`; new lock in

@@ -34,6 +34,7 @@ public class McpSameMachineApiTests
     private const string McpPath = "/mcp";
     private const string SettingsPath = "/api/mcp-access";
     private const string TokensPath = "/api/mcp/tokens";
+    private const string LibrarySettingsPath = "/api/mcp/settings";
     private const string AllowKey = "Auditus:Mcp:AllowFromSameMachine";
     private const string AllowedKey = "Auditus:Mcp:Allowed";
     private const string SpeechApiKeySetting = "Speech:ApiKey";
@@ -218,6 +219,47 @@ public class McpSameMachineApiTests
     }
 
     [Test]
+    public async Task A_token_of_the_local_mode_is_401_on_a_server_that_holds_the_switch_on()
+    {
+        await StartAsync(allow: true);
+        var carried = await StoreSwitchAndTokenAsync(McpDefaults.TokenPrefix);
+        var ofThisServer = await StoreSwitchAndTokenAsync(McpDefaults.ServerTokenPrefix);
+
+        var refused = await McpAsync(carried, Loopback);
+        var accepted = await McpAsync(ofThisServer, Loopback);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.Headers.WwwAuthenticate.ToString().ShouldBe(BearerChallenge);
+        accepted.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+        accepted.StatusCode.ShouldNotBe(HttpStatusCode.NotFound);
+    }
+
+    [TestCase("/MCP")]
+    [TestCase("//mcp")]
+    [TestCase("/mcp/")]
+    public async Task From_outside_no_other_spelling_of_the_path_reaches_mcp(string path)
+    {
+        var token = await StartWithTokenAsync();
+
+        await ShouldBeNotFoundAsync(await McpAsync(token, Outside, path, (RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue)));
+        var withoutGuardHeader = await McpAsync(token, Outside, path);
+
+        withoutGuardHeader.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [TestCase("/MCP")]
+    [TestCase("//mcp")]
+    [TestCase("/mcp/")]
+    public async Task From_the_same_server_another_spelling_of_the_path_passes_the_gate(string path)
+    {
+        await StartWithTokenAsync();
+
+        var response = await McpAsync(token: null, Loopback, path, (RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task Creating_a_token_still_needs_the_owner_s_session_and_a_fresh_sign_in()
     {
         await StartAsync(allow: true);
@@ -260,18 +302,24 @@ public class McpSameMachineApiTests
         settings.GetProperty("internetMode").GetBoolean().ShouldBeTrue();
         settings.GetProperty("sameMachineOnly").GetBoolean().ShouldBeTrue();
 
+        var library = await OwnerAsync(HttpMethod.Get, LibrarySettingsPath, body: null);
+        JsonDocument.Parse(await library.Content.ReadAsStringAsync()).RootElement.GetProperty("tokenPrefix").GetString()
+            .ShouldBe(McpDefaults.ServerTokenPrefix);
+
         var created = await OwnerAsync(HttpMethod.Post, TokensPath, new { label = Label });
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
-        return JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("token").GetString()!;
+        var token = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("token").GetString()!;
+        token.ShouldStartWith(McpDefaults.ServerTokenPrefix);
+        return token;
     }
 
     /// <summary>A switch and a token that are already in the database, as a data folder moved from the local mode holds them.</summary>
-    private async Task<string> StoreSwitchAndTokenAsync()
+    private async Task<string> StoreSwitchAndTokenAsync(string prefix = McpDefaults.ServerTokenPrefix)
     {
         await using var scope = _factory!.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<Auditus.Api.Application.Interfaces.IMcpSettingsRepository>()
             .SetEnabledAsync(true, _clock.GetUtcNow().UtcDateTime, CancellationToken.None);
-        var generated = CogiArt.Common.Api.Mcp.Tokens.McpTokenGenerator.Generate(McpDefaults.TokenPrefix);
+        var generated = CogiArt.Common.Api.Mcp.Tokens.McpTokenGenerator.Generate(prefix);
         var database = scope.ServiceProvider.GetRequiredService<Auditus.Api.Infrastructure.Persistence.AuditusDbContext>();
         database.Add(new CogiArt.Common.Api.Mcp.Tokens.McpAccessToken
         {
@@ -311,9 +359,9 @@ public class McpSameMachineApiTests
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
-    private static HttpRequestMessage McpRequest(string? token, string? forwardedFor)
+    private static HttpRequestMessage McpRequest(string? token, string? forwardedFor, Uri? address = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, McpPath) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        var request = new HttpRequestMessage(HttpMethod.Post, address ?? new Uri(McpPath, UriKind.Relative)) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
         if (forwardedFor is not null)
         {
             request.Headers.TryAddWithoutValidation(ForwardedFor, forwardedFor);
@@ -327,10 +375,16 @@ public class McpSameMachineApiTests
         return request;
     }
 
-    private async Task<HttpResponseMessage> McpAsync(string? token, string? forwardedFor, params (string Name, string Value)[] headers)
+    private Task<HttpResponseMessage> McpAsync(string? token, string? forwardedFor, params (string Name, string Value)[] headers) =>
+        McpAsync(token, forwardedFor, McpPath, headers);
+
+    /// <summary>The path is appended to the authority as text: a relative "//mcp" would name a host called mcp.</summary>
+    private async Task<HttpResponseMessage> McpAsync(string? token, string? forwardedFor, string path, params (string Name, string Value)[] headers)
     {
         using var proxy = UnixSocketHttp.Client(_socket, PublicHost);
-        using var request = McpRequest(token, forwardedFor);
+        var address = new Uri(proxy.BaseAddress!.GetLeftPart(UriPartial.Authority) + path);
+        address.AbsolutePath.ShouldBe(path);
+        using var request = McpRequest(token, forwardedFor, address);
         foreach (var (name, value) in headers)
         {
             request.Headers.TryAddWithoutValidation(name, value);

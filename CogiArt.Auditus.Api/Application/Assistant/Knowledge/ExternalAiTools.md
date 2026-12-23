@@ -16,6 +16,6 @@ Limits per token: 60 calls a minute (all tools of the owner together 120), one c
 
 A tool needs the address and the token as a bearer token. The settings show the address, connection examples with a placeholder, and guides for Claude Code and Claude Desktop (through "mcp-remote", token in plain text in its config file). ChatGPT and claude.ai cannot reach Auditus: it is closed to other computers until it has its own sign-in over the internet.
 
-On a server (internet mode) it is off, unless the setting Auditus:Mcp:AllowFromSameMachine (native Linux server, then a restart) lets programs on the same server use it with a token, through the public address. Other computers get nothing, even with a token.
+On a server (internet mode) it is off, unless the setting Auditus:Mcp:AllowFromSameMachine (native Linux, restart) lets programs on the same server use it through the public address with a token made there; PC tokens do not work. Other computers get nothing, even with a token.
 
-A lost or wrongly shared token: revoke it in the settings; the next call with it fails.
+A lost or wrongly shared token: revoke it in the settings; its next call fails.

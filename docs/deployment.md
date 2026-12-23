@@ -251,15 +251,23 @@ release; not before.
 Off by default. With it on, a program **on this server** (for example a sibling app) can read Auditus through `/mcp` with a token;
 from every other computer `/mcp` stays 404 (rules: `docs/api.md`, "External AI tools (MCP)").
 
-1. The server needs the current `/etc/caddy/Caddyfile` with the `auditus_mcp` block. A release does **not** update it: run
-   `deploy/server-setup.sh` again (it keeps secrets and the allowlist) or copy the Caddyfile and set the host name, then
-   `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
-2. **Check and revoke the existing tokens before you switch anything on.** A data folder moved from a PC keeps its MCP tokens and its
-   main switch, and both become valid again with step 3, for every program on the server. While the setting is off the settings page
-   does not show the tokens, so look on the server:
-   `sudo -u postgres psql -d auditus -c "select label, scope, created_utc, expires_utc from mcp_access_token where revoked_utc is null and expires_utc > now()"`.
-   If a row is there that you do not want, revoke all of them and create new ones in step 4:
-   `sudo -u postgres psql -d auditus -c "update mcp_access_token set revoked_utc = now() where revoked_utc is null"`.
+1. The server needs the current `/etc/caddy/Caddyfile` with the `auditus_mcp` block. A release does **not** update it. Do **not**
+   run `deploy/server-setup.sh` for this: it also stops and disables Docker and containerd, renews units and packages and overwrites
+   the whole Caddyfile. Change the Caddyfile alone, as root, with `deploy/Caddyfile` of the release copied to `/root/Caddyfile.new`
+   (`auditus.example.org` stands for your host name):
+   ```
+   cp -a /etc/caddy/Caddyfile /root/Caddyfile.before-mcp
+   sed -i 's/^AUDITUS_HOST {/auditus.example.org {/' /root/Caddyfile.new
+   diff /root/Caddyfile.before-mcp /root/Caddyfile.new    # carry over by hand what you had changed yourself
+   caddy validate --config /root/Caddyfile.new --adapter caddyfile
+   install -m 0644 /root/Caddyfile.new /etc/caddy/Caddyfile && systemctl reload caddy
+   ```
+   Back to the old one: `install -m 0644 /root/Caddyfile.before-mcp /etc/caddy/Caddyfile && systemctl reload caddy`.
+2. **Tokens made on a PC do not work on a server.** A token of the internet mode starts with `auditus_server_mcp_`, one of the local
+   mode with `auditus_mcp_`; a data folder moved from a PC keeps its tokens and its main switch, but every call with such a token is
+   refused (401). Nothing has to be revoked before step 3. The token list still shows them as active, under the server's prefix
+   (Auditus keeps only a fingerprint and cannot tell them apart), and they count towards the ten: revoke those created before the
+   move in the list at step 4.
 3. Add `Auditus__Mcp__AllowFromSameMachine=true` to `/etc/auditus/auditus.env`, then `systemctl restart auditus-api`.
 4. Sign in to Auditus as usual, "Settings", "External AI tools (MCP)": switch it on and create a token.
 5. The program calls `https://<host>/mcp`, and `<host>` must resolve to `127.0.0.1` or `::1` **for that program** (a private hosts
