@@ -30,8 +30,16 @@
 # allowlist is even looked at, so this holds also after gate L7. The test is remote_ip, the address of the connection, never
 # client_ip. Auditus checks the same on its own and answers 404 unless Auditus__Mcp__AllowFromSameMachine=true.
 # Caddy matches paths cleaned but forwards them as sent. So that both read the same path, a request with a "." or ".." segment
-# (also written as %2e or between %2F) is refused for everybody: no browser or client library sends one.
+# (also written as %2e or between %2F) is refused for everybody: no browser or client library sends one. So is a request target
+# that does not start with "/" (absolute or opaque form): its path may be empty here and would skip every path matcher.
 (auditus_mcp) {
+	@not_a_path not vars_regexp {http.request.orig_uri} ^/
+	handle @not_a_path {
+		respond 404 {
+			close
+		}
+	}
+
 	@dot_segments vars_regexp {http.request.orig_uri.path} (?i)(/|%2f)(\.|%2e){1,2}(/|%2f|$)
 	handle @dot_segments {
 		respond 404 {

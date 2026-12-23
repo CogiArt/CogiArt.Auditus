@@ -254,14 +254,19 @@ from every other computer `/mcp` stays 404 (rules: `docs/api.md`, "External AI t
 1. The server needs the current `/etc/caddy/Caddyfile` with the `auditus_mcp` block. A release does **not** update it: run
    `deploy/server-setup.sh` again (it keeps secrets and the allowlist) or copy the Caddyfile and set the host name, then
    `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
-2. Add `Auditus__Mcp__AllowFromSameMachine=true` to `/etc/auditus/auditus.env`, then `systemctl restart auditus-api`.
-3. Sign in to Auditus as usual, "Settings", "External AI tools (MCP)": switch it on and create a token.
-4. The program calls `https://<host>/mcp`, and `<host>` must resolve to `127.0.0.1` or `::1` **for that program** (a private hosts
+2. **Check and revoke the existing tokens before you switch anything on.** A data folder moved from a PC keeps its MCP tokens and its
+   main switch, and both become valid again with step 3, for every program on the server. While the setting is off the settings page
+   does not show the tokens, so look on the server:
+   `sudo -u postgres psql -d auditus -c "select label, scope, created_utc, expires_utc from mcp_access_token where revoked_utc is null and expires_utc > now()"`.
+   If a row is there that you do not want, revoke all of them and create new ones in step 4:
+   `sudo -u postgres psql -d auditus -c "update mcp_access_token set revoked_utc = now() where revoked_utc is null"`.
+3. Add `Auditus__Mcp__AllowFromSameMachine=true` to `/etc/auditus/auditus.env`, then `systemctl restart auditus-api`.
+4. Sign in to Auditus as usual, "Settings", "External AI tools (MCP)": switch it on and create a token.
+5. The program calls `https://<host>/mcp`, and `<host>` must resolve to `127.0.0.1` or `::1` **for that program** (a private hosts
    file of its systemd unit). A call that goes to the server's public address is refused.
 
 What "same server" means: every local user and process can reach `/mcp` (the token is what stops them), and whatever relays outside
 traffic to Caddy over loopback (an SSH port forward, a tunnel, another local proxy that forwards to port 443) counts as this server.
-A data folder moved from a PC keeps its MCP tokens and switch; they work again once this is on, so revoke what you do not want.
 Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
 ## Resetting every way in

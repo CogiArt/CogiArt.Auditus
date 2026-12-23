@@ -17,8 +17,22 @@ public class CaddyMcpLockGuardTests
 {
     private const string LockImport = "import auditus_mcp";
     private const string AllowlistImport = "import /etc/caddy/auditus-allowlist.caddy";
-    private const string OutsideLock = "not remote_ip 127.0.0.0/8 ::1/128";
-    private const string InsideLock = "remote_ip 127.0.0.0/8 ::1/128";
+    private const string NotAPathBlock =
+        "\t@not_a_path not vars_regexp {http.request.orig_uri} ^/\n\thandle @not_a_path {\n\t\trespond 404 {\n\t\t\tclose\n\t\t}\n\t}\n";
+    private const string DotSegmentsBlock =
+        "\t@dot_segments vars_regexp {http.request.orig_uri.path} (?i)(/|%2f)(\\.|%2e){1,2}(/|%2f|$)\n"
+        + "\thandle @dot_segments {\n\t\trespond 404 {\n\t\t\tclose\n\t\t}\n\t}\n";
+    private const string OutsideBlock =
+        "\t@mcp_elsewhere {\n\t\tpath_regexp (?i)^/+mcp/*$\n\t\tnot remote_ip 127.0.0.0/8 ::1/128\n\t}\n"
+        + "\thandle @mcp_elsewhere {\n\t\trespond 404 {\n\t\t\tclose\n\t\t}\n\t}\n";
+    private const string InsideBlock =
+        "\t@mcp_local {\n\t\tpath_regexp (?i)^/+mcp/*$\n\t\tremote_ip 127.0.0.0/8 ::1/128\n\t}\n"
+        + "\thandle @mcp_local {\n\t\trewrite * /mcp\n\t\timport auditus_upstream\n\t}\n";
+    private const string LockSnippet =
+        "(auditus_mcp) {\n" + NotAPathBlock + "\n" + DotSegmentsBlock + "\n" + OutsideBlock + "\n" + InsideBlock + "}\n";
+    private const string UpstreamSnippet =
+        "(auditus_upstream) {\n\treverse_proxy unix//run/auditus/api.sock {\n\t\theader_up X-Forwarded-For {remote_host}\n"
+        + "\t\theader_up -Forwarded\n\t}\n}\n";
 
     private static string Caddyfile() =>
         File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", "Caddyfile")).ReplaceLineEndings("\n");
@@ -35,22 +49,42 @@ public class CaddyMcpLockGuardTests
         text.IndexOf(LockImport, StringComparison.Ordinal).ShouldBeLessThan(text.IndexOf(AllowlistImport, StringComparison.Ordinal));
     }
 
+    [TestCase(NotAPathBlock)]
+    [TestCase(DotSegmentsBlock)]
+    [TestCase(OutsideBlock)]
+    [TestCase(InsideBlock)]
+    public void Every_matcher_stands_with_its_whole_handle_block(string block)
+    {
+        Directives().ShouldContain(block, Case.Sensitive);
+    }
+
     [Test]
-    public void The_lock_judges_the_connection_address_and_the_proxy_overwrites_the_forwarded_header()
+    public void The_lock_snippet_is_exactly_these_blocks_in_this_order()
+    {
+        Directives().ShouldContain(LockSnippet, Case.Sensitive);
+    }
+
+    [Test]
+    public void The_proxy_overwrites_the_forwarded_header_and_no_setting_believes_one()
     {
         var text = Directives();
 
-        text.ShouldContain(OutsideLock);
-        text.ShouldContain(InsideLock);
-        text.ShouldContain("header_up X-Forwarded-For {remote_host}");
+        text.ShouldContain(UpstreamSnippet, Case.Sensitive);
         text.ShouldNotContain("client_ip");
         text.ShouldNotContain("trusted_proxies");
     }
 
-    [Test]
-    public void The_loopback_way_forwards_only_the_literal_path()
+    [TestCase("x:http://auditus.example.org/mcp")]
+    [TestCase("http://auditus.example.org/mcp")]
+    [TestCase("mcp")]
+    [TestCase("*")]
+    public void A_request_target_without_a_leading_slash_is_refused(string target)
     {
-        Directives().ShouldContain("rewrite * /mcp\n\t\timport auditus_upstream");
+        var pattern = Regex.Match(Directives(), @"not vars_regexp \{http\.request\.orig_uri\} (\S+)").Groups[1].Value;
+
+        pattern.ShouldNotBeEmpty();
+        Regex.IsMatch(target, pattern).ShouldBeFalse();
+        Regex.IsMatch("/mcp", pattern).ShouldBeTrue();
     }
 
     [TestCase("/x%2Fy/../mcp", true)]
