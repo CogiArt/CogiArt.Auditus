@@ -1,6 +1,6 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 # Copies the committed helper contract of CogiArt Auditus byte for byte and writes SOURCE, SHA256SUMS and GITBLOBS.
-param([string]$Commit = '9ad73670ce7bcabe91c8386a6248cb2f3f3674bc',
+param([string]$Commit = '2364029120219edc6a2845f3a1c37a0f9fd84001',
       [string]$AuditusRepo = (Join-Path $PSScriptRoot '..\..'))
 $ErrorActionPreference = 'Stop'
 $target = Join-Path $PSScriptRoot '..\contract'

@@ -68,7 +68,7 @@ func TestEveryCopyHasAuditusGitBlobID(t *testing.T) {
 
 func TestTheSourceIsThePinnedAuditusCommit(t *testing.T) {
 	source, _ := Files.ReadFile("SOURCE")
-	if strings.TrimSpace(string(source)) != "9ad73670ce7bcabe91c8386a6248cb2f3f3674bc" {
+	if strings.TrimSpace(string(source)) != "2364029120219edc6a2845f3a1c37a0f9fd84001" {
 		t.Fatalf("contract source is %q", source)
 	}
 }
