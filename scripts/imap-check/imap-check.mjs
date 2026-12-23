@@ -3,7 +3,8 @@
 /**
  * Reads invented mails through the real IMAP path: starts the built Auditus against the mail server of setup.sh, with certificate
  * checks fully on (Auditus only gets the test authority as its trusted authority, by SSL_CERT_FILE), and checks what arrives. The
- * language model is a fixed answer inside this script; no key, no outside connection, no real mail. Prints results only.
+ * language model is a fixed answer inside this script; no key and no real mail. A relay breaks the connection inside a large mail, to
+ * see that nothing is lost. Prints results only.
  * @param work - first argument: the work folder of setup.sh
  * @param dll - second argument: the built CogiArt.Auditus.Api.dll
  * @param contentRoot - third argument: the project folder of the API
@@ -12,9 +13,11 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
+import tls from 'node:tls';
 
 const [work, dll, contentRoot] = process.argv.slice(2);
 const { MAIL_PASSWORD: mailPassword, CRL_PORT: crlPort, DATABASE: database, PGURL: databaseUrl } = process.env;
@@ -30,6 +33,13 @@ const Mailbox = 'invented';
 const GoodHost = 'mail.test';
 const ImapsPort = 993;
 const StartTlsPort = 143;
+const AttachmentMailbox = 'attachments';
+const RelayAddress = '127.0.0.2';
+const RelayPort = 5294;
+const AttachmentBytes = 3 * 1024 * 1024;
+const CutAfterBytes = 1024 * 1024;
+const KillAfterMs = 10_000;
+const Markers = ['ERSTEMAIL', 'ZWEITEMAIL', 'DRITTEMAIL', 'VIERTEMAIL', 'FUENFTEMAIL', 'SECHSTEMAIL'];
 const apiLogFile = path.join(work, 'auditus.log');
 const ownerPassword = randomBytes(24).toString('base64url');
 
@@ -63,7 +73,7 @@ async function answerModel(request, response) {
   const body = JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
   const text = (body.messages ?? []).map((message) => (typeof message.content === 'string' ? message.content : JSON.stringify(message.content))).join('\n');
   prompts.push(text);
-  const marker = ['ERSTEMAIL', 'ZWEITEMAIL', 'DRITTEMAIL'].find((candidate) => text.includes(candidate)) ?? 'UNBEKANNT';
+  const marker = Markers.find((candidate) => text.includes(candidate)) ?? 'UNBEKANNT';
   const message = { role: 'assistant', content: note(marker) };
   return reply({
     id: 'check', object: 'chat.completion', created: Math.floor(Date.now() / 1000), model: ModelId,
@@ -103,13 +113,68 @@ async function waitForHealth(child) {
   throw new Error('Auditus did not become healthy');
 }
 
+/** The certificates each address really serves, seen by a client other than Auditus: so a refusal below has the claimed reason. */
+function certificateProblem(host) {
+  const authority = path.join(work, 'pki', 'trusted');
+  const trust = { ca: readFileSync(path.join(authority, 'ca.pem')), crl: readFileSync(path.join(authority, 'ca.crl.pem')) };
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect({ host, port: ImapsPort, servername: host, ...trust, rejectUnauthorized: false }, () => {
+      const error = socket.authorizationError;
+      socket.destroy();
+      resolve(error ? (error.code ?? String(error)) : 'none');
+    });
+    socket.on('error', reject);
+  });
+}
+
+function startTlsProblem(host) {
+  const args = ['s_client', '-starttls', 'imap', '-connect', `${host}:${StartTlsPort}`, '-servername', host, '-CAfile', path.join(work, 'pki', 'trusted', 'ca.pem')];
+  return /Verify return code: (\d+)/.exec(execFileSync('openssl', args, { input: '', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }))?.[1];
+}
+
+/** Passes the encrypted bytes on unread and, when armed, breaks the connection in the middle of a large mail. */
+const relay = { cut: null, cuts: 0 };
+function startRelay() {
+  return new Promise((resolve) => {
+    const server = net.createServer((client) => {
+      const upstream = net.connect(ImapsPort, RelayAddress);
+      let received = 0;
+      upstream.on('data', (chunk) => {
+        received += chunk.length;
+        if (relay.cut && received > CutAfterBytes) {
+          relay.cuts++;
+          if (relay.cut === 'reset') client.resetAndDestroy();
+          else client.destroy();
+          upstream.destroy();
+          return;
+        }
+        if (!client.write(chunk)) {
+          upstream.pause();
+          client.once('drain', () => upstream.resume());
+        }
+      });
+      client.on('data', (chunk) => upstream.write(chunk));
+      for (const [from, to] of [[client, upstream], [upstream, client]]) {
+        from.on('error', () => to.destroy());
+        from.on('close', () => to.destroy());
+      }
+    });
+    server.listen(RelayPort, RelayAddress, () => resolve(server));
+  });
+}
+
+const mailFiles = (mailbox, part) => {
+  const folder = path.join(work, 'mail', mailbox, part);
+  return existsSync(folder) ? readdirSync(folder) : [];
+};
+
 let delivered = 0;
-function deliver(lines, ageDays = 0) {
-  const folder = path.join(work, 'mail', Mailbox);
+function deliver(lines, { ageDays = 0, mailbox = Mailbox } = {}) {
+  const folder = path.join(work, 'mail', mailbox);
   for (const part of ['new', 'cur', 'tmp']) mkdirSync(path.join(folder, part), { recursive: true });
   const when = new Date(Date.now() - ageDays * DayMs);
-  const file = path.join(folder, 'new', `${Math.floor(when.getTime() / 1000)}.M${++delivered}P1.check`);
-  const head = [`Date: ${when.toUTCString().replace('GMT', '+0000')}`, `Message-ID: <check-${delivered}@example.org>`, `To: ${Mailbox}@example.com`, 'MIME-Version: 1.0'];
+  const file = path.join(folder, 'new', `${Math.floor(when.getTime() / 1000)}.M${String(++delivered).padStart(6, '0')}P1.check`);
+  const head = [`Date: ${when.toUTCString().replace('GMT', '+0000')}`, `Message-ID: <check-${delivered}@example.org>`, `To: ${mailbox}@example.com`, 'MIME-Version: 1.0'];
   writeFileSync(file, Buffer.from([...head, ...lines].join('\r\n') + '\r\n', 'latin1'));
   utimesSync(file, when, when);
 }
@@ -125,6 +190,18 @@ const alternativeMail = (marker) => [
   '--teil', 'Content-Type: text/html; charset=iso-8859-1', '', `<p>${marker} HTML</p>`, '--teil--',
 ];
 
+const base64Lines = (buffer) => buffer.toString('base64').match(/.{1,76}/g);
+const attachmentHead = (type, name) => ['--teil', `Content-Type: ${type}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`];
+const attachmentMail = (marker, text) => [
+  'From: Petra Musterfeld <petra@example.net>', `Subject: ${marker} Unterlagen`, 'Content-Type: multipart/mixed; boundary="teil"', '',
+  ...(text ? ['--teil', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', base64Text(text)] : []),
+  ...attachmentHead('application/pdf', 'plan.pdf'), 'Content-Transfer-Encoding: base64', '',
+  ...base64Lines(text ? Buffer.concat([Buffer.from('ANHANGPDF '), randomBytes(AttachmentBytes)]) : Buffer.from('ANHANGPDF')),
+  ...attachmentHead('text/plain', 'notiz.txt'), '', 'ANHANGTEXT Dieser Text steht nur im Anhang.',
+  ...attachmentHead('message/rfc822', 'weiter.eml'), '', 'From: Dritte Person <dritte@example.net>', 'Subject: ANHANGMAIL', '', 'ANHANGMAIL Text der angehaengten Mail.',
+  '--teil--',
+];
+
 async function testAccount({ host, port = ImapsPort, useSsl = true, password = mailPassword, user = Mailbox }) {
   const id = await api('POST', '/api/source-accounts', { displayName: 'IMAP check', host, port, useSsl, userName: user, password });
   const result = await api('POST', `/api/source-accounts/${id}/test`);
@@ -137,10 +214,55 @@ async function refused(text, kind, account) {
   await api('DELETE', `/api/source-accounts/${id}`);
 }
 
+async function accountOf(user) {
+  return (await api('GET', '/api/source-accounts')).find((account) => account.userName === user);
+}
+
+const promptsWith = (marker) => prompts.filter((text) => text.includes(marker)).length;
+
+async function runWithAttachments() {
+  const mailbox = AttachmentMailbox;
+  deliver(plainMail('VIERTEMAIL', 'VIERTEMAIL Kurze Frage vor der grossen Mail, bitte um Antwort.'), { mailbox });
+  deliver(attachmentMail('FUENFTEMAIL', 'FUENFTEMAIL Anbei die Pläne, bitte bis Montag prüfen.'), { mailbox });
+  deliver(attachmentMail('SECHSTEMAIL', ''), { mailbox });
+  const account = await testAccount({ host: GoodHost, port: RelayPort, user: mailbox });
+  check(account.result.ok && account.result.messageCount === 3, `mailbox with attachments connects, messages: ${account.result.messageCount} (${account.result.kind})`);
+
+  for (const [index, cut] of ['close', 'reset'].entries()) {
+    relay.cut = cut;
+    const broken = await api('POST', '/api/pipeline/run');
+    const state = await accountOf(mailbox);
+    check(relay.cuts === index + 1, `the connection really broke inside the large mail (${cut})`);
+    check(broken.fetched === 0 && broken.distilled === 0 && Boolean(state.lastError), `broken read (${cut}) makes no note and is shown on the account: ${state.lastError}`);
+    check(!(await accountOf(Mailbox)).lastError, 'the other mailbox is not affected');
+  }
+  check(promptsWith('VIERTEMAIL') === 0, 'nothing of a broken read reaches the model');
+
+  relay.cut = null;
+  const whole = await api('POST', '/api/pipeline/run');
+  check(whole.fetched === 3 && whole.distilled === 3 && whole.failed === 0, `the next read brings every mail: fetched ${whole.fetched}, notes ${whole.distilled}, failed ${whole.failed}`);
+  check(!(await accountOf(mailbox)).lastError, 'the error on the account is gone');
+  const again = await api('POST', '/api/pipeline/run');
+  check(again.fetched === 0 && !(await accountOf(mailbox)).lastError, `nothing is read twice after the break: fetched ${again.fetched}`);
+  check(['VIERTEMAIL', 'FUENFTEMAIL', 'SECHSTEMAIL'].every((marker) => promptsWith(marker) === 1), 'every mail went to the model exactly once');
+  check(prompts.some((text) => text.includes('Anbei die Pläne, bitte bis Montag prüfen')), 'the text next to an attachment reaches the model');
+  check(['ANHANGPDF', Buffer.from('ANHANGPDF').toString('base64'), 'ANHANGTEXT', 'ANHANGMAIL'].every((word) => promptsWith(word) === 0), 'no content of an attachment reaches the model');
+}
+
 async function run() {
+  const served = { [GoodHost]: 'none', 'wrong-name.test': 'ERR_TLS_CERT_ALTNAME_INVALID', 'unknown-authority.test': 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'expired.test': 'CERT_HAS_EXPIRED', 'revoked.test': 'CERT_REVOKED' };
+  for (const [host, expected] of Object.entries(served)) {
+    const found = await certificateProblem(host);
+    check(found === expected, `test server: ${host} serves the intended certificate, problem: ${found}`);
+  }
+  const code = startTlsProblem('unknown-authority.test');
+  check(code === '20' || code === '21', `test server: unknown authority on STARTTLS, OpenSSL code ${code}`);
+  check(startTlsProblem(GoodHost) === '0', 'test server: good certificate on STARTTLS');
+
+
   deliver(plainMail('ERSTEMAIL', 'ERSTEMAIL Grüezi, haben Sie nächste Woche Zeit für die Wärmepumpe?'));
   deliver(alternativeMail('ZWEITEMAIL'));
-  deliver(plainMail('ALTEMAIL', 'ALTEMAIL Diese Mail ist zu alt.'), OldMailAgeDays);
+  deliver(plainMail('ALTEMAIL', 'ALTEMAIL Diese Mail ist zu alt.'), { ageDays: OldMailAgeDays });
 
   await api('POST', '/api/session/setup', { password: ownerPassword });
   await api('POST', '/api/llm/providers', {
@@ -171,26 +293,28 @@ async function run() {
   check(!prompts.some((text) => text.includes('ALTEMAIL')), 'the old mail never reaches the model');
 
   const second = await api('POST', '/api/pipeline/run');
-  check(second.fetched === 0 && second.distilled === 0, `second pass reads nothing twice: fetched ${second.fetched}`);
+  check(second.fetched === 0 && second.distilled === 0 && !(await accountOf(Mailbox)).lastError, `second pass reads nothing twice: fetched ${second.fetched}`);
   deliver(plainMail('DRITTEMAIL', 'DRITTEMAIL Noch eine Frage zur Rechnung, bitte um Antwort.'));
   const third = await api('POST', '/api/pipeline/run');
   check(third.fetched === 1 && third.distilled === 1, `new mail is found: fetched ${third.fetched}, notes ${third.distilled}`);
 
-  const { items } = await api('GET', '/api/notes?sort=Received&pageSize=100');
-  check(items.length === 3, `notes in the list: ${items.length}`);
-  check(items.some((item) => item.subject === 'ERSTEMAIL Anfrage für Zürich'), 'an encoded subject is shown decoded');
-
-  const [stored] = await api('GET', '/api/source-accounts');
+  const stored = await accountOf(Mailbox);
   check(!stored.lastError && Boolean(stored.lastSyncUtc), 'the account shows a successful read and no error');
 
-  const files = ['new', 'cur'].flatMap((part) => readdirSync(path.join(work, 'mail', Mailbox, part)));
-  check(files.length === 4, `every mail is still in the mailbox: ${files.length}`);
-  check(files.every((file) => !/:2,.+/.test(file)), 'no mail was marked as read, answered or deleted');
+  await runWithAttachments();
 
-  const rows = execFileSync('psql', [databaseUrl, '-At', '-c', 'select row_to_json(a) from source_account a'], { encoding: 'utf8' });
-  const secrets = [mailPassword, Buffer.from(mailPassword).toString('base64'), ownerPassword];
+  const { items } = await api('GET', '/api/notes?sort=Received&pageSize=100');
+  check(items.length === Markers.length, `notes in the list: ${items.length}`);
+  check(items.some((item) => item.subject === 'ERSTEMAIL Anfrage für Zürich'), 'an encoded subject is shown decoded');
+
+  const untouched = [Mailbox, AttachmentMailbox].map((mailbox) => mailFiles(mailbox, 'new').length);
+  check(untouched.join() === '4,3', `every mail is still in its mailbox: ${untouched.join(' and ')}`);
+  check([Mailbox, AttachmentMailbox].every((mailbox) => mailFiles(mailbox, 'cur').length === 0), 'the mailboxes were only opened for reading: no mail was marked or even moved out of "new"');
+
+  const rows = execFileSync('psql', [databaseUrl, '-At', '-c', "select database_to_xml(true, false, '')"], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const secrets = [mailPassword, ownerPassword].flatMap((secret) => [secret, Buffer.from(secret).toString('base64'), Buffer.from(secret).toString('hex')]);
   const log = readFileSync(apiLogFile, 'utf8');
-  check(rows.includes(GoodHost) && !secrets.some((secret) => rows.includes(secret)), 'the mailbox password is not readable in the database');
+  check(rows.includes(GoodHost) && !secrets.some((secret) => rows.includes(secret)), 'no password is readable in any table');
   check(log.length > 0 && !secrets.some((secret) => log.includes(secret)), 'no password is in the log');
 }
 
@@ -201,6 +325,7 @@ const servers = [
     revocationListReads++;
     response.writeHead(200, { 'content-type': 'application/pkix-crl' }).end(crl);
   }),
+  await startRelay(),
 ];
 const logHandle = openSync(apiLogFile, 'w');
 const auditus = spawn('dotnet', [
@@ -217,8 +342,9 @@ try {
   console.log(`exception types in the log: ${[...new Set(types)].join(', ') || 'none'}`);
 } finally {
   auditus.kill('SIGTERM');
+  setTimeout(() => auditus.kill('SIGKILL'), KillAfterMs).unref();
   for (const server of servers) server.close();
-  servers.forEach((server) => server.closeAllConnections());
+  servers.forEach((server) => server.closeAllConnections?.());
   closeSync(logHandle);
 }
 
