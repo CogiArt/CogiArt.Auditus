@@ -19,7 +19,7 @@ const CREATE_CODE_BUTTON = '#kc-app-link-create';
   imports: [KcAppLinkClientsCardComponent, RouterLink, TranslateModule],
   providers: [OwnerNotificationSettingsPageService],
   templateUrl: './connected-apps.component.html',
-  styles: ':host { display: block; }',
+  styleUrl: './connected-apps.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectedAppsComponent {
