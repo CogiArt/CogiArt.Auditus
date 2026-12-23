@@ -8,6 +8,7 @@
  * @param busy - Another card command or a turn is running; the commands are disabled
  */
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { actionStateKey, actionTextKey } from '../../../domain/helpers/assistant-action.helper';
@@ -17,6 +18,7 @@ import { ASSISTANT_ACTION_CARD_ICONS } from './assistant-action-card-icons.const
 
 @Component({
   selector: 'app-assistant-action-card',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule, FaIconComponent, IconCommandDirective],
   templateUrl: './assistant-action-card.component.html',
   styleUrl: './assistant-action-card.component.scss',

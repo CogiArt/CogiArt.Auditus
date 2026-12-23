@@ -17,6 +17,7 @@
  * @param file - The ZIP file the owner chose; set by configure()
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { ChannelPluginInstallService } from '../../../../application/channel-plugins/channel-plugin-install.service';
@@ -35,6 +36,7 @@ const CONFIRM_DOWNGRADE_KEY = 'channel-plugins.preview.confirm-downgrade';
 
 @Component({
   selector: 'app-plugin-install-dialog',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule, ExplanationComponent],
   providers: [ChannelPluginInstallService],
   templateUrl: './plugin-install-dialog.component.html',

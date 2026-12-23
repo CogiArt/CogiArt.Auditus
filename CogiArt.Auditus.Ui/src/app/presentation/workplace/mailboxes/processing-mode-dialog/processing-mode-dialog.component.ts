@@ -27,6 +27,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -75,6 +76,7 @@ const CHAT_KINDS: readonly SourceKind[] = [SLACK_KIND, TELEGRAM_KIND, MASTODON_K
 
 @Component({
   selector: 'app-processing-mode-dialog',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule, ProcessingModeChoiceComponent, BotMessagesSwitchComponent],
   templateUrl: './processing-mode-dialog.component.html',
   styleUrl: './processing-mode-dialog.component.scss',

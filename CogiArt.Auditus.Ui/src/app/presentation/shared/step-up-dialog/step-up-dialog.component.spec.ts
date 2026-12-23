@@ -10,6 +10,7 @@ import { BundledTranslateLoader } from '../../../testing/bundled-translate-loade
 import { BrowserPasskeyService } from '../../../infrastructure/webauthn/browser-passkey.service';
 import { SessionService } from '../../../application/session/session.service';
 import { StepUpDialogComponent } from './step-up-dialog.component';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 describe('StepUpDialogComponent', () => {
   let fixture: ComponentFixture<StepUpDialogComponent>;
@@ -156,5 +157,13 @@ describe('StepUpDialogComponent', () => {
     expect((host.querySelector('#step-up-hint')?.textContent ?? '').trim()).toContain('No authenticator app is connected');
     await submit();
     http.expectNone('/api/session/step-up');
+  });
+
+  it('refuses a held Enter in the password field, so nothing is submitted', async () => {
+    await create(false);
+    await type('step-up-password', 'correct horse battery');
+
+    expect(pressEnter(input('step-up-password'), true)).toBe(false);
+    expect(pressEnter(input('step-up-password'))).toBe(true);
   });
 });

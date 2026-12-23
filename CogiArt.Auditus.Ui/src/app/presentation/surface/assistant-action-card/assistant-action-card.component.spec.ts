@@ -5,6 +5,7 @@ import { AssistantActionCard } from '../../../domain/models/assistant/assistant-
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantActionCardComponent } from './assistant-action-card.component';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 const pending: AssistantActionCard = {
   pendingId: 'p-1',
@@ -81,5 +82,21 @@ describe('AssistantActionCardComponent', () => {
     expect(element.querySelector('.action-confirm')).toBeNull();
     (element.querySelector('.action-undo') as HTMLButtonElement).click();
     expect(undone).toHaveBeenCalledTimes(1);
+  });
+
+  it('neither confirms nor cancels nor undoes with a held Enter', async () => {
+    const confirmed = vi.fn();
+    const cancelled = vi.fn();
+    const undone = vi.fn();
+    fixture.componentInstance.confirmed.subscribe(confirmed);
+    fixture.componentInstance.cancelled.subscribe(cancelled);
+    fixture.componentInstance.undone.subscribe(undone);
+    const element = await render({ ...pending, canUndo: true });
+
+    for (const selector of ['.action-confirm', '.action-cancel', '.action-undo']) pressEnter(element.querySelector(selector) as HTMLButtonElement, true);
+    expect([confirmed, cancelled, undone].flatMap((spy) => spy.mock.calls)).toEqual([]);
+
+    pressEnter(element.querySelector('.action-confirm') as HTMLButtonElement);
+    expect(confirmed).toHaveBeenCalledTimes(1);
   });
 });

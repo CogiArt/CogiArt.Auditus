@@ -8,6 +8,7 @@ import { settle, textOf, typeInto } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { HideSenderDialogComponent } from './hide-sender-dialog.component';
 import { HideSenderTarget } from './hide-sender-target.interface';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 const URL = '/api/sender-block-rules';
 const TARGET: HideSenderTarget = { messageRefId: 'ref-1', senderAddress: 'jobs-noreply@LinkedIn.com', offersDone: true, knownService: false, senderVerified: true };
@@ -255,5 +256,17 @@ describe('HideSenderDialogComponent', () => {
 
     expect(activeModal.dismiss).toHaveBeenCalled();
     http.expectNone(URL);
+  });
+
+  describe('a held key', () => {
+    it('submits nothing from the word field or the confirm button, so no rule is made', async () => {
+      await open();
+
+      expect(pressEnter(el('#hide-sender-subject'), true)).toBe(false);
+      expect(pressEnter(el('#hide-sender-confirm'), true)).toBe(false);
+      await settle(fixture);
+
+      http.expectNone({ method: 'POST', url: URL });
+    });
   });
 });

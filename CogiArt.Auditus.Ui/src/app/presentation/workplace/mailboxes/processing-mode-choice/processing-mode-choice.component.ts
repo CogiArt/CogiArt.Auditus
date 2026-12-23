@@ -16,6 +16,7 @@
  * @param distillHintKey - i18n key of the sentence under "summarise with AI" (what this kind of account sends to the AI provider)
  */
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { DISTILL_MODE, NOTIFY_ONLY_MODE } from '../../../../domain/constants/source-kinds.constants';
 import { SourceProcessingMode } from '../../../../domain/models/mailboxes/source-processing-mode.type';
@@ -24,6 +25,7 @@ import { ExplanationComponent } from '../../../shared/explanation/explanation.co
 
 @Component({
   selector: 'app-processing-mode-choice',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule, ExplanationComponent],
   templateUrl: './processing-mode-choice.component.html',
   styleUrl: './processing-mode-choice.component.scss',

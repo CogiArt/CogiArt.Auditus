@@ -10,6 +10,7 @@ import { englishTranslation, useEnglish } from '../../../../testing/translation.
 import { ToastService } from '../../../toast/toast.service';
 import { ProcessingModeDialogComponent } from './processing-mode-dialog.component';
 import { ProcessingModeTarget } from './processing-mode-target.interface';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 const PUT = '/api/source-accounts/s-1/processing-mode';
 const LIST = '/api/source-accounts';
@@ -576,5 +577,15 @@ describe('ProcessingModeDialogComponent', () => {
     fixture.destroy();
 
     expect(request.cancelled).toBe(true);
+  });
+
+  it('saves nothing with a held Enter on the save button or in the form', async () => {
+    await open();
+
+    expect(pressEnter(el('#processing-mode-submit'), true)).toBe(false);
+    expect(pressEnter(input('processing-mode-preview'), true)).toBe(false);
+    await settle(fixture);
+
+    http.expectNone({ method: 'PUT', url: PUT });
   });
 });

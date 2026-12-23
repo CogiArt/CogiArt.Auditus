@@ -6,6 +6,7 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 describe('ConfirmDialogComponent', () => {
   const create = () => {
@@ -47,5 +48,16 @@ describe('ConfirmDialogComponent', () => {
 
     expect(activeModal.dismiss).toHaveBeenCalledTimes(1);
     expect(activeModal.close).not.toHaveBeenCalled();
+  });
+
+  it('does not confirm with an Enter that was held when the focus arrived, and confirms with a fresh one', () => {
+    const { activeModal, host } = create();
+    const confirm = host.querySelector('.btn-danger') as HTMLButtonElement;
+
+    pressEnter(confirm, true);
+    expect(activeModal.close).not.toHaveBeenCalled();
+
+    pressEnter(confirm);
+    expect(activeModal.close).toHaveBeenCalledWith(true);
   });
 });

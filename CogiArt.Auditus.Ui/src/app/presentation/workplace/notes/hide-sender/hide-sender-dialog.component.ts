@@ -25,6 +25,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -41,6 +42,7 @@ const NO_TARGET: HideSenderTarget = { messageRefId: '', senderAddress: '', offer
 
 @Component({
   selector: 'app-hide-sender-dialog',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule],
   providers: [SenderBlockAddService],
   templateUrl: './hide-sender-dialog.component.html',

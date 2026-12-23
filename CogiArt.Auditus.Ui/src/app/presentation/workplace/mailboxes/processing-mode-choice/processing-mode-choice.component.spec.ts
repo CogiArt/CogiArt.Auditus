@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { settle, textOf } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { ProcessingModeChoiceComponent } from './processing-mode-choice.component';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 describe('ProcessingModeChoiceComponent', () => {
   let fixture: ComponentFixture<ProcessingModeChoiceComponent>;
@@ -100,5 +101,11 @@ describe('ProcessingModeChoiceComponent', () => {
 
     expect((host.querySelector('fieldset') as HTMLFieldSetElement).disabled).toBe(true);
     expect(input('test-preview').disabled).toBe(true);
+  });
+
+  it('lets no held Enter through to a surrounding form', async () => {
+    await show();
+
+    for (const id of ['test-distill', 'test-notify-only', 'test-preview']) expect(pressEnter(input(id), true)).toBe(false);
   });
 });

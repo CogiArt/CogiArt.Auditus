@@ -14,6 +14,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -39,6 +40,7 @@ import { UsernameHintComponent } from '../username-hint/username-hint.component'
 
 @Component({
   selector: 'app-step-up-dialog',
+  hostDirectives: [KcRefuseHeldKeyDirective],
   imports: [TranslateModule, PasswordInputComponent, CodeInputComponent, UsernameHintComponent],
   templateUrl: './step-up-dialog.component.html',
   styleUrl: './step-up-dialog.component.scss',

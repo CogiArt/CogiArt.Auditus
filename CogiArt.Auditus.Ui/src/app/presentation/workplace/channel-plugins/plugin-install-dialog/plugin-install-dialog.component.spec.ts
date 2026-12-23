@@ -9,6 +9,7 @@ import { answerChannelPluginReads, pluginOf, textOfBlob, zipFileOf, zipTextFileO
 import { settle, textOf } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { PluginInstallDialogComponent } from './plugin-install-dialog.component';
+import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
 const PREVIEW_URL = '/api/channel-plugins/preview';
 const INSTALL_URL = '/api/channel-plugins';
@@ -277,5 +278,14 @@ describe('PluginInstallDialogComponent', () => {
     el<HTMLButtonElement>('#plugin-install-cancel').click();
     await settle(fixture);
     expect(activeModal.dismiss).toHaveBeenCalled();
+  });
+
+  it('installs nothing with an Enter that was held when the focus arrived', async () => {
+    await showPreview();
+
+    expect(pressEnter(el('#plugin-install-confirm'), true)).toBe(false);
+    await settle(fixture);
+
+    http.expectNone({ method: 'POST', url: INSTALL_URL });
   });
 });
