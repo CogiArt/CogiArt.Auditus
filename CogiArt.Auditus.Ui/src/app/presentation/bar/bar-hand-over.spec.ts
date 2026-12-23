@@ -6,10 +6,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Injector, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { KC_HANDOVER_ID, KcBarFieldDirective, KcBarOrigin } from '@cogiart/common/bar';
-import { beforeInput, inputEvent } from '@cogiart/common/bar/testing/input-events.testing';
+import { KC_HANDOVER_ID, KcBarComponent, KcBarFieldDirective, KcBarOrigin } from '@cogiart/common/bar';
+import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing/input-events.testing';
 import { KcShellBridgeService } from '@cogiart/common/core';
 import { SpeechInputController } from '@cogiart/common/speech/input/speech-input.controller';
+import { AudioCaptureService } from '@cogiart/common/speech/media/audio-capture.service';
+import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
+import { MicrophoneProbe } from '@cogiart/common/speech/shared/microphone-probe.type';
 import { FakeShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
 import { AssistantSpeechService } from '../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
@@ -21,6 +24,7 @@ import { AssistantStreamEvent } from '../../domain/models/assistant/assistant-st
 import { DataAssistantStreamService } from '../../infrastructure/api/data-assistant-stream.service';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
 import { settle } from '../../testing/dom.testing';
+import { fakeAudioCapture } from '../../testing/fake-audio-capture.testing';
 import { FakeBroadcast } from '../../testing/fake-broadcast.testing';
 import { speechTesting } from '../../testing/speech.testing';
 import { englishTranslation, useEnglish } from '../../testing/translation.testing';
@@ -203,6 +207,11 @@ describe('BarComponent: role recognition and hand-over', () => {
         englishTranslation(),
         ...speechTesting(),
         { provide: KC_HANDOVER_ID, useValue: () => HAND_OVER_ID },
+        { provide: AudioCaptureService, useValue: fakeAudioCapture() },
+        {
+          provide: MicrophoneAccessService,
+          useValue: { probe: vi.fn(async (): Promise<MicrophoneProbe> => 'ok'), microphoneGranted: vi.fn(async () => false) },
+        },
         {
           provide: KcShellBridgeService,
           useFactory: () =>
@@ -258,6 +267,47 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(roleButton()).not.toBeNull();
       expect(sentHandOvers()).toEqual([]);
       expect(switches()).toEqual([]);
+    });
+
+    it('does not read pasted text', async () => {
+      await ready();
+      field().dispatchEvent(pasteEvent(FOR_DICTOR));
+      field().value = FOR_DICTOR;
+      field().dispatchEvent(inputEvent('insertFromPaste', null));
+      await pause();
+
+      expect(shownRole()).toBe('listen');
+    });
+
+    it('applies no result while an input method composes', async () => {
+      await ready();
+      field().dispatchEvent(new CompositionEvent('compositionstart'));
+      await typeInField(FOR_DICTOR);
+      expect(shownRole()).toBe('listen');
+
+      field().dispatchEvent(new CompositionEvent('compositionend', { data: '' }));
+      await pause();
+
+      expect(shownRole()).toBe('write');
+    });
+
+    it('follows a dictated opening with its icon', async () => {
+      await ready();
+      const bar = fixture.debugElement.query(By.directive(KcBarComponent)).componentInstance as KcBarComponent;
+      bar.dictated.emit({ text: `${FOR_DICTOR.trim()}.`, origin: KcBarOrigin.DICTATED, beforeCleanup: null });
+      await pause();
+
+      expect(shownRole()).toBe('write');
+    });
+
+    it('offers the click while a recording runs, also with an empty field and a shell that cannot switch', async () => {
+      await ready({}, fakeShell(2));
+      const mic = fixture.debugElement.injector.get(SpeechInputController);
+      mic.toggle();
+      await pause();
+
+      expect(mic.phase()).toBe('recording');
+      expect(roleButton()).not.toBeNull();
     });
 
     it('goes back to its own role when the field is emptied', async () => {
