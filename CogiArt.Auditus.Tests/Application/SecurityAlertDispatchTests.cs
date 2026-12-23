@@ -164,6 +164,33 @@ public class SecurityAlertDispatchTests
     }
 
     [Test]
+    public async Task A_connected_app_goes_out_on_its_own_when_other_changes_have_used_up_their_limit()
+    {
+        for (var index = 0; index < SecurityAlertRules.MaxChangeAlertsPerWindow; index++)
+        {
+            var floodedAt = Utc(7, 40).AddMinutes(index);
+            _store.Rows.Add(new OwnerNotificationEvent
+            {
+                Id = Guid.NewGuid(),
+                Kind = OwnerNotificationKind.Security,
+                SubjectKey = SecurityAlertKey.ChangePrefix + Guid.NewGuid().ToString("N"),
+                ConditionSinceUtc = floodedAt,
+                DueUtc = floodedAt,
+                ReportedUtc = floodedAt,
+                ResolvedUtc = floodedAt,
+            });
+        }
+
+        Log(SignInEventKind.SignOutEverywhere, SignInEventOutcome.Succeeded, null, Utc(8, 0));
+        var connected = Log(SignInEventKind.AppConnected, SignInEventOutcome.Succeeded, null, Utc(8, 1));
+        GoTo(8, 5);
+
+        await TickAsync();
+
+        _channel.Texts.ShouldBe([Expected(connected)]);
+    }
+
+    [Test]
     public async Task Reminders_and_cancels_of_the_recovery_way_are_never_folded_even_beyond_the_limit()
     {
         var rows = new List<SignInEvent>();

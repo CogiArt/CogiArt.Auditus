@@ -13,6 +13,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
@@ -214,6 +215,24 @@ public class AppLinkSourceApiTests
         var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
 
         (await _client.DeleteAsync($"{ClientsPath}/{grant.LinkId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
+        fetched.Answer.Content.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task After_a_reset_of_the_sign_in_the_connected_app_is_told_that_it_is_disconnected()
+    {
+        await AddProviderAsync();
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        var linked = new AppLinkSourceClient(BareClients());
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
+        }
 
         var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);

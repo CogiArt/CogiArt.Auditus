@@ -582,5 +582,6 @@ Auditus switches on `AppLink.SourceEnabled` only. Own parts: the reader over its
 exception for the exchange, and the card in the AI section (its step-up runs through `freshSignInInterceptor`; the library's own
 step-up form is never shown, its sign-in routes do not exist here). The source stays on even without an address a linked app could
 reach (the library refuses a model with the table and the source off); such an installation creates no codes. Open for the security
-review: a sign-in reset or "sign out everywhere" does not disconnect connected apps. A reset does delete the MCP tokens
-(they hang on the owner row), `app_link_client` has no such key and survives it.
+review: a sign-in reset marks every connected app revoked (in the same statement) and deletes a waiting code; "sign out
+everywhere" and a password change delete only a waiting code, connected apps stay until the owner disconnects them. A newly
+connected app is an alert that is not folded into a summary.

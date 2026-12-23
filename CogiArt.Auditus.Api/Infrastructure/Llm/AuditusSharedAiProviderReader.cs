@@ -10,8 +10,8 @@ using Microsoft.Extensions.Options;
 namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 
 /// <summary>
-/// The library's AppLink port over Auditus' own provider tables: every stored provider with its key in plain text and its models; the
-/// library decides what travels and seals it. A key that cannot be decrypted throws and so fails the whole read: a provider handed over
+/// The library's AppLink port over Auditus' own provider tables: every stored provider with its models, and the key in plain text of
+/// each one that is switched on and needs a key; the library decides what travels and seals it. Such a key that cannot be decrypted throws and so fails the whole read: a provider handed over
 /// without its key would lose the key in every linked app.
 /// </summary>
 /// <param name="settings">The stored providers and models</param>
