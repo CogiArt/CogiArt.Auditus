@@ -38,11 +38,14 @@ public sealed class AuditusSharedAiProviderReader(
         };
     }
 
+    private static bool SendsKey(LlmProviderSetting provider) =>
+        provider.IsEnabled && provider.RequiresApiKey && !string.IsNullOrEmpty(provider.ProtectedApiKey);
+
     private SharedAiProvider Shared(LlmProviderSetting provider, IEnumerable<LlmModelSetting> models) => new()
     {
         ProviderId = provider.ProviderId,
         ProviderName = provider.ProviderName,
-        ApiKey = string.IsNullOrEmpty(provider.ProtectedApiKey) ? null : protector.Unprotect(provider.ProtectedApiKey),
+        ApiKey = SendsKey(provider) ? protector.Unprotect(provider.ProtectedApiKey!) : null,
         BaseUrl = provider.BaseUrl,
         ApiVersion = provider.ApiVersion,
         RequiresApiKey = provider.RequiresApiKey,

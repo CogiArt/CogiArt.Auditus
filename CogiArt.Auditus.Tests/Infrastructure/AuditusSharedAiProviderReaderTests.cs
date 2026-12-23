@@ -67,6 +67,22 @@ public class AuditusSharedAiProviderReaderTests
         await Should.ThrowAsync<CryptographicException>(() => reader.ReadAsync(CancellationToken.None));
     }
 
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public async Task A_broken_key_of_a_provider_that_sends_none_does_not_fail_the_read(bool isEnabled, bool requiresApiKey)
+    {
+        var protector = new SwitchableSecretProtector(_protector);
+        var provider = Provider("openai", Key, isEnabled);
+        provider.RequiresApiKey = requiresApiKey;
+        var repository = Repository([provider], []);
+        protector.UnprotectFails = true;
+        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable());
+
+        var set = await reader.ReadAsync(CancellationToken.None);
+
+        set.Providers.Single().ApiKey.ShouldBeNull();
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task The_lock_of_the_it_is_reported(bool locked)
