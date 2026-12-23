@@ -1,8 +1,10 @@
 <kc-bar
   #bar
   class="bar-frame"
-  [role]="barRole"
-  [roleName]="'assistant.bar.role-name' | translate"
+  [role]="roles.shown()"
+  [roleName]="roles.shownName() ?? ('assistant.bar.role-name' | translate)"
+  [roleSwitchable]="roleSwitchable()"
+  (roleIconPressed)="onRoleIcon()"
   [speech]="signedIn() ? mic : null"
   [canFold]="canFold()"
   [showConversation]="signedIn()"
@@ -11,7 +13,7 @@
   [busy]="turns.running()"
   [microphoneLocked]="microphoneLocked()"
   escapeScope="document"
-  (submitted)="send()"
+  (submitted)="send($event)"
   (stopRequested)="stop()"
   (dictated)="onDictated($event)"
   (escaped)="escape()"
@@ -22,6 +24,10 @@
 >
   @if (foldRefusal(); as key) {
     <span kcBarStatus class="bar-hint" id="bar-fold-refused" role="status">{{ key | translate }}</span>
+  }
+  @if (handOverKey(); as key) {
+    <span kcBarStatus class="bar-hint bar-error" id="bar-handover" role="alert"
+          [title]="key | translate: handOverParams()">{{ key | translate: handOverParams() }}</span>
   }
   @if (signedIn()) {
     <input
@@ -39,6 +45,9 @@
       [attr.aria-label]="'assistant.input.label' | translate"
       (textRestored)="input.text.set($event)"
       (textChange)="onTextChange($event)"
+      (input)="clearHandOverMessage()"
+      (compositionstart)="roles.setComposing(true)"
+      (compositionend)="roles.setComposing(false)"
     />
   }
   @if (signedIn() && input.canInsertOriginal()) {

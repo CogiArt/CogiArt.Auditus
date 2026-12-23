@@ -451,6 +451,7 @@
   "assistant.skill.start-fetch-now": "Avvia il recupero",
   "assistant.speech.stop": "Voce generata dal computer: interrompi la lettura ad alta voce",
   "assistant.title": "Assistente",
+  "bar.handover-check-first": "Non è provato che questo testo sia stato scritto o dettato su questo computer: controllalo e premi Invio.",
   "bar.retry": "Riprova",
   "bar.sign-in": "Accedi",
   "bar.sign-in-needed": "Accedi ad Auditus per fare una domanda.",

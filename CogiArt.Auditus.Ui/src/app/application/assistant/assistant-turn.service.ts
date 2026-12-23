@@ -14,7 +14,8 @@
  * undo that the server refuses for good (changed meanwhile, not undoable, gone) ends the undo offer; any other failure keeps it and
  * shows the failure code.
  * Cards are not part of the stored thread: after a reload only their fixed lines remain. askSetupHelp sends the fixed sentence
- * that asks for help where a setup playbook ends, marked as setup help (it carries no card to confirm); it answers false while
+ * that asks for help where a setup playbook ends, marked as setup help (it carries no card to confirm); text that another app's bar
+ * handed over is sent with mayConfirm false, so it never confirms a card either; it answers false while
  * another turn runs. askNotificationHelp sends the fixed question of the notification card.
  * @param barAvailable - A turn can be asked: always here, in a mirror only while the input bar is shown
  * @param speechFailureKey - In a mirror: why the last spoken reply of the input bar failed; null here
@@ -100,7 +101,7 @@ export class AssistantTurnService {
   private loading: Subscription | null = null;
   private clearingRequest: Subscription | null = null;
 
-  async send(text: string, setupHelp = false): Promise<boolean> {
+  async send(text: string, setupHelp = false, mayConfirm = true): Promise<boolean> {
     const message = text.trim();
     if (this.running() || message === '' || message.length > ASSISTANT_MESSAGE_MAX_CHARS) return false;
     const controller = new AbortController();
@@ -116,7 +117,7 @@ export class AssistantTurnService {
     let answerKey: string | null = null;
     let ended = false;
     try {
-      const confirmsPendingId = setupHelp ? null : (this.openCard()?.pendingId ?? null);
+      const confirmsPendingId = setupHelp || !mayConfirm ? null : (this.openCard()?.pendingId ?? null);
       const context = { confirmsPendingId, language: this.language.language(), setupHelp };
       for await (const event of this.stream.open(message, controller.signal, context)) {
         if (controller.signal.aborted) break;

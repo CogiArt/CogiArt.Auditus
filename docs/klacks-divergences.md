@@ -569,3 +569,11 @@ The pin moved from ee00ce0 to 774c34a (four library commits): `KcShellHostServic
 ### Pin 4f18a42705b8923a7d347c38818c5eeca832de85: round bar, app-link and frame in the library (2026-12-22)
 
 The pin moved from 774c34a to 4f18a42. Auditus takes the pill form of the shared bar (tokens copied into `standard-tokens.scss`, the own field styles removed). The library's app-link areas, shared AI providers and app frame are not switched on.
+
+### Pin 4f1569ebd37c719a6d326ae8b3a5204495998be6: the bar hands text over to the other apps (2026-12-23)
+
+The pin moved from 4f18a42 to 4f1569e. Auditus joins the automatic role switch of the bar (shell contract 2) as the third app, in `/bar`
+only. Differences from Dictor's version, which pins the older e833868: a click on the role icon uses the library's `pressRole` and
+`switchTo`, so it also switches with an empty field; no text travels when Ianus does not allow Auditus itself to hand over; text taken over
+never confirms an action card (the next send goes without the card id until the field was empty again) and is sent by itself only when it is
+proven to come from this computer and holds no foreign run.

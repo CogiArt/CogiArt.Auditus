@@ -5,6 +5,17 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-23: the bar in Ianus recognises the app a text is meant for (pin 4f1569e)
+
+- Für dich: Läuft Auditus in Ianus neben den anderen Apps, wechselt beim Tippen und Diktieren nur das Rollen-Symbol; mit Enter geht der Text an
+  diese App und sie kommt nach vorne. Ein Klick auf das Symbol wechselt sofort, auch bei leerem Feld. Dein Text verschwindet erst, wenn die
+  andere App ihn angenommen hat. Auditus nimmt selbst auch Text an; er bestätigt nie eine Aktionskarte und wird nur gesendet, wenn er
+  nachweislich an diesem Computer getippt oder gesprochen wurde. Im Browser ändert sich nichts.
+- Live prüfen (nur du kannst es, braucht Ianus): in beide Richtungen übergeben, per Klick wechseln, bei offener Karte übergeben (Ablehnung).
+- Dodi: ja, `AssistantBarInIanus` angepasst; erst mit dem nächsten Release sichtbar.
+- Technical: CogiArt.Common pin `4f18a42` -> `4f1569e`. Shell contract 2 hand-over and role switch in `/bar` only. No API contract, settings or
+  database change.
+
 ### 2026-12-22: the round bar, fold keeps everything (pin 4f18a42)
 
 - Für dich: Die Eingabeleiste ist jetzt halbrund mit dünnem Rand in der Rollenfarbe, im Browser, am Telefon und in Ianus. Eingeklappt

@@ -15,16 +15,52 @@
  * dictation or an answer runs, a card waits or text is in the field: Escape then only hides a shown panel (never the shell's
  * escape signal, which folds when no panel is visible), and the bar says why. Folds the shell does itself cannot be prevented here.
  * When the session ends the bar empties itself and closes the panel.
+ * With a client shell of contract 2 the bar recognises which app the typed or dictated text is meant for (BarRoleController): only the
+ * role icon and the colour follow while typing, Enter hands the text over to that app, a click on the icon moves it to the next one at
+ * once, or switches without it while the field is empty or the shell does not allow the text to travel. The text stays in the field until
+ * the other bar took it. The bar also takes text from the other apps (KcHandOverTargetService): it refuses while signed out, while a
+ * turn, a card action or a recording runs, while a card waits and while the field holds text; it sends at once only words proven to be
+ * typed or dictated on this computer, else it only puts them into the field. Taken-over text never confirms a card (AssistantBarInput).
  * @param signedIn - The server says this browser has a session
  * @param conversationShown - What the bar last asked for or caused: the panel is shown
  * @param canFold - No recording or recognition runs
  * @param foldRefusal - i18n key of why the last Escape or fold did nothing; null once nothing would be lost any more
  */
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { KcBarComponent, KcBarDictation, KcBarFieldActionsDirective, KcBarFieldDirective, KcBarReplaceDirective, KcBarTextChange } from '@cogiart/common/bar';
-import { KC_SPEECH_SETTINGS_OPENER } from '@cogiart/common/core';
+import {
+  KcBarComponent,
+  KcBarDictation,
+  KcBarFieldActionsDirective,
+  KcBarFieldDirective,
+  KcBarReplaceDirective,
+  KcBarRoleName,
+  KcBarStatusDirective,
+  KcBarSubmission,
+  KcBarTextChange,
+  KcHandOver,
+  KcHandOverRefusal,
+  KcHandOverResults,
+  KcHandOverService,
+  KcHandOverTargetService,
+} from '@cogiart/common/bar';
+import { KC_SPEECH_SETTINGS_OPENER, KcShellHandOverModeName } from '@cogiart/common/core';
 import { SpeechInputController } from '@cogiart/common/speech/input/speech-input.controller';
 import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -39,11 +75,14 @@ import { SHELL_RELOADS_ON_FOLD } from '../../application/shell/shell-reloads-on-
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../domain/constants/assistant.constants';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
-import { ASSISTANT_BAR_ROLE } from '../surface/assistant-bar/assistant-bar-frame.constants';
 import { AssistantBarInput } from '../surface/assistant-bar/assistant-bar-input.service';
+import { foreignRuns, holdsForeignText, receiveRefusal, singleLineRuns } from './bar-hand-over.helper';
 import { BAR_ICONS } from './bar-icons.constants';
+import { BarRoleController } from './bar-role.controller';
 
 const BAR_PAGE_CLASS = 'auditus-bar-page';
+const MODE_SEND: KcShellHandOverModeName = 'send';
+const CHECK_FIRST_KEY = 'bar.handover-check-first';
 
 const barSpeechSettingsOpener = (): (() => void) => {
   const shell = inject(ShellSignalService);
@@ -52,8 +91,17 @@ const barSpeechSettingsOpener = (): (() => void) => {
 
 @Component({
   selector: 'app-bar',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, KcBarComponent, KcBarFieldDirective, KcBarFieldActionsDirective, KcBarReplaceDirective],
-  providers: [SpeechInputController, AssistantBarInput, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
+  imports: [
+    TranslateModule,
+    FaIconComponent,
+    IconCommandDirective,
+    KcBarComponent,
+    KcBarFieldDirective,
+    KcBarFieldActionsDirective,
+    KcBarReplaceDirective,
+    KcBarStatusDirective,
+  ],
+  providers: [BarRoleController, SpeechInputController, AssistantBarInput, { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: barSpeechSettingsOpener }],
   templateUrl: './bar.component.html',
   styleUrl: './bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,26 +121,41 @@ export class BarComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly settingsRevision = inject(SpeechSettingsRevisionService).revision;
   private readonly document = inject(DOCUMENT);
+  private readonly handOver = inject(KcHandOverService);
+  private readonly handOverTarget = inject(KcHandOverTargetService);
+  private readonly changes = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
+  protected readonly roles = inject(BarRoleController);
   private readonly field = viewChild(KcBarFieldDirective);
+  private readonly frame = viewChild.required<KcBarComponent>('bar');
+  private readonly handOverNotice = signal<string | null>(null);
+  private readonly announcedRuns = signal(0);
   private readonly hidden = signal(false);
   private readonly foldRefused = signal(false);
   private readonly lostByFold = computed(() => {
     if (!this.reloadsOnFold) return null;
     if (this.mic.phase() !== 'idle') return 'bar.stays-open.dictation';
     if (this.turns.running() || this.turns.actionBusy()) return 'bar.stays-open.answer';
-    if (this.turns.messages().some((line) => line.action?.state === 'pending')) return 'bar.stays-open.card';
+    if (this.cardWaits()) return 'bar.stays-open.card';
     return this.input.text().trim() === '' ? null : 'bar.stays-open.text';
   });
 
   protected readonly icons = BAR_ICONS;
-  protected readonly barRole = ASSISTANT_BAR_ROLE;
   protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
   protected readonly conversationShown = signal(false);
   protected readonly signedIn = computed(() => this.session.state() === 'SignedIn');
   protected readonly unreachable = computed(() => this.session.state() === null && this.session.checkFailed());
   protected readonly signInNeeded = computed(() => this.session.state() !== null && !this.signedIn());
   protected readonly loading = computed(() => this.session.state() === null && !this.session.checkFailed());
-  protected readonly canSend = computed(() => this.signedIn() && this.input.canSend());
+  protected readonly canSend = computed(() => this.signedIn() && !this.handOver.pending() && this.input.canSend());
+  private readonly cardWaits = computed(() => this.turns.messages().some((line) => line.action?.state === 'pending'));
+  private readonly turnOpen = computed(() => this.turns.running() || this.turns.actionBusy() || this.cardWaits());
+  protected readonly roleSwitchable = computed(() => {
+    if (this.handOver.pending() || this.roles.clickable().length < 2) return false;
+    return this.handOver.switchableRoles().length > 1 || this.input.text().trim() !== '' || this.mic.phase() === 'recording';
+  });
+  protected readonly handOverKey = computed(() => this.handOverNotice() ?? this.handOver.failureKey());
+  protected readonly handOverParams = this.handOver.failureParams;
   protected readonly canFold = computed(() => this.mic.phase() === 'idle');
   protected readonly foldRefusal = computed(() => (this.foldRefused() ? this.lostByFold() : null));
   protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
@@ -126,6 +189,16 @@ export class BarComponent implements OnInit {
     effect(() => {
       if (this.field() !== undefined) untracked(() => this.input.focus());
     });
+    effect(() => {
+      if (this.input.text().trim() === '' && this.mic.phase() === 'idle' && !this.handOver.pending()) {
+        untracked(() => this.roles.forgetChoice());
+      }
+    });
+    afterRenderEffect(() => {
+      this.input.text();
+      this.announcedRuns();
+      this.roles.observe(this.field()?.runs() ?? [], this.turnOpen());
+    });
   }
 
   ngOnInit(): void {
@@ -140,6 +213,12 @@ export class BarComponent implements OnInit {
     this.turns.navigations.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.shell.openSettings());
     this.turns.guideOpenings.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.shell.openSettings());
     this.shell.ready();
+    this.destroyRef.onDestroy(
+      this.handOverTarget.register({
+        check: (handOver) => this.refusalOf(handOver),
+        commit: (handOver) => this.receive(handOver),
+      }),
+    );
     this.checkSession();
   }
 
@@ -157,8 +236,32 @@ export class BarComponent implements OnInit {
     this.input.focus();
   }
 
-  protected send(): void {
-    if (this.canSend()) this.input.send();
+  protected send(submission: KcBarSubmission): void {
+    if (!this.canSend()) return;
+    this.clearHandOverMessage();
+    const target = this.roles.targetAtSend(submission.runs, this.turnOpen());
+    if (target === null) this.input.send();
+    else void this.handOverTo(target);
+  }
+
+  protected async onRoleIcon(): Promise<void> {
+    if (!this.roleSwitchable()) return;
+    this.clearHandOverMessage();
+    const next = this.roles.nextRole();
+    if (next === this.roles.own()) {
+      this.roles.keepOwn();
+    } else if (!this.roles.available().includes(next)) {
+      this.handOver.switchTo(next);
+    } else {
+      this.roles.choose(next);
+      await this.pass(next);
+    }
+    this.input.focus();
+  }
+
+  protected clearHandOverMessage(): void {
+    this.handOverNotice.set(null);
+    this.handOver.clearFailure();
   }
 
   protected stop(): void {
@@ -177,6 +280,7 @@ export class BarComponent implements OnInit {
 
   protected onDictated(dictation: KcBarDictation): void {
     this.input.dictated(dictation);
+    afterNextRender(() => this.announcedRuns.update((count) => count + 1), { injector: this.injector });
   }
 
   protected onMicrophonePressed(): void {
@@ -230,7 +334,53 @@ export class BarComponent implements OnInit {
     this.speech.stop();
     this.mic.cancel();
     this.input.clear();
+    this.clearHandOverMessage();
     this.panel.requestClose();
     this.conversationShown.set(false);
+  }
+
+  private async handOverTo(role: KcBarRoleName): Promise<void> {
+    const outcome = await this.handOver.send(this.frame(), role, MODE_SEND);
+    if (outcome === KcHandOverResults.TAKEN) this.mic.resetCorrection();
+    else this.input.focus();
+  }
+
+  private async pass(role: KcBarRoleName): Promise<void> {
+    const outcome = await this.handOver.pressRole(this.frame(), role);
+    if (outcome === KcHandOverResults.TAKEN) this.mic.resetCorrection();
+    else if (outcome === KcHandOverResults.SWITCHED || outcome === KcHandOverResults.EMPTY || outcome === KcHandOverResults.UNSUPPORTED) {
+      this.roles.resetToOwn();
+    }
+  }
+
+  private refusalOf(handOver: KcHandOver): KcHandOverRefusal | null {
+    return receiveRefusal({
+      signedIn: this.signedIn(),
+      sessionKnown: this.session.state() !== null,
+      occupied: this.occupied(),
+      length: handOver.text.length,
+      maxLength: this.maxChars,
+    });
+  }
+
+  private occupied(): boolean {
+    return this.turnOpen() || this.turns.clearing() || this.mic.phase() !== 'idle' || this.input.text().trim() !== '';
+  }
+
+  private receive(handOver: KcHandOver): void {
+    const free = this.signedIn() && !this.occupied();
+    const lines = singleLineRuns(handOver.runs);
+    const runs = handOver.provenOnThisPc ? lines : foreignRuns(lines);
+    this.clearHandOverMessage();
+    if (this.field() === undefined) this.input.text.set(this.input.text() + runs.map((run) => run.text).join(''));
+    else this.frame().takeOver(runs);
+    this.input.markTakenOver();
+    this.roles.keepOwn();
+    this.changes.detectChanges();
+    if (handOver.mode === MODE_SEND) {
+      if (free && handOver.provenOnThisPc && !holdsForeignText(runs) && this.canSend()) this.input.send();
+      else this.handOverNotice.set(CHECK_FIRST_KEY);
+    }
+    this.input.focus();
   }
 }

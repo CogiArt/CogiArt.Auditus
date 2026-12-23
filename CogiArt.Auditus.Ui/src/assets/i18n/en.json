@@ -451,6 +451,7 @@
   "assistant.skill.start-fetch-now": "Starts a fetch",
   "assistant.speech.stop": "Computer-generated voice: stop reading aloud",
   "assistant.title": "Assistant",
+  "bar.handover-check-first": "This text is not proven to have been typed or spoken on this computer: check it and press Enter.",
   "bar.retry": "Try again",
   "bar.sign-in": "Sign in",
   "bar.sign-in-needed": "Sign in to Auditus to ask.",

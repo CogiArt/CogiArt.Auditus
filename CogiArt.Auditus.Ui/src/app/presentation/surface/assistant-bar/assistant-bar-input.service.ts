@@ -3,6 +3,7 @@
 /**
  * The field of an assistant input bar: the typed or dictated text, "insert original" and sending it to the assistant. Both bars use
  * it (the bar in the pages and /bar); each provides its own, next to its own SpeechInputController, and attaches its field.
+ * Text that another app's bar handed over is marked (markTakenOver): until the field is empty again it never confirms an open card.
  * @param text - What the owner has typed, pasted or dictated so far
  * @param canSend - There is text and no turn runs
  * @param canInsertOriginal - The field still holds exactly what a smoothed recording put there
@@ -24,9 +25,12 @@ export class AssistantBarInput {
   private readonly injector = inject(Injector);
   private readonly originalOffer = signal<OriginalTranscriptOffer | null>(null);
   private field: Signal<KcBarFieldDirective | undefined> | null = null;
+  private takenOver = false;
 
   readonly text = signal('');
-  readonly canSend = computed(() => !this.turns.running() && this.text().trim() !== '');
+  readonly canSend = computed(
+    () => !this.turns.running() && this.text().trim() !== '' && this.text().trim().length <= ASSISTANT_MESSAGE_MAX_CHARS,
+  );
   readonly canInsertOriginal = computed(() => !this.turns.running() && this.originalOffer()?.shown === this.text());
 
   attach(field: Signal<KcBarFieldDirective | undefined>): void {
@@ -37,7 +41,12 @@ export class AssistantBarInput {
     this.field?.()?.focus();
   }
 
+  markTakenOver(): void {
+    this.takenOver = true;
+  }
+
   change(change: KcBarTextChange): void {
+    if (change.text === '') this.takenOver = false;
     this.text.set(change.text);
     this.mic.clearMessage();
   }
@@ -67,14 +76,16 @@ export class AssistantBarInput {
   send(): void {
     if (!this.canSend()) return;
     const question = this.text();
+    const mayConfirm = !this.takenOver;
     this.clear();
     this.mic.resetCorrection();
     this.speech.prepare();
-    void this.turns.send(question);
+    void this.turns.send(question, false, mayConfirm);
     this.focus();
   }
 
   clear(): void {
+    this.takenOver = false;
     this.text.set('');
     this.originalOffer.set(null);
   }

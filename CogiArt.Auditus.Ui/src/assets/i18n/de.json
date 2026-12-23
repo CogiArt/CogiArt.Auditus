@@ -451,6 +451,7 @@
   "assistant.skill.start-fetch-now": "Startet den Abruf",
   "assistant.speech.stop": "Computergenerierte Stimme: Vorlesen beenden",
   "assistant.title": "Assistent",
+  "bar.handover-check-first": "Dieser Text ist nicht nachweislich an diesem Computer getippt oder gesprochen: Prüfe ihn und drücke Enter.",
   "bar.retry": "Erneut versuchen",
   "bar.sign-in": "Anmelden",
   "bar.sign-in-needed": "Melde dich bei Auditus an, um zu fragen.",

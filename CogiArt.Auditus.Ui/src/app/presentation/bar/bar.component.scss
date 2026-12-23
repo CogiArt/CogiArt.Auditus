@@ -33,6 +33,16 @@
   color: var(--colorLabel);
 }
 
+.bar-error {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--colorInvalid);
+  font-size: var(--fontSizeSmall);
+  line-height: 1.2;
+}
+
 @media (max-width: 480px) {
   .bar-hint {
     flex: 2;
