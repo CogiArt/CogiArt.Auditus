@@ -6,7 +6,7 @@ The owner sets it in the settings, or asks the assistant, which proposes the cha
 
 The interval counts from the end of the last pass, whoever started it: a pass that the owner started with "Read now" delays the next automatic pass. After a restart the first pass runs at once, unless the switch is off. With the switch off Auditus reads only when the owner starts a pass himself.
 
-On the dashboard ("Übersicht") the tile "Abruf" shows a ring: it turns and says "läuft" only while a pass really runs, with since when beside it; otherwise it stands still and says "bereit", with the time of the next automatic pass and the outcome of the last pass beside it ("aus" when automatic reading is off).
+On the dashboard ("Übersicht") the tile "Abruf" shows a ring: it turns and says "läuft" only while a pass really runs, with since when beside it; otherwise it stands still and says "bereit", with the time of the next automatic pass and the outcome of the last pass beside it ("aus" when automatic reading is off). With automatic reading off the tile also carries a notice: when the owner's switch is off, with a link to the setting; when the server configuration switches it off, without a link, because the switch does not help there. After a restart, until a pass has ended, the tile names the last time a pass read an account ("Letzter Abrufversuch"); it is an attempt, a failed one and one without new messages included, and linked devices do not count. Turning the switch in the settings leaves no history entry.
 
 Only one pass runs at a time; an automatic pass that falls due while another one runs is skipped and tried again at the next interval. A pass that fails is not a reason to stop: the next one runs at the usual time.
 

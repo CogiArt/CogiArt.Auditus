@@ -40,7 +40,7 @@ public class GetPipelineStatusSkillTests
     {
         var counters = new PipelineRunResult(11, 7, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Notified: 5);
         _status.Handle(Arg.Any<GetPipelineStatusQuery>(), Arg.Any<CancellationToken>()).Returns(new PipelineStatus(
-            true, Started, new PipelineLastPass(Started.AddMinutes(-10), Started.AddMinutes(-9), PipelinePassOutcome.Completed, counters), true, 15));
+            true, Started, new PipelineLastPass(Started.AddMinutes(-10), Started.AddMinutes(-9), PipelinePassOutcome.Completed, counters), true, 15, false));
 
         var result = await new GetPipelineStatusSkill(_status, _repository).ExecuteAsync(Call(), CancellationToken.None);
 
@@ -61,7 +61,7 @@ public class GetPipelineStatusSkillTests
     public async Task Without_a_finished_pass_the_last_pass_is_absent()
     {
         _status.Handle(Arg.Any<GetPipelineStatusQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new PipelineStatus(false, null, null, false, 5));
+            .Returns(new PipelineStatus(false, null, null, false, 5, false));
 
         var result = await new GetPipelineStatusSkill(_status, _repository).ExecuteAsync(Call(), CancellationToken.None);
 

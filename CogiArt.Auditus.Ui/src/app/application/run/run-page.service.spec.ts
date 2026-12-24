@@ -18,7 +18,7 @@ const POLL_INTERVAL_MS = 3000;
 const START_SENT_AT = Date.parse('2026-11-26T10:00:00Z');
 const AFTER_START_SENT = '2026-11-26T10:00:00.250Z';
 const BEFORE_START_SENT = '2026-11-26T09:58:00Z';
-const IDLE: PipelineStatus = { running: false, runningSinceUtc: null, lastPass: null, pollingEnabled: true, pollIntervalMinutes: 5 };
+const IDLE: PipelineStatus = { running: false, runningSinceUtc: null, lastPass: null, pollingEnabled: true, pollIntervalMinutes: 5, disabledByServer: false };
 const RUNNING: PipelineStatus = { ...IDLE, running: true, runningSinceUtc: '2026-11-26T10:00:00Z' };
 
 const passStartedAt = (startedUtc: string): PipelineLastPass => ({
