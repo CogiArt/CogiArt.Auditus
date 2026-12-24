@@ -4,7 +4,9 @@
 # Tests install-release.sh without a server: a copy of the script works in a temporary folder (its fixed paths are rewritten, the root
 # check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
 # failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run or that
-# ends badly after its answer, an update with a failing health check, an update after a failed first installation, an installation beside a "current" link that leads nowhere. The
+# ends badly after its answer, an update with a failing health check, an update after a failed first installation, an installation beside a "current" link that leads nowhere,
+# a switch to a release that does not know derived sessions (stop, end them, switch, start; nothing starts when that fails). The
+# SQL itself runs against a real database in DerivedSessionReleaseSwitchTests. The
 # properties of the real systemd-run call are tested by key-ring-check-systemd.sh.
 #
 # Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
@@ -28,7 +30,8 @@ stub chown 'exit 0'
 stub flock 'exit 0'
 stub install 'mkdir -p "${@: -1}"'
 stub sleep 'exit 0'
-stub systemctl 'exit 0'
+stub systemctl 'echo "systemctl $*" >> "$CALLS"
+[[ "$1" != stop ]] || exit "$STOP_EXIT"'
 stub systemd-run 'case "$KEY_RING_ANSWER" in
   unstartable) echo "Failed to start transient service unit." >&2; exit 1 ;;
   hung) echo yes; exit 1 ;;
@@ -37,10 +40,15 @@ stub systemd-run 'case "$KEY_RING_ANSWER" in
   *) echo "$KEY_RING_ANSWER" ;;
 esac'
 stub curl 'exit "$HEALTH_EXIT"'
-stub runuser '[[ "$2" == caddy ]] || exit 1; exit "$HEALTH_EXIT"'
+stub runuser '[[ "$2" != caddy ]] || exit "$HEALTH_EXIT"
+[[ "$*" == *"-d auditus -c"*"UPDATE public.owner_session"* ]] || exit 1
+echo "sessions ended while current is $(basename "$(readlink "$CURRENT")")" >> "$CALLS"
+exit "$SQL_EXIT"'
+export STOP_EXIT=0 SQL_EXIT=0
 
 fresh_server() {
   root="$work/$1"
+  export CALLS="$root/calls" CURRENT="$root/opt/auditus/current"
   mkdir -p "$root/opt/auditus/releases" "$root/etc/auditus" "$root/upload"
   echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" \
@@ -49,8 +57,9 @@ fresh_server() {
 }
 
 # install <release name> <answer of the key ring check> <exit code of the health check>; sets status and output. When app_conf is set, the
-# release carries it as deploy/app.conf.
+# release carries it as deploy/app.conf; release_lines are further lines of its RELEASE.
 app_conf=""
+release_lines=""
 install_release() {
   local build="$work/build"
   rm -rf -- "$build"
@@ -61,6 +70,7 @@ install_release() {
     printf '%b' "$app_conf" > "$build/$1/deploy/app.conf"
   fi
   printf 'auditus-wa-sha256 %s\nkeyring-check 1\n' "$(sha256sum "$build/$1/helpers/auditus-wa" | cut -d' ' -f1)" > "$build/$1/RELEASE"
+  printf '%b' "$release_lines" >> "$build/$1/RELEASE"
   tar -czf "$root/upload/$1.tar.gz" -C "$build" "$1"
   ( cd "$root/upload" && sha256sum "$1.tar.gz" > "$1.tar.gz.sha256" )
   status=0
@@ -168,5 +178,75 @@ ln -s "$root/gone" "$root/etc/auditus/sign-in-at-house"
 install_release "$first" empty 0
 [[ $status -ne 0 && "$output" == *"Do not delete the file"* && ! -e "$root/opt/auditus/releases/$first" \
   && ! -e "$root/opt/auditus/current" ]] || fail "a marker file that is a dead link counts"
+
+# A release that knows derived sessions says so in RELEASE; before a switch to one that does not they are ended.
+readonly knows_derived='derived-sessions 1\n'
+
+# derived_server <name> <lines of the first release> <lines of the second>: both installed, the second is current, the calls are empty.
+derived_server() {
+  fresh_server "$1"
+  app_conf=""
+  release_lines="$2"
+  install_release "$first" empty 0
+  [[ $status -eq 0 && "$(calls)" != *"stop auditus-api"* && "$(calls)" != *"sessions ended"* ]] \
+    || fail "$1: a first installation ends nothing"
+  release_lines="$3"
+  install_release "$second" yes 0
+  [[ $status -eq 0 ]] && current_is "$second" || fail "$1: the second release installs"
+  : > "$CALLS"
+}
+
+calls() { cat "$CALLS"; }
+
+readonly started=$'systemctl restart auditus-stt\nsystemctl restart auditus-api'
+
+derived_server derived-rollback "" "$knows_derived"
+roll_back
+[[ $status -eq 0 && "$(calls)" == $'systemctl stop auditus-api\nsessions ended while current is '"$second"$'\n'"$started" ]] \
+  && current_is "$first" || fail "a rollback stops the API, ends the derived sessions and only then switches and starts"
+
+derived_server derived-sql-error "" "$knows_derived"
+SQL_EXIT=3 roll_back
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && "$output" == *"auditus-api stays stopped"* && "$(calls)" != *restart* ]] \
+  && current_is "$second" || fail "a rollback starts nothing when the derived sessions could not be ended"
+: > "$CALLS"
+roll_back
+[[ $status -eq 0 && "$(calls)" == *"sessions ended"*"restart auditus-api"* ]] && current_is "$first" \
+  || fail "the same rollback once more ends them and goes on"
+
+derived_server derived-stop-error "" "$knows_derived"
+STOP_EXIT=1 roll_back
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && "$(calls)" == "systemctl stop auditus-api" ]] && current_is "$second" \
+  || fail "a rollback changes nothing when the API does not stop"
+
+derived_server derived-known "$knows_derived" "$knows_derived"
+roll_back
+[[ $status -eq 0 && "$(calls)" == "$started" ]] && current_is "$first" || fail "a release that knows derived sessions keeps them"
+
+derived_server derived-unknown "" ""
+roll_back
+[[ $status -eq 0 && "$(calls)" == "$started" ]] && current_is "$first" || fail "between two releases without them nothing is ended"
+
+derived_server derived-older-archive "" "$knows_derived"
+release_lines=""
+SQL_EXIT=3 install_release "$third" yes 0
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && "$(calls)" != *restart* && ! -e "$root/opt/auditus/releases/$third" ]] \
+  && current_is "$second" || fail "an archive without them is not switched to when they could not be ended"
+install_release "$third" yes 0
+[[ $status -eq 0 && "$(calls)" == *"sessions ended while current is $second"* ]] && current_is "$third" \
+  || fail "an archive without them installs after they were ended"
+
+derived_server derived-failed-update "" ""
+release_lines="$knows_derived"
+SQL_EXIT=3 install_release "$third" yes 1
+[[ $status -ne 0 && "$output" != *"Switched back"* && "$output" == *"auditus-api stays stopped"* \
+  && "$(calls)" == "$started"$'\nsystemctl stop auditus-api\nsessions ended while current is '"$third" ]] && current_is "$third" \
+  || fail "a failed update does not start the earlier release when the derived sessions could not be ended"
+
+derived_server derived-switch-back "" ""
+release_lines="$knows_derived"
+install_release "$third" yes 1
+[[ $status -ne 0 && "$output" == *"Switched back to $second."* && "$(calls)" == *"sessions ended while current is $third"*"restart auditus-api" ]] \
+  && current_is "$second" || fail "a failed update ends the derived sessions before the earlier release starts"
 
 echo "ok: install-release.sh"
