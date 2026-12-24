@@ -190,10 +190,16 @@ as_service() {
     /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@"
 }
 
-answer="$(as_service --check-key-ring)" || true
-[[ "$answer" == "yes" ]] \
-  || { echo "The key ring check answered '$answer' instead of 'yes': wrong certificate or wrong key ring archive." >&2; exit 1; }
-as_service --after-restore --confirm
+# systemd-run --wait reports 0 for a command ended by SIGTERM: a fixed last word and the exit code are both required.
+code=0
+answer="$(as_service --check-key-ring)" || code=$?
+[[ "$answer:$code" == "yes:0" ]] \
+  || { echo "The key ring check answered '$answer' with exit code $code instead of 'yes' with 0: wrong certificate or wrong key ring archive." >&2; exit 1; }
+code=0
+result="$(as_service --after-restore --confirm)" || code=$?
+[[ -z "$result" ]] || printf '%s\n' "$result"
+[[ "${result##*$'\n'}:$code" == "after-restore=done:0" ]] \
+  || { echo "The command after the restore did not finish (exit code $code)." >&2; exit 1; }
 done_well=1
 rm -f "$marker"
 logger -t auditus-restore -p user.warning "Restore finished; the access the backup brought back was ended."

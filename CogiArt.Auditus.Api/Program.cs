@@ -48,6 +48,7 @@ using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Presentation.Vault;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 
 if (OwnerResetCommandLine.IsRequested(args))
@@ -97,6 +98,7 @@ if (AfterRestoreCommandLine.IsRequested(args))
 {
     builder.Services.Configure<KeyManagementOptions>(keys => keys.AutoGenerateKeys = false);
     builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+    builder.Services.Configure<ConsoleLoggerOptions>(console => console.LogToStandardErrorThreshold = LogLevel.Trace);
 }
 
 builder.Services.AddAuditusSession();

@@ -4,7 +4,7 @@
 # The whole restore against a real PostgreSQL and systemd: it lays out an installation of a published API as server-setup.sh does
 # (users, folders, database with peer sign-in, settings, key ring certificate, auditus-api.service), sets up the owner over the unix
 # socket, takes a backup with backup.sh, changes something and runs auditus-restore. First with a backup that is newer than the
-# program, which has to leave everything as it was before the run; then with the good one, which has to bring the backup's state back
+# program and then with the command terminated by SIGTERM, which both have to leave everything as it was before the run; then with the good one, which has to bring the backup's state back
 # with every access ended. It creates the user auditus, /etc/auditus, /var/lib/auditus, /opt/auditus, /srv/auditus and the database
 # auditus and does not remove them, so it refuses to run where one of them exists. For a throwaway CI runner only, never for a server.
 # Needs: systemd, a running PostgreSQL with peer sign-in over the local socket, age, curl, openssl, oathtool, python3, dotnet.
@@ -149,6 +149,34 @@ restore newer
 healthy || fail "the API does not run after the swap back"
 [[ "$(state)" == "SignedIn" ]] || fail "the session from before the failed run is gone"
 [[ "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 2 ]] || fail "the database is not the one from before the failed run"
+
+echo "== the command ended by SIGTERM"
+# A lock on the owner row of the restored database holds the command where it ends the access; the signal is sent there.
+(
+  for _ in $(seq 600); do
+    [[ -z "$(superuser "SELECT 1 FROM pg_database WHERE datname ~ '^auditus_before_'")" ]] || break
+    sleep 0.2
+  done
+  cd / && runuser -u postgres -- psql -X -q -d auditus -c "BEGIN; SELECT 1 FROM owner_account FOR UPDATE; SELECT pg_sleep(120); COMMIT;"
+) >/dev/null 2>&1 &
+(
+  for _ in $(seq 600); do
+    if [[ -n "$(superuser "SELECT 1 FROM pg_stat_activity WHERE datname = 'auditus' AND wait_event_type = 'Lock'")" ]]; then
+      pkill -TERM -f '^/usr/bin/dotnet .*--after-restore --confirm' && touch "$work/terminated"
+      break
+    fi
+    sleep 0.2
+  done
+) &
+sleep 1
+restore good
+wait
+[[ -e "$work/terminated" ]] || fail "the command was not terminated while it ran"
+[[ $status -ne 0 ]] || fail "a terminated command counted as success"
+[[ ! -e "$marker" ]] || fail "the marker stayed after the swap back"
+healthy || fail "the API does not run after the swap back"
+[[ "$(state)" == "SignedIn" && "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 2 ]] \
+  || fail "the state from before the terminated run is not back"
 
 echo "== the good backup"
 sleep 1

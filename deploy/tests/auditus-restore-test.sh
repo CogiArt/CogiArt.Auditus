@@ -5,7 +5,7 @@
 # rewritten, the root check is removed), every command that would touch the system is a stub that writes down how it was called, and
 # the stub of psql keeps a list of databases in a file, each with its content. Key ring folders are real folders. Cases: a restore that
 # succeeds and a second one after it, too little disk space, a dump that does not load, a command after the restore that fails (also what a backup newer than
-# the program leads to), a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
+# the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
 # and an installed unit without the condition. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
@@ -57,9 +57,14 @@ case "$sql" in
   "SELECT datname"*) sed -n "s/^\(auditus_\(before\|failed\|new\)_[0-9]*\) .*/\1/p" "$list" | sort ;;
 esac'
 stub systemd-run 'echo "systemd-run $*" >> "$ROOT/calls"
-[[ "$*" == *--check-key-ring* ]] && { echo yes; exit 0; }
-[[ "$CLEANUP_EXIT" != kill ]] || { kill -9 "$PPID"; exit 1; }
-exit "$CLEANUP_EXIT"'
+[[ "$*" == *--check-key-ring* ]] && { echo yes; exit "${KEY_EXIT:-0}"; }
+case "$CLEANUP_EXIT" in
+  0) echo "Ended:"; echo "after-restore=done" ;;
+  silent) echo "Ended:"; exit 0 ;;
+  done-but-failed) echo "after-restore=done"; exit 1 ;;
+  kill) kill -9 "$(cat "$ROOT/pid")" "$PPID" 2>/dev/null; exit 1 ;;
+  *) exit "$CLEANUP_EXIT" ;;
+esac'
 
 # server <case>: a server with a running installation and one backup; sets root
 server() {
@@ -75,14 +80,14 @@ server() {
     -e "s|/root/|$root/root/|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
 }
 
-# restore <exit code of pg_restore> <exit code of the command, or kill> [number of the rename that fails] [unit file]
+# restore <exit code of pg_restore> <exit code of the command, or silent, done-but-failed, kill> [number of the rename that fails] [unit file]
 restore() {
   : > "$root/calls"
   rm -f "$root/renames"
   echo identity > "$root/identity"
   status=0
-  output="$(PATH="$work/stubs:$PATH" ROOT="$root" UNIT="${4:-$unit}" PG_EXIT="$1" CLEANUP_EXIT="$2" FAIL_RENAME="${3:-0}" FREE_KB="${FREE_KB:-}" \
-    bash "$root/auditus-restore" "$root/dump.age" "$root/keyring.age" "$root/identity" 2>&1 < /dev/null)" || status=$?
+  output="$(PATH="$work/stubs:$PATH" ROOT="$root" UNIT="${4:-$unit}" PG_EXIT="$1" CLEANUP_EXIT="$2" FAIL_RENAME="${3:-0}" FREE_KB="${FREE_KB:-}" KEY_EXIT="${KEY_EXIT:-}" \
+    bash -c 'echo $$ > "$ROOT/pid"; exec bash "$@"' _ "$root/auditus-restore" "$root/dump.age" "$root/keyring.age" "$root/identity" 2>&1 < /dev/null)" || status=$?
 }
 
 fail() {
@@ -131,6 +136,19 @@ restore 0 1
   || fail "a failed command after the restore swaps back and starts the API"
 restore 0 0
 [[ $status -eq 0 ]] && restored || fail "a restore after a swap back"
+
+# What systemd-run reports for a command ended by SIGTERM: exit code 0 and no last word.
+for outcome in silent done-but-failed; do
+  server "$outcome"
+  restore 0 "$outcome"
+  [[ $status -ne 0 && "$output" != *"Restored."* ]] && as_before && ! marker_exists && called "systemctl start auditus-api" \
+    && [[ -e "$root/identity" && "$(count_databases failed)" == 1 && "$(count_folders failed)" == 1 ]] \
+    || fail "the command's last word and exit code are both required ($outcome)"
+done
+
+server key-check-fails
+KEY_EXIT=1 restore 0 0
+[[ $status -ne 0 ]] && as_before && ! marker_exists && ! called "--after-restore" || fail "the key ring check needs exit code 0"
 
 server swap-back-fails
 restore 0 1 2

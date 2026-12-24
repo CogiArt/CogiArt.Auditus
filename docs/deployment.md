@@ -390,6 +390,8 @@ whose `RELEASE` holds the line `after-restore`.
    key ring gets no new key), the migration, then in one transaction every sign-in, token of an AI tool, connected app and browser
    extension device ends, waiting link and pairing codes, announced changes and passkeys that were still in their wait are deleted
    (a passkey confirmed shortly before may be among them), and the credential version is raised.
+   Each counts as done only with its fixed answer (`yes`; the last line `after-restore=done`) **and** exit code 0, because
+   `systemd-run --wait` reports 0 for a command ended by SIGTERM.
 4. When both succeed it removes the marker and starts the API. When one fails it swaps both back, removes the marker and starts the
    API as before; the restored copy stays as `auditus_failed_<time>` and `keyring.failed-<time>`.
 

@@ -21,6 +21,12 @@ public static class AfterRestoreCommandLine
     public const int SucceededExitCode = 0;
     public const int FailedExitCode = 1;
 
+    /// <summary>
+    /// The last line of a confirmed run that succeeded. A script needs it together with the exit code, because
+    /// <c>systemd-run --wait</c> reports exit code 0 for a command ended by SIGTERM.
+    /// </summary>
+    public const string DoneLine = "after-restore=done";
+
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
     private const string NotInThisDatabase = "not in this database yet";
 
@@ -109,6 +115,7 @@ public static class AfterRestoreCommandLine
             await output.WriteLineAsync("Ended:");
             await WriteAccessAsync(output, ended);
             await WriteKeptAsync(output, await cleanup.FindKeptAsync(now, CancellationToken.None));
+            await output.WriteLineAsync(DoneLine);
             return SucceededExitCode;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

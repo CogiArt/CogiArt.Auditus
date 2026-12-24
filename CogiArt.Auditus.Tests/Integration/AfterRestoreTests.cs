@@ -132,9 +132,12 @@ public class AfterRestoreTests
             await context.GetService<IMigrator>().MigrateAsync(MigrationBeforeCredentialVersion);
         }
 
-        var exit = await AfterRestoreCommandLine.ConfirmAsync(services, TextWriter.Null, TextWriter.Null);
+        var output = new StringWriter();
+
+        var exit = await AfterRestoreCommandLine.ConfirmAsync(services, output, TextWriter.Null);
 
         exit.ShouldBe(AfterRestoreCommandLine.SucceededExitCode);
+        output.ToString().TrimEnd().Split(Environment.NewLine)[^1].ShouldBe(AfterRestoreCommandLine.DoneLine);
         await using var check = TestDatabase.CreateContext();
         (await check.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }
@@ -151,9 +154,12 @@ public class AfterRestoreTests
                 $"INSERT INTO \"__EFMigrationsHistory\" (migration_id, product_version) VALUES ({UnknownMigration}, '10.0.0')");
         }
 
-        var exit = await AfterRestoreCommandLine.ConfirmAsync(services, TextWriter.Null, TextWriter.Null);
+        var output = new StringWriter();
+
+        var exit = await AfterRestoreCommandLine.ConfirmAsync(services, output, TextWriter.Null);
 
         exit.ShouldBe(AfterRestoreCommandLine.FailedExitCode);
+        output.ToString().ShouldNotContain(AfterRestoreCommandLine.DoneLine);
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerSessions.CountAsync(session => session.RevokedUtc == null)).ShouldBe(1);
     }
