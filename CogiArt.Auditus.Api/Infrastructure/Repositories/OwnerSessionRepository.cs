@@ -2,7 +2,9 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +14,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// Stores the server-side owner sessions. A new session is added in one transaction that first locks the owner row
 /// (<see cref="OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql"/>) and re-reads the credential version: every change that ends
 /// sign-ins raises that number under the same row lock and revokes the sessions it ends in the same transaction (new recovery codes end none), so a sign-in that read the earlier
-/// number either commits before the change (and is revoked by it) or sees the new number and adds nothing. The session of the cookie a sign-in came with is revoked first in
+/// number either commits before the change (and is revoked by it) or sees the new number and adds nothing. Under the same lock a
+/// session that no passkey signed in is added, and renewed by a proof other than a passkey, only while the own door is open
+/// (<see cref="OwnDoor"/>). The session of the cookie a sign-in came with is revoked first in
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
@@ -30,6 +34,11 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, session.OwnerId)
             .ToListAsync(cancellationToken);
         if (storedVersions.Count != 1 || storedVersions[0] != verifiedCredentialVersion)
+        {
+            return false;
+        }
+
+        if (session.AuthMethod != OwnerAuthMethod.Passkey && !await IsOwnDoorOpenAsync(cancellationToken))
         {
             return false;
         }
@@ -98,15 +107,31 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .Where(session => session.Id == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken) == 1;
 
-    public async Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken) =>
-        await context.OwnerSessions
+    public async Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!byPasskey)
+        {
+            await context.Database
+                .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
+                .ToListAsync(cancellationToken);
+            if (!await IsOwnDoorOpenAsync(cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        var renewed = await context.OwnerSessions
             .Where(OwnerSession.ActiveAt(authenticatedUtc))
             .Where(session => session.Id == id)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(session => session.AuthenticatedUtc, authenticatedUtc)
                     .SetProperty(session => session.PasskeyVerifiedUtc, session => byPasskey ? authenticatedUtc : session.PasskeyVerifiedUtc),
-                cancellationToken) == 1;
+                cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return renewed == 1;
+    }
 
     public async Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
     {
@@ -127,4 +152,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         context.OwnerSessions
             .Where(session => session.RevokedUtc < cutoffUtc || session.IdleExpiresUtc < cutoffUtc || session.AbsoluteExpiresUtc < cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
+
+    private Task<bool> IsOwnDoorOpenAsync(CancellationToken cancellationToken) =>
+        context.OwnerAccounts.AnyAsync(OwnDoor.OpenRow, cancellationToken);
 }

@@ -24,7 +24,8 @@ public interface IOwnerSessionRepository
     /// <param name="maxActive">How many sessions may be active together, the new one included</param>
     /// <param name="replacedSessionId">The session of the cookie this sign-in came with; null when it came without a valid one</param>
     /// <returns>False when no owner exists, the credential version changed meanwhile, or a session restricted to the recovery way finds no
-    /// restricted session to push out of a full list; then nothing is revoked either</returns>
+    /// restricted session to push out of a full list, or the own door is closed and the session is not one of a passkey; then nothing is revoked
+    /// either</returns>
     Task<bool> AddAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken);
 
@@ -52,7 +53,7 @@ public interface IOwnerSessionRepository
     /// <param name="id">The session</param>
     /// <param name="authenticatedUtc">The moment of the step-up</param>
     /// <param name="byPasskey">True when a passkey proved the step-up</param>
-    /// <returns>False when no such active session exists</returns>
+    /// <returns>False when no such active session exists, or the own door is closed and no passkey proved the step-up</returns>
     Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken);
 
     /// <summary>The sessions active at <paramref name="nowUtc"/>, the most recently used first.</summary>

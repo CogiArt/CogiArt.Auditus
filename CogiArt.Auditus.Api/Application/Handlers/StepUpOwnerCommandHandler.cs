@@ -70,7 +70,9 @@ public sealed class StepUpOwnerCommandHandler(
 
         if (!await sessions.RenewAuthenticationAsync(request.SessionId, now, false, cancellationToken))
         {
-            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+            return await repository.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current)
+                ? new SecondFactorOutcome(SecondFactorResult.NotPossible)
+                : new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
         logger.LogInformation("Step-up done");
