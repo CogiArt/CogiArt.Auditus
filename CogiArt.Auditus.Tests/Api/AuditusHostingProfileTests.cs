@@ -5,15 +5,18 @@ using CogiArt.Common.Api.Hosting;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Tests.Architecture;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// How <see cref="AuditusHostingProfile"/> derives the library's hosting steps from the configuration Auditus already has: the native
-/// server (internet mode on unix sockets) is left as before, everything else gets the host filter and the Origin rule; a local network is
+/// How <see cref="AuditusHostingProfile"/> derives the library's hosting options from the configuration Auditus already has: the
+/// internet mode (native server on unix sockets and company server) always runs the library's server mode with Auditus' own policies,
+/// everything else the local mode with host filter and Origin rule; a local network is
 /// recognised by its listener or by a name in <c>AllowedHosts</c>, names the filter cannot take stop the start only there, and the UI's
 /// development server may write only in the Development environment, on the origin <c>angular.json</c> serves it on.
 /// </summary>
@@ -32,40 +35,35 @@ public class AuditusHostingProfileTests
     private const string LanHost = "auditus.lan";
     private const string WildcardAllowedHosts = "*";
     private const string HttpPort = "5080";
+    private const string KeyRingFolder = "/var/lib/auditus/keyring";
     private const string AngularFile = "angular.json";
     private const string HttpScheme = "http://";
     private const char PortSeparator = ':';
 
-    [Test]
-    public void The_native_server_on_unix_sockets_keeps_the_library_steps_off()
+    [TestCase(null, SocketUrl, AuditusHostingSetup.NativeServer)]
+    [TestCase(ProxyNetwork, ContainerUrl, AuditusHostingSetup.CompanyServer)]
+    public void The_internet_mode_always_yields_the_server_mode_with_the_installation_s_values(
+        string? proxyNetwork, string url, AuditusHostingSetup setup)
     {
-        var profile = Profile(Internet(null), LocalAllowedHosts, Listeners(SocketUrl));
+        var profile = AuditusHostingProfile.From(Internet(proxyNetwork), null, Listeners(url), isDevelopment: false, KeyRingFolder);
         var hosting = new KcHostingOptions();
 
         profile.Apply(hosting);
 
-        profile.Setup.ShouldBe(AuditusHostingSetup.NativeServer);
-        hosting.LocalHostFilteringEnabled.ShouldBeFalse();
-        hosting.LocalOriginRuleEnabled.ShouldBeFalse();
-        hosting.AllowLanAccess.ShouldBeTrue();
-        hosting.AllowedOrigins.ShouldBeEmpty();
+        profile.Setup.ShouldBe(setup);
+        hosting.Mode.ShouldBe(KcHostingMode.Server);
+        hosting.PublicOrigin.ShouldBe(PublicOrigin);
+        hosting.KeyRingPath.ShouldBe(KeyRingFolder);
+        hosting.TrustedProxyNetwork.ShouldBe(proxyNetwork);
+        hosting.UnixSocketPath.ShouldBeNull();
+        hosting.ContentSecurityPolicy.ShouldBe(SecurityHeaderValues.ContentSecurityPolicy);
+        hosting.PermissionsPolicy.ShouldBe(SecurityHeaderValues.PermissionsPolicy);
+        hosting.AllowedOrigins.ShouldBe(AuditusHostingProfile.ExtensionOrigins);
         hosting.AllowedCookieOrigins.ShouldBeEmpty();
-    }
-
-    [Test]
-    public void The_company_server_gets_its_public_host_and_origin()
-    {
-        var profile = Profile(Internet(ProxyNetwork), null, Listeners(ContainerUrl));
-        var hosting = new KcHostingOptions();
-
-        profile.Apply(hosting);
-
-        profile.Setup.ShouldBe(AuditusHostingSetup.CompanyServer);
-        hosting.LocalHostFilteringEnabled.ShouldBeTrue();
-        hosting.LocalOriginRuleEnabled.ShouldBeTrue();
-        hosting.AllowLanAccess.ShouldBeTrue();
-        hosting.LanHosts.ShouldBe([PublicHost]);
-        hosting.AllowedCookieOrigins.ShouldBe([PublicOrigin]);
+        hosting.OriginRuleCookieNames.ShouldBe(AuditusHostingProfile.AppCookieNames);
+        hosting.OriginRuleExemptPaths.ShouldBe([McpRoutes.Pattern]);
+        hosting.AllowLanAccess.ShouldBeFalse();
+        hosting.LanHosts.ShouldBeEmpty();
     }
 
     [Test]
@@ -139,11 +137,11 @@ public class AuditusHostingProfileTests
     }
 
     [Test]
-    public void The_company_server_never_lets_the_ui_development_server_write()
+    public void A_server_never_lets_the_ui_development_server_write()
     {
         var profile = AuditusHostingProfile.From(Internet(ProxyNetwork), null, Listeners(ContainerUrl), isDevelopment: true);
 
-        profile.CookieOrigins.ShouldBe([PublicOrigin]);
+        profile.CookieOrigins.ShouldBeEmpty();
     }
 
     [Test]

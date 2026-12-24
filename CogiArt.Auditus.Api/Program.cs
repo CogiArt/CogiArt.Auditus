@@ -439,7 +439,6 @@ if (!EF.IsDesignTime)
 
 var uiFiles = app.FindUiFiles();
 
-app.UseAuditusForwardedHeaders();
 app.UseAuditusHsts();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();

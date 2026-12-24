@@ -6,7 +6,6 @@ using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HostFiltering;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
@@ -14,10 +13,9 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// <summary>
 /// Reads the section <c>Auditus:Deployment</c> and prepares the internet mode. The start stops with an exception that names every
 /// problem when <see cref="InternetModeStartupCheck"/> finds one (fail closed); a mode name the configuration cannot read stops it too.
-/// In the internet mode the allowed host is exactly the host of the public origin (a request without a host is refused as well),
-/// forwarded headers (<c>X-Forwarded-For</c>, <c>X-Forwarded-Proto</c>) are trusted only one hop deep and only from the trusted proxy:
-/// a proxy on this computer is trusted by its unix domain socket (every listener is a socket, the headers count only on a connection
-/// without an IP address, which is the socket), a proxy elsewhere by its private network over TCP; loopback is never trusted. The
+/// In the internet mode the allowed host is exactly the host of the public origin (a request without a host is refused as well).
+/// Forwarded headers are applied by the library's server mode (<see cref="AuditusHostingProfile"/>), one hop deep and only from the
+/// trusted proxy: the unix domain socket of a proxy on this computer, or a private network over TCP. The
 /// socket file gets the mode 0660 once the server listens (its group is the service's primary group, shared with the proxy alone, see
 /// deploy/systemd). HSTS is sent for one year with subdomains and without preload, and the session cookie is named
 /// <c>__Host-auditus_session</c> and is always <c>Secure</c> (whatever scheme the request names), with <c>Path=/</c> and no domain, as the
@@ -59,17 +57,6 @@ public static class DeploymentSetup
         {
             filtering.AllowedHosts = [host];
             filtering.AllowEmptyHosts = false;
-        });
-        builder.Services.Configure<ForwardedHeadersOptions>(forwarded =>
-        {
-            forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            forwarded.ForwardLimit = DeploymentDefaults.ForwardLimit;
-            forwarded.KnownProxies.Clear();
-            forwarded.KnownIPNetworks.Clear();
-            if (!trust.TrustsUnixSocket && InternetModeStartupCheck.TryParseNetwork(options.TrustedProxyNetwork, out var network))
-            {
-                forwarded.KnownIPNetworks.Add(network);
-            }
         });
         builder.Services.PostConfigure<CookieAuthenticationOptions>(
             CookieAuthenticationDefaults.AuthenticationScheme,
@@ -114,44 +101,6 @@ public static class DeploymentSetup
         foreach (var warning in warnings)
         {
             logger.LogWarning("{DeploymentWarning}", warning);
-        }
-
-        return app;
-    }
-
-    /// <summary>
-    /// Trusts the forwarded headers of the reverse proxy; the local mode adds nothing. Behind a unix domain socket only a connection
-    /// without an IP address may set them: with no proxy network configured the middleware itself would believe any caller.
-    /// <b>Assumption:</b> a connection without <c>RemoteIpAddress</c> is the unix socket of the proxy. That holds because the start check
-    /// allows no other listener next to the sockets and Kestrel gives every TCP connection an address. A future transport without an IP
-    /// address (named pipes, an in-process server) would be trusted as well and must be refused by the start check first (guards:
-    /// <c>InternetModeForwardedHeadersTests</c>, <c>SignInSecurityApiTests</c>).
-    /// Such a connection is marked with <see cref="ProxySocketConnection"/> before its headers are applied, so the MCP gate can tell an
-    /// address the proxy reported from the address of a direct connection.
-    /// </summary>
-    /// <param name="app">The application</param>
-    public static WebApplication UseAuditusForwardedHeaders(this WebApplication app)
-    {
-        if (!app.Services.GetRequiredService<IOptions<DeploymentOptions>>().Value.IsInternet)
-        {
-            return app;
-        }
-
-        if (app.Services.GetRequiredService<DeploymentProxyTrust>().TrustsUnixSocket)
-        {
-            app.UseWhen(context => context.Connection.RemoteIpAddress is null, socket =>
-            {
-                socket.Use((context, next) =>
-                {
-                    context.Features.Set(ProxySocketConnection.Instance);
-                    return next(context);
-                });
-                socket.UseForwardedHeaders();
-            });
-        }
-        else
-        {
-            app.UseForwardedHeaders();
         }
 
         return app;

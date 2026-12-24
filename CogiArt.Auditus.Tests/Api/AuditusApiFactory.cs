@@ -9,6 +9,7 @@ using CogiArt.Common.Api.Speech.Status;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Background;
 using CogiArt.Auditus.Api.Infrastructure.Discourse;
 using CogiArt.Auditus.Api.Infrastructure.DiscourseAuthorisation;
@@ -36,6 +37,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace CogiArt.Auditus.Tests.Api;
@@ -55,7 +57,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// inspect its handler; such a test must never send a request</param>
 /// <param name="speechServiceUrl">The configured address of the local speech service; by default <see cref="TestSpeechServiceUrl"/>,
 /// never the address of the owner's running Klacks.Stt. Its client is the throwing stand-in unless a test replaces it</param>
-/// <param name="settings">Further configuration values (for example the section <c>Auditus:Deployment</c>), applied after the defaults</param>
+/// <param name="settings">Further configuration values (for example the section <c>Auditus:Deployment</c>), applied after the defaults;
+/// with the internet mode the environment is Production unless they name one</param>
 /// <param name="realSpeechClient">Keeps the library's own client of the local speech service (its key handler and its handler that
 /// follows no redirect) instead of the throwing stand-in; the test must then point <paramref name="speechServiceUrl"/> at a fake
 /// service of its own</param>
@@ -79,6 +82,7 @@ internal sealed class AuditusApiFactory(
 
     internal const string SpeechCleanupUrlKey = "Auditus:Speech:CleanupUrl";
 
+    private const string DeploymentModeKey = "Auditus:Deployment:Mode";
     private const string LoopbackAnyPortUrl = "http://127.0.0.1:0";
     private const string SessionPath = "/api/session";
     private const string SetupPath = "/api/session/setup";
@@ -103,6 +107,11 @@ internal sealed class AuditusApiFactory(
 
     private readonly string _keyRingPath = keyRingPath ?? Path.Combine(Path.GetTempPath(), $"auditus-api-tests-{Guid.NewGuid():N}");
     private readonly bool _ownsKeyRing = keyRingPath is null;
+
+    /// <summary>The internet mode does not start in the Development environment, which the test host uses by default.</summary>
+    private bool IsInternetMode =>
+        settings is not null && settings.TryGetValue(DeploymentModeKey, out var mode)
+        && string.Equals(mode, nameof(DeploymentMode.Internet), StringComparison.OrdinalIgnoreCase);
 
     internal LogCapture Logs { get; } = new();
 
@@ -138,21 +147,26 @@ internal sealed class AuditusApiFactory(
 
     /// <summary>
     /// Starts the application on real Kestrel with the configuration of a proxy on the unix domain socket (the binding URL is the socket,
-    /// so the start check and the forwarded headers see a socket-only installation). Kestrel listens on the socket and, as a test seam
-    /// only, also on a loopback port (listed first, the factory needs an address it can read): a caller there shows what a local
-    /// process that is not the proxy achieves.
+    /// so the start checks and the forwarded headers see a socket-only installation). Kestrel listens on the socket alone.
     /// </summary>
     /// <param name="socketPath">The socket file; Kestrel creates it</param>
     /// <param name="settings">Further configuration values; the binding URL is set to the socket</param>
     /// <param name="overrides">Optional service replacements</param>
+    /// <param name="keyRingPath">Optional key ring folder shared with another factory; the caller then deletes it</param>
+    /// <param name="loopbackListenerBesideSocket">Adds a loopback TCP listener in code, which the server mode refuses to start with</param>
     internal static AuditusApiFactory StartOnUnixSocket(
-        string socketPath, IReadOnlyDictionary<string, string?> settings, Action<IServiceCollection>? overrides = null)
+        string socketPath, IReadOnlyDictionary<string, string?> settings, Action<IServiceCollection>? overrides = null,
+        string? keyRingPath = null, bool loopbackListenerBesideSocket = false)
     {
         var withSocket = new Dictionary<string, string?>(settings) { [WebHostDefaults.ServerUrlsKey] = UnixSocketHttp.UrlOf(socketPath) };
-        var factory = new AuditusApiFactory(overrides, settings: withSocket);
+        var factory = new AuditusApiFactory(overrides, keyRingPath, settings: withSocket);
         factory.UseKestrel(kestrel =>
         {
-            kestrel.Listen(IPAddress.Loopback, 0);
+            if (loopbackListenerBesideSocket)
+            {
+                kestrel.Listen(IPAddress.Loopback, 0);
+            }
+
             kestrel.ListenUnixSocket(socketPath);
         });
         factory.StartServer();
@@ -237,6 +251,11 @@ internal sealed class AuditusApiFactory(
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
+        }
+
+        if (IsInternetMode && settings?.ContainsKey(WebHostDefaults.EnvironmentKey) != true)
+        {
+            builder.UseSetting(WebHostDefaults.EnvironmentKey, Environments.Production);
         }
 
         builder.ConfigureLogging(logging => logging.AddProvider(new CapturingLoggerProvider(Logs)));

@@ -4,7 +4,6 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Mcp;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Services;
-using CogiArt.Auditus.Api.Presentation.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Mcp;
@@ -14,7 +13,9 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// on every path routing could still send to that route (<see cref="McpRoutes.IsMcpPath"/>) and answers with an empty body: a foreign
 /// <c>Origin</c> is 403; MCP in the internet mode (until its OAuth sign-in exists), forbidden by the configuration or switched off is
 /// 404 for every method and every token. The one exception in the internet mode: with <see cref="McpSameMachineAccess"/> on, a request
-/// that <see cref="McpSameMachineRule"/> admits (a program on the same server) passes this first rule; every other one stays 404. Everything else (methods, media type, body size, sign-in, brakes, limits) is the library's.
+/// that <see cref="McpSameMachineRule"/> admits (a program on the same server) passes this first rule; every other one stays 404. In front
+/// of this gate the library's server mode already answers 404 to every caller that did not come over the proxy socket with a loopback
+/// address (<c>Mcp.ServerAccess</c>); this rule is the second check. Everything else (methods, media type, body size, sign-in, brakes, limits) is the library's.
 /// Every response of such a request carries <c>Cache-Control: no-store</c>. The switch is read from the database on every request, so
 /// turning it off takes effect at once.
 /// </summary>
@@ -53,6 +54,5 @@ public sealed class McpGateMiddleware(RequestDelegate next, IOptions<McpOptions>
     }
 
     private static bool IsFromSameMachine(HttpContext context, McpSameMachineAccess sameMachine) =>
-        sameMachine.IsOn
-        && McpSameMachineRule.Admits(context.Features.Get<ProxySocketConnection>() is not null, context.Connection.RemoteIpAddress);
+        sameMachine.IsOn && McpSameMachineRule.Admits(context.Connection.RemoteIpAddress);
 }

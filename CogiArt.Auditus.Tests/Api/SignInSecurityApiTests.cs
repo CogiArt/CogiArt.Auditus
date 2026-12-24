@@ -49,9 +49,7 @@ public class SignInSecurityApiTests
     private const string ProxyNetwork = "172.30.0.0/24";
     private const string ClientA = "203.0.113.10";
     private const string ClientB = "203.0.113.20";
-    private const string ClientC = "203.0.113.30";
     private const string Loopback = "127.0.0.1";
-    private const string UnixHost = "unix:";
     private const int Flood = 20;
     private const string TestTotpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
     private const string WrongCode = "000000";
@@ -214,7 +212,7 @@ public class SignInSecurityApiTests
         await CreateOwnerAsync();
         await GiveOwnerAuthenticatorAsync(Unreadable);
         using var factory = new AuditusApiFactory(
-            services => services.AddSingleton<IStartupFilter>(new PeerAddressStartupFilter(ProxyAddress)),
+            services => PeerAddressStartupFilter.AddFirst(services, ProxyAddress),
             settings: InternetModeApiTests.InternetSettings(Path.Combine(_folder, SetupCodeRules.FileName), ProxyNetwork));
         using var clientA = PublicClient(factory, ClientA);
         using var clientB = PublicClient(factory, ClientB);
@@ -234,7 +232,7 @@ public class SignInSecurityApiTests
     }
 
     [Test]
-    public async Task Behind_the_unix_socket_only_a_connection_without_an_ip_address_sets_the_logged_and_counted_address_on_kestrel()
+    public async Task Behind_the_unix_socket_the_logged_and_counted_address_is_the_one_the_proxy_names_on_kestrel()
     {
         await CreateOwnerAsync();
         await GiveOwnerAuthenticatorAsync(Unreadable);
@@ -246,17 +244,13 @@ public class SignInSecurityApiTests
 
         (await PublicLoginAsync(client, WrongPassword, ClientA)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await PublicLoginAsync(client, WrongPassword, ClientB)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        using var local = new HttpClient { BaseAddress = new Uri(factory.KestrelAddresses.First(address => !address.Contains(UnixHost, StringComparison.Ordinal))) };
-        (await PublicLoginAsync(local, WrongPassword, ClientC)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         var rows = await EventsAsync();
-        rows.Select(row => row.Ip).ShouldBe([ClientA, ClientB, Loopback], ignoreOrder: true);
+        rows.Select(row => row.Ip).ShouldBe([ClientA, ClientB], ignoreOrder: true);
         await using var context = TestDatabase.CreateContext();
         var keys = await context.AuthThrottles.AsNoTracking().Select(row => row.Key).ToListAsync();
         keys.ShouldContain(AuthThrottleCounters.AddressKey(ClientA));
         keys.ShouldContain(AuthThrottleCounters.AddressKey(ClientB));
-        keys.ShouldContain(AuthThrottleCounters.AddressKey(Loopback));
-        keys.ShouldNotContain(AuthThrottleCounters.AddressKey(ClientC));
         keys.ShouldNotContain(AuthThrottleCounters.AddressKey(null));
     }
 
@@ -297,7 +291,7 @@ public class SignInSecurityApiTests
         new(services =>
         {
             services.AddSingleton(time);
-            services.AddSingleton<IStartupFilter>(new PeerAddressStartupFilter(PeerAddress));
+            PeerAddressStartupFilter.AddFirst(services, PeerAddress);
         });
 
     private static async Task CreateOwnerAsync()

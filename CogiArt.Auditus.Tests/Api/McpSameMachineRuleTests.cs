@@ -7,7 +7,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// Which request counts as coming from the same server: only one over the proxy socket whose reported address is loopback.
+/// The gate's second check of a request from the same server: only a loopback client address. That it came over the proxy socket is the
+/// library's check in front of the gate (<c>McpSameMachineApiTests</c>).
 /// </summary>
 [TestFixture]
 public class McpSameMachineRuleTests
@@ -23,15 +24,14 @@ public class McpSameMachineRuleTests
     [TestCase("0.0.0.0", false)]
     [TestCase("::", false)]
     [TestCase("fe80::1", false)]
-    public void Only_loopback_over_the_proxy_socket_is_admitted(string address, bool admitted)
+    public void Only_a_loopback_address_is_admitted(string address, bool admitted)
     {
-        McpSameMachineRule.Admits(arrivedOverProxySocket: true, IPAddress.Parse(address)).ShouldBe(admitted);
-        McpSameMachineRule.Admits(arrivedOverProxySocket: false, IPAddress.Parse(address)).ShouldBeFalse();
+        McpSameMachineRule.Admits(IPAddress.Parse(address)).ShouldBe(admitted);
     }
 
     [Test]
     public void A_request_without_an_address_is_refused()
     {
-        McpSameMachineRule.Admits(arrivedOverProxySocket: true, client: null).ShouldBeFalse();
+        McpSameMachineRule.Admits(client: null).ShouldBeFalse();
     }
 }

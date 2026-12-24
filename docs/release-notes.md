@@ -5,6 +5,17 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Auditus sagt der gemeinsamen Bibliothek, dass es auf einem Server läuft
+
+- Für dich: An der Bedienung ändert sich auf dem Server nichts, deine Anmeldung bleibt gültig. Auditus prüft beim Start mehr:
+  läuft es dort nicht an, nennt das Protokoll den Grund (`journalctl -u auditus-api`), meist eine Einstellung zum Schlüsselbund, zum
+  Zertifikat oder zum Ordner des Sockets. Auf dem eigenen Computer und im lokalen Netz bleibt alles wie vorher.
+- Dodi: nein, für die Bedienung ändert sich nichts.
+- Technical: the internet mode runs the library's server mode (`Hosting.Mode = Server`): forwarded headers, proxy-socket marking,
+  `/mcp` access (`Mcp.ServerAccess`), Permissions-Policy, CSP and Origin rule come from the library; Auditus' own forwarded-headers
+  call and `ProxySocketConnection` are removed. The internet mode no longer starts in the `Development` environment. No migration.
+  Details in `docs/klacks-divergences.md`, "Server mode".
+
 ### 2026-12-24: CogiArt.Common (pin a104c33)
 
 - Für dich: Eine verbundene App auf demselben Computer (gleiches Benutzerkonto, über eine lokale Adresse verbunden) bekommt jetzt

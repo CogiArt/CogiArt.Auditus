@@ -5,8 +5,9 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Architecture;
 
 /// <summary>
-/// Keeps the MCP part of the request pipeline in <c>Program.cs</c> in its order, each call exactly once: the forwarded headers and HSTS
-/// of the internet mode first (so the scheme and the client address are known before any check and refusals carry HSTS), the
+/// Keeps the MCP part of the request pipeline in <c>Program.cs</c> in its order, each call exactly once: HSTS
+/// of the internet mode first (so refusals carry it; the library's server mode applies the forwarded headers before the whole
+/// pipeline), the
 /// forwarding of the local host name <c>localhost</c> to the one local address (before every check, the UI files and the sign-in, so
 /// such a request gets nothing but the redirect), the request guard (cross-site,
 /// origin, custom header), Auditus' MCP gate (foreign origin 403, switch and configuration 404) before the UI files, so a GET on
@@ -18,13 +19,12 @@ namespace CogiArt.Auditus.Tests.Architecture;
 public class McpPipelineOrderGuardTests
 {
     private const string ProgramFile = "Program.cs";
-    private const int CanonicalHostIndex = 2;
-    private const int RequestGuardIndex = 3;
-    private const int GateIndex = 4;
+    private const int CanonicalHostIndex = 1;
+    private const int RequestGuardIndex = 2;
+    private const int GateIndex = 3;
 
     private static readonly string[] OrderedCalls =
     [
-        "app.UseAuditusForwardedHeaders();",
         "app.UseAuditusHsts();",
         "app.UseMiddleware<CanonicalLocalHostMiddleware>();",
         "app.UseMiddleware<RequestGuardMiddleware>();",
@@ -68,7 +68,7 @@ public class McpPipelineOrderGuardTests
     }
 
     [Test]
-    public void The_guard_detects_the_forwarded_headers_after_the_request_guard()
+    public void The_guard_detects_hsts_after_the_request_guard()
     {
         Violations(string.Join('\n', Swapped(0, RequestGuardIndex))).ShouldNotBeEmpty();
     }

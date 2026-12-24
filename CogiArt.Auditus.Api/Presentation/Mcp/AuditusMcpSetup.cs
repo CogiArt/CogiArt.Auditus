@@ -30,7 +30,9 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// call log with its count per token in the list (<see cref="AuditusMcpCallCounter"/>), the pseudonym maps and the per-token call gate.
 /// The owner routes keep Auditus' session rules by kind (<see cref="KcEndpointKindPolicies"/>) and create no token in the internet mode
 /// (409 <c>NotAvailableInInternetMode</c>) unless MCP for programs on the same server is on (<see cref="McpSameMachineAccess"/>). The main switch and the installation's hard switch stay Auditus'
-/// (<see cref="McpGateMiddleware"/>).
+/// (<see cref="McpGateMiddleware"/>). In the library's server mode its <see cref="McpServerAccess"/> answers 404 to every other caller of
+/// <c>/mcp</c> before the sign-in: <c>ThisMachine</c> with <see cref="McpSameMachineAccess"/> on, otherwise <c>Closed</c> (the local mode
+/// does not read it).
 /// </summary>
 public static class AuditusMcpSetup
 {
@@ -52,8 +54,10 @@ public static class AuditusMcpSetup
 
     public static IServiceCollection AddAuditusMcpServer(this IServiceCollection services)
     {
-        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>, IOptions<DeploymentOptions>>((options, mcpOptions, deployment) =>
+        services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<McpOptions>, IOptions<DeploymentOptions>, McpSameMachineAccess>(
+            (options, mcpOptions, deployment, sameMachine) =>
         {
+            options.Mcp.ServerAccess = sameMachine.IsOn ? McpServerAccess.ThisMachine : McpServerAccess.Closed;
             options.Mcp.TokenPrefix = deployment.Value.IsInternet ? McpDefaults.ServerTokenPrefix : McpDefaults.TokenPrefix;
             var origins = mcpOptions.Value.AllowedOrigins;
             options.Mcp.OriginMode = origins.Length > 0 ? McpOriginMode.AllowList : McpOriginMode.RefuseAny;

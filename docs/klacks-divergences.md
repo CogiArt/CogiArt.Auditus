@@ -351,24 +351,7 @@ Library gaps (requests to the library owner):
   belongs in the internet mode. Same library request as the first point.
 - **No wildcard host names.** `LanHosts` takes names one by one; a LAN installation with `AllowedHosts=*` cannot be expressed and stops
   the start (see above). This is deliberate in the library and accepted here.
-- **Plan for the library's server mode (not done; a later slice the owner reviews).** It is not a no-op: it checks the key ring's
-  protection and reads it back, needs the socket folder closed to others and its group without write access, sends its own CSP and
-  Permissions-Policy (microphone off unless `PermissionsPolicyWithMicrophone`), refuses a write from an extension that carries a cookie and
-  an app-cookie write without Origin, and refuses `Development`. Steps, against Auditus at this commit (line numbers next to the method names, to be checked again before the work): map `Auditus:Deployment` Internet
-  to `Mode = Server` inside the `AddCogiArtCommon` callback with `PublicOrigin`, `UnixSocketPath` or `TrustedProxyNetwork`, `KeyRingPath`
-  = `Security:KeyRingPath` (Linux needs `ProtectKeysWithCertificate`, which the internet mode already uses), the helpers' data folder in
-  `DataPaths`, `PermissionsPolicy = PermissionsPolicyWithMicrophone`, Auditus' CSP in `ContentSecurityPolicy`,
-  `AllowedOrigins = ["chrome-extension://*", "moz-extension://*"]`, `OriginRuleCookieNames = ["auditus_session",
-  "__Host-auditus_webauthn"]`, `OriginRuleExemptPaths = ["/mcp"]` (Auditus' own MCP route has its own origin rule); then remove what the
-  library does: `Program.cs:444` `UseAuditusForwardedHeaders` with `DeploymentSetup.cs:63-73` (the cleared lists behind the socket are
-  refused as trust-all) and `:129-146`, `Program.cs:445` `UseAuditusHsts` with `DeploymentSetup.cs:83-88` and `:186-194`, the headers of
-  `SecurityHeadersMiddleware` (`Program.cs:446`) except the `/api` `Cache-Control: no-store`, `DeploymentSetup.cs:58-62` (host filter),
-  the cross-site and foreign-Origin rules of `RequestGuardMiddleware.cs:46-54` (the header rule and the device-route header rule stay),
-  `Program.cs:426` `UseAuditusUnixSocketFileMode` with `DeploymentSetup.cs:153-182`, the listener and proxy parts of
-  `InternetModeStartupCheck`, and the cookie switch `DeploymentSetup.cs:74-82` with `KcHostingCookies.Apply(cookie, "auditus_session",
-  mode)`. The systemd unit needs `UMask=0077`, `RuntimeDirectoryMode=0750` and a group shared only with Caddy (check `deploy/systemd/auditus-api.service`).
-  Test on a copy of the live server before the
-  switch; the local mode (owner's computer, Windows installation, local network) stays local.
+- **Server mode:** taken with the pin a104c33, see "Server mode" below.
 - **InstallKey = the speech key.** From this pin the library sends a model installation only with `Speech.InstallKey`, without one it
   sends none (I1), never the api key. The native server's Klacks.Stt has one key (`Stt__ApiKey` = `Auditus__Speech__ApiKey`) and
   refuses a keyless installation (Klacks.Stt `RequestGuardMiddleware`), so `AuditusSpeechAddresses` hands the speech key over as
@@ -632,6 +615,25 @@ exactly this path pass without `X-Auditus-Request`.
 - **Not switched on:** `AppLink.SignInOnlyEnabled`.
 - **No migration:** the tables of the areas `Mcp` and `AppLinkSource` are unchanged.
 - **Outbound HTTP:** one new type-only file in the guard list (`SignInLinkedServiceCollectionExtensions.cs`).
+
+### Server mode (2026-12-24, pin a104c33)
+
+The internet mode (native server and company server) runs the library's server mode; the owner's computer and a local network stay in
+the local mode, unchanged. `AuditusHostingProfile` passes `PublicOrigin`, `KeyRingPath` (`Security:KeyRingPath`),
+`TrustedProxyNetwork` (company server only), the extension origins, the cookie names, the exempt path `/mcp`, Auditus' CSP and the
+Permissions-Policy with the microphone; `Mcp.ServerAccess` is `ThisMachine` with `McpSameMachineAccess` on and `Closed` otherwise.
+Auditus has no known-proxy list of its own and registers no startup filter for this.
+
+- **Removed, now the library's:** Auditus' `ForwardedHeadersOptions` and `UseForwardedHeaders` call, the proxy-socket mark, the
+  narrowing of the host filter on the company server.
+- **Kept beside the library** (same values): the host filter options, HSTS, the security headers middleware (also `Cache-Control:
+  no-store` on API answers), the socket file mode, the request guard, the MCP gate with its switches. The gate's loopback check of a
+  program on the same server is a second check behind the library's 404.
+- **Different from before on a server:** `/mcp` answers a caller that is not admitted with the library's 404 (without
+  `Cache-Control: no-store`), before Auditus' own 403 for a foreign origin. A request from an extension that carries a session cookie
+  and a cookie-signed write without `Origin` or `Sec-Fetch-Site: same-origin` are 403 on the native server too. The start check is
+  wider (see `docs/api.md`, "Deployment mode").
+- **Not passed:** `DataPaths` (the helpers' data folder); `UnixSocketPath` stays empty, the socket comes from `Urls`.
 
 ### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings, one settings page with a house (2026-12-24)
 

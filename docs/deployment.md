@@ -279,6 +279,7 @@ from every other computer `/mcp` stays 404 (rules: `docs/api.md`, "External AI t
 
 What "same server" means: every local user and process can reach `/mcp` (the token is what stops them), and whatever relays outside
 traffic to Caddy over loopback (an SSH port forward, a tunnel, another local proxy that forwards to port 443) counts as this server.
+A caller that is not admitted gets 404 before any other check.
 Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
 ## Resetting every way in
