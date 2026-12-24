@@ -3,7 +3,8 @@
 #
 # Tests install-release.sh without a server: a copy of the script works in a temporary folder (its fixed paths are rewritten, the root
 # check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
-# failing health check, an update with an empty key ring, an update with a failing health check.
+# failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run, an update
+# with a failing health check.
 #
 # Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -24,7 +25,8 @@ stub() {
 stub chown 'exit 0'
 stub sleep 'exit 0'
 stub systemctl 'exit 0'
-stub systemd-run 'echo "$KEY_RING_ANSWER"'
+stub systemd-run 'if [[ "$KEY_RING_ANSWER" == unstartable ]]; then echo "Failed to start transient service unit." >&2; exit 1; fi
+echo "$KEY_RING_ANSWER"'
 stub curl 'exit "$HEALTH_EXIT"'
 stub runuser '[[ "$2" == caddy ]] || exit 1; exit "$HEALTH_EXIT"'
 
@@ -65,6 +67,17 @@ install_release "$first" empty 0
 install_release "$second" empty 0
 [[ $status -ne 0 ]] && current_is "$first" && [[ ! -e "$root/opt/auditus/releases/$second" ]] \
   || fail "an update with an empty key ring changes nothing"
+
+# refused <answer> <text the message must hold>: an update that must change nothing
+refused() {
+  install_release "$second" "$1" 0
+  [[ $status -ne 0 && "$output" == *"$2"* && "$output" == *"nothing was switched"* ]] && current_is "$first" \
+    && [[ ! -e "$root/opt/auditus/releases/$second" ]] || fail "an update with the key ring answer '$1' changes nothing"
+}
+
+refused no "cannot use the key ring"
+refused "" "gave no answer"
+refused unstartable "gave no answer"
 
 install_release "$second" yes 1
 [[ $status -ne 0 && "$output" == *"Switched back to $first."* ]] && current_is "$first" \

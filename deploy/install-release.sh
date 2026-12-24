@@ -122,8 +122,12 @@ if grep -q '^keyring-check ' "$target/RELEASE"; then
       [[ ! -d "$previous" ]] \
         || { echo "$name finds no key in the key ring although a release is installed; nothing was switched, the running version stays." >&2; exit 1; }
       ;;
-    *)
+    no)
       echo "$name cannot use the key ring; nothing was switched, the running version stays." >&2
+      exit 1
+      ;;
+    *)
+      echo "The key ring check of $name gave no answer (systemd-run or the program failed); nothing was switched, the running version stays." >&2
       exit 1
       ;;
   esac
