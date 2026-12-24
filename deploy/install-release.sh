@@ -19,7 +19,10 @@
 # deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release that knows derived sessions (opened by a sign-in at another app)
 # says so with a line "derived-sessions" in RELEASE. Before every switch from such a release to one without that line (--rollback, the
 # switch back after a failed check, an older archive) it stops auditus-api and ends the derived sessions in the database, because the
-# other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped. A release from before the unix socket does not start with the settings
+# other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped.
+# When the running release lists owner-handover there, it is asked first whether the
+# sign-in is being moved to another app (auditus-owner --move-state): while it is, nothing is installed or rolled back; without a clear
+# answer only a release that lists owner-handover too is switched to. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
 # Usage (as root): auditus-install-release <archive.tar.gz> | --rollback
@@ -39,6 +42,8 @@ readonly setup_link="/usr/local/sbin/auditus-setup-link"
 readonly sign_in_marker="/etc/auditus/sign-in-at-house"
 readonly sign_in_word="owner-mark"
 readonly derived_sessions_line="derived-sessions"
+readonly move_word="owner-handover"
+readonly move_command="/usr/local/sbin/auditus-owner"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
@@ -104,14 +109,44 @@ restart_services() {
   systemctl restart auditus-api
 }
 
+# lists_word <release folder> <word>: whether its deploy/app.conf has the word in RELEASE_COMMANDS
+lists_word() {
+  local word
+  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$1/deploy/app.conf" 2>/dev/null); do
+    [[ "$word" != "$2" ]] || return 0
+  done
+  return 1
+}
+
 # While the marker file exists (a dead link counts), only a release whose deploy/app.conf lists the word may be switched to.
 knows_sign_in_marker() {
   [[ -e "$sign_in_marker" || -L "$sign_in_marker" ]] || return 0
-  local word
-  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$1/deploy/app.conf" 2>/dev/null); do
-    [[ "$word" != "$sign_in_word" ]] || return 0
-  done
-  return 1
+  lists_word "$1" "$sign_in_word"
+}
+
+# Asks the running release whether the sign-in is being moved; ends the script while it is. Sets move_unclear when there is no answer.
+move_unclear=""
+refuse_during_move() {
+  [[ -n "$previous" ]] && lists_word "$previous" "$move_word" || return 0
+  local answer state status=0
+  answer="$("$move_command" --move-state < /dev/null)" || status=$?
+  state="$(sed -n 's/^state=//p' <<< "$answer")"
+  if [[ "$state" == "running" ]]; then
+    echo "The sign-in of this server is being moved to another app; nothing was changed. Run the script that moves it again to finish, or take the sign-in back at a terminal: auditus-owner --move-back --confirm" >&2
+    exit 1
+  fi
+  [[ $status -eq 0 && ( "$state" == "none" || "$state" == "moved" ) ]] || move_unclear=1
+}
+
+# allowed_without_answer <release folder>: a release that does not know a move could open the sign-in again
+allowed_without_answer() {
+  [[ -n "$move_unclear" ]] || return 0
+  if lists_word "$1" "$move_word"; then
+    echo "The running version gave no clear answer whether the sign-in is being moved; $(basename "$1") knows such a move, so it goes on." >&2
+    return 0
+  fi
+  echo "The running version gave no clear answer whether the sign-in is being moved, and $(basename "$1") does not know such a move ($move_word is not in RELEASE_COMMANDS of its deploy/app.conf); nothing was switched, the running version stays." >&2
+  exit 1
 }
 
 refuse_unmarked() {
@@ -157,11 +192,13 @@ end_derived_sessions_before() {
 }
 
 previous="$(readlink -e "$current" 2>/dev/null || true)"
+refuse_during_move
 
 if [[ "${1:-}" == "--rollback" ]]; then
   target="$(for folder in $(ls -1dt "$releases"/auditus-*); do if [[ "$folder" != "$previous" && -f "$folder/release.env" ]]; then echo "$folder"; break; fi; done)"
   [[ -n "$target" ]] || { echo "No other release to roll back to." >&2; exit 1; }
   knows_sign_in_marker "$target" || refuse_unmarked "$target"
+  allowed_without_answer "$target"
   end_derived_sessions_before "$target"
   switch_to "$target"
   restart_services
@@ -188,6 +225,7 @@ tar -xzf "$archive" -C "$releases" --no-same-owner
 chown -R root:root "$target"
 chmod -R go-w "$target"
 knows_sign_in_marker "$target" || refuse_unmarked "$target"
+allowed_without_answer "$target"
 helper_sha="$(awk '/^auditus-wa-sha256 /{print $2}' "$target/RELEASE")"
 [[ "$(sha256sum "$target/helpers/auditus-wa" | cut -d' ' -f1)" == "$helper_sha" ]] || { echo "Helper hash differs from RELEASE." >&2; exit 1; }
 sm_sha="$(awk '/^auditus-sm-sha256 /{print $2}' "$target/RELEASE")"
