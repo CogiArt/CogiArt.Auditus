@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,7 +8,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// The server reset of every way in (login design §7.1), the same statements as <c>scripts/reset-password.ps1</c>, in one transaction:
-/// the waiting link codes are deleted first; a second statement removes the owner row (with it the password hash, the authenticator,
+/// the owner row is locked first, as every change that ends sessions does, so the two never wait for each other's rows; then
+/// the waiting link codes are deleted; a second statement removes the owner row (with it the password hash, the authenticator,
 /// and by cascading foreign keys the recovery codes, the passkeys, the sessions and the MCP tokens), revokes every active app link,
 /// lifts every lock of the sign-in brake and writes one <c>SignInReset</c> row to the sign-in log. Mailboxes, notes,
 /// providers and settings stay, among them the recipient of the notifications, the AI providers with their addresses and the accounts:
@@ -34,6 +36,9 @@ public sealed class OwnerReset(AuditusDbContext context)
     public async Task<bool> ResetAsync(DateTime occurredUtc, bool clearRecipient, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database
+            .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
+            .ToListAsync(cancellationToken);
         var existed = await OwnerExistsAsync(cancellationToken);
         if (clearRecipient)
         {

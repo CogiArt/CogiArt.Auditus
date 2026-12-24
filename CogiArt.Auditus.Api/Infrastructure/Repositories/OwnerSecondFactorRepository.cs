@@ -12,7 +12,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the second factor of the owner. Accepting a step and using a recovery code are single conditional updates; enabling, disabling
 /// and replacing run in one transaction that updates the owner row first, so they hold its row lock (the same lock a new session takes)
-/// until the commit.
+/// until the commit. Enabling and disabling raise the credential version of the owner; new recovery codes leave it as it is.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwnerSecondFactorRepository
@@ -39,7 +39,8 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
                 setters => setters
                     .SetProperty(owner => owner.ProtectedTotpSecret, protectedSecret)
                     .SetProperty(owner => owner.TotpLastStep, confirmedStep)
-                    .SetProperty(owner => owner.TotpEnrolledUtc, enrolledUtc),
+                    .SetProperty(owner => owner.TotpEnrolledUtc, enrolledUtc)
+                    .SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1),
                 cancellationToken);
         if (changed != 1)
         {
@@ -64,7 +65,8 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
                 setters => setters
                     .SetProperty(owner => owner.ProtectedTotpSecret, (string?)null)
                     .SetProperty(owner => owner.TotpLastStep, (long?)null)
-                    .SetProperty(owner => owner.TotpEnrolledUtc, (DateTime?)null),
+                    .SetProperty(owner => owner.TotpEnrolledUtc, (DateTime?)null)
+                    .SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1),
                 cancellationToken);
         if (changed != 1)
         {

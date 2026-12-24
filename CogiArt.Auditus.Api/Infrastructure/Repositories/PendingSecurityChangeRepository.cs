@@ -15,7 +15,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// (<see cref="OwnerSessionCheckConstraints.OwnerRowLockSql"/>), so two requests announce once and an owner removed by a reset gets
 /// none, and that checks the asking session is still active, so a request that was on its way while a cancel committed writes nothing; the unique index of kind and target backs that. A use deletes the released row in one conditional statement. The cancel
 /// takes the same owner row lock and then deletes every row, the passkeys still in their wait and revokes the restricted sessions in one
-/// transaction, so an announcement or a passkey registration that runs at the same time cannot outlast it. A reminder marks its stage
+/// transaction, so an announcement or a passkey registration that runs at the same time cannot outlast it. A cancel that deletes a passkey
+/// also raises the credential version of the owner, so a sign-in that read the owner row before opens no session. A reminder marks its stage
 /// with a conditional update (the change still waits) and writes its row of the sign-in log in the same transaction: the update holds
 /// the row lock, so a cancel either ran before (no row, no reminder) or waits until the reminder is committed. A cancel by a sign-in
 /// first writes what it cancels as notices of the new session (<see cref="SignInCancelNotice"/>), inside the same transaction, and
@@ -129,6 +130,14 @@ public sealed class PendingSecurityChangeRepository(AuditusDbContext context) : 
         var passkeys = await context.OwnerPasskeys
             .Where(passkey => passkey.UntrustedUntilUtc != null && passkey.UntrustedUntilUtc > nowUtc)
             .ExecuteDeleteAsync(cancellationToken);
+        if (passkeys > 0)
+        {
+            await context.OwnerAccounts
+                .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
+        }
+
         var sessions = await context.OwnerSessions
             .Where(OwnerSession.ActiveAt(nowUtc))
             .Where(session => session.RecoveryRestricted)

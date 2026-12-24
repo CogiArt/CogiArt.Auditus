@@ -24,6 +24,21 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: ja, der Wissenstext zur Namensliste und KI-Korrektur nennt das.
 - Technical: UI only. `provider-edit-dialog` reads `GET api/speech/settings` when it opens. No migration.
 
+### 2026-12-24: Zurücksetzen und "überall abmelden" laufen auch gleichzeitig durch
+
+- Für dich: Setzt du Auditus auf dem Rechner zurück, während gerade "überall abmelden" läuft, werden beide fertig.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: both resets (`--reset-owner` and `reset-password.ps1`) lock the owner row first in their transaction, the same order as
+  every change that ends sessions. No migration.
+
+### 2026-12-24: Eine laufende Anmeldung gilt nur für den Stand der Zugangsdaten, mit dem sie begonnen hat
+
+- Für dich: Meldest du dich überall ab, änderst du das Passwort, schaltest du die Authenticator-App ein oder aus oder entfernst du
+  einen Passkey (auch einen noch wartenden, den ein Abbruch des Wiederherstellungswegs löscht), öffnet eine Anmeldung, die in diesem Moment läuft, keine Sitzung. Dann meldest du dich neu an.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: new column `owner_account.credential_version` (`bigint NOT NULL`, the database default draws a random start per row, also for the existing row), compared under the owner row lock when a
+  session is added. Migration `OwnerCredentialVersion`.
+
 ### 2026-12-24: Die Startprüfung läuft vor der Datenbank
 
 - Für dich: Lehnt die Prüfung der Bibliothek vor dem Start eine Einstellung ab, startet Auditus nicht und fasst die Datenbank nicht an.
@@ -72,6 +87,10 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: ja, der Wissenstext zum automatischen Abruf nennt das.
 - Technical: `GET api/pipeline/status` adds `disabledByServer`. The last attempt is the newest `lastSyncUtc` of the accounts that
   are not linked devices. No migration.
+
+## Deployed up to 2026-12-24 (ae96630a)
+
+Everything below is on the server. Earlier deploys were not dated here one by one.
 
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 

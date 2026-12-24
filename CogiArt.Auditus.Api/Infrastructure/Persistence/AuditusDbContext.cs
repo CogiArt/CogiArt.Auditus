@@ -256,6 +256,7 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
                 table.HasCheckConstraint(OwnerSecondFactorTables.OwnerTotpName, OwnerSecondFactorTables.OwnerTotp);
             });
             entity.Property(owner => owner.Id).ValueGeneratedNever();
+            entity.Property(owner => owner.CredentialVersion).HasDefaultValueSql(OwnerSessionCheckConstraints.OwnerCredentialVersionDefaultSql);
             entity.Ignore(owner => owner.HasTotp);
         });
 

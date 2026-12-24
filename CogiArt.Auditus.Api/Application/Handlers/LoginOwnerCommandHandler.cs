@@ -38,8 +38,8 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// The internet mode never opens a session on the password alone.</item>
 /// </list>
 /// A missing code where one is needed is refused before anything is counted. A locked attempt is refused before anything is checked,
-/// and nothing is logged for it. A success removes only the counters of its own way. The session is opened only while the hash the
-/// password was checked against is still stored. A correct password in an old hash format is re-hashed afterwards. A sign-in that came
+/// and nothing is logged for it. A success removes only the counters of its own way. The session is opened only while the credential
+/// version of the owner row read at the start is still stored. A correct password in an old hash format is re-hashed afterwards. A sign-in that came
 /// with a still valid cookie ends that cookie's session. A session opened with a recovery code is restricted to the recovery way
 /// (<see cref="RecoveryRestrictionGate"/>); every other sign-in cancels that way (<see cref="RecoveryRestrictionCancel"/>), because the
 /// authenticator it proves cannot have been replaced before the wait.
@@ -203,10 +203,10 @@ public sealed class LoginOwnerCommandHandler(
     {
         var restricted = method == OwnerAuthMethod.PasswordRecoveryCode;
         var opened = await sessions.OpenAsync(
-            owner.PasswordHash, method, request.Device, request.ReplacedSessionId, restricted, cancellationToken);
+            owner.CredentialVersion, method, request.Device, request.ReplacedSessionId, restricted, cancellationToken);
         if (opened is null)
         {
-            logger.LogWarning("Owner sign-in refused: the password was changed meanwhile, or no place is free for a restricted session");
+            logger.LogWarning("Owner sign-in refused: the credentials changed meanwhile, or no place is free for a restricted session");
             await events.RecordAsync(SignInEventKind.SignIn, SignInEventOutcome.Failed, method, request.Device, null);
             return Refused;
         }

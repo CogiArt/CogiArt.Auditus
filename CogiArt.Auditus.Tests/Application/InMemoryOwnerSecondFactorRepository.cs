@@ -43,6 +43,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         owner.ProtectedTotpSecret = protectedSecret;
         owner.TotpLastStep = confirmedStep;
         owner.TotpEnrolledUtc = enrolledUtc;
+        owner.CredentialVersion++;
         owners.RecoveryCodes.Clear();
         owners.RecoveryCodes.AddRange(recoveryCodes);
         RevokeOthers(enrolledUtc, keptSessionId);
@@ -64,6 +65,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         owner.ProtectedTotpSecret = null;
         owner.TotpLastStep = null;
         owner.TotpEnrolledUtc = null;
+        owner.CredentialVersion++;
         owners.RecoveryCodes.Clear();
         RevokeOthers(disabledUtc, keptSessionId);
         return Task.FromResult(true);

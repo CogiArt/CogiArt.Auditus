@@ -5,8 +5,23 @@ using CogiArt.Auditus.Api.Domain.Models;
 
 namespace CogiArt.Auditus.Tests.Application;
 
-internal sealed class InMemoryOwnerAccountRepository(InMemoryOwnerSessionRepository sessions) : IOwnerAccountRepository
+internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
 {
+    private readonly InMemoryOwnerSessionRepository sessions;
+
+    internal InMemoryOwnerAccountRepository(InMemoryOwnerSessionRepository sessions)
+    {
+        this.sessions = sessions;
+        sessions.StoredCredentialVersion = () => Owner?.CredentialVersion;
+        sessions.RaiseCredentialVersion = () =>
+        {
+            if (Owner is not null)
+            {
+                Owner.CredentialVersion++;
+            }
+        };
+    }
+
     internal OwnerAccount? Owner { get; set; }
 
     internal List<OwnerRecoveryCode> RecoveryCodes { get; } = [];
@@ -29,6 +44,11 @@ internal sealed class InMemoryOwnerAccountRepository(InMemoryOwnerSessionReposit
             return Task.FromResult(false);
         }
 
+        if (owner.CredentialVersion == 0)
+        {
+            owner.CredentialVersion = Random.Shared.NextInt64(2, int.MaxValue);
+        }
+
         Owner = Copy(owner);
         RecoveryCodes.AddRange(recoveryCodes);
         FirstPasskey = firstPasskey;
@@ -44,6 +64,7 @@ internal sealed class InMemoryOwnerAccountRepository(InMemoryOwnerSessionReposit
 
         Owner.PasswordHash = passwordHash;
         Owner.PasswordChangedUtc = changedUtc;
+        Owner.CredentialVersion++;
         foreach (var session in sessions.Rows.Where(session => session.Id != keptSessionId && session.RevokedUtc is null))
         {
             session.RevokedUtc = changedUtc;
@@ -71,6 +92,7 @@ internal sealed class InMemoryOwnerAccountRepository(InMemoryOwnerSessionReposit
         PasswordHash = owner.PasswordHash,
         CreatedUtc = owner.CreatedUtc,
         PasswordChangedUtc = owner.PasswordChangedUtc,
+        CredentialVersion = owner.CredentialVersion,
         ProtectedTotpSecret = owner.ProtectedTotpSecret,
         TotpLastStep = owner.TotpLastStep,
         TotpEnrolledUtc = owner.TotpEnrolledUtc,

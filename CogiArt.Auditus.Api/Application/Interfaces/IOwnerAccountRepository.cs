@@ -28,7 +28,7 @@ public interface IOwnerAccountRepository
         OwnerAccount owner, IReadOnlyList<OwnerRecoveryCode> recoveryCodes, OwnerPasskey? firstPasskey, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores a new password hash and, in the same transaction, revokes every session but <paramref name="keptSessionId"/>. Returns false,
+    /// Stores a new password hash and, in the same transaction, raises the credential version and revokes every session but <paramref name="keptSessionId"/>. Returns false,
     /// and writes nothing, when no owner exists.
     /// </summary>
     /// <param name="passwordHash">The hash of the new password</param>

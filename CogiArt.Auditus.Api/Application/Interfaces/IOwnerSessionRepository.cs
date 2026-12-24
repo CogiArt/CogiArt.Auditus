@@ -11,21 +11,22 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 public interface IOwnerSessionRepository
 {
     /// <summary>
-    /// Adds the session in one transaction that locks the owner row: only while the stored password hash is still
-    /// <paramref name="verifiedPasswordHash"/> (a password change that committed meanwhile wins and nothing is added), and when
+    /// Adds the session in one transaction that locks the owner row: only while the stored credential version is still
+    /// <paramref name="verifiedCredentialVersion"/> (a password change, an authenticator switched on or off, a removed passkey or a sign
+    /// out everywhere that committed meanwhile wins and nothing is added), and when
     /// <paramref name="maxActive"/> sessions would be exceeded, the longest unused ones are revoked first (a restricted session only
     /// ever revokes restricted ones). The session the sign-in replaces
     /// (the still valid cookie of the same browser) is revoked in the same transaction before the count, so a sign-in again from the same
     /// browser never takes a second slot.
     /// </summary>
     /// <param name="session">The new session; its creation time is the moment the active sessions are counted at</param>
-    /// <param name="verifiedPasswordHash">The stored hash the password of this sign-in was checked against</param>
+    /// <param name="verifiedCredentialVersion">The credential version of the owner row this sign-in was checked against</param>
     /// <param name="maxActive">How many sessions may be active together, the new one included</param>
     /// <param name="replacedSessionId">The session of the cookie this sign-in came with; null when it came without a valid one</param>
-    /// <returns>False when no owner exists, the password hash changed meanwhile, or a session restricted to the recovery way finds no
+    /// <returns>False when no owner exists, the credential version changed meanwhile, or a session restricted to the recovery way finds no
     /// restricted session to push out of a full list; then nothing is revoked either</returns>
     Task<bool> AddAsync(
-        OwnerSession session, string verifiedPasswordHash, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken);
+        OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken);
 
     /// <summary>The session with this hash that is active at <paramref name="nowUtc"/> (<see cref="OwnerSession.ActiveAt"/>), or
     /// null.</summary>
@@ -62,7 +63,8 @@ public interface IOwnerSessionRepository
     /// <returns>False when no such active session exists</returns>
     Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
 
-    /// <summary>Revokes every session that is not revoked yet.</summary>
+    /// <summary>Revokes every session that is not revoked yet and, in the same transaction, raises the credential version of the owner,
+    /// so a sign-in that read the owner row before opens nothing.</summary>
     /// <returns>The number of sessions revoked</returns>
     Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken);
 

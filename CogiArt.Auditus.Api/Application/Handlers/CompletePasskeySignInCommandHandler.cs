@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// Signs the owner in with a passkey (login design §5): <see cref="PasskeyAssertionCheck"/> checks the answer under the brake of the
 /// passkey way, which no lock of the password or recovery way touches; on success a new session with the method
 /// <see cref="OwnerAuthMethod.Passkey"/> is opened (fresh, and passkey-proved for lifting the locks). The session is opened against the
-/// password hash read before the check, so a password change that committed meanwhile wins and nothing is opened. A sign-in that came
+/// credential version read before the check, so a change that ends sign-ins and committed meanwhile wins and nothing is opened. A sign-in that came
 /// with a still valid cookie ends that cookie's session. A passkey still in its wait (added in a restricted session) opens a restricted
 /// session and cancels nothing; any other passkey cancels the recovery way (<see cref="RecoveryRestrictionCancel"/>).
 /// </summary>
@@ -56,7 +56,7 @@ public sealed class CompletePasskeySignInCommandHandler(
 
         var trusted = passkey.IsTrustedAt(time.GetUtcNow().UtcDateTime);
         var opened = await sessions.OpenAsync(
-            owner.PasswordHash, OwnerAuthMethod.Passkey, request.Device, request.ReplacedSessionId, !trusted, cancellationToken);
+            owner.CredentialVersion, OwnerAuthMethod.Passkey, request.Device, request.ReplacedSessionId, !trusted, cancellationToken);
         if (opened is null)
         {
             logger.LogWarning("Owner sign-in by passkey refused: the owner changed meanwhile, or no place is free for a restricted session");

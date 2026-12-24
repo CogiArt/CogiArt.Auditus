@@ -58,7 +58,6 @@ public class OwnerSessionHandlerTests
     {
         _sessions = new InMemoryOwnerSessionRepository();
         _repository = new InMemoryOwnerAccountRepository(_sessions);
-        _sessions.StoredPasswordHash = () => _repository.Owner?.PasswordHash;
         _pictures = new InMemoryProfilePictureRepository();
         _hasher = new AspNetOwnerPasswordHasher();
         _counting = new CountingOwnerPasswordHasher(_hasher);
@@ -557,8 +556,7 @@ public class OwnerSessionHandlerTests
     public async Task A_sign_in_that_loses_the_race_against_a_password_change_opens_no_session_and_answers_wrong_password()
     {
         await SetupAsync();
-        var changedMeanwhile = _hasher.Hash(NewPassword);
-        _sessions.StoredPasswordHash = () => changedMeanwhile;
+        _sessions.BeforeAdd = () => _repository.SavePasswordAsync(_hasher.Hash(NewPassword), _clock.UtcNow, Guid.Empty, CancellationToken.None);
 
         var outcome = await LoginAsync(Password);
 
@@ -567,6 +565,45 @@ public class OwnerSessionHandlerTests
         _sessions.Rows.Count.ShouldBe(1);
         _throttle.Rows[AuthThrottleCounters.PasswordPathKey].Failures.ShouldBe(1);
         _throttle.Rows[AuthThrottleCounters.AddressKey(Device.Ip)].Failures.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_signing_out_everywhere_opens_no_session()
+    {
+        await SetupAsync();
+        _sessions.BeforeAdd = () => _sessions.RevokeAllAsync(_clock.UtcNow, CancellationToken.None);
+
+        var outcome = await LoginAsync(Password);
+
+        outcome.Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        outcome.SessionToken.ShouldBeNull();
+        _sessions.Rows.ShouldHaveSingleItem().RevokedUtc.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_the_authenticator_was_switched_on_opens_no_session()
+    {
+        await SetupAsync();
+        _sessions.BeforeAdd = EnableTotpAsync;
+
+        var outcome = await LoginAsync(Password);
+
+        outcome.SessionToken.ShouldBeNull();
+        _sessions.Rows.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_sign_in_passes_a_rehash_that_committed_between_its_check_and_its_session()
+    {
+        await SetupAsync();
+        _sessions.BeforeAdd = () => _repository.SavePasswordHashAsync(
+            _repository.Owner!.PasswordHash, _hasher.Hash(Password), CancellationToken.None);
+
+        var outcome = await LoginAsync(Password);
+
+        outcome.Result.ShouldBe(OwnerLoginResult.SignedIn);
+        _repository.RehashCount.ShouldBe(1);
+        _sessions.Rows.Count.ShouldBe(2);
     }
 
     [Test]

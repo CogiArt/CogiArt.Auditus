@@ -12,8 +12,9 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The owner sessions on the real database: only the hash of a session id is stored, a sign-in checked against the old password hash
-/// adds nothing once a password change holds the owner row and commits, the sweep deletes only rows that ended before the cut-off, the
+/// The owner sessions on the real database: only the hash of a session id is stored, a sign-in that read the earlier credential
+/// version adds nothing once a change that ends sign-ins holds the owner row and commits, or after it committed (password change,
+/// authenticator switched on or off, passkey removed, also by a cancel of the recovery way, sign out everywhere), while a re-hash and new recovery codes let it through, the sweep deletes only rows that ended before the cut-off, the
 /// database refuses unknown device names and a hash that is not lower-case hex, and removing the owner removes its sessions. A session
 /// restricted to the recovery way evicts only restricted sessions and is refused when every place is taken by an unrestricted one.
 /// </summary>
@@ -22,6 +23,7 @@ public class OwnerSessionRepositoryTests
 {
     private const string FirstHash = "password-hash-one";
     private const string SecondHash = "password-hash-two";
+    private const string ProtectedSecret = "protected-secret";
     private const string CheckViolation = "23514";
     private const int WaitForLockMilliseconds = 300;
     private const int UnknownDeviceValue = 99;
@@ -50,7 +52,7 @@ public class OwnerSessionRepositoryTests
         var token = OwnerSessionTokens.New();
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerSessionRepository(context).AddAsync(NewSession(token.Hash, Now), FirstHash, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+            (await new OwnerSessionRepository(context).AddAsync(NewSession(token.Hash, Now), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
                 .ShouldBeTrue();
         }
 
@@ -63,15 +65,16 @@ public class OwnerSessionRepositoryTests
     }
 
     [Test]
-    public async Task A_sign_in_checked_against_the_old_hash_adds_nothing_once_a_password_change_commits_first()
+    public async Task A_sign_in_that_read_the_earlier_version_adds_nothing_once_a_change_holding_the_row_commits()
     {
+        var read = await ReadVersionAsync();
         await using var changer = TestDatabase.CreateContext();
         await using var transaction = await changer.Database.BeginTransactionAsync();
-        await changer.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.PasswordHash, SecondHash));
+        await changer.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1));
 
         await using var signer = TestDatabase.CreateContext();
         var adding = new OwnerSessionRepository(signer)
-            .AddAsync(NewSession(OwnerSessionTokens.New().Hash, Now), FirstHash, OwnerSessionDefaults.MaxActive, null, CancellationToken.None);
+            .AddAsync(NewSession(OwnerSessionTokens.New().Hash, Now), read, OwnerSessionDefaults.MaxActive, null, CancellationToken.None);
         await Task.Delay(WaitForLockMilliseconds);
         adding.IsCompleted.ShouldBeFalse();
         await transaction.CommitAsync();
@@ -97,6 +100,140 @@ public class OwnerSessionRepositoryTests
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerSessions.SingleAsync(session => session.Id == kept.Id)).RevokedUtc.ShouldBeNull();
         (await check.OwnerSessions.SingleAsync(session => session.Id == other.Id)).RevokedUtc.ShouldBe(Now);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_a_password_change_opens_no_session()
+    {
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerAccountRepository(context).SavePasswordAsync(SecondHash, Now, Guid.NewGuid(), CancellationToken.None)).ShouldBeTrue();
+        }
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_signing_out_everywhere_opens_no_session()
+    {
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerSessionRepository(context).RevokeAllAsync(Now, CancellationToken.None);
+        }
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_the_authenticator_was_switched_on_opens_no_session()
+    {
+        var read = await ReadVersionAsync();
+        await EnableTotpAsync();
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_the_authenticator_was_switched_off_opens_no_session()
+    {
+        await EnableTotpAsync();
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerSecondFactorRepository(context).DisableTotpAsync(Now, Guid.NewGuid(), CancellationToken.None)).ShouldBeTrue();
+        }
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_sign_in_that_read_before_a_passkey_was_removed_opens_no_session(bool keepOneTrusted)
+    {
+        var removed = NewPasskey(1);
+        await InsertPasskeysAsync(removed, NewPasskey(2));
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerPasskeyRepository(context).RemoveAsync(removed.Id, Now, Guid.NewGuid(), keepOneTrusted, CancellationToken.None))
+                .ShouldBe(PasskeyRemoval.Removed);
+        }
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [TestCase(false, PasskeyRemoval.NotFound)]
+    [TestCase(true, PasskeyRemoval.LastWayIn)]
+    public async Task A_removal_that_removes_nothing_leaves_the_version(bool keepOneTrusted, PasskeyRemoval expected)
+    {
+        var only = NewPasskey(1);
+        await InsertPasskeysAsync(only);
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var id = expected == PasskeyRemoval.NotFound ? Guid.NewGuid() : only.Id;
+            (await new OwnerPasskeyRepository(context).RemoveAsync(id, Now, Guid.NewGuid(), keepOneTrusted, CancellationToken.None))
+                .ShouldBe(expected);
+        }
+
+        (await ReadVersionAsync()).ShouldBe(read);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_a_cancel_removed_a_waiting_passkey_opens_no_session()
+    {
+        await InsertPasskeysAsync(NewWaitingPasskey());
+        var read = await ReadVersionAsync();
+        await CancelRecoveryWayAsync(null);
+
+        await ShouldOpenNothingAsync(read);
+    }
+
+    [Test]
+    public async Task A_cancel_that_removes_a_waiting_passkey_keeps_the_session_that_cancels_it()
+    {
+        var cancelling = NewSession(OwnerSessionTokens.New().Hash, Now);
+        await AddAsync(cancelling);
+        await InsertPasskeysAsync(NewWaitingPasskey());
+        var read = await ReadVersionAsync();
+
+        await CancelRecoveryWayAsync(cancelling.Id);
+
+        (await ReadVersionAsync()).ShouldBe(read + 1);
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.SingleAsync()).RevokedUtc.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_cancel_without_a_waiting_passkey_leaves_the_version()
+    {
+        var restricted = NewSession(OwnerSessionTokens.New().Hash, Now);
+        restricted.RecoveryRestricted = true;
+        await AddAsync(restricted);
+        await InsertPasskeysAsync(NewPasskey(1));
+        var read = await ReadVersionAsync();
+
+        await CancelRecoveryWayAsync(null);
+
+        (await ReadVersionAsync()).ShouldBe(read);
+    }
+
+    [Test]
+    public async Task A_sign_in_that_read_before_a_rehash_or_new_recovery_codes_opens_its_session()
+    {
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerAccountRepository(context).SavePasswordHashAsync(FirstHash, SecondHash, CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerSecondFactorRepository(context).ReplaceRecoveryCodesAsync([], false, CancellationToken.None)).ShouldBeTrue();
+        }
+
+        await using var signer = TestDatabase.CreateContext();
+        (await new OwnerSessionRepository(signer)
+                .AddAsync(NewSession(OwnerSessionTokens.New().Hash, Now), read, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+            .ShouldBeTrue();
     }
 
     [Test]
@@ -171,7 +308,7 @@ public class OwnerSessionRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerSessionRepository(context).AddAsync(restricted, FirstHash, maxActive, null, CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerSessionRepository(context).AddAsync(restricted, await ReadVersionAsync(), maxActive, null, CancellationToken.None)).ShouldBeTrue();
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -190,7 +327,7 @@ public class OwnerSessionRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerSessionRepository(context).AddAsync(restricted, FirstHash, maxActive, null, CancellationToken.None)).ShouldBeFalse();
+            (await new OwnerSessionRepository(context).AddAsync(restricted, await ReadVersionAsync(), maxActive, null, CancellationToken.None)).ShouldBeFalse();
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -213,10 +350,62 @@ public class OwnerSessionRepositoryTests
         DeviceBrowser = DeviceBrowser.Edge,
     };
 
+    private static async Task<long> ReadVersionAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return (await new OwnerAccountRepository(context).FindAsync(CancellationToken.None))!.CredentialVersion;
+    }
+
+    private static async Task ShouldOpenNothingAsync(long readVersion)
+    {
+        await using var context = TestDatabase.CreateContext();
+        (await new OwnerSessionRepository(context)
+                .AddAsync(NewSession(OwnerSessionTokens.New().Hash, Now), readVersion, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+            .ShouldBeFalse();
+        (await context.OwnerSessions.CountAsync()).ShouldBe(0);
+    }
+
+    private static async Task EnableTotpAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        (await new OwnerSecondFactorRepository(context).EnableTotpAsync(ProtectedSecret, 1, Now, [], Guid.NewGuid(), CancellationToken.None))
+            .ShouldBeTrue();
+    }
+
+    private static OwnerPasskey NewPasskey(byte credential) => new()
+    {
+        Id = Guid.NewGuid(),
+        OwnerId = SingleRowIds.OwnerAccount,
+        CredentialId = [credential],
+        PublicKey = [credential],
+        Label = "test passkey",
+        CreatedUtc = Now,
+    };
+
+    private static OwnerPasskey NewWaitingPasskey()
+    {
+        var passkey = NewPasskey(1);
+        passkey.UntrustedUntilUtc = Now.AddHours(RecoveryRestrictionDefaults.WaitHours);
+        return passkey;
+    }
+
+    private static async Task CancelRecoveryWayAsync(Guid? noticeSessionId)
+    {
+        await using var context = TestDatabase.CreateContext();
+        await new PendingSecurityChangeRepository(context).CancelAllAsync(Now, noticeSessionId, CancellationToken.None);
+    }
+
+    private static async Task InsertPasskeysAsync(params OwnerPasskey[] passkeys)
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.OwnerPasskeys.AddRange(passkeys);
+        await context.SaveChangesAsync();
+    }
+
     private static async Task AddAsync(OwnerSession session)
     {
         await using var context = TestDatabase.CreateContext();
-        (await new OwnerSessionRepository(context).AddAsync(session, FirstHash, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+        (await new OwnerSessionRepository(context).AddAsync(session, await ReadVersionAsync(), OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
             .ShouldBeTrue();
     }
 
