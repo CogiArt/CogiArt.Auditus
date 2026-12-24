@@ -23,10 +23,14 @@ namespace CogiArt.Auditus.Tests.Api;
 public class McpTokenSessionRecheckApiTests
 {
     private const string TokensPath = "/api/mcp/tokens";
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(20);
 
     private AuditusApiFactory _factory = null!;
     private HttpClient _owner = null!;
     private Func<Task>? _inBetween;
+    private AuditusDbContext? _holding;
+    private Task? _signingOut;
 
     [SetUp]
     public async Task SetUp()
@@ -34,6 +38,8 @@ public class McpTokenSessionRecheckApiTests
         await TestDatabase.ResetAsync();
         await TestDatabase.RemoveOwnerAsync();
         _inBetween = null;
+        _holding = null;
+        _signingOut = null;
         var store = Substitute.For<IMcpTokenRepository>();
         store.AddWithinLimitAsync(default!, default, default, default).ReturnsForAnyArgs(async call =>
         {
@@ -53,6 +59,16 @@ public class McpTokenSessionRecheckApiTests
     [TearDown]
     public async Task TearDown()
     {
+        if (_holding is not null)
+        {
+            await _holding.DisposeAsync();
+        }
+
+        if (_signingOut is not null)
+        {
+            await _signingOut.WaitAsync(Patience);
+        }
+
         _owner.Dispose();
         _factory.Dispose();
         await TestDatabase.RemoveOwnerAsync();
@@ -82,6 +98,35 @@ public class McpTokenSessionRecheckApiTests
         };
 
         await ShouldBeRefusedAsync(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task A_token_stored_while_signing_out_everywhere_is_not_yet_committed_is_deleted_and_never_answered()
+    {
+        _inBetween = async () =>
+        {
+            _holding = TestDatabase.CreateContext();
+            await _holding.Database.BeginTransactionAsync();
+            await _holding.Database.ExecuteSqlRawAsync("SELECT id FROM owner_session FOR UPDATE");
+            _signingOut = Task.Run(async () =>
+            {
+                await using var context = TestDatabase.CreateContext();
+                await new OwnerSessionRepository(context).RevokeAllAsync(DateTime.UtcNow, CancellationToken.None);
+            });
+            await WaitUntilBlockedOrDoneAsync(_signingOut, 1);
+        };
+
+        var request = _owner.PostAsJsonAsync(TokensPath, new { label = "laptop" });
+        await WaitUntilBlockedOrDoneAsync(request, 2);
+        _holding.ShouldNotBeNull();
+        await _holding.Database.CommitTransactionAsync();
+        _signingOut.ShouldNotBeNull();
+        await _signingOut.WaitAsync(Patience);
+        var response = await request;
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"token\":");
+        (await CountAsync()).ShouldBe(0);
     }
 
     [Test]
@@ -117,6 +162,19 @@ public class McpTokenSessionRecheckApiTests
         (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"token\":");
         (await CountAsync()).ShouldBe(0);
         return response;
+    }
+
+    private static async Task WaitUntilBlockedOrDoneAsync(Task task, int blockedSessions)
+    {
+        await using var observer = TestDatabase.CreateContext();
+        using var timeout = new CancellationTokenSource(Patience);
+        while (!task.IsCompleted
+               && await observer.Database.SqlQueryRaw<int>(
+                   "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
+                   .SingleAsync(timeout.Token) < blockedSessions)
+        {
+            await Task.Delay(PollInterval, timeout.Token);
+        }
     }
 
     private static async Task<int> CountAsync()
