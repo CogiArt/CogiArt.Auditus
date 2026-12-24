@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Auditus.Api.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 
 /// <summary>
 /// The server reset of every way in (login design §7.1), the same statements as <c>scripts/reset-password.ps1</c>, in one transaction:
-/// the owner row is locked first, as every change that ends sessions does, so the two never wait for each other's rows; then
+/// the MCP token table is locked first and then the owner row, the order in which a new token takes them, so the two cannot deadlock;
+/// the owner row is locked before anything is written, as every change that ends sessions does, so the two never wait for each other's rows; then
 /// the waiting link codes are deleted, the waiting pairing code of the browser extension is cleared and then, by a statement of its own,
 /// every paired extension is revoked; a last statement removes the owner row (with it the password hash, the authenticator,
 /// and by cascading foreign keys the recovery codes, the passkeys, the sessions and the MCP tokens), revokes every active app link,
@@ -52,6 +54,7 @@ public sealed class OwnerReset(AuditusDbContext context)
     public async Task<OwnerResetOutcome> ResetAsync(DateTime occurredUtc, bool clearRecipient, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync(McpTables.LockSql, cancellationToken);
         await context.Database
             .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);

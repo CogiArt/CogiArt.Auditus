@@ -8,7 +8,7 @@
 # and last step are columns of the owner row) the recovery codes (owner_recovery_code) and the passkeys (owner_passkey), which both belong to the owner row, go
 # with it too, so every way in is reset and the setup sets up a new authenticator. In the same transaction every lock
 # of the sign-in brake is lifted (auth_throttle is emptied) and one row "SignInReset" is written to the sign-in log (sign_in_event,
-# which stays otherwise). The statements go to psql in one -c call and so run as one transaction, which first locks the owner row (the order the API
+# which stays otherwise). The statements go to psql in one -c call and so run as one transaction, which first locks the MCP token table and the owner row (the order the API
 # keeps too). Every connected app (app_link_client) is disconnected: a waiting link code is deleted, then by a second statement
 # every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. Every paired browser
 # extension (vault_device) is revoked and a waiting pairing code cleared. The connection string is read from the user secrets of the Api project
@@ -38,7 +38,8 @@ $signInResetKind = 10
 $succeededOutcome = 0
 $unknownPlatform = 0
 $otherBrowser = 0
-$deleteSql = "SELECT id FROM owner_account FOR UPDATE; " +
+$deleteSql = "LOCK TABLE mcp_access_token IN SHARE ROW EXCLUSIVE MODE; " +
+    "SELECT id FROM owner_account FOR UPDATE; " +
     "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL AND own_door_mark <> ''at-house'') THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
     "UPDATE channel_vault SET pairing_code_hash = NULL, pairing_code_expires_utc = NULL, pairing_code_failures = 0, updated_utc = now() WHERE pairing_code_hash IS NOT NULL; " +
