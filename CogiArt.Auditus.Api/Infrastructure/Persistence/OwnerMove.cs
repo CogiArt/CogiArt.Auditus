@@ -64,6 +64,21 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         return new OwnerMoveBeginning(number, null);
     }
 
+    public async Task<RunningOwnerMove?> ReadRunningAsync(CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var owner = await LockOwnerAsync(cancellationToken);
+        if (owner is null || !OwnDoor.IsMoving(owner) || owner.MoveNumber is not { } number)
+        {
+            return null;
+        }
+
+        var codes = await context.OwnerRecoveryCodes.AsNoTracking()
+            .OrderBy(code => code.CreatedUtc).ThenBy(code => code.Id)
+            .ToListAsync(cancellationToken);
+        return new RunningOwnerMove(number, owner, codes);
+    }
+
     public Task<bool> CommitAsync(Guid number, MoveMarker marker, DateTime nowUtc, CancellationToken cancellationToken) =>
         HandOverAsync(number, owner => OwnDoor.IsMoving(owner) && owner.MoveNumber == number && marker.Number == number, nowUtc, cancellationToken);
 
