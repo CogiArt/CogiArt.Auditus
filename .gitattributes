@@ -2,6 +2,7 @@
 docs/helper-contract/**/*.json text eol=lf
 docs/helper-contract/**/*.jsonl text eol=lf
 *.cs text eol=lf
+CogiArt.Auditus.Tests/Samples/*.txt text eol=lf
 deploy/** text eol=lf
 deploy/*.ps1 text eol=crlf
 deploy/windows/**/*.ps1 text eol=crlf

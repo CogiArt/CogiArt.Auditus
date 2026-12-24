@@ -1,0 +1,3 @@
+cogiart-owner-handover 1
+{"handover":"7b9a1c2e-4d5f-4a6b-9c8d-0e1f2a3b4c5d","createdUtc":"2026-01-05T08:00:00Z","passwordChangedUtc":"2026-02-01T09:30:00Z","passwordHash":"AQAAAAIAAYagAAAAEG1hZGUtdXAtc2FsdC0wMDE4IiEec/yVg/SlKTALt94rr80ltRYZDjiRBNbnNBBk5Q==","totp":{"secret":"NVQWIZJNOVYC243FMNZGK5BNGIYC2YTZ","lastStep":59000000,"enrolledUtc":"2026-01-05T08:05:00Z"},"recoveryCodes":[{"hash":"AQAAAAIAAYagAAAAEG1hZGUtdXAtc2FsdC0wMDI905nhPaSRZ/+FUdljJHfdeYqvZcPUIkOsQH3KBn60+A==","createdUtc":"2026-01-05T08:05:00Z","usedUtc":null},{"hash":"AQAAAAIAAYagAAAAEG1hZGUtdXAtc2FsdC0wMDM5o3INWsn444hRPaT5egztLGVB6adfCOlqYC3NiC2dDg==","createdUtc":"2026-01-05T08:05:00Z","usedUtc":"2026-03-01T12:00:00Z"}]}
+end 7b9a1c2e-4d5f-4a6b-9c8d-0e1f2a3b4c5d

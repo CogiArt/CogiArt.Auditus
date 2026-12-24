@@ -26,6 +26,10 @@ public interface IOwnerMove
     /// <param name="nowUtc">The moment of the beginning</param>
     Task<OwnerMoveBeginning> BeginAsync(OwnerMoveConditions conditions, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>What the other app takes over, read in one moment; changes nothing.</summary>
+    /// <returns>Null while no move runs</returns>
+    Task<RunningOwnerMove?> ReadRunningAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// Hands the sign-in over: empties the password, the authenticator and the recovery codes, sets the mark and ends every session. Done
     /// before with this number counts as done, whatever the marker file says.

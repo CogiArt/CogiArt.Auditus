@@ -629,6 +629,37 @@ public class OwnerMoveTests
         await context.SaveChangesAsync();
     }
 
+    [Test]
+    public async Task The_owner_and_every_recovery_code_are_read_only_while_the_move_runs()
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.OwnerRecoveryCodes.Add(new OwnerRecoveryCode
+            {
+                Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, CodeHash = "owner-move-used-code-hash", CreatedUtc = Now, UsedUtc = Now,
+            });
+            await context.SaveChangesAsync();
+        }
+
+        (await ReadRunningAsync()).ShouldBeNull();
+        var number = Guid.NewGuid();
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
+
+        var read = (await ReadRunningAsync()).ShouldNotBeNull();
+        read.Number.ShouldBe(number);
+        read.Owner.PasswordHash.ShouldBe(Hash);
+        read.RecoveryCodes.Count.ShouldBe(2);
+
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, number);
+        (await ReadRunningAsync()).ShouldBeNull();
+    }
+
+    private static async Task<RunningOwnerMove?> ReadRunningAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await new OwnerMove(context).ReadRunningAsync(CancellationToken.None);
+    }
+
     private async Task SeedOwnerAsync()
     {
         var password = NewSession(OwnerAuthMethod.PasswordTotp, Now);
