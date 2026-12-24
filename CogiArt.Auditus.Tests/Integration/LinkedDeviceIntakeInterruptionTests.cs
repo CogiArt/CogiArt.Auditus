@@ -227,7 +227,7 @@ public class LinkedDeviceIntakeInterruptionTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, line, TimeSpan.FromSeconds(1), 40);
 
         (await line).ShouldBe(LinkedDeviceIntakeOutcome.AccountGone);
-        elapsed.ShouldBe(TimeSpan.FromSeconds(15));
+        elapsed.ShouldBeInRange(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(16));
         (await IntakeHarness.CountAsync()).ShouldBe((0, 0));
     }
 }

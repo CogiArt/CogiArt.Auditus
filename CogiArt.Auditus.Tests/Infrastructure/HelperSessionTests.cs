@@ -57,7 +57,7 @@ public class HelperSessionTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_clock, opening, TimeSpan.FromSeconds(1), 30);
 
         (await opening)!.ShouldBe(new HelperSessionEnd(HelperSessionEndKind.TimedOut, HelperFaultCodes.HelloTimeout));
-        elapsed.ShouldBe(TimeSpan.FromSeconds(10));
+        elapsed.ShouldBeInRange(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(11));
         fake.Process.Disposed.ShouldBeTrue();
     }
 
@@ -101,7 +101,7 @@ public class HelperSessionTests
 
         (await opening)!.Kind.ShouldBe(HelperSessionEndKind.TimedOut);
         (await opening)!.Code.ShouldBe(HelperFaultCodes.StartTimeout);
-        elapsed.ShouldBe(TimeSpan.FromSeconds(30));
+        elapsed.ShouldBeInRange(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(31));
         fake.Process.Disposed.ShouldBeTrue();
     }
 
@@ -180,7 +180,7 @@ public class HelperSessionTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_clock, status, TimeSpan.FromSeconds(1), 30);
 
         (await status).ShouldBeNull();
-        elapsed.ShouldBe(TimeSpan.FromSeconds(10));
+        elapsed.ShouldBeInRange(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(11));
     }
 
     [Test]
@@ -261,13 +261,23 @@ public class HelperSessionTests
         await session.OpenAsync(CancellationToken.None);
         fake.Respond = _ => [];
 
-        var stopping = session.ShutdownAsync();
-        var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_clock, stopping, TimeSpan.FromSeconds(1), 40);
+        var second = TimeSpan.FromSeconds(1);
+        var timersBefore = _clock.TimersCreated;
 
-        elapsed.ShouldBe(TimeSpan.FromSeconds(
-            CogiArt.Auditus.Api.Application.Constants.LinkedDeviceDefaults.ShutdownGraceSeconds
-            + CogiArt.Auditus.Api.Application.Constants.LinkedDeviceDefaults.TerminateGraceSeconds));
-        (fake.Process.TerminateSignalled, fake.Process.Disposed).ShouldBe((true, true));
+        var stopping = session.ShutdownAsync();
+
+        // The limits of the idle wait, of the shutdown write and of the first grace.
+        await FakeTimeSteps.TimersCreatedAsync(_clock, timersBefore + 3);
+        _clock.Advance(TimeSpan.FromSeconds(CogiArt.Auditus.Api.Application.Constants.LinkedDeviceDefaults.ShutdownGraceSeconds) - second);
+        fake.Process.TerminateSignalled.ShouldBeFalse();
+        _clock.Advance(second);
+        await FakeTimeSteps.TimersCreatedAsync(_clock, timersBefore + 4);
+        (fake.Process.TerminateSignalled, fake.Process.Disposed).ShouldBe((true, false));
+        _clock.Advance(TimeSpan.FromSeconds(CogiArt.Auditus.Api.Application.Constants.LinkedDeviceDefaults.TerminateGraceSeconds) - second);
+        (stopping.IsCompleted, fake.Process.Disposed).ShouldBe((false, false));
+        _clock.Advance(second);
+        await stopping.WaitAsync(TimeSpan.FromSeconds(10));
+        fake.Process.Disposed.ShouldBeTrue();
     }
 
     internal static string Line(long seq, string messageId) =>

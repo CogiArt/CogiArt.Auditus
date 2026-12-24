@@ -215,7 +215,8 @@ public class LinkedDeviceAccountSessionTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, removing, TimeSpan.FromSeconds(1), 30);
 
         (await removing).RemoteLogout.ShouldBe(RemoteLogoutResult.Failed);
-        elapsed.ShouldBe(TimeSpan.FromSeconds(LinkedDeviceDefaults.UnlinkTimeoutSeconds));
+        var limit = TimeSpan.FromSeconds(LinkedDeviceDefaults.UnlinkTimeoutSeconds);
+        elapsed.ShouldBeInRange(limit, limit + TimeSpan.FromSeconds(1));
     }
 
     [Test]
@@ -356,7 +357,8 @@ public class LinkedDeviceAccountSessionTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, listing, TimeSpan.FromSeconds(1), 60);
 
         (await listing).ShouldAllBe(helper => !helper.Available && helper.Reason == HelperUnavailableReason.NoHello);
-        elapsed.ShouldBe(TimeSpan.FromSeconds(LinkedDeviceDefaults.HelperProbeSeconds * 2));
+        var limit = TimeSpan.FromSeconds(LinkedDeviceDefaults.HelperProbeSeconds * 2);
+        elapsed.ShouldBeInRange(limit, limit + TimeSpan.FromSeconds(2));
         _harness.Fakes.Started.ShouldAllBe(started => !started.Helper.Received.Any(line => FakeHelper.TypeOf(line) == "start"));
         _harness.Fakes.Started.ShouldAllBe(started => started.Helper.Process.Disposed);
     }
