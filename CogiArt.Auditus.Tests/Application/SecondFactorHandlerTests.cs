@@ -55,7 +55,6 @@ public class SecondFactorHandlerTests
     {
         _sessions = new InMemoryOwnerSessionRepository();
         _owners = new InMemoryOwnerAccountRepository(_sessions);
-        _sessions.StoredPasswordHash = () => _owners.Owner?.PasswordHash;
         _factors = new InMemoryOwnerSecondFactorRepository(_owners, _sessions);
         _throttle = new InMemoryAuthThrottleRepository();
         _events = new InMemorySignInEventRepository();

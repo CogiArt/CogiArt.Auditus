@@ -25,7 +25,7 @@ namespace CogiArt.Auditus.Tests.Application;
 [TestFixture]
 public class OwnerSessionRulesTests
 {
-    private const string PasswordHash = "stored-password-hash";
+    private const long CredentialVersion = 3;
 
     private static readonly DateTimeOffset Start = new(2026, 12, 5, 8, 0, 0, TimeSpan.Zero);
     private static readonly SignInDevice Device = new(DevicePlatform.Android, DeviceBrowser.Chrome, null);
@@ -38,7 +38,7 @@ public class OwnerSessionRulesTests
     [SetUp]
     public void SetUp()
     {
-        _sessions = new InMemoryOwnerSessionRepository { StoredPasswordHash = () => PasswordHash };
+        _sessions = new InMemoryOwnerSessionRepository { StoredCredentialVersion = () => CredentialVersion };
         _time = new AdjustableTimeProvider(Start);
         _logs = new LogCapture();
         _events = new InMemorySignInEventRepository();
@@ -213,7 +213,7 @@ public class OwnerSessionRulesTests
     }
 
     private async Task<string> OpenAsync() =>
-        (await new OwnerSessionIssuer(_sessions, _time).OpenAsync(PasswordHash, OwnerAuthMethod.Password, Device, null, false, CancellationToken.None))!
+        (await new OwnerSessionIssuer(_sessions, _time).OpenAsync(CredentialVersion, OwnerAuthMethod.Password, Device, null, false, CancellationToken.None))!
             .PlainToken;
 
     private SignInEventRecorder NewRecorder() => new(_events, _time, new CapturingLogger<SignInEventRecorder>(_logs));

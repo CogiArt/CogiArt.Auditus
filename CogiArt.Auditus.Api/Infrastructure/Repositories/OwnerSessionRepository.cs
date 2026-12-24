@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -9,25 +10,26 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 
 /// <summary>
 /// Stores the server-side owner sessions. A new session is added in one transaction that first locks the owner row
-/// (<see cref="OwnerSessionCheckConstraints.OwnerRowLockSql"/>) and re-reads the password hash: a password change holds the same row lock
-/// while it stores the new hash and revokes the other sessions, so a sign-in checked against the old hash either commits before the
-/// change (and is revoked by it) or sees the new hash and adds nothing. The session of the cookie a sign-in came with is revoked first in
+/// (<see cref="OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql"/>) and re-reads the credential version: every change that ends
+/// sign-ins raises that number under the same row lock and revokes sessions in the same transaction, so a sign-in that read the earlier
+/// number either commits before the change (and is revoked by it) or sees the new number and adds nothing. The session of the cookie a sign-in came with is revoked first in
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
-/// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows.
+/// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> raises the credential version and revokes in
+/// one transaction, owner row first.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSessionRepository
 {
     public async Task<bool> AddAsync(
-        OwnerSession session, string verifiedPasswordHash, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
+        OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var storedHashes = await context.Database
-            .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, session.OwnerId)
+        var storedVersions = await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, session.OwnerId)
             .ToListAsync(cancellationToken);
-        if (storedHashes.Count != 1 || !string.Equals(storedHashes[0], verifiedPasswordHash, StringComparison.Ordinal))
+        if (storedVersions.Count != 1 || storedVersions[0] != verifiedCredentialVersion)
         {
             return false;
         }
@@ -108,10 +110,17 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
 
     public async Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
     {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.OwnerAccounts
+            .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
-        return await context.OwnerSessions
+        var ended = await context.OwnerSessions
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ended;
     }
 
     public Task<int> DeleteEndedBeforeAsync(DateTime cutoffUtc, CancellationToken cancellationToken) =>

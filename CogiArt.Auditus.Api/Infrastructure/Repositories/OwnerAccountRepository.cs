@@ -11,8 +11,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 
 /// <summary>
 /// Stores the single owner row. The fixed primary key turns a second insert into a unique violation, which is reported as false. A
-/// password change updates the row (which holds its row lock until the commit) and revokes every other session in one transaction, so a
-/// sign-in that locks the row to add its session either comes first and is revoked, or sees the new hash.
+/// password change updates the row, raising its credential version (which holds its row lock until the commit), and revokes every other
+/// session in one transaction, so a sign-in that locks the row to add its session either comes first and is revoked, or sees the new
+/// number. A re-hash of the same password leaves the number as it is.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAccountRepository
@@ -74,7 +75,8 @@ public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAcc
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(owner => owner.PasswordHash, passwordHash)
-                    .SetProperty(owner => owner.PasswordChangedUtc, changedUtc),
+                    .SetProperty(owner => owner.PasswordChangedUtc, changedUtc)
+                    .SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1),
                 cancellationToken);
         if (changed != 1)
         {

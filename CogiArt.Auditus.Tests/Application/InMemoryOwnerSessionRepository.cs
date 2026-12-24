@@ -6,23 +6,34 @@ using CogiArt.Auditus.Api.Domain.Models;
 namespace CogiArt.Auditus.Tests.Application;
 
 /// <summary>
-/// The session store of the handler tests. <see cref="StoredPasswordHash"/> stands in for the owner row the database locks, so a test
-/// can make the password change win the race between the check and the insert. <see cref="Touches"/> counts the writes of the last use.
+/// The session store of the handler tests. <see cref="StoredCredentialVersion"/> and <see cref="RaiseCredentialVersion"/> stand in for the
+/// owner row the database locks (<see cref="InMemoryOwnerAccountRepository"/> wires both); <see cref="BeforeAdd"/> runs once between the
+/// check of a sign-in and its insert, so a test can make another change win that race. <see cref="Touches"/> counts the writes of the last use.
 /// </summary>
 internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 {
     internal List<OwnerSession> Rows { get; } = [];
 
-    internal Func<string?> StoredPasswordHash { get; set; } = () => null;
+    internal Func<long?> StoredCredentialVersion { get; set; } = () => null;
+
+    internal Action RaiseCredentialVersion { get; set; } = () => { };
+
+    internal Func<Task>? BeforeAdd { get; set; }
 
     internal int Touches { get; private set; }
 
-    public Task<bool> AddAsync(
-        OwnerSession session, string verifiedPasswordHash, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
+    public async Task<bool> AddAsync(
+        OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
     {
-        if (StoredPasswordHash() != verifiedPasswordHash)
+        if (BeforeAdd is { } before)
         {
-            return Task.FromResult(false);
+            BeforeAdd = null;
+            await before();
+        }
+
+        if (StoredCredentialVersion() != verifiedCredentialVersion)
+        {
+            return false;
         }
 
         var active = Rows
@@ -34,7 +45,7 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
         var evictable = session.RecoveryRestricted ? active.Where(row => row.RecoveryRestricted).ToList() : active;
         if (surplus > 0 && evictable.Count < surplus)
         {
-            return Task.FromResult(false);
+            return false;
         }
 
         foreach (var replaced in Rows.Where(row => row.Id == replacedSessionId && row.IsActiveAt(session.CreatedUtc)))
@@ -48,7 +59,7 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
         }
 
         Rows.Add(session);
-        return Task.FromResult(true);
+        return true;
     }
 
     public Task<OwnerSession?> FindActiveByHashAsync(string tokenHash, DateTime nowUtc, CancellationToken cancellationToken) =>
@@ -101,6 +112,7 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 
     public Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
     {
+        RaiseCredentialVersion();
         var open = Rows.Where(row => row.RevokedUtc is null).ToList();
         open.ForEach(row => row.RevokedUtc = revokedUtc);
         return Task.FromResult(open.Count);

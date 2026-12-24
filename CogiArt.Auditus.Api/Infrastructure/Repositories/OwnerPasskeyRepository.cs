@@ -15,9 +15,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// removed the owner adds nothing; the registering session must still be active (a cancel of the recovery way that committed while the
 /// request was on its way revoked it), and a known credential id is refused before the insert (and by the unique index). A passkey still
 /// in its wait gets its waiting row in the same transaction. The use of a passkey is
-/// one conditional update on its counter. A removal deletes the row and revokes every other active session in one transaction; for an
-/// owner without the authenticator it first locks the owner row and keeps the last trusted passkey, so two parallel removals cannot
-/// leave the internet mode without a second way in.
+/// one conditional update on its counter. A removal runs in one transaction that first raises the credential version of the owner (which
+/// locks the owner row), then deletes the row and revokes every other active session; a removal that deletes nothing is rolled back.
+/// For an owner without the authenticator it keeps the last trusted passkey, and the row lock keeps two parallel removals from leaving
+/// the internet mode without a second way in.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPasskeyRepository
@@ -91,11 +92,12 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
         Guid id, DateTime removedUtc, Guid keptSessionId, bool keepOneTrusted, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.OwnerAccounts
+            .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         if (keepOneTrusted)
         {
-            await context.Database
-                .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
-                .ToListAsync(cancellationToken);
             var othersTrusted = await context.OwnerPasskeys.AnyAsync(
                 passkey => passkey.Id != id && (passkey.UntrustedUntilUtc == null || passkey.UntrustedUntilUtc <= removedUtc),
                 cancellationToken);

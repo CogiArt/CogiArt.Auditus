@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Eine laufende Anmeldung gilt nur für den Stand der Zugangsdaten, mit dem sie begonnen hat
+
+- Für dich: Meldest du dich überall ab, änderst du das Passwort, schaltest du die Authenticator-App ein oder aus oder entfernst du
+  einen Passkey (auch einen noch wartenden, den ein Abbruch des Wiederherstellungswegs löscht), öffnet eine Anmeldung, die in diesem Moment läuft, keine Sitzung. Dann meldest du dich neu an.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: new column `owner_account.credential_version` (`bigint NOT NULL`, the database default draws a random start per row, also for the existing row), compared under the owner row lock when a
+  session is added. Migration `OwnerCredentialVersion`.
+
 ### 2026-12-24: Die Startprüfung läuft vor der Datenbank
 
 - Für dich: Lehnt die Prüfung der Bibliothek vor dem Start eine Einstellung ab, startet Auditus nicht und fasst die Datenbank nicht an.

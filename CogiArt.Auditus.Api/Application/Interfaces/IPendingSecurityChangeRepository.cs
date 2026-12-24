@@ -57,7 +57,8 @@ public interface IPendingSecurityChangeRepository
 
     /// <summary>
     /// Cancels the recovery way in one transaction: deletes every announcement, deletes the passkeys still in their wait and revokes every
-    /// active restricted session. With <paramref name="noticeSessionId"/> it also writes, in the same transaction, one notice per open
+    /// active restricted session. When it
+    /// deletes at least one passkey it also raises the credential version of the owner in that transaction. With <paramref name="noticeSessionId"/> it also writes, in the same transaction, one notice per open
     /// announcement, waiting passkey and signed-out restricted session for that session (F47: the sign-in that cancelled shows what it
     /// cancelled until the owner confirms it).
     /// </summary>
