@@ -62,9 +62,13 @@ public class SpeechSettingsApiTests
         var settings = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         settings.EnumerateObject().Select(property => property.Name).ShouldBe(
             ["engine", "spokenReplies", "replyVoice", "aiCorrection", "cleanup", "cleanupService", "cleanupOftenSlow", "recognitionModel",
-                "usableCloudModels", "localModelsAvailable", "postProcessMerged"],
+                "usableCloudModels", "localModelsAvailable", "postProcessMerged", "pauseMs", "managed", "localServiceMissing", "settingsOnly"],
             ignoreOrder: true);
         settings.GetProperty("postProcessMerged").GetBoolean().ShouldBeFalse();
+        // The library's cards read these three; Auditus takes its settings from nobody and recognises and reads aloud itself.
+        settings.GetProperty("managed").GetBoolean().ShouldBeFalse();
+        settings.GetProperty("localServiceMissing").GetBoolean().ShouldBeFalse();
+        settings.GetProperty("settingsOnly").GetBoolean().ShouldBeFalse();
         settings.GetProperty("localModelsAvailable").GetBoolean().ShouldBeTrue();
         settings.GetProperty("engine").GetString().ShouldBe("LocalStt");
         settings.GetProperty("spokenReplies").GetBoolean().ShouldBeTrue();

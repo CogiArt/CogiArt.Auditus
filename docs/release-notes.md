@@ -5,6 +5,25 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: CogiArt.Common R2 (pin 6e76e46)
+
+- Für dich: Bei der Spracherkennung ändert sich für deine gespeicherte Wahl nichts. Eine schon gewählte Cloud-Erkennung bleibt an,
+  Auditus fragt dafür **nicht** neu nach Anbieter und Host: die neue Zustimmung der Bibliothek gilt nur für Apps, die selbst mit
+  einer anderen App verbunden sind, und das ist Auditus heute nicht. Ohne eigene Wahl gilt weiter die lokale Erkennung; einen Cloud-Dienst
+  nimmt Auditus nie von selbst.
+- Verbundene Apps (Dictor, Ratio): Sie fragen nach ihrem eigenen Update auf diesen Bibliotheksstand einmal, bevor Aufnahmen oder
+  Texte zur Korrektur an einen Cloud-Dienst gehen. Bis dahin bleibt das dort aus.
+- Neu: Die Pause, nach der eine Aufnahme endet, wird auf dem Server gespeichert und gilt für alle deine Geräte. Eine früher
+  eingestellte Pause steht nur im Browser, bis du den Regler einmal bewegst.
+- Neu: Bei einer verbundenen App kannst du zusätzlich zu den KI-Anbietern die Spracheinstellungen und deine Namensliste teilen
+  (Haken bei der Verbindung, frisch angemeldet). Ohne Haken wird nur geteilt, was bisher geteilt wurde.
+- Live prüfen (nur du kannst es): Einstellungen und Profil im Browser und in Ianus ansehen (auch die Symbole, ihre Regeln kommen
+  jetzt aus dem gemeinsamen Stil), eine Aufnahme mit deiner gewählten Erkennung machen.
+- Dodi: ja, die Wissenstexte zu verbundenen Apps und zum Mikrofon nennen das Neue.
+- Technical: CogiArt.Common pin `0674c97` -> `6e76e46`. One migration `SpeechPause` (`speech_setting.speech_pause_ms`, nullable
+  int); the previous release starts and reads and writes the speech settings on the new schema. New routes
+  `POST`/`DELETE api/speech/settings/cloud-consent` (409/404 in Auditus) and `PUT api/speech/voice/spoken-replies`.
+
 ### 2026-12-24: Zurücksetzen trennt auch eine gleichzeitig verbundene App
 
 - Für dich: Wird genau beim Zurücksetzen des Passworts ein Verbindungscode eingelöst, ist diese App danach trotzdem getrennt. Bisher

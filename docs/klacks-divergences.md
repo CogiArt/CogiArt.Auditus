@@ -620,3 +620,17 @@ shared sign-in (`AppLink/SignIn`; its linked side holds an HTTP client that stay
 
 Server: the pin adds `DELETE api/app-link/link` (a linked app ends its own link). The request guard lets exactly this method on
 exactly this path pass without `X-Auditus-Request`.
+
+### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings (2026-12-24)
+
+Spans the library's R1, S1 and R2 steps (see its CHANGELOG). What it means for Auditus:
+
+- **Cloud consent does not apply.** The library keeps consents only in a linked app. Auditus is only a source today, so an own cloud
+  recognition choice stays on, no host is asked for and `PUT api/speech/settings` needs no `recognitionHost`
+  (`SpeechCloudChoiceApiTests`). Switching the linked side on later would turn a stored cloud choice off until the owner agrees;
+  that needs its own release note.
+- **Source side.** Auditus as source now offers the sections speech settings and name list besides the AI providers; a link gets
+  them only with the owner's tick.
+- **Migration** `SpeechPause`: `speech_setting.speech_pause_ms`.
+- **Not switched on:** `Auth.OwnProofPerAction`, the profile area, `Speech.SettingsOnly`, the library source ports.
+- **Outbound HTTP:** the guard's file lists are unchanged.

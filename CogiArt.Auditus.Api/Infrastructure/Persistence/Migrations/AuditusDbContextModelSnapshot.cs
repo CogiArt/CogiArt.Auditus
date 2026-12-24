@@ -2343,6 +2343,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("reply_voice");
 
+                    b.Property<int?>("SpeechPauseMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("speech_pause_ms");
+
                     b.Property<bool?>("SpokenReplies")
                         .HasColumnType("boolean")
                         .HasColumnName("spoken_replies");

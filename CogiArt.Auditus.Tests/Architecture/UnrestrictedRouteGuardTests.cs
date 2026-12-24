@@ -32,6 +32,8 @@ public sealed class UnrestrictedRouteGuardTests
         "MCP token only (an external AI tool, read skills only); no session of any kind reaches it, and it answers 404 while the owner's switch is off";
     private const string OwnNotice = "deletes only the asking session's own notice of what its sign-in cancelled (F47); a restricted session never has one";
     private const string PreviewOnly = "reads an uploaded package and describes it; stores and runs nothing";
+    private const string NothingToAgree =
+        "consent to a cloud speech service; only a linked app keeps consents, so in Auditus nothing ever waits or can be taken back";
     private const string OpenPoint = "not on the owner's list of 2026-12-06; open point for the owner";
 
     private static readonly Dictionary<string, string> AllowList = new(StringComparer.Ordinal)
@@ -129,6 +131,9 @@ public sealed class UnrestrictedRouteGuardTests
         ["PUT api/settings/polling"] = OpenPoint,
         ["PUT api/settings/briefing"] = OpenPoint,
         ["PUT api/speech/settings"] = OpenPoint,
+        ["POST api/speech/settings/cloud-consent"] = NothingToAgree,
+        ["DELETE api/speech/settings/cloud-consent"] = NothingToAgree,
+        ["PUT api/speech/voice/spoken-replies"] = OpenPoint,
         ["PUT api/profile/picture"] = OpenPoint,
     };
 

@@ -1,6 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.Sections;
+using CogiArt.Common.Api.Speech.Shared;
 using CogiArt.Common.Api.Speech.Settings;
+using CogiArt.Common.Api.Speech.Install;
 using CogiArt.Common.Api.Speech.Voice;
 using CogiArt.Auditus.Api.Application.Commands;
 using CogiArt.Auditus.Api.Application.Handlers;
@@ -204,5 +207,6 @@ public class NarrowSettingCommandTests
         new(Voices());
 
     private SpeechVoiceSettingsService Voices() =>
-        new(_speech, TestSpeechTarget.Create(), new ManualTimeProvider(new DateTimeOffset(Now)));
+        new(_speech, TestSpeechTarget.Create(), new ManualTimeProvider(new DateTimeOffset(Now)),
+            new SharedSpeechReader(new NoAppLinkSharedContent(), TestSpeechTarget.Create()), new SpeechModelInstallTrigger());
 }
