@@ -184,7 +184,9 @@ public partial class WindowsBundleWorkflowGuardTests
             }
         }
 
-        compiling.ShouldBe(["auditus-windows-bundle.yml:build", "auditus-windows-bundle.yml:test", "plugin-sign.yml:sign"], ignoreOrder: true);
+        compiling.ShouldBe(
+            ["auditus-linux-server.yml:server", "auditus-windows-bundle.yml:build", "auditus-windows-bundle.yml:test", "plugin-sign.yml:sign"],
+            ignoreOrder: true);
     }
 
     private static readonly string[] ApiBuildMarks =
