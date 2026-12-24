@@ -118,13 +118,16 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
 ## Deploying a release (update)
 
 **Order for a server that is set up already.** A delivery does not renew the scripts in `/usr/local`. Before the first delivery with
-`run-command.sh`, copy the three files below from `deploy/` to the server (for example to `/root/`) and run there, in this order:
+`run-command.sh`, copy the files below from `deploy/` to the server (for example to `/root/`) and run there, in this order:
 
 1. `install -D -m 0755 /root/run-command.sh /usr/local/lib/auditus/run-command.sh`. **Always first:** without it the new
    `auditus-install-release` refuses every install and the new `auditus-reset-owner` every call, before they change anything.
 2. `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release`
 3. `install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`
-4. Only then deliver the release, as follows.
+4. `install -m 0755 /root/backup.sh /usr/local/sbin/auditus-backup`
+5. `install -m 0755 /root/auditus-restore /usr/local/sbin/auditus-restore`; on a server without `auditus-restore` follow "Delivering the
+   restore command to a running server", because it also needs its unit.
+6. Only then deliver the release, as follows.
 
 From the development PC (PowerShell 7), in the Auditus repository:
 
@@ -151,6 +154,8 @@ restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the 
 refuses at once and changes nothing, also the nightly backup, which then fails and writes nothing. A script that calls another one
 passes the lock on (the backup before a deployment or a restore). The lock ends with the process; the file stays and is never
 removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: renew them in the order at the top of this section.
+`auditus-owner --move-begin`, `--move-commit` and `--move-abort` take no lock: the script that moves the sign-in calls them and holds
+it. Call them by hand only when no installation is running, because an installation stops them.
 
 **A stopped command is a failure.** systemd counts a command ended by a signal as finished. `auditus-install-release` and
 `auditus-reset-owner` therefore run the program behind `/usr/local/lib/auditus/run-command.sh`, in a unit of `Type=oneshot`.

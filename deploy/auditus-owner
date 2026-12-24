@@ -11,6 +11,9 @@
 # (/etc/auditus/restore-pending). Exit codes of the commands: 0 done, 1 failed, 2 wrong call, 4 the authenticator secret cannot be
 # opened, 7 refused, 8 the database is older than the release.
 #
+# --move-begin, --move-commit and --move-abort take no lock: the script that moves the sign-in calls them and holds it. By hand only
+# when no installation is running, because an installation stops them.
+#
 # --move-back is for a person at a terminal, never for a script. With --confirm it holds the lock of the Auditus server scripts and
 # deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
 # moved-back=done. A signal stops the command and waits for its end. Stopped in between, the same call again makes up for it and asks
