@@ -793,7 +793,6 @@
   "dashboard.run.now": "Relever maintenant",
   "dashboard.run.off": "Relève automatique désactivée",
   "dashboard.run.off-link": "Régler la relève automatique",
-  "dashboard.run.off-notice": "La relève automatique est désactivée ; Auditus ne lit que lorsque vous lancez une relève.",
   "dashboard.run.off-short": "désactivée",
   "dashboard.run.outcome-unknown": "résultat inconnu",
   "dashboard.run.ready": "prêt",

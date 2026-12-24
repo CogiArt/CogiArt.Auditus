@@ -793,7 +793,6 @@
   "dashboard.run.now": "Jetzt abrufen",
   "dashboard.run.off": "Automatischer Abruf aus",
   "dashboard.run.off-link": "Abruf einstellen",
-  "dashboard.run.off-notice": "Der automatische Abruf ist ausgeschaltet; Auditus liest nur, wenn du einen Abruf startest.",
   "dashboard.run.off-short": "aus",
   "dashboard.run.outcome-unknown": "Ergebnis unbekannt",
   "dashboard.run.ready": "bereit",

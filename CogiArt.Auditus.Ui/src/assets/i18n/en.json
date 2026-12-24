@@ -793,7 +793,6 @@
   "dashboard.run.now": "Read now",
   "dashboard.run.off": "Automatic pass off",
   "dashboard.run.off-link": "Set up automatic reading",
-  "dashboard.run.off-notice": "Automatic reading is off; Auditus reads only when you start a pass.",
   "dashboard.run.off-short": "off",
   "dashboard.run.outcome-unknown": "outcome unknown",
   "dashboard.run.ready": "ready",

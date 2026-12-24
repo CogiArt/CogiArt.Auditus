@@ -793,7 +793,6 @@
   "dashboard.run.now": "Recupera ora",
   "dashboard.run.off": "Recupero automatico disattivato",
   "dashboard.run.off-link": "Imposta il recupero automatico",
-  "dashboard.run.off-notice": "Il recupero automatico è disattivato; Auditus legge solo quando avvii un recupero.",
   "dashboard.run.off-short": "spento",
   "dashboard.run.outcome-unknown": "esito sconosciuto",
   "dashboard.run.ready": "pronto",

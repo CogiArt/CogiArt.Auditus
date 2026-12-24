@@ -210,7 +210,7 @@
             <p class="alert alert-warning run-off-notice" role="status">{{ 'dashboard.run.server-off-notice' | translate }}</p>
           } @else if (!status.pollingEnabled) {
             <p class="alert alert-warning run-off-notice" role="status">
-              {{ 'dashboard.run.off-notice' | translate }}
+              {{ 'ai-settings.polling.off' | translate }}
               <a [routerLink]="links.runSettings" [fragment]="runSectionId">{{ 'dashboard.run.off-link' | translate }}</a>
             </p>
           }
