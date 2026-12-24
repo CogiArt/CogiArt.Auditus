@@ -14,7 +14,8 @@
 # check switches back to the previous release and restarts it; on a first installation there is none, so the new one stays and the script
 # says so. While the first setup is open (the setup code file exists), the end of a
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
-# names the command. A release from before the unix socket does not start with the settings
+# names the command. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses
+# at once and changes nothing. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
 # It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses.

@@ -137,6 +137,14 @@ checks the SHA-256, **writes an encrypted dump first**, unpacks into a new relea
 restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the API as the user `caddy` with `curl --unix-socket
 /run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release; on a first installation there is none, so the new one stays and the script says so. The three newest releases stay.
 
+**One server script at a time.** `auditus-install-release` and `auditus-reset-owner --confirm` take the lock `/run/kc/auditus.lock`
+before their first change. While another of them runs, the second one refuses at once and changes nothing; the lock ends with the
+process, the file stays and is never removed. The nightly backup does not take it. Both scripts are copies in `/usr/local/sbin`, which
+a delivery does not renew: before the first delivery with the lock, copy `deploy/install-release.sh` and `deploy/auditus-reset-owner`
+to the server (for example to `/root/`) and run there
+`install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` and
+`install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`.
+
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),
 whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes

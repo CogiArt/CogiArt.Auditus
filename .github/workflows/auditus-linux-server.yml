@@ -54,6 +54,8 @@ jobs:
         run: bash deploy/tests/install-release-test.sh
       - name: restore script without a server
         run: bash deploy/tests/auditus-restore-test.sh
+      - name: one server script at a time
+        run: bash deploy/tests/server-lock-test.sh
       - name: server tests (nothing skipped)
         run: |
           set -o pipefail

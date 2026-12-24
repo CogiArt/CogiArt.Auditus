@@ -10,6 +10,8 @@
 # recipient, the AI providers and their addresses, the accounts and the MCP settings: a stranger who was signed in may have changed them.
 #
 # While another app handles the sign-in of this installation the command says so and resets nothing (with --confirm it fails).
+# With --confirm it holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses at
+# once and changes nothing.
 #
 # Usage (as root): auditus-reset-owner [--confirm [--clear-recipient]]
 
@@ -21,6 +23,21 @@ case "${1:-} ${2:-}" in
   *) echo "Usage: auditus-reset-owner [--confirm [--clear-recipient]]" >&2; exit 2 ;;
 esac
 [[ $# -le 2 ]] || { echo "Usage: auditus-reset-owner [--confirm [--clear-recipient]]" >&2; exit 2; }
+
+# One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
+# that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
+take_server_lock() {
+  [[ "${KC_LOCK_HELD:-}" != "auditus" ]] || return 0
+  # A folder of root's own: a user who could open the lock file could hold the lock.
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
+  export KC_LOCK_HELD=auditus
+}
+
+if [[ "${1:-}" == "--confirm" ]]; then
+  take_server_lock
+fi
 
 systemd-run --quiet --wait --pipe --collect \
   --uid=auditus --gid=auditus \
