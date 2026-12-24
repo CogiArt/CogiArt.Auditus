@@ -20,15 +20,17 @@ fi
 
 script="$(cd "$(dirname "$0")/.." && pwd)/install-release.sh"
 eval "$(sed -n '/^key_ring_answer() {$/,/^}$/p' "$script")"
-[[ -x /usr/bin/dotnet ]] || ln -s "${DOTNET:?}" /usr/bin/dotnet
-
 pid=""
+linked=""
+saved="/usr/bin/dotnet.auditus-keycheck"
 release="$(mktemp -d /opt/auditus-keycheck.XXXXXX)"
 cleanup() {
   [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true
   wait 2>/dev/null || true
   rm -rf -- "$release" /etc/auditus /var/lib/auditus
   userdel auditus 2>/dev/null || true
+  [[ -z "$linked" ]] || rm -f /usr/bin/dotnet
+  [[ ! -e "$saved" && ! -L "$saved" ]] || mv "$saved" /usr/bin/dotnet
 }
 trap cleanup EXIT
 
@@ -39,6 +41,20 @@ chmod 0755 "$release"
 cp -r "$1" "$release/api"
 chmod -R a+rX "$release/api"
 : > "$release/release.env"
+
+# The install script calls /usr/bin/dotnet, as on the server. A runner may keep the runtime elsewhere: then that path leads there for
+# the time of this test.
+dotnet_usable() {
+  [[ -x /usr/bin/dotnet ]] && ( cd / && runuser -u auditus -- /usr/bin/dotnet --list-runtimes 2>/dev/null ) \
+    | grep '^Microsoft\.AspNetCore\.App 10\.' >/dev/null
+}
+if ! dotnet_usable; then
+  [[ ! -e /usr/bin/dotnet && ! -L /usr/bin/dotnet ]] || mv /usr/bin/dotnet "$saved"
+  ln -s "$(readlink -f "${DOTNET:?}")" /usr/bin/dotnet
+  linked=1
+  dotnet_usable \
+    || { echo "FAIL: the user auditus has no ASP.NET Core 10 runtime at /usr/bin/dotnet; the key ring check was not run." >&2; exit 1; }
+fi
 
 certificate() {
   openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj "/CN=Auditus key ring check" \
