@@ -1114,6 +1114,11 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("credential_version")
                         .HasDefaultValueSql("(floor(random() * 281474976710656))::bigint + 2");
 
+                    b.Property<string>("OwnDoorMark")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("own_door_mark");
+
                     b.Property<DateTime>("PasswordChangedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("password_changed_utc");
