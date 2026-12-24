@@ -23,7 +23,9 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Neu: Die Pause, nach der eine Aufnahme endet, wird auf dem Server gespeichert und gilt für alle deine Geräte. Eine früher
   eingestellte Pause steht nur im Browser, bis du den Regler einmal bewegst.
 - Neu: Bei einer verbundenen App kannst du zusätzlich zu den KI-Anbietern die Spracheinstellungen und deine Namensliste teilen
-  (Haken bei der Verbindung, frisch angemeldet). Ohne Haken wird nur geteilt, was bisher geteilt wurde.
+  (beim neuen Code ist der Haken schon gesetzt: nimm ihn weg, wenn nur die KI-Anbieter geteilt werden sollen;
+  eine bestehende Verbindung bekommt ihn erst, wenn du ihn dort setzt, frisch angemeldet). Die Namensliste kann
+  Personennamen enthalten. Ohne Haken wird nur geteilt, was bisher geteilt wurde.
 - Neu, nur mit einem gemeinsamen Haus: Zahnrad und Profil führen dann ins Haus, und
   Auditus meldet ihm seine Abschnitte. KI und Sprache stehen dann unter «Auditus», weil Auditus seine eigenen behält; Darstellung
   und Sprache der Oberfläche stehen dann nur im Haus. Ohne Haus sieht alles aus wie vorher.
