@@ -40,6 +40,8 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
 
     public DbSet<OwnerAccount> OwnerAccounts => Set<OwnerAccount>();
 
+    public DbSet<OwnerMoveUsed> OwnerMovesUsed => Set<OwnerMoveUsed>();
+
     public DbSet<OwnerSession> OwnerSessions => Set<OwnerSession>();
 
     public DbSet<OwnerRecoveryCode> OwnerRecoveryCodes => Set<OwnerRecoveryCode>();
@@ -256,10 +258,17 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
             {
                 table.HasCheckConstraint("ck_owner_account_single_row", $"id = {SingleRowIds.OwnerAccount}");
                 table.HasCheckConstraint(OwnerSecondFactorTables.OwnerTotpName, OwnerSecondFactorTables.OwnerTotp);
+                table.HasCheckConstraint(OwnerMoveTables.OwnerMoveNumberName, OwnerMoveTables.OwnerMoveNumber);
             });
             entity.Property(owner => owner.Id).ValueGeneratedNever();
             entity.Property(owner => owner.CredentialVersion).HasDefaultValueSql(OwnerSessionCheckConstraints.OwnerCredentialVersionDefaultSql);
             entity.Ignore(owner => owner.HasTotp);
+        });
+
+        modelBuilder.Entity<OwnerMoveUsed>(entity =>
+        {
+            entity.ToTable(OwnerMoveTables.UsedTable, table => table.HasCheckConstraint(OwnerMoveTables.UsedReasonName, OwnerMoveTables.UsedReason));
+            entity.Property(used => used.Number).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<OwnerRecoveryCode>(entity =>

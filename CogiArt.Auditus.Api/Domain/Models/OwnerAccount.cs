@@ -14,7 +14,8 @@ namespace CogiArt.Auditus.Api.Domain.Models;
 /// (<see cref="HasTotp"/>): the three columns are written and cleared together.
 /// <see cref="CredentialVersion"/> counts the changes after which a running sign-in starts over (password change, new recovery codes, authenticator switched on or off, passkey
 /// removed, also by a cancel of the recovery way, sign out everywhere), from a random start the database draws for each row: a sign-in opens a session only while the number it read with this row is still stored.
-/// While <see cref="OwnDoorMark"/> has a value, the own door is closed (<see cref="Services.OwnDoor"/>).
+/// While <see cref="OwnDoorMark"/> has a value, the own door is closed (<see cref="Services.OwnDoor"/>). <see cref="MoveNumber"/> names the
+/// move of the sign-in that set one of the known values (<see cref="OwnDoorMarks"/>); it is no secret.
 /// </summary>
 public class OwnerAccount
 {
@@ -31,6 +32,8 @@ public class OwnerAccount
 
     [MaxLength(FieldLimits.OwnDoorMarkLength)]
     public string? OwnDoorMark { get; set; }
+
+    public Guid? MoveNumber { get; set; }
 
     [MaxLength(FieldLimits.SecretLength)]
     public string? ProtectedTotpSecret { get; set; }
