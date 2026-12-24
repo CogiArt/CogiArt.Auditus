@@ -2,6 +2,7 @@
 
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Source;
+using CogiArt.Common.Api.Core;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Infrastructure.Llm;
@@ -42,6 +43,15 @@ public static class AuditusAppLinkSetup
         return endpoints.MapCogiArtCommonAppLinkSource(
             CookieAuthenticationDefaults.AuthenticationScheme,
             KcAppLinkFreshSignIn.Policy(UnrestrictedSessionRequirement.PolicyName),
-            KcEndpointKindPolicies.Apply);
+            Configure);
+    }
+
+    private static void Configure(RouteHandlerBuilder endpoint, KcEndpointKind kind)
+    {
+        KcEndpointKindPolicies.Apply(endpoint, kind);
+        if (kind == KcEndpointKind.SecretWrite)
+        {
+            endpoint.AddEndpointFilter<LinkCodeSessionRecheckFilter>();
+        }
     }
 }

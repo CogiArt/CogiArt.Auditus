@@ -916,7 +916,7 @@ Auditus is the source of the shared AI provider settings (library area AppLink, 
 | Method | Route | Sign-in | Answer |
 |---|---|---|---|
 | GET | `/api/app-link/clients` | owner session (also restricted) | `{ locked, linked, clients }`; never a code or a token |
-| POST | `/api/app-link/codes` | owner session, fresh and unrestricted | the code, shown once, valid 10 minutes; **409** while the IT locks the provider settings or no address a linked app could reach exists |
+| POST | `/api/app-link/codes` | owner session, fresh and unrestricted | the code, shown once, valid 10 minutes; **409** while the IT locks the provider settings or no address a linked app could reach exists. The session and the credential version are checked again after the code is stored: **401** when the session ended meanwhile, **409** with `code` = `access-data-moved` when only the version moved; the code is then voided and not answered |
 | POST, DELETE | `/api/app-link/clients/{id}/shared-settings` | owner session, unrestricted (POST also a fresh sign-in) | Since the pin 6e76e46: share the speech settings and the name list with this app, or stop. **204**, **404**, **409**. A linked app reads them with its link token at the library's section routes, as it reads the providers. |
 | DELETE | `/api/app-link/clients/{id}` | owner session, unrestricted | **204** (a waiting code is deleted, an active link is marked revoked); **404** |
 | POST | `/api/app-link/exchange` | **anonymous**, proves itself with the link code; no `X-Auditus-Request`, an `Origin` header is refused; the library's own brake (**429**) | the sealed link token |

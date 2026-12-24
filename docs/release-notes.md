@@ -5,6 +5,10 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Ein Verbindungscode gilt nur, solange die Anmeldung zählt
+
+- Für dich: Wird die Anmeldung während des Erstellens beendet, bekommst du keinen Code; erstelle nach der Anmeldung einen neuen.
+
 ### 2026-12-24: Klare Meldung, wenn sich die Anmeldedaten unterdessen geändert haben
 
 - Für dich: Ändern sich deine Anmeldedaten, während du selbst etwas daran änderst, bleibst du angemeldet und liest, dass nichts
