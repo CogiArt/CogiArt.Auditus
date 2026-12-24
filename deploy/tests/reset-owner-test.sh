@@ -63,6 +63,8 @@ run 'An owner exists.\n' 0
 run 'An owner exists.\n' 3
 [[ $status -eq 3 ]] || fail "the question passes the exit code on"
 
+grep -q -- '^--unit=kc-command-auditus-' "$CALL" || fail "the unit has the name the shared scripts stop"
+
 rm "$work/lib/auditus/run-command.sh" "$CALL"
 run 'Database: auditus\nowner-reset=done\n' 0 --confirm
 [[ $status -ne 0 && "$output" == *"run-command.sh is missing; nothing was changed"* && ! -e "$CALL" ]] || fail "without the shell nothing runs"

@@ -32,7 +32,9 @@ stub install 'mkdir -p "${@: -1}"'
 stub sleep 'exit 0'
 stub systemctl 'echo "systemctl $*" >> "$CALLS"
 [[ "$1" != stop ]] || exit "$STOP_EXIT"'
-stub systemd-run 'case "$KEY_RING_ANSWER" in
+export CALL="$work/call"
+stub systemd-run 'printf "%s\n" "$@" > "$CALL"
+case "$KEY_RING_ANSWER" in
   unstartable) echo "Failed to start transient service unit." >&2; exit 1 ;;
   hung) echo yes; exit 1 ;;
   empty) echo empty; exit 2 ;;
@@ -94,6 +96,7 @@ current_is() { [[ "$(readlink -e "$root/opt/auditus/current")" == "$(readlink -e
 fresh_server first-ok
 install_release "$first" empty 0
 [[ $status -eq 0 ]] && current_is "$first" || fail "a first installation with an empty key ring installs"
+grep -q -- '^--unit=kc-command-auditus-' "$CALL" || fail "the unit has the name the shared scripts stop"
 
 install_release "$second" empty 0
 [[ $status -ne 0 ]] && current_is "$first" && [[ ! -e "$root/opt/auditus/releases/$second" ]] \

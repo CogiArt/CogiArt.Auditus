@@ -54,7 +54,9 @@ take_server_lock() {
   export KC_LOCK_HELD=auditus
 }
 
+# The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
 command=(systemd-run --quiet --wait --pipe --collect
+  --unit="kc-command-auditus-$$-$RANDOM"
   --uid=auditus --gid=auditus
   --property=Type=oneshot
   --property=TimeoutStartSec="${KC_COMMAND_SECONDS:-900}"

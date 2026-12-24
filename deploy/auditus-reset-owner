@@ -47,7 +47,9 @@ if [[ "${1:-}" == "--confirm" ]]; then
 fi
 
 status=0
+# The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
 output="$(systemd-run --quiet --wait --pipe --collect \
+  --unit="kc-command-auditus-$$-$RANDOM" \
   --uid=auditus --gid=auditus \
   --property=Type=oneshot \
   --property=TimeoutStartSec=900 \

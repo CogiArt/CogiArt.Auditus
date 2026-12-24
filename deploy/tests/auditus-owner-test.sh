@@ -78,6 +78,7 @@ nothing_ran 1 "without the shell nothing runs"
 server
 ANSWER='state=running\nhandover='"$number"'\n' run --move-state --ask-house
 [[ $status -eq 0 && "$output" == "state=running"$'\n'"handover=$number" ]] || fail "the answer passes through"
+grep -q -- '^--unit=kc-command-auditus-' "$CALL" || fail "the unit has the name the shared scripts stop"
 for property in Type=oneshot TimeoutStartSec=900 TimeoutStopSec=10; do
   grep -qx -- "--property=$property" "$CALL" || fail "the unit has $property"
 done

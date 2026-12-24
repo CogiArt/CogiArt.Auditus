@@ -86,8 +86,10 @@ healthy() {
   return 1
 }
 
+# The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
 key_ring_answer() {
   systemd-run --quiet --wait --pipe --collect --uid=auditus --gid=auditus \
+    --unit="kc-command-auditus-$$-$RANDOM" \
     --property=UMask=0077 \
     --property=Type=oneshot \
     --property=TimeoutStartSec=60 \
