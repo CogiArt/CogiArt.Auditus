@@ -44,6 +44,8 @@
  */
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { DataSpeechService } from '@cogiart/common/speech/shared/data-speech.service';
+import { SpeechSettings } from '@cogiart/common/speech/shared/speech-settings.interface';
 import { catchError, concatMap, defer, EMPTY, finalize, from, map, Observable, of, takeWhile, tap } from 'rxjs';
 import { AiSettingsLimits } from '../../domain/constants/ai-settings-limits.constants';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
@@ -111,6 +113,7 @@ const lockErrorKey = (error: unknown, status: number): string | null =>
 export class AiSettingsPageService {
   private readonly llm = inject(DataLlmSettingsService);
   private readonly settingsApi = inject(DataSettingsService);
+  private readonly speech = inject(DataSpeechService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly providerList = new LoadedResource<readonly LlmProvider[]>(() => this.llm.providers(), [], this.destroyRef);
@@ -159,6 +162,11 @@ export class AiSettingsPageService {
 
   loadAdministration(): void {
     this.administrationValue.load();
+  }
+
+  /** The stored speech settings for the edit dialog of a provider; null when they cannot be read. */
+  speechSettings(): Observable<SpeechSettings | null> {
+    return this.speech.settings().pipe(catchError(() => of(null)));
   }
 
   saveProvider(provider: LlmProvider, form: ProviderForm): Observable<ProviderSaveOutcome> {

@@ -9,6 +9,7 @@ import { LlmProvider } from '../../../../../domain/models/llm/llm-provider.inter
 import { providerOf } from '../../../../../testing/ai-settings.testing';
 import { SECRET_KEY, settle, textOf, typeInto } from '../../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../../testing/translation.testing';
+import { speechTesting } from '../../../../../testing/speech.testing';
 import { expectPasswordManagerOptOut, expectUsernameHint } from '../../../../../testing/username-hint.testing';
 import { ToastService } from '../../../../toast/toast.service';
 import { ProviderEditDialogComponent } from './provider-edit-dialog.component';
@@ -36,6 +37,7 @@ describe('ProviderEditDialogComponent', () => {
         AiSettingsPageService,
         { provide: NgbActiveModal, useValue: activeModal },
         englishTranslation(),
+        speechTesting(),
       ],
     });
     useEnglish();

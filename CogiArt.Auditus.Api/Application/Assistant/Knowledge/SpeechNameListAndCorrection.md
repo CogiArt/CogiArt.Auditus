@@ -9,3 +9,5 @@ Step 2, the AI correction (switch "KI-Korrektur nach der Aufnahme", on by defaul
 Optional before step 2 for German: the local smoothing, see "speech_cleanup".
 
 Not built: teaching the recognition model itself these names (hotwords); the local recognition would need a slower decoding method and a word list of the model for that.
+
+A provider's edit dialog names a new address host if recordings or dictated text will go there.

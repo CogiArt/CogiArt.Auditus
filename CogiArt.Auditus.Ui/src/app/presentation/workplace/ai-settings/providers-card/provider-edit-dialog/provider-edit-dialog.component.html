@@ -164,6 +164,12 @@
       </div>
     }
 
+    @if (speechDestination(); as destination) {
+      <div class="alert alert-warning speech-destination" role="status">
+        {{ destination.key | translate: { host: destination.host } }}
+      </div>
+    }
+
     <div class="field-error" id="provider-edit-error" role="alert" aria-live="assertive">
       @if (errorKey(); as key) {
         <p class="error-text">{{ key | translate: priorityRange }}</p>

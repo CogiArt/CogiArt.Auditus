@@ -8,7 +8,8 @@
  * server delete the stored key; the dialog warns before that happens, and also says so while "needs a key" is off for a provider
  * that holds a key (the server deletes the key when it is saved without the need). The address is checked with the one endpoint
  * rule of the API: https, or http to this computer, or http to another computer only without a key; a blank address checks the
- * stored one. The key is also emptied when the dialog is destroyed, which is what Esc and a click on the backdrop do. While
+ * stored one. While the typed address names another host and this provider gets the speech input (speechDestinationKey), one
+ * sentence names that host. The key is also emptied when the dialog is destroyed, which is what Esc and a click on the backdrop do. While
  * the save runs, the dialog cannot be closed or sent again (cancel is off and the opener refuses a dismiss), and it is no
  * longer busy when it closes itself. When the session ended (401) it closes without a text; when it is destroyed during the
  * save (also when the page ends), no toast follows. A successful save closes with the id of the provider when a key was saved
@@ -33,13 +34,15 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { SpeechSettings } from '@cogiart/common/speech/shared/speech-settings.interface';
 import { finalize } from 'rxjs';
 import { PROVIDER_ADDRESS_REQUIRED_KEY } from '../../../../../application/ai-settings/ai-settings-error-keys.constants';
 import { AiSettingsPageService } from '../../../../../application/ai-settings/ai-settings-page.service';
+import { speechDestinationKey } from '../../../../../application/ai-settings/speech-destination-key.helper';
 import { ProviderSaveOutcome } from '../../../../../application/ai-settings/provider-save-outcome.interface';
 import { COMMON_SAVED_KEY } from '../../../../../domain/constants/common-keys.constants';
 import { AiSettingsLimits } from '../../../../../domain/constants/ai-settings-limits.constants';
-import { endpointChanged } from '../../../../../domain/helpers/provider-address.helper';
+import { changedProviderHost, endpointChanged } from '../../../../../domain/helpers/provider-address.helper';
 import { parsePriority, providerAddressErrorKey, providerCommonErrorKey } from '../../../../../domain/helpers/provider-entry.helper';
 import { apiKeyIdentity } from '../../../../../domain/helpers/secret-identity.helper';
 import { LlmProvider } from '../../../../../domain/models/llm/llm-provider.interface';
@@ -96,6 +99,17 @@ export class ProviderEditDialogComponent {
     );
   });
 
+  private readonly speechSettings = signal<SpeechSettings | null>(null);
+
+  readonly speechDestination = computed(() => {
+    const provider = this.provider();
+    const settings = this.speechSettings();
+    if (provider === null || settings === null) return null;
+    const host = changedProviderHost(provider.baseUrl, this.baseUrl());
+    const key = host === null ? null : speechDestinationKey(settings, this.page.models(), provider.providerId);
+    return key === null ? null : { key, host };
+  });
+
   readonly showKeyDeleteHint = computed(() => this.provider()?.hasApiKey === true && !this.requiresApiKey());
   readonly keyTyped = computed(() => this.requiresApiKey() && !this.clearKey() && this.apiKey().trim() !== '');
   readonly enabledShown = computed(() => this.isEnabled() || this.keyTyped());
@@ -112,6 +126,10 @@ export class ProviderEditDialogComponent {
     this.priorityText.set(String(provider.priority));
     this.requiresApiKey.set(provider.requiresApiKey);
     this.isEnabled.set(provider.isEnabled);
+    this.page
+      .speechSettings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((settings) => this.speechSettings.set(settings));
   }
 
   toggleClearKey(checked: boolean): void {

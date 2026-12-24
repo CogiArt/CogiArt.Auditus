@@ -15,6 +15,7 @@ import { LlmProvider } from '../../../../domain/models/llm/llm-provider.interfac
 import { modelOf, providerOf } from '../../../../testing/ai-settings.testing';
 import { SECRET_KEY, settle, textOf, typeInto } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
+import { speechTesting } from '../../../../testing/speech.testing';
 import { modalAccessibleName } from '../../../../testing/real-modal.testing';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../../toast/toast.service';
@@ -40,6 +41,7 @@ describe('ProvidersCardComponent', () => {
         provideHttpClientTesting(),
         AiSettingsPageService,
         englishTranslation(),
+        speechTesting(),
         { provide: ChannelSetupGuideService, useValue: { offerAfterAiStep } },
       ],
     });
@@ -561,6 +563,7 @@ describe('ProvidersCardComponent with the real edit dialog', () => {
         provideRouter([]),
         AiSettingsPageService,
         englishTranslation(),
+        speechTesting(),
         { provide: NgbConfig, useFactory: withoutAnimation },
         { provide: ChannelSetupGuideService, useValue: { offerAfterAiStep: vi.fn() } },
       ],

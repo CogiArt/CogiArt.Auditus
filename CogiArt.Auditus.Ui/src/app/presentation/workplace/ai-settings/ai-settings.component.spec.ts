@@ -8,6 +8,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { modelOf, providerOf, settingsOf } from '../../../testing/ai-settings.testing';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
+import { speechTesting } from '../../../testing/speech.testing';
 import { AiSettingsComponent } from './ai-settings.component';
 
 const SYNC_LOG = '/api/llm/models/sync-log?limit=20';
@@ -21,7 +22,7 @@ describe('AiSettingsComponent', () => {
   const create = async (): Promise<void> => {
     TestBed.configureTestingModule({
       imports: [AiSettingsComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation(), speechTesting()],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);

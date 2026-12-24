@@ -17,6 +17,13 @@ One dated section per deploy, with a short German summary for the owner (plan
   follows the same rule on confirm and undo. The setup script of the supervised run asks for the password again when a change needs a
   fresh sign-in. No migration.
 
+### 2026-12-24: Neue Anbieter-Adresse sagt, wohin Aufnahmen und Texte gehen
+
+- Für dich: Änderst du bei einem Anbieter, der für die Spracherkennung oder die Korrektur gewählt ist, den Server der Adresse,
+  sagt der Dialog in einem Satz, an welchen Host Aufnahmen bzw. Texte künftig gehen.
+- Dodi: ja, der Wissenstext zur Namensliste und KI-Korrektur nennt das.
+- Technical: UI only. `provider-edit-dialog` reads `GET api/speech/settings` when it opens. No migration.
+
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 
 - Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen, vorgelesene

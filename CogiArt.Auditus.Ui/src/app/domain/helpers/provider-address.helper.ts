@@ -7,6 +7,7 @@
  * computer also with a key; http to another computer only while the provider needs no key (the server deletes a stored key
  * when the box is off, so it then holds none); never a user name or password, a query or a fragment. isThisComputer: localhost,
  * 127.x.x.x or [::1].
+ * changedProviderHost: the host (with its port) of a typed address that differs from the stored one, else null.
  * storedAddressLength: the length the server counts, because it appends a trailing slash.
  * @param storedBaseUrl - The address stored today; null when there is none
  * @param typedBaseUrl - What the owner typed (blank = keep the stored address)
@@ -79,4 +80,10 @@ export function endpointChanged(storedBaseUrl: string | null, typedBaseUrl: stri
     return true;
   }
   return stored.protocol !== typed.protocol || stored.hostname !== typed.hostname || stored.port !== typed.port;
+}
+
+export function changedProviderHost(storedBaseUrl: string | null, typedBaseUrl: string): string | null {
+  const typed = parse(typedBaseUrl)?.host ?? '';
+  const stored = storedBaseUrl === null ? '' : (parse(storedBaseUrl)?.host ?? '');
+  return typed === '' || typed === stored ? null : typed;
 }
