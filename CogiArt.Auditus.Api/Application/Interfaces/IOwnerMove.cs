@@ -59,6 +59,8 @@ public interface IOwnerMove
     /// Takes the sign-in back: uses up the number of the database and the one of the marker file, removes the owner row, lifts every lock,
     /// deletes the waiting link codes and logs one reset. The next start then asks for the setup. Connected apps stay.
     /// With an open door it does so only for a marker file whose number is not used up; a used one means that this was done before.
+    /// A file that exists and names no number is refused first, whatever the row says: its number could not be used up, so once it is
+    /// readable again the next start would hand the sign-in over that was just taken back.
     /// </summary>
     /// <param name="marker">The marker file</param>
     /// <param name="deleteSetupCode">Deletes the old setup code file before anything changes; false when it cannot be deleted</param>

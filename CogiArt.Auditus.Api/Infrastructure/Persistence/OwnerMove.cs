@@ -105,6 +105,11 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
     public async Task<OwnerMoveBack> TakeBackAsync(
         MoveMarker marker, Func<bool> deleteSetupCode, DateTime nowUtc, CancellationToken cancellationToken)
     {
+        if (marker.State == MoveMarkerState.Invalid)
+        {
+            return OwnerMoveBack.MarkerUnreadable;
+        }
+
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var owner = await LockOwnerAsync(cancellationToken);
         if (owner is null || OwnDoor.IsOpen(owner))

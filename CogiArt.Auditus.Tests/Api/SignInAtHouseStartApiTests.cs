@@ -95,11 +95,7 @@ public class SignInAtHouseStartApiTests
 
         var number = Guid.NewGuid();
         await File.WriteAllTextAsync(_marker, $"{number}\n");
-        await using (var context = TestDatabase.CreateContext())
-        {
-            (await new OwnerMove(context).TakeBackAsync(MoveMarkerReader.Read(_marker), () => true, DateTime.UtcNow, CancellationToken.None))
-                .ShouldBe(OwnerMoveBack.Done);
-        }
+        (await TakeBackAsync()).ShouldBe(OwnerMoveBack.Done);
 
         using var factory = Start();
         using var client = factory.CreateGuardedClient();
@@ -110,6 +106,37 @@ public class SignInAtHouseStartApiTests
 
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerAccounts.AsNoTracking().SingleAsync()).OwnDoorMark.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_start_between_the_fresh_number_and_the_way_back_keeps_the_door_closed()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
+        {
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        (await TakeBackAsync()).ShouldBe(OwnerMoveBack.MarkerUnreadable);
+        var fresh = Guid.NewGuid();
+        await File.WriteAllTextAsync(_marker, $"{fresh}\n");
+
+        using (var between = Start())
+        using (var client = between.CreateGuardedClient())
+        {
+            (await client.PostAsJsonAsync(LoginPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        (await TakeBackAsync()).ShouldBe(OwnerMoveBack.Done);
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerAccounts.CountAsync()).ShouldBe(0);
+        (await check.OwnerMovesUsed.AsNoTracking().SingleAsync()).Number.ShouldBe(fresh);
+    }
+
+    private async Task<OwnerMoveBack> TakeBackAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await new OwnerMove(context).TakeBackAsync(MoveMarkerReader.Read(_marker), () => true, DateTime.UtcNow, CancellationToken.None);
     }
 
     private AuditusApiFactory Start() => new(services => services.AddScoped(
