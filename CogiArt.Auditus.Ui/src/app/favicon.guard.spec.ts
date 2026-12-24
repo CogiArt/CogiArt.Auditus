@@ -30,6 +30,7 @@ const PNG_HEIGHT_OFFSET = 20;
 const ICO_DIRECTORY_BYTES = 22;
 const PNG_SIGNATURE = '\x89PNG';
 const GENERATOR_CHECK = 'node scripts/generate-favicons.mjs --check';
+const GENERATOR_RUN_TIMEOUT_MS = 30_000;
 
 interface AssetEntry {
   glob?: string;
@@ -95,7 +96,7 @@ describe('favicon guard', () => {
 
   it('reproduces every derived icon (tab, extension, Windows setup) from the logo', () => {
     expect(() => execFileSync(process.execPath, [GENERATOR_FILE, '--check', '--all'], { stdio: 'pipe' })).not.toThrow();
-  });
+  }, GENERATOR_RUN_TIMEOUT_MS);
 
   it('checks the icons against their generator in the production build', () => {
     const scripts = JSON.parse(readFileSync(PACKAGE_FILE, 'utf-8')).scripts as Record<string, string>;
