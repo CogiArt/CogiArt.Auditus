@@ -14,6 +14,7 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
     {
         this.sessions = sessions;
         sessions.StoredCredentialVersion = () => Owner?.CredentialVersion;
+        sessions.StoredDoorOpen = () => Owner is not null && OwnDoor.IsOpen(Owner);
         sessions.RaiseCredentialVersion = () =>
         {
             if (Owner is not null)

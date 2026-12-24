@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 
 namespace CogiArt.Auditus.Tests.Application;
@@ -18,7 +19,11 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 
     internal Action RaiseCredentialVersion { get; set; } = () => { };
 
+    internal Func<bool> StoredDoorOpen { get; set; } = () => true;
+
     internal Func<Task>? BeforeAdd { get; set; }
+
+    internal Action? BeforeRenew { get; set; }
 
     internal int Touches { get; private set; }
 
@@ -31,7 +36,7 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
             await before();
         }
 
-        if (StoredCredentialVersion() != verifiedCredentialVersion)
+        if (StoredCredentialVersion() != verifiedCredentialVersion || session.AuthMethod != OwnerAuthMethod.Passkey && !StoredDoorOpen())
         {
             return false;
         }
@@ -95,8 +100,9 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 
     public Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
     {
+        BeforeRenew?.Invoke();
         var row = Rows.SingleOrDefault(candidate => candidate.Id == id && candidate.IsActiveAt(authenticatedUtc));
-        if (row is null)
+        if (row is null || !byPasskey && !StoredDoorOpen())
         {
             return Task.FromResult(false);
         }

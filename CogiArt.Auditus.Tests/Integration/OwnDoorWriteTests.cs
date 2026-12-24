@@ -202,6 +202,51 @@ public class OwnDoorWriteTests
         await ShouldStillHaveAsync(kept);
     }
 
+    [TestCase(OwnerAuthMethod.Password, false)]
+    [TestCase(OwnerAuthMethod.PasswordTotp, false)]
+    [TestCase(OwnerAuthMethod.PasswordRecoveryCode, false)]
+    [TestCase(OwnerAuthMethod.Passkey, true)]
+    public async Task A_mark_set_after_the_row_was_read_adds_only_a_passkey_session(OwnerAuthMethod method, bool added)
+    {
+        var read = await ActingSession.VersionAsync();
+        await CloseAfterReadAsync();
+        await using var context = TestDatabase.CreateContext();
+        var before = await context.OwnerSessions.CountAsync();
+        var session = new OwnerSession
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = SingleRowIds.OwnerAccount,
+            TokenHash = OwnerSessionTokens.New().Hash,
+            AuthMethod = method,
+            CreatedUtc = Later,
+            LastSeenUtc = Later,
+            AuthenticatedUtc = Later,
+            IdleExpiresUtc = Later.AddHours(OwnerSessionDefaults.IdleHours),
+            AbsoluteExpiresUtc = Later.AddDays(OwnerSessionDefaults.AbsoluteDays),
+        };
+
+        (await new OwnerSessionRepository(context).AddAsync(session, read, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+            .ShouldBe(added);
+
+        (await context.OwnerSessions.CountAsync()).ShouldBe(added ? before + 1 : before);
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public async Task A_closed_door_renews_a_session_only_for_a_passkey(bool byPasskey, bool renewed)
+    {
+        await CloseAfterReadAsync();
+        await using var context = TestDatabase.CreateContext();
+        var active = await context.OwnerSessions.AsNoTracking().SingleAsync(session => session.Id == _sessionId);
+        var at = active.LastSeenUtc.AddMinutes(1);
+
+        (await new OwnerSessionRepository(context).RenewAuthenticationAsync(_sessionId, at, byPasskey, CancellationToken.None))
+            .ShouldBe(renewed);
+
+        var stored = await context.OwnerSessions.AsNoTracking().SingleAsync(session => session.Id == _sessionId);
+        stored.AuthenticatedUtc.ShouldBe(renewed ? at : active.AuthenticatedUtc);
+    }
+
     [Test]
     public async Task A_password_change_that_waits_for_the_row_sees_the_mark()
     {

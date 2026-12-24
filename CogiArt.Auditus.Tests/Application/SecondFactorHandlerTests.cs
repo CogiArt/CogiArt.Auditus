@@ -889,6 +889,39 @@ public class SecondFactorHandlerTests
         renewed.Result.ShouldBe(expected);
     }
 
+    [Test]
+    public async Task A_mark_set_before_the_session_is_added_refuses_the_sign_in()
+    {
+        await EnrolAsync();
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        var sessions = _sessions.Rows.Count;
+        _sessions.BeforeAdd = () =>
+        {
+            _owners.Owner!.OwnDoorMark = ClosedMark;
+            return Task.CompletedTask;
+        };
+
+        var outcome = await LoginAsync(Password, CurrentCode());
+
+        outcome.Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        _sessions.Rows.Count.ShouldBe(sessions);
+    }
+
+    [Test]
+    public async Task A_mark_set_before_the_step_up_is_written_refuses_it_like_a_closed_door()
+    {
+        await EnrolAsync();
+        var session = AddSession();
+        var authenticated = session.AuthenticatedUtc;
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        _sessions.BeforeRenew = () => _owners.Owner!.OwnDoorMark = ClosedMark;
+
+        var outcome = await StepUpAsync(session.Id, Password, CurrentCode());
+
+        outcome.Result.ShouldBe(SecondFactorResult.NotPossible);
+        session.AuthenticatedUtc.ShouldBe(authenticated);
+    }
+
     private Task<ChangeOwnerPasswordOutcome> ChangePasswordAsync(Guid sessionId) =>
         new ChangeOwnerPasswordCommandHandler(
                 _owners,
