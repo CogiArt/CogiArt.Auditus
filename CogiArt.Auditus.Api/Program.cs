@@ -66,6 +66,14 @@ if (AiKeyCommandLine.IsRequested(args))
     return await AiKeyCommandLine.RunAsync(args, Console.In, Console.Out, Console.Error);
 }
 
+if (OwnerMoveCommandLine.IsRequested(args))
+{
+    return await OwnerMoveCommandLine.RunAsync(
+        args,
+        new OwnerMoveSurroundings(
+            Console.Out, Console.Error, StandardOutputPipe.IsPipe, Console.OpenStandardOutput, MoveMarkerReader.PathOfThisPlatform()));
+}
+
 if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConfirmed(args))
 {
     return await AfterRestoreCommandLine.ListAsync(args, Console.Out, Console.Error);

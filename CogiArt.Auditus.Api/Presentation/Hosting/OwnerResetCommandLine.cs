@@ -166,7 +166,7 @@ public static class OwnerResetCommandLine
         return $"{connection.Database} on {connection.Host}";
     }
 
-    private static string SetupCodePath(IConfiguration configuration) =>
+    internal static string SetupCodePath(IConfiguration configuration) =>
         (configuration.GetSection(DeploymentOptions.SectionName).Get<DeploymentOptions>() ?? new DeploymentOptions())
             .ResolveSetupCodePath(DataProtectionSetup.ResolveKeyRingPath(configuration[DataProtectionSetup.KeyRingPathKey]));
 }
