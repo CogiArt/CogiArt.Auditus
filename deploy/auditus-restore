@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Stops the
-# service, restores database and key ring of one backup, asks the installed release whether it can use that key ring and runs its
+# Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Nothing is
+# overwritten. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
+# Then /etc/auditus/restore-pending is written, the API stops and both take the place of the present ones, which are kept
+# (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
-# backup brings back. Before anything is restored it writes /etc/auditus/restore-pending: while that file exists auditus-api.service
-# does not start, also after a reboot, and it is removed only after the command succeeded. What comes out of the backup is handled
-# as the user auditus, never as root or as the PostgreSQL superuser. The identity file is the private key of the backups,
-# brought from the password manager; it is shredded after a successful restore.
+# backup brings back. When one of the two fails, both are swapped back and the API starts as before. While the marker exists
+# auditus-api.service does not start, also after a reboot. If the marker was there already (an earlier run did not finish), a failed
+# run leaves it and the API stays stopped, because what was there before this run is not known to be safe to start. No old database
+# and no old key ring is ever deleted here; they are listed at the end. What comes out of the backup is handled as the user auditus,
+# never as root or as the PostgreSQL superuser. The identity file is the private key of the backups, brought from the password
+# manager; it is shredded after a successful restore.
 #
 # Usage (as root): auditus-restore <dump.age> <keyring.tar.age> <identity file>
 
@@ -21,35 +25,152 @@ for file in "$dump" "$keyring" "$identity"; do
   [[ -f "$file" ]] || { echo "No such file: $file" >&2; exit 2; }
 done
 
+readonly app="auditus"
+readonly unit="auditus-api"
 readonly current="/opt/auditus/current"
 readonly marker="/etc/auditus/restore-pending"
+readonly data="/var/lib/auditus"
+readonly live_ring="$data/keyring"
+readonly reserve_kb=102400
+
 grep -q '^after-restore ' "$current/RELEASE" \
   || { echo "The installed release has no --after-restore; install a newer release first. Nothing was changed." >&2; exit 1; }
 
-systemctl cat auditus-api.service | grep -Fx "ConditionPathExists=!$marker" >/dev/null \
-  || { echo "The installed auditus-api.service does not know $marker; install deploy/systemd/auditus-api.service and run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
+systemctl cat "$unit.service" | grep -Fx "ConditionPathExists=!$marker" >/dev/null \
+  || { echo "The installed $unit.service does not know $marker; install deploy/systemd/$unit.service and run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
+
+pg() { (cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' psql -X -v ON_ERROR_STOP=1 -tAq -d postgres "$@"); }
+# With an empty environment: nothing of root's shell reaches a process that runs as the app's user.
+as_app() { (cd / && runuser -u "$app" -- env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"); }
+
+time_stamp="$(date -u +%Y%m%d%H%M%S)"
+readonly new_db="${app}_new_$time_stamp"
+readonly kept_db="${app}_before_$time_stamp"
+readonly failed_db="${app}_failed_$time_stamp"
+readonly new_ring="$data/keyring.new-$time_stamp"
+readonly kept_ring="$data/keyring.before-$time_stamp"
+readonly failed_ring="$data/keyring.failed-$time_stamp"
+
+unfinished_before=0
+[[ ! -e "$marker" ]] || unfinished_before=1
 
 work="$(mktemp -d /root/auditus-restore.XXXXXX)"
-stopped=0
+created=0 marked=0 database_swapped=0 ring_kept=0 ring_in_place=0 done_well=0
+
+free_kb() { df -Pk "$1" | awk 'NR==2{print $4}'; }
+
+# Room for the second database, the decrypted copies and the new key ring folder, asked before anything is written. Loaded and
+# unpacked a backup is several times the size of its files.
+require_space() {
+  local database backup cluster
+  database=$(($(pg -c "SELECT pg_database_size('$app')") / 1024))
+  cluster="$(pg -c 'SHOW data_directory')"
+  backup=$((($(stat -c %s "$dump") + $(stat -c %s "$keyring")) / 1024))
+  (($(free_kb "$cluster") > 2 * database + 5 * backup + reserve_kb)) \
+    || { echo "Not enough free space for PostgreSQL." >&2; return 1; }
+  (($(free_kb /root/) > 2 * backup + reserve_kb)) || { echo "Not enough free space for /root." >&2; return 1; }
+  (($(free_kb "$data") > 5 * backup + reserve_kb)) || { echo "Not enough free space for $data." >&2; return 1; }
+}
+
+disconnect() {
+  pg -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$app'" >/dev/null
+}
+
+# Both renames or neither.
+rename_databases() { # <name the present one gets> <name of the one that takes its place>
+  disconnect || return 1
+  pg -c "BEGIN; ALTER DATABASE \"$app\" RENAME TO \"$1\"; ALTER DATABASE \"$2\" RENAME TO \"$app\"; COMMIT;"
+}
+
+# Puts the database and the key ring of the start of this run back; false when one of them could not be moved.
+swap_back() {
+  local ok=0
+  if (( ring_in_place )); then
+    if as_app mv -T "$live_ring" "$failed_ring"; then ring_in_place=0; else ok=1; fi
+  fi
+  if (( ring_kept && ! ring_in_place )); then
+    if as_app mv -T "$kept_ring" "$live_ring"; then ring_kept=0; else ok=1; fi
+  fi
+  if (( database_swapped )); then
+    if rename_databases "$failed_db" "$kept_db"; then database_swapped=0; else ok=1; fi
+  fi
+  return "$ok"
+}
+
+list_old_states() {
+  local databases folders
+  databases="$(pg -c "SELECT datname FROM pg_database WHERE datname ~ '^${app}_(before|failed|new)_[0-9]{14}$' ORDER BY datname")" \
+    || databases="(could not be listed)"
+  folders="$(find "$data" -maxdepth 1 -name 'keyring.*' | sort)" || folders="(could not be listed)"
+  [[ -n "$databases$folders" ]] || return 0
+  echo "Old databases and key rings on this server (delete them by hand, only after you checked that Auditus works):"
+  [[ -z "$databases" ]] || printf '  database %s\n' $databases
+  [[ -z "$folders" ]] || printf '  folder %s\n' $folders
+}
+
 finish() {
+  local status=$? back=0
+  trap - EXIT
+  set +e
+  trap '' HUP INT TERM PIPE
+  # A signal leaves $? at 0: without the mark of a finished restore every end is a failure.
+  (( done_well || status )) || status=1
   [[ -f "$work/restore.dump" ]] && shred -u "$work/restore.dump"
   rm -rf "$work"
-  if (( stopped )); then
-    echo "The restore did not finish: auditus-api stays stopped and $marker keeps it from starting. Fix the cause and run this again; shred '$identity' when done." >&2
+  if (( ! done_well )); then
+    # Copies this run made and never put in place; after a swap nothing carries these names.
+    (( ! created )) || pg -c "DROP DATABASE IF EXISTS \"$new_db\"" >/dev/null
+    [[ ! -e "$new_ring" ]] || as_app rm -rf -- "$new_ring"
+    if (( ! marked )); then
+      echo "The restore failed before anything was changed." >&2
+      (( ! unfinished_before )) || echo "$marker is still there from an earlier run: $unit does not start until a restore succeeds." >&2
+    else
+      swap_back || back=1
+      if (( back == 0 && ! unfinished_before )); then
+        rm -f "$marker"
+        echo "The restore failed; the database and the key ring are the ones from before. $unit starts again." >&2
+        systemctl start "$unit" || echo "$unit does not start; see journalctl -u $unit." >&2
+      elif (( back == 0 )); then
+        echo "The restore failed; the database and the key ring are the ones from the start of this run, which an earlier run left unfinished." >&2
+        echo "$unit stays stopped and $marker keeps it from starting; see docs/deployment.md, 'Restore with one command'." >&2
+      else
+        echo "The restore failed and could not be undone. $unit stays stopped and $marker keeps it from starting." >&2
+        echo "Present database: $app. From before this run: $kept_db (database), $kept_ring (key ring), where they exist." >&2
+      fi
+    fi
+    echo "Shred '$identity' when done." >&2
   fi
+  list_old_states
+  exit "$status"
 }
 trap finish EXIT
 
-# Both files are decrypted before anything is changed.
+# Everything is prepared while the API keeps running: a failure up to here changes nothing.
+require_space
 age --decrypt --identity "$identity" "$dump" > "$work/restore.dump"
 age --decrypt --identity "$identity" "$keyring" > "$work/keyring.tar"
+pg -c "CREATE DATABASE \"$new_db\" OWNER \"$app\" ENCODING 'UTF8' TEMPLATE template0"
+created=1
+pg -c "REVOKE CONNECT ON DATABASE \"$new_db\" FROM PUBLIC"
+as_app pg_restore -h /var/run/postgresql --no-owner --no-privileges --exit-on-error --dbname="$new_db" < "$work/restore.dump"
+as_app mkdir -m 0700 "$new_ring"
+as_app tar -xf - -C "$new_ring" --strip-components=1 keyring < "$work/keyring.tar"
 
+trap '' HUP PIPE
 : > "$marker"
-stopped=1
-systemctl stop auditus-api
-runuser -u auditus -- pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname=auditus < "$work/restore.dump"
-runuser -u auditus -- rm -rf /var/lib/auditus/keyring
-runuser -u auditus -- tar -xf - -C /var/lib/auditus keyring < "$work/keyring.tar"
+marked=1
+systemctl stop "$unit"
+# Database and key ring change places together: no interrupt in between.
+trap '' INT TERM
+rename_databases "$kept_db" "$new_db"
+database_swapped=1
+if [[ -e "$live_ring" ]]; then
+  as_app mv -T "$live_ring" "$kept_ring"
+  ring_kept=1
+fi
+as_app mv -T "$new_ring" "$live_ring"
+ring_in_place=1
+trap - INT TERM
 
 # The same user, groups, settings and socket folder as auditus-api.service, so the start check of the command sees what a start sees.
 as_service() {
@@ -73,10 +194,10 @@ answer="$(as_service --check-key-ring)" || true
 [[ "$answer" == "yes" ]] \
   || { echo "The key ring check answered '$answer' instead of 'yes': wrong certificate or wrong key ring archive." >&2; exit 1; }
 as_service --after-restore --confirm
+done_well=1
 rm -f "$marker"
 logger -t auditus-restore -p user.warning "Restore finished; the access the backup brought back was ended."
 
-stopped=0
-systemctl start auditus-api
+systemctl start "$unit" || { echo "Restored, but $unit does not start; see journalctl -u $unit." >&2; exit 1; }
 shred -u "$identity"
 echo "Restored. Sign in, then change the password if it changed since the backup and generate new recovery codes."
