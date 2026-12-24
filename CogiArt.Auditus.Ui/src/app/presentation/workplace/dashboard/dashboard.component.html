@@ -194,11 +194,27 @@
                   {{ 'dashboard.run.last' | translate: { time: (pass.finishedUtc | shortTimestamp: language() : page.now()) } }}
                 </p>
               } @else {
-                <p class="tile-note run-none">{{ 'dashboard.run.none' | translate }}</p>
+                @if (lastAttemptUtc(); as attempt) {
+                  <p class="tile-note run-attempt">
+                    {{ 'dashboard.run.last-attempt' | translate: { time: (attempt | shortTimestamp: language() : page.now()) } }}
+                  </p>
+                } @else {
+                  <p class="tile-note run-none">{{ 'dashboard.run.none' | translate }}</p>
+                }
               }
             }
           </div>
         </div>
+        @if (page.status(); as status) {
+          @if (status.disabledByServer) {
+            <p class="alert alert-warning run-off-notice" role="status">{{ 'dashboard.run.server-off-notice' | translate }}</p>
+          } @else if (!status.pollingEnabled) {
+            <p class="alert alert-warning run-off-notice" role="status">
+              {{ 'dashboard.run.off-notice' | translate }}
+              <a [routerLink]="links.runSettings" [fragment]="runSectionId">{{ 'dashboard.run.off-link' | translate }}</a>
+            </p>
+          }
+        }
       }
       @if (page.runErrorKey(); as key) {
         <p class="run-error" role="status">{{ key | translate }}</p>

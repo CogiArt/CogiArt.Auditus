@@ -19,7 +19,7 @@ public class PipelineStatusApiTests
     private const string RunPath = "/api/pipeline/run";
     private const int Fetched = 5;
 
-    private static readonly string[] StatusProperties = ["running", "runningSinceUtc", "lastPass", "pollingEnabled", "pollIntervalMinutes"];
+    private static readonly string[] StatusProperties = ["running", "runningSinceUtc", "lastPass", "pollingEnabled", "pollIntervalMinutes", "disabledByServer"];
 
     private StubDistillPipeline _stub = null!;
     private AuditusApiFactory _factory = null!;
@@ -51,6 +51,7 @@ public class PipelineStatusApiTests
         status.GetProperty("runningSinceUtc").ValueKind.ShouldBe(JsonValueKind.Null);
         status.GetProperty("lastPass").ValueKind.ShouldBe(JsonValueKind.Null);
         status.GetProperty("pollingEnabled").GetBoolean().ShouldBeFalse();
+        status.GetProperty("disabledByServer").GetBoolean().ShouldBeTrue();
         status.GetProperty("pollIntervalMinutes").GetInt32().ShouldBeGreaterThanOrEqualTo(1);
     }
 
