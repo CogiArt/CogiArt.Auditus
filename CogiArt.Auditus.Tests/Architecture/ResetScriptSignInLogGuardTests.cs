@@ -7,10 +7,11 @@ namespace CogiArt.Auditus.Tests.Architecture;
 
 /// <summary>
 /// The server script <c>reset-password.ps1</c> writes its row of the sign-in log in SQL, with the numbers of the closed lists spelled
-/// out; they must stay the numbers of the enums, and the script must lift every lock of the brake in the same statement that removes
+/// out; they must stay the numbers of the enums, and the script must lift every lock of the brake in the same transaction that removes
 /// the owner. Removing the owner row takes every way in with it: the authenticator lives in that row, and the recovery codes, passkeys and
 /// sessions belong to it with a cascading foreign key (proven on the database by <c>OwnerSecondFactorRepositoryTests</c>). The
-/// command line reset (<c>OwnerReset</c>, Linux server) must run the same statement.
+/// command line reset (<c>OwnerReset</c>, Linux server) must run the same statements. Both delete the waiting link codes by a statement of
+/// their own before the one that revokes (the race itself is proven by <c>OwnerResetRaceTests</c>).
 /// </summary>
 [TestFixture]
 public class ResetScriptSignInLogGuardTests
@@ -34,15 +35,18 @@ public class ResetScriptSignInLogGuardTests
     }
 
     [Test]
-    public void Both_resets_disconnect_the_connected_apps_in_the_same_statement()
+    public void Both_resets_delete_the_waiting_codes_in_a_statement_before_they_revoke()
     {
         var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
         var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
 
         foreach (var statement in new[] { script, source })
         {
-            statement.ShouldContain("DELETE FROM app_link_client WHERE state = 'Waiting'");
-            statement.ShouldContain("UPDATE app_link_client SET state = 'Revoked', revoked_utc = ");
+            var delete = statement.IndexOf("DELETE FROM app_link_client WHERE state = 'Waiting'", StringComparison.Ordinal);
+            var revoke = statement.IndexOf("UPDATE app_link_client SET state = 'Revoked', revoked_utc = ", StringComparison.Ordinal);
+            delete.ShouldBeGreaterThanOrEqualTo(0);
+            revoke.ShouldBeGreaterThan(delete);
+            statement.ShouldNotContain("AS (DELETE FROM app_link_client");
         }
     }
 

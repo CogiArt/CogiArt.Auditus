@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Zurücksetzen trennt auch eine gleichzeitig verbundene App
+
+- Für dich: Wird genau beim Zurücksetzen des Passworts ein Verbindungscode eingelöst, ist diese App danach trotzdem getrennt. Bisher
+  konnte sie verbunden bleiben.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: `OwnerReset` and `reset-password.ps1` delete the waiting codes by a statement of their own before revoking, in the same
+  transaction. No migration, CogiArt.Common unchanged.
+
 ### 2026-12-23: MCP für Programme auf demselben Server
 
 - Für dich: Auf einem Linux-Server kann ein Programm auf demselben Server (zum Beispiel Ratio) Auditus lesen. Standardmässig aus. Von
