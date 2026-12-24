@@ -52,6 +52,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: new column `owner_account.own_door_mark` (nullable). While it has a value, every way with password, authenticator code or
   recovery code, every reset and every new link code is refused. The release ships `deploy/app.conf` with `RELEASE_COMMANDS=owner-mark`.
   On Linux the API does not start when `/etc/auditus/sign-in-at-house` exists without the mark. Migration `OwnerOwnDoorMark`.
+  Ending a session and every change of the access data now delete a waiting link code; connected apps stay.
   `auditus-install-release` and `auditus-reset-owner --confirm` take one shared lock; copy both scripts to the server again
   (`docs/deployment.md`, "One server script at a time").
 

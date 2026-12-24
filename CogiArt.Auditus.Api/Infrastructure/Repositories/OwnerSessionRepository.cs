@@ -101,11 +101,25 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .ThenBy(session => session.Id)
             .ToListAsync(cancellationToken);
 
-    public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
-        await context.OwnerSessions
+    public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
+            .ToListAsync(cancellationToken);
+        var revoked = await context.OwnerSessions
             .Where(OwnerSession.ActiveAt(revokedUtc))
             .Where(session => session.Id == id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken) == 1;
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);
+        if (revoked != 1)
+        {
+            return false;
+        }
+
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
 
     public async Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
     {

@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 
 /// <summary>
-/// Voids the link codes that wait for an app, when the owner ends other sessions (sign out everywhere, password change): a code made
-/// by a session that must end would still hand out the provider keys. Connected apps stay; the owner disconnects them by name.
+/// Voids the link codes that wait for an app, whenever a session is ended by the owner or the credential version is raised: a code made
+/// by a session that ended would still hand out the provider keys. Connected apps stay; the owner disconnects them by name.
 /// </summary>
 internal static class WaitingAppLinkCodes
 {

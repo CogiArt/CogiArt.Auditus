@@ -60,7 +60,8 @@ public interface IOwnerSessionRepository
     /// <param name="nowUtc">The moment the expiry is checked against</param>
     Task<IReadOnlyList<OwnerSession>> ListActiveAsync(DateTime nowUtc, CancellationToken cancellationToken);
 
-    /// <summary>Revokes one session that is active at <paramref name="revokedUtc"/>.</summary>
+    /// <summary>Revokes one session that is active at <paramref name="revokedUtc"/> and, in the same transaction under the owner row lock,
+    /// deletes the waiting link codes. The credential version stays.</summary>
     /// <returns>False when no such active session exists</returns>
     Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
 

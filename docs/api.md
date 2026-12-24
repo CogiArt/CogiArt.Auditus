@@ -939,7 +939,7 @@ Auditus is the source of the shared AI provider settings (library area AppLink, 
 | DELETE | `/api/app-link/link` | bearer link token only; no `X-Auditus-Request`, an `Origin` header is refused | **204**; the app's own link is marked revoked |
 | GET | `/api/app-link/sections/ai-providers` | bearer link token (policy `CogiArtCommonAppLinkToken`), accepted on no other route | the sealed providers, or that the link is revoked |
 
-Both anonymous and bearer routes are reachable in the internet mode. A sign-in reset revokes every link; "sign out everywhere" and a password change delete waiting codes only.
+Both anonymous and bearer routes are reachable in the internet mode. A sign-in reset revokes every link. Ending a session (sign out, also of a single device or everywhere) and every change that raises the credential version (password, authenticator, recovery codes, passkey removal, cancel of the recovery way) delete waiting codes only.
 
 ## External AI tools (MCP)
 

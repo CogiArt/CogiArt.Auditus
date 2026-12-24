@@ -142,6 +142,7 @@ public sealed class PendingSecurityChangeRepository(AuditusDbContext context) : 
                 .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
+            await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

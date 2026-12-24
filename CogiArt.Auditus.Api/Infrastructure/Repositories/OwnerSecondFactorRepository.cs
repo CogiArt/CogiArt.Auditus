@@ -61,6 +61,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
 
         await WriteRecoveryCodesAsync(recoveryCodes, cancellationToken);
         await RevokeOthersAsync(enrolledUtc, keptSessionId, cancellationToken);
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await context.OwnerSessions
             .Where(session => session.Id == keptSessionId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.AuthMethod, OwnerAuthMethod.PasswordTotp), cancellationToken);
@@ -94,6 +95,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
 
         await context.OwnerRecoveryCodes.ExecuteDeleteAsync(cancellationToken);
         await RevokeOthersAsync(disabledUtc, keptSessionId, cancellationToken);
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
@@ -122,6 +124,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
         }
 
         await WriteRecoveryCodesAsync(recoveryCodes, cancellationToken);
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
     }

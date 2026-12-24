@@ -131,6 +131,7 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
         await context.OwnerSessions
             .Where(session => session.Id == keptSessionId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.PasskeyVerifiedUtc, (DateTime?)null), cancellationToken);
+        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return PasskeyRemoval.Removed;
     }
