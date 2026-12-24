@@ -5,13 +5,14 @@
  * with the step-up dialog, and after a confirmed step-up sends the same request once more. The repeat goes only through the
  * interceptors after this one, so a second refusal is passed on and never opens the dialog again (no loop). A request whose body
  * carries a one-time code (ONE_TIME_CODE_ROUTES) is not repeated, because the step-up used that time step: it fails with
- * StepUpConfirmedError and its dialog asks for the next code. A cancelled dialog passes the original 403 on. Every other 403 (request
+ * StepUpConfirmedError and its dialog asks for the next code. A cancelled dialog passes the 403 on as StepUpCancelledError. Every other 403 (request
  * guard, origin check) is passed on untouched. The mark FRESH_PASSKEY_REQUIRED (lifting the locks) opens the dialog with the passkey
  * only, because no other confirmation is accepted there.
  */
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
+import { StepUpCancelledError } from '../../../application/shared/step-up-cancelled.error';
 import { ONE_TIME_CODE_ROUTES } from '../../../domain/constants/api-routes.constants';
 import { FRESH_PASSKEY_REQUIRED, FRESH_SIGN_IN_HEADER, FRESH_SIGN_IN_REQUIRED } from '../../../domain/constants/fresh-sign-in.constants';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
@@ -38,7 +39,7 @@ export const freshSignInInterceptor: HttpInterceptorFn = (request, next) => {
       if (mark === null) return throwError(() => error);
       return stepUp.confirm(mark === FRESH_PASSKEY_REQUIRED).pipe(
         switchMap((confirmed) => {
-          if (!confirmed) return throwError(() => error);
+          if (!confirmed) return throwError(() => new StepUpCancelledError(error as HttpErrorResponse));
           return carriesOneTimeCode(request) ? throwError(() => new StepUpConfirmedError()) : next(request);
         }),
       );

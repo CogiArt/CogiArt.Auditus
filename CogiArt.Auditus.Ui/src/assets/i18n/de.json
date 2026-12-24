@@ -927,6 +927,7 @@
   "discourse-add.title": "Discourse-Forum verbinden",
   "discourse-add.title-renew": "Neu verbinden: «{{name}}»",
   "errors.generic": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
+  "errors.step-up-cancelled": "Abgebrochen, nichts geändert.",
   "errors.unreachable": "Auditus antwortet nicht. Läuft das Programm noch?",
   "footer.imprint": "Impressum",
   "footer.licence": "Lizenz: {{licence}}",

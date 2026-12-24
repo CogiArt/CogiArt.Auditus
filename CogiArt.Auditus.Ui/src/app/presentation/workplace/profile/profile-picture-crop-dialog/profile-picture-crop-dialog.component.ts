@@ -5,7 +5,8 @@
  * with a round mask (the picture is shown round everywhere); it is moved by dragging or with the arrow keys and zoomed with
  * the slider, the two buttons or the keys + and - while the viewport has the focus. "Apply" exports the visible square as a
  * JPEG and sends it; while that runs the dialog cannot be left or sent again, a refusal (also a failure of the export itself) is
- * shown in the dialog and the dialog stays open, and on success it closes. The decoded picture is released when the dialog ends. Open it with openGuardedDialog
+ * shown in the dialog and the dialog stays open, and on success it closes. A refusal of the recovery way, already told by its own
+ * message, dismisses it, so the stored picture stays in view. The decoded picture is released when the dialog ends. Open it with openGuardedDialog
  * and hand the decoded picture to image in configure.
  * @param image - The decoded picture to crop (set by the opener)
  * @param busy - True while the picture is exported and sent
@@ -31,6 +32,7 @@ import {
 } from '../../../../domain/constants/profile-picture.constants';
 import { initialView, panned, regionOf, zoomed } from '../../../../domain/helpers/crop-view.helper';
 import { ProfilePictureErrorKeys } from '../../../../domain/constants/profile-picture-error-keys.constants';
+import { RECOVERY_WAY_HANDLED_KEY } from '../../../../domain/helpers/error-key.helper';
 import { ProfilePictureResult } from '../../../../domain/models/profile/profile-picture-result.type';
 import { CropView } from '../../../../domain/models/profile/crop-view.interface';
 import { DecodedImage } from '../../../../domain/models/profile/decoded-image.interface';
@@ -141,6 +143,7 @@ export class ProfilePictureCropDialogComponent {
       this.busy.set(false);
     }
     if (result.ok) this.activeModal.close(true);
+    else if (result.errorKey === RECOVERY_WAY_HANDLED_KEY) this.activeModal.dismiss();
     else this.errorKey.set(result.errorKey);
   }
 

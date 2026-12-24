@@ -5,7 +5,8 @@
  * in hours after which Auditus offers the briefing ("Seit deinem letzten Besuch"). No save button: the switch is saved as soon as it is
  * changed, the pause when the entry is committed (the field is left or Enter is pressed), never per keystroke, so a half-typed number
  * is never sent; a successful save shows a toast and reloads. The pause is a whole number from 1 to 24; a cleared field is refused
- * (never read as 0). A refusal of the entry or of the API is shown inline and the typed value stays (a refused switch goes back). The
+ * (never read as 0). A refusal of the entry or of the API is shown inline and the typed value stays (a refused switch goes back; a pause refused because the session is restricted
+ * to the recovery way goes back to the stored value). The
  * switch is marked aria-disabled and the field read-only while a save runs, so one save runs at a time. The card provides the page
  * service, so the data ends with it.
  * @param pauseText - The raw text of the pause field (kept as typed)
@@ -22,6 +23,7 @@ import { LanguageService } from '@cogiart/common/language';
 import { BriefingLimits } from '../../../../domain/constants/briefing.constants';
 import { COMMON_SAVED_KEY } from '../../../../domain/constants/common-keys.constants';
 import { isValidBriefingPause, parseBriefingPause } from '../../../../domain/helpers/briefing-pause.helper';
+import { RECOVERY_WAY_HANDLED_KEY } from '../../../../domain/helpers/error-key.helper';
 import { formatCount } from '../../../../domain/helpers/number-format.helper';
 import { BriefingSettings } from '../../../../domain/models/settings/briefing-settings.interface';
 import { ExplanationComponent } from '../../../shared/explanation/explanation.component';
@@ -93,10 +95,12 @@ export class BriefingSettingsCardComponent implements OnInit {
       return;
     }
     this.pauseErrorKey.set(null);
-    this.save({ sentenceEnabled: stored.sentenceEnabled, pauseHours: pause }, () => undefined);
+    this.save({ sentenceEnabled: stored.sentenceEnabled, pauseHours: pause }, (errorKey) => {
+      if (errorKey === RECOVERY_WAY_HANDLED_KEY) this.pauseText.set(String(stored.pauseHours));
+    });
   }
 
-  private save(request: BriefingSettings, onRefused: () => void): void {
+  private save(request: BriefingSettings, onRefused: (errorKey: string) => void): void {
     this.busy.set(true);
     this.saveErrorKey.set(null);
     this.page
@@ -109,7 +113,7 @@ export class BriefingSettingsCardComponent implements OnInit {
         if (result.sessionEnded) return;
         if (result.errorKey !== null) {
           this.saveErrorKey.set(result.errorKey);
-          onRefused();
+          onRefused(result.errorKey);
           return;
         }
         this.toast.showSuccess(this.translate.instant(COMMON_SAVED_KEY));

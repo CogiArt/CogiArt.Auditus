@@ -2,12 +2,14 @@
 
 /**
  * Two readings of a failed request: statusOf gives its HTTP status (0 when the API was not reachable or the error is not
- * an HTTP error; HANDLED_ON_RECOVERY_WAY when the recovery-way interceptor already told the owner), isTransientStatus tells whether that status is only a passing disturbance.
+ * an HTTP error; HANDLED_ON_RECOVERY_WAY when the recovery-way interceptor already told the owner; STEP_UP_CANCELLED when the owner
+ * cancelled the confirmation dialog of a protected change), isTransientStatus tells whether that status is only a passing disturbance.
  * @param error - The error an HttpClient observable emitted
  */
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
 import { RecoveryWayHandledError } from '../../domain/errors/recovery-way-handled.error';
+import { StepUpCancelledError } from './step-up-cancelled.error';
 
 /**
  * True for a failure that says nothing about the request itself (API not reachable, timeout, overload, server error); 502
@@ -25,5 +27,6 @@ export function isTransientStatus(status: number): boolean {
 
 export function statusOf(error: unknown): number {
   if (error instanceof RecoveryWayHandledError) return HttpStatus.HANDLED_ON_RECOVERY_WAY;
+  if (error instanceof StepUpCancelledError) return HttpStatus.STEP_UP_CANCELLED;
   return error instanceof HttpErrorResponse ? error.status : HttpStatus.UNREACHABLE;
 }

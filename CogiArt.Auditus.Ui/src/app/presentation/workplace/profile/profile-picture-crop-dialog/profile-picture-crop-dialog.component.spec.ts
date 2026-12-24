@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
@@ -10,10 +10,12 @@ import { englishTranslation, useEnglish } from '../../../../testing/translation.
 import { FakeDecodedImage, fakeDecodedImage, fakeEncoder, JPEG_BLOB } from '../../../../testing/profile-picture.testing';
 import { ProfilePictureService } from '../../../../application/profile/profile-picture.service';
 import { ImageEncoderService } from '../../../../infrastructure/media/image-encoder.service';
+import { recoveryWayInterceptor } from '../../../shared/recovery-way/recovery-way.interceptor';
 import { ProfilePictureCropDialogComponent } from './profile-picture-crop-dialog.component';
 
 const PICTURE = '/api/profile/picture';
 const noContent = { status: 204, statusText: 'No Content' };
+const RESTRICTED = { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } };
 
 describe('ProfilePictureCropDialogComponent', () => {
   let fixture: ComponentFixture<ProfilePictureCropDialogComponent>;
@@ -28,7 +30,7 @@ describe('ProfilePictureCropDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [ProfilePictureCropDialogComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([recoveryWayInterceptor])),
         provideHttpClientTesting(),
         fakeEncoder(image),
         englishTranslation(),
@@ -278,6 +280,16 @@ describe('ProfilePictureCropDialogComponent', () => {
     expect(button('profile-picture-crop-apply').disabled).toBe(false);
   });
 
+  it('closes without success when a session of the recovery way is refused', async () => {
+    await create();
+
+    host.querySelector<HTMLButtonElement>('#profile-picture-crop-apply')?.click();
+    (await vi.waitFor(() => http.expectOne({ method: 'PUT', url: PICTURE }))).flush(null, RESTRICTED);
+
+    await vi.waitFor(() => expect(activeModal.dismiss).toHaveBeenCalled());
+    expect(activeModal.close).not.toHaveBeenCalled();
+  });
+
   it('says nothing for a 401, because the session interceptor reacts', async () => {
     await create();
 
@@ -378,7 +390,7 @@ describe('ProfilePictureCropDialogComponent', () => {
   it('cannot apply before it has a picture, and ignores keys and drags without one', async () => {
     TestBed.configureTestingModule({
       imports: [ProfilePictureCropDialogComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), fakeEncoder(), englishTranslation(), { provide: NgbActiveModal, useValue: { close: vi.fn(), dismiss: vi.fn() } }],
+      providers: [provideHttpClient(withInterceptors([recoveryWayInterceptor])), provideHttpClientTesting(), fakeEncoder(), englishTranslation(), { provide: NgbActiveModal, useValue: { close: vi.fn(), dismiss: vi.fn() } }],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);

@@ -4,6 +4,9 @@ import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } fr
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { statusOf } from '../../../application/shared/http-status.helper';
+import { StepUpCancelledError } from '../../../application/shared/step-up-cancelled.error';
+import { errorKeyFor } from '../../../domain/helpers/error-key.helper';
 import { freshSignInInterceptor } from './fresh-sign-in.interceptor';
 import { StepUpConfirmedError } from './step-up-confirmed.error';
 import { StepUpDialogService } from './step-up-dialog.service';
@@ -108,6 +111,8 @@ describe('freshSignInInterceptor', () => {
     http.expectOne('/api/session/devices').flush(null, stale);
 
     expect(failure?.status).toBe(403);
+    expect(failure).toBeInstanceOf(StepUpCancelledError);
+    expect(errorKeyFor(statusOf(failure), {})).toBe('errors.step-up-cancelled');
     http.expectNone('/api/session/devices');
   });
 

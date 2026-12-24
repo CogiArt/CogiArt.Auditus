@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { pollingSettingsOf } from '../../../../testing/ai-settings.testing';
@@ -10,11 +10,13 @@ import { englishTranslation, useEnglish } from '../../../../testing/translation.
 import { PollingSettings } from '../../../../domain/models/settings/polling-settings.interface';
 import { PipelineStatus } from '../../../../domain/models/pipeline/pipeline-status.interface';
 import { ToastService } from '../../../toast/toast.service';
+import { recoveryWayInterceptor } from '../../../shared/recovery-way/recovery-way.interceptor';
 import { PollingSettingsCardComponent } from './polling-settings-card.component';
 
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const POLLING = '/api/settings/polling';
 const STATUS = '/api/pipeline/status';
+const RESTRICTED = { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } };
 
 describe('PollingSettingsCardComponent', () => {
   let fixture: ComponentFixture<PollingSettingsCardComponent>;
@@ -24,7 +26,7 @@ describe('PollingSettingsCardComponent', () => {
   const open = async (settings: PollingSettings | null = pollingSettingsOf(), status: PipelineStatus = dashboardStatus()): Promise<void> => {
     TestBed.configureTestingModule({
       imports: [PollingSettingsCardComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation()],
+      providers: [provideHttpClient(withInterceptors([recoveryWayInterceptor])), provideHttpClientTesting(), englishTranslation()],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
@@ -176,6 +178,16 @@ describe('PollingSettingsCardComponent', () => {
   });
 
   describe('when the interval is saved', () => {
+    it('goes back to the stored interval when a session of the recovery way is refused', async () => {
+      await open();
+
+      await change('30');
+      putRequest().flush(null, RESTRICTED);
+      await settle(fixture);
+
+      expect(interval().value).toBe('15');
+    });
+
     it('sends nothing per keystroke or arrow-key step: an input event alone does not save', async () => {
       await open();
 

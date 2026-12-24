@@ -6,7 +6,8 @@
  * the entry is committed (the field is left or Enter is pressed), never per keystroke or arrow-key step, so a half-typed number is
  * never sent; a successful save shows a toast and reloads. The interval is a whole number from 5 to 1440; a cleared field is null
  * and is refused (never read as 0). Entries are checked before they are sent; a refusal of the entry or of the API is shown inline
- * and the typed value stays (a refused switch goes back). The switch is marked aria-disabled and the field read-only while a save runs, so one save runs at a time.
+ * and the typed value stays (a refused switch goes back). Refused because the session is restricted to the recovery way, the field goes
+ * back to the stored value. The switch is marked aria-disabled and the field read-only while a save runs, so one save runs at a time.
  * When the server configuration switches the automatic reading off, the card says so in words. The card provides the page service,
  * so the data ends with it.
  * @param intervalText - The raw text of the interval field (kept as typed, so a half-typed number is never overwritten)
@@ -21,6 +22,7 @@ import { finalize } from 'rxjs';
 import { PollingSettingsPageService } from '../../../../application/ai-settings/polling-settings-page.service';
 import { LanguageService } from '@cogiart/common/language';
 import { COMMON_SAVED_KEY } from '../../../../domain/constants/common-keys.constants';
+import { RECOVERY_WAY_HANDLED_KEY } from '../../../../domain/helpers/error-key.helper';
 import { PollingLimits } from '../../../../domain/constants/polling-limits.constants';
 import { formatShortTimestamp } from '../../../../domain/helpers/date-format.helper';
 import { formatCount } from '../../../../domain/helpers/number-format.helper';
@@ -108,10 +110,12 @@ export class PollingSettingsCardComponent implements OnInit {
       return;
     }
     this.intervalErrorKey.set(null);
-    this.save({ autoPollingEnabled: stored.autoPollingEnabled, pollIntervalMinutes: interval }, () => undefined);
+    this.save({ autoPollingEnabled: stored.autoPollingEnabled, pollIntervalMinutes: interval }, (errorKey) => {
+      if (errorKey === RECOVERY_WAY_HANDLED_KEY) this.intervalText.set(String(stored.pollIntervalMinutes));
+    });
   }
 
-  private save(request: UpdatePollingSettingsRequest, onRefused: () => void): void {
+  private save(request: UpdatePollingSettingsRequest, onRefused: (errorKey: string) => void): void {
     this.busy.set(true);
     this.saveErrorKey.set(null);
     this.page
@@ -124,7 +128,7 @@ export class PollingSettingsCardComponent implements OnInit {
         if (result.sessionEnded) return;
         if (result.errorKey !== null) {
           this.saveErrorKey.set(result.errorKey);
-          onRefused();
+          onRefused(result.errorKey);
           return;
         }
         this.toast.showSuccess(this.translate.instant(COMMON_SAVED_KEY));

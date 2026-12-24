@@ -927,6 +927,7 @@
   "discourse-add.title": "Connect a Discourse forum",
   "discourse-add.title-renew": "Connect again: \"{{name}}\"",
   "errors.generic": "That did not work. Please try again.",
+  "errors.step-up-cancelled": "Cancelled, nothing changed.",
   "errors.unreachable": "Auditus does not answer. Is the program still running?",
   "footer.imprint": "Legal notice",
   "footer.licence": "Licence: {{licence}}",

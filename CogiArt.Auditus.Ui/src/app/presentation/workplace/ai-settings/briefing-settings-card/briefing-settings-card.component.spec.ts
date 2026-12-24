@@ -1,6 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { briefingSettingsOf } from '../../../../testing/ai-settings.testing';
@@ -8,10 +8,12 @@ import { settle, textOf, typeInto } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
 import { BriefingSettings } from '../../../../domain/models/settings/briefing-settings.interface';
 import { ToastService } from '../../../toast/toast.service';
+import { recoveryWayInterceptor } from '../../../shared/recovery-way/recovery-way.interceptor';
 import { BriefingSettingsCardComponent } from './briefing-settings-card.component';
 
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const SETTINGS = '/api/settings/briefing';
+const RESTRICTED = { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } };
 
 describe('BriefingSettingsCardComponent', () => {
   let fixture: ComponentFixture<BriefingSettingsCardComponent>;
@@ -21,7 +23,7 @@ describe('BriefingSettingsCardComponent', () => {
   const open = async (settings: BriefingSettings | null = briefingSettingsOf()): Promise<void> => {
     TestBed.configureTestingModule({
       imports: [BriefingSettingsCardComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation()],
+      providers: [provideHttpClient(withInterceptors([recoveryWayInterceptor])), provideHttpClientTesting(), englishTranslation()],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
@@ -64,6 +66,18 @@ describe('BriefingSettingsCardComponent', () => {
     await settle(fixture);
 
     expect(success).toHaveBeenCalled();
+  });
+
+  it('goes back to the stored pause when a session of the recovery way is refused', async () => {
+    await open();
+
+    typeInto(pause(), '6');
+    pause().dispatchEvent(new Event('blur'));
+    await settle(fixture);
+    http.expectOne({ method: 'PUT', url: SETTINGS }).flush(null, RESTRICTED);
+    await settle(fixture);
+
+    expect(pause().value).toBe('3');
   });
 
   it('saves the pause when the field is left, with the stored switch', async () => {

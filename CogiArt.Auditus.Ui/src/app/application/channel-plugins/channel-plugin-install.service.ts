@@ -103,7 +103,7 @@ export class ChannelPluginInstallService {
 
   private installFailed(error: unknown, bytes: Blob): void {
     const status = statusOf(error);
-    if (status === HttpStatus.FORBIDDEN) this.confirmAgain();
+    if (status === HttpStatus.FORBIDDEN || status === HttpStatus.STEP_UP_CANCELLED) this.confirmAgain();
     else if (status === HttpStatus.CONFLICT) this.previewAgain(bytes);
     else this.failed(error);
   }

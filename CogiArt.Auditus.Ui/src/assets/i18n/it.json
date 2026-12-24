@@ -927,6 +927,7 @@
   "discourse-add.title": "Collega un forum Discourse",
   "discourse-add.title-renew": "Collega di nuovo: «{{name}}»",
   "errors.generic": "Non ha funzionato. Riprova.",
+  "errors.step-up-cancelled": "Annullato, nulla è cambiato.",
   "errors.unreachable": "Auditus non risponde. Il programma è ancora in funzione?",
   "footer.imprint": "Note legali",
   "footer.licence": "Licenza: {{licence}}",

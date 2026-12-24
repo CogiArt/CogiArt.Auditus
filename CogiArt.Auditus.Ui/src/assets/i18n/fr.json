@@ -927,6 +927,7 @@
   "discourse-add.title": "Connecter un forum Discourse",
   "discourse-add.title-renew": "Reconnecter : « {{name}} »",
   "errors.generic": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "errors.step-up-cancelled": "Annulé, rien n'a changé.",
   "errors.unreachable": "Auditus ne répond pas. Le programme tourne-t-il encore ?",
   "footer.imprint": "Mentions légales",
   "footer.licence": "Licence : {{licence}}",
