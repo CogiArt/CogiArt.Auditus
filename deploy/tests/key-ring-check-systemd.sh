@@ -3,7 +3,7 @@
 #
 # Runs the key ring check of install-release.sh with the real systemd-run and exactly its properties (the function key_ring_answer is
 # read out of the script) against a published API: "empty" without a key ring folder, "yes" once the API has written its key, "no" with
-# another certificate. It creates the user auditus, /etc/auditus and /var/lib/auditus and removes them again, so it refuses to run
+# another certificate. It creates the user auditus, /etc/auditus, /var/lib/auditus and /usr/local/lib/auditus and removes them again, so it refuses to run
 # where one of them exists. For a throwaway CI runner only, never for a server.
 #
 # Usage (as root): KEYCHECK_DB=<connection string of an empty database> DOTNET=<dotnet> key-ring-check-systemd.sh <published API folder>
@@ -13,12 +13,13 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 [[ $# -eq 1 && -f "$1/CogiArt.Auditus.Api.dll" && -n "${KEYCHECK_DB:-}" ]] \
   || { echo "Usage: KEYCHECK_DB=... key-ring-check-systemd.sh <published API folder>" >&2; exit 2; }
-if id auditus >/dev/null 2>&1 || [[ -e /etc/auditus || -e /var/lib/auditus ]]; then
+if id auditus >/dev/null 2>&1 || [[ -e /etc/auditus || -e /var/lib/auditus || -e /usr/local/lib/auditus ]]; then
   echo "This machine has an Auditus user or folder; this test does not run here." >&2
   exit 1
 fi
 
 script="$(cd "$(dirname "$0")/.." && pwd)/install-release.sh"
+run_command="/usr/local/lib/auditus/run-command.sh"
 eval "$(sed -n '/^key_ring_answer() {$/,/^}$/p' "$script")"
 pid=""
 linked=""
@@ -27,7 +28,7 @@ release="$(mktemp -d /opt/auditus-keycheck.XXXXXX)"
 cleanup() {
   [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true
   wait 2>/dev/null || true
-  rm -rf -- "$release" /etc/auditus /var/lib/auditus
+  rm -rf -- "$release" /etc/auditus /var/lib/auditus /usr/local/lib/auditus
   userdel auditus 2>/dev/null || true
   [[ -z "$linked" ]] || rm -f /usr/bin/dotnet
   [[ ! -e "$saved" && ! -L "$saved" ]] || mv "$saved" /usr/bin/dotnet
@@ -37,6 +38,8 @@ trap cleanup EXIT
 useradd --system --user-group --home-dir /var/lib/auditus --shell /usr/sbin/nologin auditus
 install -d -o auditus -g auditus -m 0700 /var/lib/auditus
 install -d -o root -g root -m 0755 /etc/auditus
+install -d -o root -g root -m 0755 /usr/local/lib/auditus
+install -m 0755 "$(dirname "$script")/run-command.sh" "$run_command"
 chmod 0755 "$release"
 cp -r "$1" "$release/api"
 chmod -R a+rX "$release/api"

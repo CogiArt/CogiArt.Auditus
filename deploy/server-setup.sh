@@ -126,6 +126,8 @@ install -m 0755 "$here/auditus-restore" /usr/local/sbin/auditus-restore
 install -m 0755 "$here/auditus-setup-link" /usr/local/sbin/auditus-setup-link
 install -m 0755 "$here/install-release.sh" /usr/local/sbin/auditus-install-release
 install -m 0755 "$here/fetch-serve.sh" /usr/local/sbin/auditus-fetch-serve
+install -d -o root -g root -m 0755 /usr/local/lib/auditus
+install -m 0755 "$here/run-command.sh" /usr/local/lib/auditus/run-command.sh
 install -m 0644 "$here/systemd/auditus-api.service" "$here/systemd/auditus-stt.service" \
   "$here/systemd/auditus-backup.service" "$here/systemd/auditus-backup.timer" /etc/systemd/system/
 sed "s/^AUDITUS_HOST {/$host {/" "$here/Caddyfile" > /etc/caddy/Caddyfile

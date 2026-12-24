@@ -20,10 +20,12 @@ stub() {
 }
 stub install 'exit 0'
 stub flock 'exit 0'
-stub systemd-run 'printf "%b" "$RESET_OUTPUT"; exit "$RESET_EXIT"'
+stub systemd-run 'printf "%s\n" "$@" > "$CALL"; printf "%b" "$RESET_OUTPUT"; exit "$RESET_EXIT"'
 
-mkdir -p "$work/run/kc"
-sed -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$work/reset-owner.sh"
+mkdir -p "$work/run/kc" "$work/lib/auditus"
+: > "$work/lib/auditus/run-command.sh"
+export CALL="$work/call"
+sed -e "s|/run/kc|$work/run/kc|g" -e "s|/usr/local/lib|$work/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$work/reset-owner.sh"
 
 # run <output of the command> <its exit code> <arguments>: sets status and output
 run() {
@@ -51,11 +53,18 @@ reported 'Database: auditus\nowner-reset=done\nsomething after it\n' 0 "the line
 
 run 'Database: auditus\nowner-reset=done\n' 0 --confirm
 [[ $status -eq 0 && "$output" == *"Now: systemctl restart auditus-api"* ]] || fail "exit 0 with the line succeeds"
+grep -qx -- '--property=Type=oneshot' "$CALL" && grep -qx -- '--property=TimeoutStartSec=900' "$CALL" \
+  && [[ "$(grep -A2 -x /bin/bash "$CALL")" == "/bin/bash"$'\n'"$work/lib/auditus/run-command.sh"$'\n'"/usr/bin/dotnet" ]] \
+  || fail "the command runs behind the shell, in a unit that counts a signal as a failure"
 
 run 'An owner exists.\n' 0
 [[ $status -eq 0 && "$output" == *"An owner exists."* && "$output" != *"Now:"* ]] || fail "the question needs no line"
 
 run 'An owner exists.\n' 3
 [[ $status -eq 3 ]] || fail "the question passes the exit code on"
+
+rm "$work/lib/auditus/run-command.sh" "$CALL"
+run 'Database: auditus\nowner-reset=done\n' 0 --confirm
+[[ $status -ne 0 && "$output" == *"run-command.sh is missing; nothing was changed"* && ! -e "$CALL" ]] || fail "without the shell nothing runs"
 
 echo "ok: auditus-reset-owner"

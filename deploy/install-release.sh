@@ -39,6 +39,7 @@ readonly setup_link="/usr/local/sbin/auditus-setup-link"
 readonly sign_in_marker="/etc/auditus/sign-in-at-house"
 readonly sign_in_word="owner-mark"
 readonly derived_sessions_line="derived-sessions"
+readonly run_command="/usr/local/lib/auditus/run-command.sh"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 
@@ -83,7 +84,9 @@ healthy() {
 key_ring_answer() {
   systemd-run --quiet --wait --pipe --collect --uid=auditus --gid=auditus \
     --property=UMask=0077 \
-    --property=RuntimeMaxSec=60 \
+    --property=Type=oneshot \
+    --property=TimeoutStartSec=60 \
+    --property=TimeoutStopSec=10 \
     --property=NoNewPrivileges=yes \
     --property=ProtectSystem=strict \
     --property=PrivateTmp=yes \
@@ -93,7 +96,7 @@ key_ring_answer() {
     --setenv=ASPNETCORE_ENVIRONMENT=Production \
     --setenv=HOME=/var/lib/auditus \
     --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-    /usr/bin/dotnet "$1/api/CogiArt.Auditus.Api.dll" --check-key-ring
+    /bin/bash "$run_command" /usr/bin/dotnet "$1/api/CogiArt.Auditus.Api.dll" --check-key-ring
 }
 
 restart_services() {
@@ -174,6 +177,7 @@ name="$(basename "$archive" .tar.gz)"
 [[ "$name" =~ ^auditus-[0-9]{8}-[0-9]{6}-[0-9a-f]{10}$ ]] || { echo "Unexpected archive name $name." >&2; exit 1; }
 target="$releases/$name"
 [[ ! -e "$target" ]] || { echo "$name is installed already." >&2; exit 1; }
+[[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was changed. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
 trap 'rm -rf -- "$target"' EXIT
 
 if runuser -u postgres -- psql -tAqc "SELECT 1 FROM pg_database WHERE datname = 'auditus'" 2>/dev/null | grep -q 1; then

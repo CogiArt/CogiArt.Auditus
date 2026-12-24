@@ -18,7 +18,8 @@ readonly release="auditus-20000101-000000-aaaaaaaaaa"
 readonly lock="$work/run/kc/auditus.lock"
 readonly refusal="nothing was changed"
 
-mkdir -p "$work/stubs" "$work/opt/auditus/releases" "$work/etc/auditus" "$work/upload" "$work/build/$release/helpers"
+mkdir -p "$work/stubs" "$work/opt/auditus/releases" "$work/etc/auditus" "$work/upload" "$work/build/$release/helpers" "$work/lib/auditus"
+: > "$work/lib/auditus/run-command.sh"
 stub() {
   printf '#!/usr/bin/env bash\n%s\n' "$2" > "$work/stubs/$1"
   chmod +x "$work/stubs/$1"
@@ -34,6 +35,7 @@ echo owner-reset=done'
 echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$work/etc/auditus/auditus.env"
 for script in install-release.sh auditus-reset-owner; do
   sed -e "s|/opt/auditus|$work/opt/auditus|g" -e "s|/etc/auditus|$work/etc/auditus|g" -e "s|/usr/local/sbin|$work/sbin|g" \
+    -e "s|/usr/local/lib|$work/lib|g" \
     -e "s|/var/lib/auditus|$work/var|g" -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
     "$deploy/$script" > "$work/$script"
 done

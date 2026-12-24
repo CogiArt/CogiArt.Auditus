@@ -150,6 +150,9 @@ example to `/root/`) and run there
 `install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`.
 On a server without `auditus-restore` follow "Delivering the restore command to a running server" for that script, which also needs
 its unit.
+Both need `/usr/local/lib/auditus/run-command.sh` (they refuse without it and change nothing), so copy `deploy/run-command.sh` in the same
+way first: `install -D -m 0755 /root/run-command.sh /usr/local/lib/auditus/run-command.sh`. systemd counts a command ended by a signal
+as finished; that shell and the unit type make it a failure.
 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),

@@ -12,6 +12,8 @@
 # While another app handles the sign-in of this installation a confirmed reset ends sessions, passkeys, MCP tokens, announced changes,
 # locks and app connections and keeps the owner; password and authenticator are reset in that app. While the sign-in is being moved
 # (or with a value this release does not know) the command says so and resets nothing (with --confirm it fails).
+# The command runs behind /usr/local/lib/auditus/run-command.sh in a unit of Type=oneshot with a time limit of 15 minutes, so a stopped
+# or hung command is never taken for a finished one.
 # With --confirm it holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses at
 # once and changes nothing.
 #
@@ -37,6 +39,9 @@ take_server_lock() {
   export KC_LOCK_HELD=auditus
 }
 
+readonly run_command="/usr/local/lib/auditus/run-command.sh"
+[[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was changed. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
+
 if [[ "${1:-}" == "--confirm" ]]; then
   take_server_lock
 fi
@@ -44,17 +49,20 @@ fi
 status=0
 output="$(systemd-run --quiet --wait --pipe --collect \
   --uid=auditus --gid=auditus \
+  --property=Type=oneshot \
+  --property=TimeoutStartSec=900 \
+  --property=TimeoutStopSec=10 \
   --property=EnvironmentFile=/etc/auditus/auditus.env \
   --property=EnvironmentFile=/opt/auditus/current/release.env \
   --property=WorkingDirectory=/opt/auditus/current/api \
   --setenv=ASPNETCORE_ENVIRONMENT=Production \
   --setenv=HOME=/var/lib/auditus \
   --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-  /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"})" || status=$?
+  /bin/bash "$run_command" /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"})" || status=$?
 [[ -z "$output" ]] || printf '%s\n' "$output"
 
 if [[ "${1:-}" == "--confirm" ]]; then
-  # systemd-run reports 0 for a command ended by SIGTERM, so a confirmed reset also has to say that it is done.
+  # The exit code alone is not enough: a confirmed reset also has to say that it is done.
   if [[ $status -ne 0 || "${output##*$'\n'}" != "owner-reset=done" ]]; then
     echo "The reset did not report success (exit code $status, last line owner-reset=done expected); do not restart on its account. Run auditus-reset-owner without --confirm to see whether an owner still exists." >&2
     exit $(( status != 0 ? status : 1 ))

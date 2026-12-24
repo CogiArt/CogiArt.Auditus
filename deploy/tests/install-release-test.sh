@@ -49,10 +49,11 @@ export STOP_EXIT=0 SQL_EXIT=0
 fresh_server() {
   root="$work/$1"
   export CALLS="$root/calls" CURRENT="$root/opt/auditus/current"
-  mkdir -p "$root/opt/auditus/releases" "$root/etc/auditus" "$root/upload"
+  mkdir -p "$root/opt/auditus/releases" "$root/etc/auditus" "$root/upload" "$root/lib/auditus"
+  : > "$root/lib/auditus/run-command.sh"
   echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" \
-    -e "s|/usr/local/sbin|$root/sbin|g" -e "s|/var/lib/auditus|$root/var|g" -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
+    -e "s|/usr/local/sbin|$root/sbin|g" -e "s|/usr/local/lib|$root/lib|g" -e "s|/var/lib/auditus|$root/var|g" -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
     "$script" > "$root/install-release.sh"
 }
 
@@ -122,6 +123,12 @@ install_release "$first" empty 1
 install_release "$second" yes 0
 [[ $status -eq 0 ]] && current_is "$second" \
   || fail "after such an installation, a release that answers yes (the key is there) installs"
+
+fresh_server no-shell
+rm "$root/lib/auditus/run-command.sh"
+install_release "$first" empty 0
+[[ $status -ne 0 && "$output" == *"run-command.sh is missing; nothing was changed"* && ! -e "$root/opt/auditus/releases/$first" \
+  && ! -e "$root/opt/auditus/current" && -f "$root/upload/$first.tar.gz" ]] || fail "without the shell an install changes nothing"
 
 fresh_server dangling
 ln -s "$root/opt/auditus/releases/gone" "$root/opt/auditus/current"

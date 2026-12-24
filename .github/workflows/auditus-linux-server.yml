@@ -59,7 +59,9 @@ jobs:
       - name: one server script at a time
         run: bash deploy/tests/server-lock-test.sh
       - name: a stopped command is no success
-        run: bash deploy/tests/run-command-test.sh
+        run: |
+          bash deploy/tests/run-command-test.sh
+          sudo bash deploy/tests/run-command-systemd.sh
       - name: server tests (nothing skipped)
         run: |
           set -o pipefail
