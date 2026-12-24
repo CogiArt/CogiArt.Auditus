@@ -8,4 +8,5 @@ export interface PipelineStatus {
   readonly lastPass: PipelineLastPass | null;
   readonly pollingEnabled: boolean;
   readonly pollIntervalMinutes: number;
+  readonly disabledByServer: boolean;
 }

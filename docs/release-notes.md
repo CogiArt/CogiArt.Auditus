@@ -36,6 +36,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: CogiArt.Common 6e76e46 to a104c33. No migration (no table of the areas Auditus uses changed). The sign-in-only side
   stays off. Details in `docs/klacks-divergences.md`, "Pin a104c33".
 
+### 2026-12-24: Die Übersicht sagt deutlich, wenn der automatische Abruf aus ist
+
+- Für dich: Ist der automatische Abruf aus, steht das als Hinweis auf der Kachel «Abruf», mit einem Link zur Einstellung. Hat
+  ihn der Server abgeschaltet, steht das ohne Link da, weil der Schalter dann nichts bewirkt. Nach einem Neustart zeigt die Kachel
+  den letzten Abrufversuch statt nur «Noch kein Abruf seit dem Start.»; ein Versuch kann auch fehlgeschlagen sein.
+- Dodi: ja, der Wissenstext zum automatischen Abruf nennt das.
+- Technical: `GET api/pipeline/status` adds `disabledByServer`. The last attempt is the newest `lastSyncUtc` of the accounts that
+  are not linked devices. No migration.
+
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 
 - Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen, vorgelesene

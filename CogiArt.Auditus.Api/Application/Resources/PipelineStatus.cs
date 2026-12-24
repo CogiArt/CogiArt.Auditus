@@ -10,4 +10,6 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// <param name="LastPass">The last pass that ended; null until one has ended since the process started</param>
 /// <param name="PollingEnabled">Whether the timer starts passes</param>
 /// <param name="PollIntervalMinutes">Effective minutes between two timer passes</param>
-public sealed record PipelineStatus(bool Running, DateTime? RunningSinceUtc, PipelineLastPass? LastPass, bool PollingEnabled, int PollIntervalMinutes);
+/// <param name="DisabledByServer">The server configuration switches the timer off; the owner's switch has no effect then</param>
+public sealed record PipelineStatus(bool Running, DateTime? RunningSinceUtc, PipelineLastPass? LastPass, bool PollingEnabled, int PollIntervalMinutes,
+    bool DisabledByServer);

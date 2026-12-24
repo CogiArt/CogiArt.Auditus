@@ -10,6 +10,7 @@ export const DASHBOARD_LINKS = {
   accounts: `/${AppPaths.SETTINGS}`,
   messages: `/${AppPaths.MESSAGES}`,
   aiSettings: `/${AppPaths.SETTINGS}`,
+  runSettings: `/${AppPaths.SETTINGS}`,
 } as const;
 
 export const NEW_NOTES_QUERY: Readonly<Record<string, string>> = { [NOTE_FILTER_QUERY.sort]: NEWEST_NOTE_SORT };
