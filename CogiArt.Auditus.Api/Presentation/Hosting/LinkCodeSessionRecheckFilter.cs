@@ -17,8 +17,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// Around creating a link code (<see cref="AppLinkRoutes.Codes"/>), which the library stores without the lock of the owner row: the
 /// credential version is read before, and after the code is stored the asking session and the version are read again from the database.
 /// When the session ended or the version moved in between, the waiting code is voided and the code is not answered: 401 for an ended
-/// session, else <see cref="AccessDataMovedException"/>. No lock is needed: a sign-out or password change that commits later deletes
-/// the waiting code itself.
+/// session, else <see cref="AccessDataMovedException"/>. No lock is needed: a later sign-out and changes of the access data delete the
+/// waiting code themselves.
 /// </summary>
 public sealed class LinkCodeSessionRecheckFilter : IEndpointFilter
 {
