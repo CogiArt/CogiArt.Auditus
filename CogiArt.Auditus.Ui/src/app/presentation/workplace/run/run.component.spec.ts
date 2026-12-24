@@ -28,7 +28,7 @@ const START_URL = '/api/pipeline/start';
 const ACCOUNTS_URL = '/api/source-accounts';
 const SINCE = '2026-11-26T10:00:00Z';
 const START_SENT_AT = Date.parse('2026-11-26T10:00:00Z');
-const IDLE: PipelineStatus = { running: false, runningSinceUtc: null, lastPass: null, pollingEnabled: true, pollIntervalMinutes: 5 };
+const IDLE: PipelineStatus = { running: false, runningSinceUtc: null, lastPass: null, pollingEnabled: true, pollIntervalMinutes: 5, disabledByServer: false };
 const RUNNING: PipelineStatus = { ...IDLE, running: true, runningSinceUtc: SINCE };
 const ZEROS: PipelinePassCounters = {
   fetched: 0,

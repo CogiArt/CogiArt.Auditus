@@ -386,7 +386,6 @@ describe('DashboardComponent', () => {
     it('shows the interval when there was no pass since the start', async () => {
       await open({}, dashboardStatus({ lastPass: null }));
 
-      expect(textOf(tile('run').querySelector('.run-none'))).toBe('No pass yet since the start.');
       expect(textOf(tile('run').querySelector('.ring-value'))).toBe('ready');
       expect(ringOf('run').getAttribute('aria-label')).toBe('Automatic pass every 15 minutes');
       expect(textOf(tile('run').querySelector('.run-line'))).toBe('Automatic pass every 15 minutes');
@@ -415,6 +414,42 @@ describe('DashboardComponent', () => {
       expect(textOf(tile('run').querySelector('.ring-value'))).toBe('off');
       expect(ringOf('run').getAttribute('aria-label')).toBe('Automatic pass off');
       expect(ringOf('run').classList.contains('spinning')).toBe(false);
+    });
+
+    it('says that the automatic pass is off and links to the setting', async () => {
+      await open({}, dashboardStatus({ pollingEnabled: false }));
+
+      const notice = tile('run').querySelector('.run-off-notice') as HTMLElement;
+      expect(textOf(notice)).toContain('Automatic reading is off; Auditus reads only when you start a pass.');
+      expect(notice.querySelector('a')?.getAttribute('href')).toBe('/settings#settings-section-run');
+    });
+
+    it('offers no link when the server switches the automatic pass off', async () => {
+      await open({}, dashboardStatus({ pollingEnabled: false, disabledByServer: true }));
+
+      const notice = tile('run').querySelector('.run-off-notice') as HTMLElement;
+      expect(textOf(notice)).toContain('switched off by the server configuration');
+      expect(notice.querySelector('a')).toBeNull();
+    });
+
+    it('carries no notice while the automatic pass is on', async () => {
+      await open();
+
+      expect(tile('run').querySelector('.run-off-notice')).toBeNull();
+    });
+
+    it('names the last read attempt of the accounts until a pass has ended since the start', async () => {
+      await open({}, dashboardStatus({ lastPass: null }));
+
+      expect(textOf(tile('run').querySelector('.run-attempt'))).toContain('Last read attempt');
+      expect(tile('run').querySelector('.run-none')).toBeNull();
+    });
+
+    it('says that no pass ran since the start when no account was ever read', async () => {
+      await open({ accounts: [dashboardAccount({ lastSyncUtc: null })] }, dashboardStatus({ lastPass: null }));
+
+      expect(textOf(tile('run').querySelector('.run-none'))).toBe('No pass yet since the start.');
+      expect(tile('run').querySelector('.run-attempt')).toBeNull();
     });
 
     it('shows its own error with a retry', async () => {

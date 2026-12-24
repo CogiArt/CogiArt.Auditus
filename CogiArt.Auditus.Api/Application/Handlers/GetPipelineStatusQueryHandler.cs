@@ -20,6 +20,8 @@ public sealed class GetPipelineStatusQueryHandler(IPipelineStatusStore store, IP
     {
         var snapshot = store.Snapshot();
         var effective = await schedule.GetAsync(cancellationToken);
-        return new PipelineStatus(gate.IsRunning, snapshot.RunningSinceUtc, snapshot.LastPass, effective.Enabled, effective.PollIntervalMinutes);
+        return new PipelineStatus(
+            gate.IsRunning, snapshot.RunningSinceUtc, snapshot.LastPass, effective.Enabled, effective.PollIntervalMinutes,
+            effective.DisabledByServer);
     }
 }

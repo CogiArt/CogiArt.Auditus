@@ -9,6 +9,7 @@ const status = (change: Partial<PipelineStatus> = {}): PipelineStatus => ({
   lastPass: { startedUtc: '2026-11-28T09:58:00Z', finishedUtc: '2026-11-28T10:00:00Z', outcome: 'Completed', counters: null },
   pollingEnabled: true,
   pollIntervalMinutes: 15,
+  disabledByServer: false,
   ...change,
 });
 

@@ -106,6 +106,7 @@ export const dashboardStatus = (change: Partial<PipelineStatus> = {}): PipelineS
   },
   pollingEnabled: true,
   pollIntervalMinutes: 15,
+  disabledByServer: false,
   ...change,
 });
 

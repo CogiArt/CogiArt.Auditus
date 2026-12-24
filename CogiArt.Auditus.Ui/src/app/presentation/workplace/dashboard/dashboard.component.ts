@@ -8,7 +8,9 @@
  * today's token use) and "Abruf" (a ring that turns and says "läuft" only while a pass runs, with since when beside it, and
  * otherwise stands still and says "bereit", with the time of the next pass and the outcome of the last beside it); the icon "Jetzt
  * abrufen" in the page head starts a pass; it carries the symbol of a pass like the start on the page "Abruf" (a spinner while the start
- * request is open or a pass runs). Below: a bar chart of the notes written in the last 14 days (every state, done ones too;
+ * request is open or a pass runs). With the automatic pass off, "Abruf" carries a notice: with a link to the setting when the
+ * owner's switch is off, without one when the server configuration switches it off. Until a pass has ended since the start, it
+ * names the last read of an account from the accounts' stored sync times. Below: a bar chart of the notes written in the last 14 days (every state, done ones too;
  * its link opens the tab "All"), the importance of the new
  * notes as a stacked bar with the most important ones, and the accounts as large icons with a count of their new notes and
  * a status dot. Each of the most important notes carries the small shared open command (NoteOpenButtonComponent), which keeps its
@@ -39,7 +41,8 @@ import { SourceAccountSummary } from '../../../domain/models/mailboxes/source-ac
 import { SourceKind } from '../../../domain/models/mailboxes/source-kind.type';
 import { NoteListItem } from '../../../domain/models/notes/note-list-item.interface';
 import { PipelineLastPass } from '../../../domain/models/pipeline/pipeline-last-pass.interface';
-import { SETTINGS_ACCOUNTS_FRAGMENT } from '../../../domain/constants/app-paths.constants';
+import { SETTINGS_ACCOUNTS_FRAGMENT, SETTINGS_RUN_SECTION_ID } from '../../../domain/constants/app-paths.constants';
+import { lastFetchAttemptUtc } from '../../../domain/helpers/last-fetch-attempt.helper';
 import { AccountIconComponent } from '../../icons/account-icon/account-icon.component';
 import { NoteOpenButtonComponent } from '../../shared/note-open-button/note-open-button.component';
 import { NoteWritingHintComponent } from '../../shared/note-writing-hint/note-writing-hint.component';
@@ -88,6 +91,7 @@ export class DashboardComponent implements OnInit {
 
   protected readonly links = DASHBOARD_LINKS;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
+  protected readonly runSectionId = SETTINGS_RUN_SECTION_ID;
   protected readonly newNotesQuery = NEW_NOTES_QUERY;
   protected readonly deadlineQuery = DEADLINE_NOTES_QUERY;
   protected readonly writtenNotesQuery = WRITTEN_NOTES_QUERY;
@@ -97,6 +101,7 @@ export class DashboardComponent implements OnInit {
 
   protected readonly markUtc = computed(() => new Date(this.page.seenMark().sinceMs).toISOString());
   protected readonly lastPass = computed<PipelineLastPass | null>(() => this.page.status()?.lastPass ?? null);
+  protected readonly lastAttemptUtc = computed(() => lastFetchAttemptUtc(this.page.accounts.value()));
   protected readonly todayKey = computed(() => localDayKey(this.page.now()));
   protected readonly passBusy = computed(() => this.page.starting() || this.page.status()?.running === true);
   protected readonly aiRing = computed(() => {

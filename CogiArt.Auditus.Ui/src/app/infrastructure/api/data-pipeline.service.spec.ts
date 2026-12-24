@@ -36,6 +36,7 @@ describe('DataPipelineService', () => {
       lastPass: null,
       pollingEnabled: true,
       pollIntervalMinutes: 5,
+      disabledByServer: false,
     };
     let status: PipelineStatus | undefined;
     service.status().subscribe((value) => (status = value));
