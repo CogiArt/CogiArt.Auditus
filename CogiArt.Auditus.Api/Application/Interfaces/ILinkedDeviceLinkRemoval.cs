@@ -8,9 +8,11 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 public interface ILinkedDeviceLinkRemoval
 {
     /// <summary>
-    /// Ends every pending link of the account as Cancelled: a helper that has not reported a linked device gets <c>cancelLink</c>, one
-    /// that has gets <c>unlink</c> (the new device is the owner's, and he is deleting the account); the helper is ended and its store
-    /// folder deleted. A link whose result is being stored is waited for (it is adopted or refused by the supervisor).
+    /// Ends every pending link of the account as Cancelled: a helper that has not reported a linked device gets <c>cancelLink</c> and
+    /// is watched for a device that is reported all the same, one that has gets <c>unlink</c> (the new device is the owner's, and he is
+    /// deleting the account); the helper is ended and its store folder deleted. A link whose result is being stored is waited for (it
+    /// is adopted or refused by the supervisor).
     /// </summary>
-    Task EndLinksOfAccountAsync(Guid accountId);
+    /// <returns>Whether a new device was unlinked here and the network confirmed every such unlink</returns>
+    Task<bool> EndLinksOfAccountAsync(Guid accountId);
 }

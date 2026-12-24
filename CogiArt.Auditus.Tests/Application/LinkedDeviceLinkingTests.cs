@@ -169,6 +169,7 @@ public class LinkedDeviceLinkingTests
         _harness.Clock.Advance(TimeSpan.FromSeconds(1));
         var expired = await _linking.GetAsync(link);
         (expired!.Phase, expired.Reason, expired.LinkData).ShouldBe((LinkPhase.Failed, LinkFailureReason.Expired, null));
+        await ClosedAsync(link);
         _harness.Fakes.Last.Process.Disposed.ShouldBeTrue();
 
         _harness.Clock.Advance(TimeSpan.FromSeconds(LinkedDeviceDefaults.FinishedLinkKeepSeconds));
@@ -230,6 +231,7 @@ public class LinkedDeviceLinkingTests
         Directory.Exists(accountFolder).ShouldBeTrue();
 
         (await _linking.CancelAsync(link)).ShouldBeTrue();
+        await ClosedAsync(link);
 
         Directory.Exists(accountFolder).ShouldBeFalse();
     }
@@ -243,6 +245,7 @@ public class LinkedDeviceLinkingTests
         await _harness.Fakes.Last.WaitForTypeAsync("link");
 
         (await _linking.CancelAsync(link)).ShouldBeTrue();
+        await ClosedAsync(link);
 
         _harness.Folders.Exists(account, oldLink).ShouldBeTrue();
         _harness.Folders.Exists(account, link).ShouldBeFalse();
@@ -545,6 +548,9 @@ public class LinkedDeviceLinkingTests
         _harness.Supervisor.Snapshot().Single(item => item.AccountId == account).Running.ShouldBeTrue();
         _harness.Fakes.Last.Process.Disposed.ShouldBeFalse();
     }
+
+    private Task ClosedAsync(Guid link) =>
+        FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, _store.Find(link)!.Retirement ?? Task.CompletedTask, TimeSpan.FromSeconds(1), 30);
 
     private static StartLinkInput Input() => new() { Network = HelperNetwork.WhatsApp, Method = LinkMethod.Qr, NotBusinessConfirmed = true };
 

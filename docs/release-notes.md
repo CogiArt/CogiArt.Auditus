@@ -5,6 +5,18 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Ein abgebrochenes Verknüpfen achtet auf eine verspätete Meldung
+
+- Für dich: Brichst du das Verknüpfen ab, läuft es ab oder löschst du dabei das Konto, kann dein Telefon das Gerät schon verbunden
+  haben, bevor Auditus davon erfährt. Auditus wartet jetzt kurz darauf und meldet das Gerät wieder ab. Das Abbrechen erscheint
+  weiterhin sofort; das Löschen kann dann einige Sekunden länger dauern. Schau nach einem Abbruch im Zweifel am Telefon unter den
+  verknüpften Geräten nach.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: a link that ends without a reported device keeps its helper beside the link until "linked" or "linkFailed"
+  (`LinkOutcomeWaitSeconds`, for WhatsApp also `TrailingLinkedWaitSeconds`) and unlinks a device reported then. Deleting the account
+  reports the remote logout as done when that unlink is confirmed. Auditus stopping does not wait. An unconfirmed unlink is logged
+  by the link id.
+
 ### 2026-12-24: Auditus kann die Anmeldung mit Passwort gesperrt halten
 
 - Für dich: nichts ändert sich. Die Sperre ist nirgends eingeschaltet.

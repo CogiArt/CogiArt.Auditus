@@ -24,7 +24,10 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// re-link's older store folders are deleted (a folder that cannot be deleted is logged by the exception type and changes nothing).
 /// Every other ending (failed, cancelled, expired: <see cref="LinkedDeviceDefaults.LinkExpiryWhatsAppSeconds"/> or
 /// <see cref="LinkedDeviceDefaults.LinkExpirySignalSeconds"/>, or Auditus stopping: <see cref="EndAllAsync"/>) ends the helper and
-/// deletes the new store folder; once the helper has reported the linked device, that device is unlinked first (never cancelled), and
+/// deletes the new store folder. The phone may have linked the device before the helper's report arrives, so an ending without that
+/// report is final at once for the caller while the helper is kept beside it until it says how the link went
+/// (<see cref="LinkedDeviceDefaults.LinkOutcomeWaitSeconds"/>, <see cref="LinkedDeviceDefaults.TrailingLinkedWaitSeconds"/>); a
+/// device reported then is unlinked. Auditus stopping does not wait; once the helper has reported the linked device, that device is unlinked first (never cancelled), and
 /// so it is when storing the result throws (the link then ends as HelperFailed). A finished link is answered for
 /// <see cref="LinkedDeviceDefaults.FinishedLinkKeepSeconds"/>, then forgotten. A link past its expiry ends at the next look, whatever the sweep did. The removal of an account ends its pending links
 /// first (<see cref="EndLinksOfAccountAsync"/>): a link whose helper has reported the linked device is unlinked, any other is
@@ -52,6 +55,8 @@ public sealed class LinkedDeviceLinking(
 {
     private const string UserNameFormat = "{0} (…{1})";
     private const int UserNameSuffixLength = 8;
+
+    private readonly CancellationTokenSource _stopping = new();
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -150,10 +155,16 @@ public sealed class LinkedDeviceLinking(
         }
     }
 
-    public async Task EndLinksOfAccountAsync(Guid accountId)
+    public async Task<bool> EndLinksOfAccountAsync(Guid accountId)
     {
+        var ended = new List<PendingLink>();
         foreach (var link in store.All().Where(link => link.AccountId == accountId))
         {
+            if (!link.IsFinished || link.Retirement is { IsCompleted: false })
+            {
+                ended.Add(link);
+            }
+
             await link.SessionReady.Task;
             await link.Gate.WaitAsync();
             try
@@ -165,14 +176,13 @@ public sealed class LinkedDeviceLinking(
 
                 if (link.Session is { } session)
                 {
-                    if (link.LinkedReported)
+                    if (!link.LinkedReported)
                     {
-                        await session.UnlinkAsync(CancellationToken.None);
+                        Retire(link, session, LinkFailureReason.Cancelled, cancelFirst: true);
+                        continue;
                     }
-                    else
-                    {
-                        await session.CancelAsync();
-                    }
+
+                    Record(link, await session.UnlinkAsync(CancellationToken.None));
                 }
 
                 await EndAsync(link, LinkFailureReason.Cancelled);
@@ -182,14 +192,21 @@ public sealed class LinkedDeviceLinking(
                 link.Gate.Release();
             }
         }
+
+        await Task.WhenAll(ended.Select(link => link.Retirement ?? Task.CompletedTask));
+        var answers = ended.Select(link => link.UnlinkConfirmed).OfType<bool>().ToList();
+        return answers.Count > 0 && answers.TrueForAll(confirmed => confirmed);
     }
 
     public async Task EndAllAsync()
     {
+        await _stopping.CancelAsync();
         foreach (var link in store.All())
         {
             await FailAsync(link, LinkFailureReason.Cancelled, cancelFirst: true);
         }
+
+        await Task.WhenAll(store.All().Select(link => link.Retirement ?? Task.CompletedTask));
     }
 
     private async Task<StartLinkOutcome> OpenAsync(PendingLink link, LinkMethod method, string? phone)
@@ -263,14 +280,14 @@ public sealed class LinkedDeviceLinking(
             }
             catch
             {
-                await session.UnlinkAsync(CancellationToken.None);
+                Record(link, await session.UnlinkAsync(CancellationToken.None));
                 await EndAsync(link, LinkFailureReason.HelperFailed);
                 throw;
             }
 
             if (failure is { } reason)
             {
-                await session.UnlinkAsync(CancellationToken.None);
+                Record(link, await session.UnlinkAsync(CancellationToken.None));
                 await EndAsync(link, reason);
                 return;
             }
@@ -347,14 +364,13 @@ public sealed class LinkedDeviceLinking(
 
             if (link.Session is { } session)
             {
-                if (link.LinkedReported)
+                if (!link.LinkedReported)
                 {
-                    await session.UnlinkAsync(CancellationToken.None);
+                    Retire(link, session, reason, cancelFirst);
+                    return;
                 }
-                else if (cancelFirst)
-                {
-                    await session.CancelAsync();
-                }
+
+                Record(link, await session.UnlinkAsync(CancellationToken.None));
             }
 
             await EndAsync(link, reason);
@@ -367,14 +383,75 @@ public sealed class LinkedDeviceLinking(
 
     private async Task EndAsync(PendingLink link, LinkFailureReason reason)
     {
+        Finish(link, reason);
+        await CloseAsync(link);
+    }
+
+    private void Finish(PendingLink link, LinkFailureReason reason)
+    {
         link.Finish(LinkPhase.Failed, reason, null, null, Now);
+        logger.LogInformation("Link {LinkId} ended: {Reason}", link.Id, reason);
+    }
+
+    private async Task CloseAsync(PendingLink link)
+    {
         if (link.Session is { } session)
         {
             await session.DisposeAsync();
         }
 
         helpers.EndLink(link.AccountId, link.Id);
-        logger.LogInformation("Link {LinkId} ended: {Reason}", link.Id, reason);
+    }
+
+    // The caller holds the link's gate. The link is final from here on; the helper is closed beside it, holding no lock.
+    private void Retire(PendingLink link, ILinkedDeviceLinkSession session, LinkFailureReason reason, bool cancelFirst)
+    {
+        Finish(link, reason);
+        var deviceMayTrail = link.Network == HelperNetwork.WhatsApp
+            && (cancelFirst || reason is LinkFailureReason.Cancelled or LinkFailureReason.Expired);
+        link.Retirement = RetireAsync(link, session, cancelFirst, deviceMayTrail);
+    }
+
+    private async Task RetireAsync(PendingLink link, ILinkedDeviceLinkSession session, bool cancelFirst, bool deviceMayTrail)
+    {
+        try
+        {
+            if (cancelFirst)
+            {
+                await session.CancelAsync();
+                await Task.WhenAny(link.Linked, link.Failed, Pause(LinkedDeviceDefaults.LinkOutcomeWaitSeconds));
+            }
+
+            if (deviceMayTrail && !link.LinkedReported)
+            {
+                await Task.WhenAny(link.Linked, Pause(LinkedDeviceDefaults.TrailingLinkedWaitSeconds));
+            }
+
+            if (link.LinkedReported)
+            {
+                Record(link, await session.UnlinkAsync(CancellationToken.None));
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("Link {LinkId}: the helper could not be closed cleanly ({ExceptionType})", link.Id, exception.GetType().Name);
+        }
+        finally
+        {
+            await CloseAsync(link);
+        }
+    }
+
+    // Ends early, without a fault, when Auditus stops.
+    private Task Pause(int seconds) => Task.Delay(TimeSpan.FromSeconds(seconds), timeProvider, _stopping.Token);
+
+    private void Record(PendingLink link, bool? answer)
+    {
+        link.UnlinkConfirmed = answer == true;
+        if (answer != true)
+        {
+            logger.LogWarning("Link {LinkId}: the network did not confirm the unlink of the new device", link.Id);
+        }
     }
 
     private static bool MethodFits(HelperNetwork network, LinkMethod method, string? phone) =>
@@ -423,6 +500,10 @@ public sealed class LinkedDeviceLinking(
             return owner.Detach(() => owner.CompleteAsync(link, self));
         }
 
-        public Task OnFailedAsync(LinkFailureReason reason) => owner.Detach(() => owner.FailAsync(link, reason, cancelFirst: false));
+        public Task OnFailedAsync(LinkFailureReason reason)
+        {
+            link.MarkFailed();
+            return owner.Detach(() => owner.FailAsync(link, reason, cancelFirst: false));
+        }
     }
 }

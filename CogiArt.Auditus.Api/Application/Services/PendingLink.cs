@@ -27,6 +27,8 @@ public sealed class PendingLink(
     DateTime expiresUtc)
 {
     private bool _linkedReported;
+    private readonly TaskCompletionSource _linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _failed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Guid Id { get; } = id;
 
@@ -72,7 +74,25 @@ public sealed class PendingLink(
 
     public bool LinkedReported => Volatile.Read(ref _linkedReported);
 
-    public void MarkLinked() => Volatile.Write(ref _linkedReported, true);
+    public void MarkLinked()
+    {
+        Volatile.Write(ref _linkedReported, true);
+        _linked.TrySetResult();
+    }
+
+    /// <summary>Completes when the helper has reported the linked device.</summary>
+    public Task Linked => _linked.Task;
+
+    /// <summary>Completes when the helper has reported that the link failed, or has ended without a word.</summary>
+    public Task Failed => _failed.Task;
+
+    public void MarkFailed() => _failed.TrySetResult();
+
+    /// <summary>Whether the network confirmed the unlink of the new device; null while none was asked for.</summary>
+    public bool? UnlinkConfirmed { get; set; }
+
+    /// <summary>The closing of the helper after the link had ended, when it runs beside the link.</summary>
+    public Task? Retirement { get; set; }
 
     public void ShowStep(bool isCode, string linkData, DateTime expiresUtc)
     {
