@@ -18,7 +18,6 @@ namespace CogiArt.Auditus.Api.Application.Services;
 public static class OwnerHandoverMessage
 {
     private const string FirstLine = "cogiart-owner-handover 1\n";
-    private const string LastLineFormat = "\nend {0}\n";
 
     private static readonly JsonWriterOptions Options = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -38,7 +37,7 @@ public static class OwnerHandoverMessage
         [
             .. Encoding.UTF8.GetBytes(FirstLine),
             .. Json(move, number, base32Secret),
-            .. Encoding.UTF8.GetBytes(string.Format(null, LastLineFormat, number)),
+            .. Encoding.UTF8.GetBytes($"\nend {number}\n"),
         ];
         return message.Length <= OwnerHandoverLimits.MessageBytes ? message : null;
     }

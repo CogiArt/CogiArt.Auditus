@@ -37,9 +37,9 @@ public class OwnerMoveCommandLineTests
     private string _marker = null!;
     private string _codeFile = null!;
     private string _keyRing = null!;
-    private StringWriter _output = null!;
-    private StringWriter _error = null!;
-    private MemoryStream _pipe = null!;
+    private string _output = string.Empty;
+    private string _error = string.Empty;
+    private byte[] _written = [];
     private bool _isPipe;
 
     [SetUp]
@@ -83,7 +83,7 @@ public class OwnerMoveCommandLineTests
         {
             OwnerMoveCommandLine.IsRequested(call).ShouldBeTrue();
             (await RunAsync(call)).ShouldBe(OwnerMoveCommandLine.WrongCallExitCode, string.Join(' ', call));
-            _output.ToString().ShouldBeEmpty();
+            _output.ShouldBeEmpty();
         }
 
         (await ReadMarkAsync()).ShouldBe(OwnDoorMarks.MoveRunning);
@@ -97,9 +97,10 @@ public class OwnerMoveCommandLineTests
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(mark, mark is null ? null : number);
 
-        (await RunAsync("--move-state")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+        (await RunAsync("--move-state")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
 
-        Lines().ShouldBe(mark is null ? [$"state={word}"] : [$"state={word}", $"handover={number}"]);
+        string[] expected = mark is null ? [$"state={word}"] : [$"state={word}", $"handover={number}"];
+        Lines().ShouldBe(expected);
     }
 
     [Test]
@@ -117,7 +118,7 @@ public class OwnerMoveCommandLineTests
 
         (await RunAsync("--move-state")).ShouldBe(OwnerMoveCommandLine.FailedExitCode);
 
-        _output.ToString().ShouldBeEmpty();
+        _output.ShouldBeEmpty();
     }
 
     [Test]
@@ -125,8 +126,8 @@ public class OwnerMoveCommandLineTests
     {
         (await RunAsync("--move-begin")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
 
-        _output.ToString().ShouldBeEmpty();
-        _error.ToString().ShouldNotBeEmpty();
+        _output.ShouldBeEmpty();
+        _error.ShouldNotBeEmpty();
         (await ReadMarkAsync()).ShouldBeNull();
     }
 
@@ -147,12 +148,12 @@ public class OwnerMoveCommandLineTests
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
         (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
-        _output.ToString().ShouldBeEmpty();
+        _output.ShouldBeEmpty();
 
         await File.WriteAllTextAsync(_marker, $"{number}\n");
         for (var call = 0; call < 2; call++)
         {
-            (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+            (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
             Lines().ShouldBe(["move-commit=done"]);
         }
 
@@ -166,10 +167,10 @@ public class OwnerMoveCommandLineTests
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
         await File.WriteAllTextAsync(_marker, Unreadable);
         (await RunAsync("--move-abort", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
-        _output.ToString().ShouldBeEmpty();
+        _output.ShouldBeEmpty();
 
         File.Delete(_marker);
-        (await RunAsync("--move-abort", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+        (await RunAsync("--move-abort", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
 
         Lines().ShouldBe(["move-abort=done"]);
         (await ReadMarkAsync()).ShouldBeNull();
@@ -184,7 +185,7 @@ public class OwnerMoveCommandLineTests
 
         foreach (var lost in new[] { "passkeys", "MCP tokens", "colour theme", "language" })
         {
-            _output.ToString().ShouldContain(lost);
+            _output.ShouldContain(lost);
         }
 
         (await ReadMarkAsync()).ShouldBe(OwnDoorMarks.AtHouse);
@@ -200,7 +201,7 @@ public class OwnerMoveCommandLineTests
 
         for (var call = 0; call < 2; call++)
         {
-            (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+            (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
             Lines()[^1].ShouldBe("moved-back=done");
         }
 
@@ -215,7 +216,7 @@ public class OwnerMoveCommandLineTests
     {
         (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
 
-        _output.ToString().ShouldBeEmpty();
+        _output.ShouldBeEmpty();
         (await ReadMarkAsync()).ShouldBeNull();
     }
 
@@ -228,8 +229,8 @@ public class OwnerMoveCommandLineTests
 
         (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
 
-        _output.ToString().ShouldBeEmpty();
-        var text = _error.ToString();
+        _output.ShouldBeEmpty();
+        var text = _error;
         foreach (var part in new[] { "uuidgen", "chown root:root", "chmod 0644", "mv -fT", SignInAtHouseMarker.FilePath, "--move-back --confirm" })
         {
             text.ShouldContain(part);
@@ -239,7 +240,7 @@ public class OwnerMoveCommandLineTests
         File.Exists(_codeFile).ShouldBeTrue();
 
         await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
-        (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+        (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
     }
 
     [Test]
@@ -249,26 +250,26 @@ public class OwnerMoveCommandLineTests
 
         (await RunAsync("--move-export", "--ConnectionStrings:Default=Host=nowhere.invalid")).ShouldBe(OwnerMoveCommandLine.WrongCallExitCode);
 
-        _pipe.Length.ShouldBe(0);
-        _output.ToString().ShouldBeEmpty();
+        _written.Length.ShouldBe(0);
+        _output.ShouldBeEmpty();
     }
 
     [Test]
     public async Task The_export_writes_the_message_only_while_the_move_runs()
     {
         (await RunAsync("--move-export")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
-        _pipe.Length.ShouldBe(0);
+        _written.Length.ShouldBe(0);
 
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
-        (await RunAsync("--move-export")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error.ToString());
+        (await RunAsync("--move-export")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
 
-        var message = Encoding.UTF8.GetString(_pipe.ToArray());
+        var message = Encoding.UTF8.GetString(_written);
         message.ShouldEndWith($"\nend {number}\n");
         message.ShouldContain(Hash);
         message.ShouldContain(CodeHash);
         message.ShouldContain(Secret);
-        (_output.ToString() + _error.ToString()).ShouldBeEmpty();
+        (_output + _error).ShouldBeEmpty();
     }
 
     [Test]
@@ -279,11 +280,11 @@ public class OwnerMoveCommandLineTests
 
         (await RunAsync("--move-export")).ShouldBe(OwnerMoveCommandLine.SecretClosedExitCode);
 
-        _pipe.Length.ShouldBe(0);
-        _output.ToString().ShouldBeEmpty();
+        _written.Length.ShouldBe(0);
+        _output.ShouldBeEmpty();
         foreach (var secret in new[] { Hash, CodeHash, Secret })
         {
-            _error.ToString().ShouldNotContain(secret);
+            _error.ShouldNotContain(secret);
         }
     }
 
@@ -293,14 +294,16 @@ public class OwnerMoveCommandLineTests
         (await RunAsync("--move-state", "--ConnectionStrings:Default=Host=127.0.0.1;Port=1;Password=cli-password-marker"))
             .ShouldBe(OwnerMoveCommandLine.FailedExitCode);
 
-        _output.ToString().ShouldBeEmpty();
-        _error.ToString().ShouldNotContain("cli-password-marker");
-        _error.ToString().ShouldNotContain("127.0.0.1");
+        _output.ShouldBeEmpty();
+        _error.ShouldNotContain("cli-password-marker");
+        _error.ShouldNotContain("127.0.0.1");
     }
 
     private async Task<int> RunAsync(params string[] command)
     {
-        (_output, _error, _pipe) = (new StringWriter(), new StringWriter(), new MemoryStream());
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        using var pipe = new MemoryStream();
         var ownConnection = command.Any(argument => argument.StartsWith("--ConnectionStrings:", StringComparison.Ordinal));
         string[] args =
         [
@@ -309,10 +312,12 @@ public class OwnerMoveCommandLineTests
             $"--{DataProtectionSetup.KeyRingPathKey}={_keyRing}",
             $"--{SetupCodePathKey}={_codeFile}",
         ];
-        return await OwnerMoveCommandLine.RunAsync(args, new OwnerMoveSurroundings(_output, _error, () => _isPipe, () => _pipe, _marker));
+        var exit = await OwnerMoveCommandLine.RunAsync(args, new OwnerMoveSurroundings(output, error, () => _isPipe, () => pipe, _marker));
+        (_output, _error, _written) = (output.ToString(), error.ToString(), pipe.ToArray());
+        return exit;
     }
 
-    private string[] Lines() => _output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+    private string[] Lines() => _output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
     private static async Task<string?> ReadMarkAsync()
     {
