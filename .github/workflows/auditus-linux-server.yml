@@ -2,8 +2,8 @@
 # The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
 # certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
 # server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
-# published API's command --check-key-ring with a certificate made for the run. A run started by hand also runs the job rollback: it
-# publishes the previous release (input old_ref) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
+# published API's command --check-key-ring with a certificate made for the run. A run started by hand, or pushed on a branch other than
+# main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
 name: auditus-linux-server
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         default: 'ae96630a35e0211761b375f134022edbfadb0bd1'
         type: string
   push:
-    branches: [main]
+    branches: [main, feat/server-hosting-mode]
     paths:
       - 'CogiArt.Auditus.Api/**'
       - 'CogiArt.Auditus.Tests/**'
@@ -73,7 +73,7 @@ jobs:
           [[ "$(check "$work/missing.pfx")" == "no" ]]
           [[ -z "$(ls -A "$work/keyring")" ]]
   rollback:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -91,7 +91,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-          ref: ${{ inputs.old_ref }}
+          ref: ${{ inputs.old_ref || 'ae96630a35e0211761b375f134022edbfadb0bd1' }}
           path: old
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
