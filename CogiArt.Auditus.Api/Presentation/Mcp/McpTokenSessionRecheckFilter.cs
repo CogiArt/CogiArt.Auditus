@@ -2,6 +2,7 @@
 
 using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Presentation.Security;
@@ -12,9 +13,9 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// <summary>
 /// Around creating an access token, which the library stores without looking at the session again: the credential version is read
 /// before, and after the token is stored the asking session and the version are read again from the database. When the session ended
-/// or the version moved in between, exactly that token is deleted and not answered: 401 for an ended session, else 409. No lock is
-/// needed: the token row refers to the owner row, so it is stored before a reset takes that row's lock, and the reset deletes it, or
-/// after the reset committed, and then this second read sees it.
+/// or the version moved in between, exactly that token is deleted and not answered: 401 for an ended session, else
+/// <see cref="AccessDataMovedException"/>. No lock is needed: the token row refers to the owner row, so it is stored before a reset
+/// takes that row's lock, and the reset deletes it, or after the reset committed, and then this second read sees it.
 /// </summary>
 public sealed class McpTokenSessionRecheckFilter : IEndpointFilter
 {
@@ -39,7 +40,7 @@ public sealed class McpTokenSessionRecheckFilter : IEndpointFilter
         }
 
         await database.Set<McpAccessToken>().Where(token => token.Id == created.Id).ExecuteDeleteAsync(CancellationToken.None);
-        return active ? Results.Problem(statusCode: StatusCodes.Status409Conflict) : Results.Unauthorized();
+        return active ? throw new AccessDataMovedException() : Results.Unauthorized();
     }
 
     private static Task<long> ReadVersionAsync(AuditusDbContext database, CancellationToken cancellationToken) =>
