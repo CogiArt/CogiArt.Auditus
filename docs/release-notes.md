@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Zurücksetzen und "überall abmelden" laufen auch gleichzeitig durch
+
+- Für dich: Setzt du Auditus auf dem Rechner zurück, während gerade "überall abmelden" läuft, werden beide fertig.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: both resets (`--reset-owner` and `reset-password.ps1`) lock the owner row first in their transaction, the same order as
+  every change that ends sessions. No migration.
+
 ### 2026-12-24: Eine laufende Anmeldung gilt nur für den Stand der Zugangsdaten, mit dem sie begonnen hat
 
 - Für dich: Meldest du dich überall ab, änderst du das Passwort, schaltest du die Authenticator-App ein oder aus oder entfernst du
