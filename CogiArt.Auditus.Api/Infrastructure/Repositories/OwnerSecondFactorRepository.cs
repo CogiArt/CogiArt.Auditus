@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// Stores the second factor of the owner. Accepting a step and using a recovery code are single conditional updates; enabling, disabling
 /// and replacing run in one transaction that updates the owner row first, so they hold its row lock (the same lock a new session takes)
 /// until the commit. Enabling, disabling and new recovery codes are written only for an active acting session and the read version
-/// (<see cref="ActingSessionLock"/>) and raise the credential version of the owner; new recovery codes end no session.
+/// (<see cref="ActingSessionLock"/>) and raise the credential version of the owner; new recovery codes end no session. Every one of
+/// these writes, and the use of a recovery code, carries <see cref="OwnDoor.OpenRow"/> on that row, so nothing is written once the own
+/// door is closed.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwnerSecondFactorRepository
@@ -23,6 +26,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount
                 && owner.TotpEnrolledUtc != null
                 && (owner.TotpLastStep == null || owner.TotpLastStep < step))
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.TotpLastStep, step), cancellationToken) == 1;
 
     public async Task<bool> EnableTotpAsync(
@@ -42,6 +46,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
 
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(owner => owner.ProtectedTotpSecret, protectedSecret)
@@ -74,6 +79,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
 
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount && owner.TotpEnrolledUtc != null)
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(owner => owner.ProtectedTotpSecret, (string?)null)
@@ -108,6 +114,7 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
 
         var locked = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount && (!requireTotp || owner.TotpEnrolledUtc != null))
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         if (locked != 1)
         {
@@ -122,10 +129,24 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
     public async Task<IReadOnlyList<OwnerRecoveryCode>> ListUnusedRecoveryCodesAsync(CancellationToken cancellationToken) =>
         await context.OwnerRecoveryCodes.AsNoTracking().Where(code => code.UsedUtc == null).ToListAsync(cancellationToken);
 
-    public async Task<bool> TryUseRecoveryCodeAsync(Guid id, DateTime usedUtc, CancellationToken cancellationToken) =>
-        await context.OwnerRecoveryCodes
+    public async Task<bool> TryUseRecoveryCodeAsync(Guid id, DateTime usedUtc, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var locked = await context.OwnerAccounts
+            .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+            .Where(OwnDoor.OpenRow)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion), cancellationToken);
+        if (locked != 1)
+        {
+            return false;
+        }
+
+        var used = await context.OwnerRecoveryCodes
             .Where(code => code.Id == id && code.UsedUtc == null)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(code => code.UsedUtc, usedUtc), cancellationToken) == 1;
+            .ExecuteUpdateAsync(setters => setters.SetProperty(code => code.UsedUtc, usedUtc), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return used == 1;
+    }
 
     private async Task WriteRecoveryCodesAsync(IReadOnlyList<OwnerRecoveryCode> recoveryCodes, CancellationToken cancellationToken)
     {

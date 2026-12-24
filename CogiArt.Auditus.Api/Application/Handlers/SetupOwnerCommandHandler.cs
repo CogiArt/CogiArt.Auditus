@@ -60,7 +60,7 @@ public sealed class SetupOwnerCommandHandler(
 {
     public async Task<SetupOwnerOutcome> Handle(SetupOwnerCommand request, CancellationToken cancellationToken)
     {
-        if (await repository.FindAsync(cancellationToken) is not null)
+        if (!OwnDoor.AllowsSetup(await repository.FindAsync(cancellationToken)))
         {
             logger.LogWarning("Owner setup refused: an owner exists already");
             return new SetupOwnerOutcome(SetupOwnerResult.AlreadyExists, null);

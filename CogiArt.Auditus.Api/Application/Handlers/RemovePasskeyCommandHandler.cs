@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -14,7 +15,8 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// signed-in session; the asking one stays. Removing the last passkey is allowed while the owner has the authenticator app (the UI warns);
 /// an owner without it (the setup chose a passkey, owner decision 2026-12-07) keeps at least one trusted passkey, else the internet mode
 /// would have no second way in (<see cref="PasskeyResult.LastWayIn"/>, checked before an announcement and again under the lock of the
-/// owner row when the removal is done). Written to the sign-in log as
+/// owner row when the removal is done). While the own door is closed (<see cref="OwnDoor"/>) the app is no way in, so one trusted passkey
+/// stays. Written to the sign-in log as
 /// <see cref="SignInEventKind.PasskeyRemoved"/>. From a restricted session (recovery way) the removal of a known passkey is announced and
 /// done only once released (<see cref="RecoveryRestrictionGate"/>).
 /// </summary>
@@ -47,8 +49,7 @@ public sealed class RemovePasskeyCommandHandler(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
-        var keepOneTrusted = !owner.HasTotp;
-        if (keepOneTrusted && !stored.Any(passkey => passkey.Id != request.Id && passkey.IsTrustedAt(now)))
+        if (!OwnDoor.AppIsWayIn(owner) && !stored.Any(passkey => passkey.Id != request.Id && passkey.IsTrustedAt(now)))
         {
             logger.LogWarning("Passkey removal refused: it is the last way in besides the password");
             return new PasskeyOutcome(PasskeyResult.LastWayIn);
@@ -61,8 +62,7 @@ public sealed class RemovePasskeyCommandHandler(
             return new PasskeyOutcome(PasskeyResult.Announced, EffectiveUtc: effectiveUtc);
         }
 
-        var removal = await passkeys.RemoveAsync(
-            request.Id, now, request.SessionId, owner.CredentialVersion, cancellationToken);
+        var removal = await passkeys.RemoveAsync(request.Id, now, request.SessionId, owner.CredentialVersion, cancellationToken);
         if (removal != PasskeyRemoval.Removed)
         {
             return new PasskeyOutcome(removal switch

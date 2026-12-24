@@ -47,7 +47,7 @@ public sealed class CancelPendingChangesWithCodeCommandHandler(
         }
 
         var owner = await owners.FindAsync(cancellationToken);
-        if (owner is null || !owner.HasTotp)
+        if (owner is null || !OwnDoor.IsOpen(owner) || !owner.HasTotp)
         {
             return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }
@@ -64,6 +64,11 @@ public sealed class CancelPendingChangesWithCodeCommandHandler(
         var step = secondFactor.MatchTotp(owner, request.Code, now);
         if (step is null || !await factors.TryAcceptTotpStepAsync(step.Value, cancellationToken))
         {
+            if (step is not null && await owners.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current))
+            {
+                return new SecondFactorOutcome(SecondFactorResult.NotPossible);
+            }
+
             logger.LogWarning("Cancel of the recovery way refused: wrong code");
             await events.RecordFailureAsync(SignInEventKind.PendingChangesCancelled, null, request.Device, null, reservation);
             return new SecondFactorOutcome(SecondFactorResult.Refused);

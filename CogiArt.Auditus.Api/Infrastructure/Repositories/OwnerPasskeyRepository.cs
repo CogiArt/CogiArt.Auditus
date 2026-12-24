@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,8 +19,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// one conditional update on its counter. A removal runs in one transaction that first locks the owner row and checks the acting session and the read version
 /// (<see cref="ActingSessionLock"/>), then raises the credential version, deletes the row and revokes every other active session; a
 /// removal that deletes nothing is rolled back.
-/// For an owner without the authenticator it keeps the last trusted passkey, and the row lock keeps two parallel removals from leaving
-/// the internet mode without a second way in.
+/// Whether the last trusted passkey must stay is decided on the owner row read after that lock (<see cref="OwnDoor.AppIsWayIn"/>), so
+/// an app removed or a door closed meanwhile counts, and two parallel removals never leave the internet mode without a second way in.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPasskeyRepository
@@ -103,7 +104,9 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
-        if (!await context.OwnerAccounts.AnyAsync(owner => owner.TotpEnrolledUtc != null, cancellationToken))
+        var owner = await context.OwnerAccounts.AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == SingleRowIds.OwnerAccount, cancellationToken);
+        if (!OwnDoor.AppIsWayIn(owner))
         {
             var othersTrusted = await context.OwnerPasskeys.AnyAsync(
                 passkey => passkey.Id != id && (passkey.UntrustedUntilUtc == null || passkey.UntrustedUntilUtc <= removedUtc),

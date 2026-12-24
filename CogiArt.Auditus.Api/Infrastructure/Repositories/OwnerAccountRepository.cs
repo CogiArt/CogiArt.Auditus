@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -13,7 +14,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// Stores the single owner row. The fixed primary key turns a second insert into a unique violation, which is reported as false. A
 /// password change updates the row, raising its credential version (which holds its row lock until the commit), and revokes every other
 /// session in one transaction, so a sign-in that locks the row to add its session either comes first and is revoked, or sees the new
-/// number. It is written only for an active acting session and the read version (<see cref="ActingSessionLock"/>). A re-hash of the same password leaves the number as it is.
+/// number. It is written only for an active acting session and the read version (<see cref="ActingSessionLock"/>). A re-hash of the same
+/// password leaves the number as it is. Neither writes anything once the own door is closed (<see cref="OwnDoor.OpenRow"/>).
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAccountRepository
@@ -77,6 +79,7 @@ public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAcc
 
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(owner => owner.PasswordHash, passwordHash)
@@ -99,5 +102,6 @@ public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAcc
     public async Task<bool> SavePasswordHashAsync(string verifiedPasswordHash, string passwordHash, CancellationToken cancellationToken) =>
         await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount && owner.PasswordHash == verifiedPasswordHash)
+            .Where(OwnDoor.OpenRow)
             .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.PasswordHash, passwordHash), cancellationToken) == 1;
 }

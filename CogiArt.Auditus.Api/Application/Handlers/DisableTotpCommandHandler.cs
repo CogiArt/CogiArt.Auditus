@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using Microsoft.Extensions.Options;
 
@@ -43,7 +44,7 @@ public sealed class DisableTotpCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
-        if (!owner.HasTotp || deployment.Value.IsInternet)
+        if (!OwnDoor.IsOpen(owner) || !owner.HasTotp || deployment.Value.IsInternet)
         {
             return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }
@@ -64,7 +65,9 @@ public sealed class DisableTotpCommandHandler(
 
         if (!await factors.DisableTotpAsync(now, request.SessionId, owner.CredentialVersion, cancellationToken))
         {
-            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+            return await repository.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current)
+                ? new SecondFactorOutcome(SecondFactorResult.NotPossible)
+                : new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
         logger.LogInformation("Authenticator removed, other sessions ended");

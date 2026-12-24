@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Application.Services;
@@ -13,8 +14,8 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// code file that was left over (a delete that failed after the setup, a restored copy). In the internet mode only, an owner with neither a
 /// confirmed authenticator nor a passkey stops the start (login design §10.1: the internet mode never signs in on the password alone, so a
 /// second way in must exist; since the owner decision 2026-12-07 the setup sets up either the authenticator app or a passkey). Such an
-/// owner comes from the local mode: set up the authenticator there first, or reset the owner and set up again. The local mode without
-/// <c>RequireSetupCode</c> does nothing here.
+/// owner comes from the local mode: set up the authenticator there first, or reset the owner and set up again. An owner row whose own door
+/// is closed (<see cref="OwnDoor"/>) does not stop the start. The local mode without <c>RequireSetupCode</c> does nothing here.
 /// </summary>
 /// <param name="owners">Reads whether an owner exists</param>
 /// <param name="passkeys">Reads whether the owner has a passkey</param>
@@ -34,7 +35,7 @@ public sealed class OwnerStartup(
         }
 
         var owner = await owners.FindAsync(cancellationToken);
-        if (owner is null)
+        if (OwnDoor.AllowsSetup(owner))
         {
             setupCode.Issue();
             return;
@@ -42,7 +43,7 @@ public sealed class OwnerStartup(
 
         setupCode.Retire();
 
-        if (options.Value.IsInternet && !owner.HasTotp && (await passkeys.ListAsync(cancellationToken)).Count == 0)
+        if (options.Value.IsInternet && OwnDoor.IsOpen(owner) && !owner.HasTotp && (await passkeys.ListAsync(cancellationToken)).Count == 0)
         {
             throw new InvalidOperationException(OwnerWithoutSecondFactorProblem);
         }

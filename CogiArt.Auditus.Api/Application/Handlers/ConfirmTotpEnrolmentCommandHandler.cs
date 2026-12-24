@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -40,6 +41,11 @@ public sealed class ConfirmTotpEnrolmentCommandHandler(
         if (owner is null)
         {
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+        }
+
+        if (!OwnDoor.IsOpen(owner))
+        {
+            return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }
 
         var key = PendingTotpEnrolmentKeys.ForSession(request.SessionId);
@@ -80,7 +86,9 @@ public sealed class ConfirmTotpEnrolmentCommandHandler(
                 secondFactor.Protect(enrolment.Base32Secret), step.Value, now, codes.Rows, request.SessionId, owner.CredentialVersion,
                 cancellationToken))
         {
-            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+            return await repository.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current)
+                ? new SecondFactorOutcome(SecondFactorResult.NotPossible)
+                : new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
         logger.LogInformation("Authenticator set up, other sessions ended");

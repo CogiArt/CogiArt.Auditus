@@ -44,6 +44,11 @@ public sealed class StepUpOwnerCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
+        if (!OwnDoor.IsOpen(owner))
+        {
+            return new SecondFactorOutcome(SecondFactorResult.NotPossible);
+        }
+
         var needsCode = owner.HasTotp || deployment.Value.IsInternet;
         if (needsCode && request.TotpCode is null)
         {

@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -36,6 +37,11 @@ public sealed class StartTotpEnrolmentCommandHandler(
         if (owner is null)
         {
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+        }
+
+        if (!OwnDoor.IsOpen(owner))
+        {
+            return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }
 
         var now = time.GetUtcNow().UtcDateTime;

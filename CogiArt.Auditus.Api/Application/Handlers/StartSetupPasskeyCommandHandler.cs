@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using Microsoft.Extensions.Options;
 
@@ -37,7 +38,7 @@ public sealed class StartSetupPasskeyCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }
 
-        if (await repository.FindAsync(cancellationToken) is not null)
+        if (!OwnDoor.AllowsSetup(await repository.FindAsync(cancellationToken)))
         {
             return new SecondFactorOutcome(SecondFactorResult.AlreadyExists);
         }

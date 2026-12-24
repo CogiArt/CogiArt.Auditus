@@ -17,6 +17,8 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// Signs the owner in with one request that carries everything (login design §7.1): the password, and the authenticator code or a
 /// recovery code when the owner has an authenticator. There is no step in between that could tell whether the password alone was
 /// right, so a wrong password and a wrong code give the same answer. The ways:
+/// While the own door is closed (<see cref="OwnDoor"/>) every attempt gets the answer of a wrong password, before anything is counted or
+/// checked.
 /// <list type="bullet">
 /// <item>Password with authenticator code (<see cref="OwnerAuthMethod.PasswordTotp"/>): counted on the password way
 /// (<see cref="AuthThrottleCounters.ForPassword"/>) before anything is checked; both parts are always checked; the code's time step is
@@ -76,6 +78,12 @@ public sealed class LoginOwnerCommandHandler(
         if (owner is null)
         {
             return new OwnerLoginOutcome(OwnerLoginResult.SetupRequired, null, null);
+        }
+
+        if (!OwnDoor.IsOpen(owner))
+        {
+            logger.LogWarning("Owner sign-in refused: the own door is closed");
+            return Refused;
         }
 
         var codeGiven = request.TotpCode is not null || request.RecoveryCode is not null;

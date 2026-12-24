@@ -13,9 +13,10 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// authenticator, new recovery codes): the attempt is counted on the step-up brake of the session before anything is checked
 /// (<see cref="AuthThrottleCounters.ForStepUp"/>), a locked brake refuses it, then the other secret (if any) and the code are checked
 /// and the code's time step is stored atomically, so a code is used once. A refusal is logged by kind and written to the sign-in log; a
-/// success clears the brake of the session.
+/// success clears the brake of the session. A code whose step was not stored because the own door was closed meanwhile is answered
+/// with <see cref="SecondFactorResult.NotPossible"/>, as by a closed door.
 /// </summary>
-/// <param name="owners">The owner row</param>
+/// <param name="owners">Tells a code that was not stored because the own door was closed meanwhile from a used one</param>
 /// <param name="secondFactor">Checks the code</param>
 /// <param name="factors">Stores the accepted step</param>
 /// <param name="throttle">The persistent brake</param>
@@ -32,8 +33,8 @@ public sealed class StepUpCodeCheck(
     /// <param name="owner">The owner row with its authenticator</param>
     /// <param name="attempt">The change, its code and the other secret</param>
     /// <param name="nowUtc">The moment of the attempt</param>
-    /// <returns>Null when the check passed; otherwise the refusal (<see cref="SecondFactorResult.Locked"/> or
-    /// <see cref="SecondFactorResult.Refused"/>)</returns>
+    /// <returns>Null when the check passed; otherwise the refusal (<see cref="SecondFactorResult.Locked"/>,
+    /// <see cref="SecondFactorResult.Refused"/> or <see cref="SecondFactorResult.NotPossible"/>)</returns>
     public async Task<SecondFactorOutcome?> CheckAsync(
         OwnerAccount owner, StepUpCodeAttempt attempt, DateTime nowUtc, CancellationToken cancellationToken)
     {
@@ -51,6 +52,11 @@ public sealed class StepUpCodeCheck(
             || (otherRight && step is not null && await factors.TryAcceptTotpStepAsync(step.Value, cancellationToken));
         if (!otherRight || !codeRight)
         {
+            if (otherRight && step is not null && await owners.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current))
+            {
+                return new SecondFactorOutcome(SecondFactorResult.NotPossible);
+            }
+
             logger.LogWarning("{Kind} refused: wrong password or code", attempt.Kind);
             await events.RecordFailureAsync(attempt.Kind, MethodOf(attempt), attempt.Device, attempt.SessionId, reservation);
             return new SecondFactorOutcome(SecondFactorResult.Refused);

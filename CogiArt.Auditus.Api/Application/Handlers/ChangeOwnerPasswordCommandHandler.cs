@@ -43,6 +43,12 @@ public sealed class ChangeOwnerPasswordCommandHandler(
             return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.SetupRequired, null);
         }
 
+        if (!OwnDoor.IsOpen(owner))
+        {
+            logger.LogWarning("Owner password change refused: the own door is closed");
+            return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.WrongPassword, null);
+        }
+
         var counters = AuthThrottleCounters.ForPasswordChange(request.CurrentSessionId);
         var reservation = await throttle.ReserveAsync(counters, clock.UtcNow, cancellationToken);
         if (reservation.RetryAfter is { } retryAfter)
@@ -70,7 +76,9 @@ public sealed class ChangeOwnerPasswordCommandHandler(
         if (!await repository.SavePasswordAsync(
                 hasher.Hash(request.NewPassword), clock.UtcNow, request.CurrentSessionId, owner.CredentialVersion, cancellationToken))
         {
-            return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.SetupRequired, null);
+            return await repository.FindAsync(cancellationToken) is { } current && !OwnDoor.IsOpen(current)
+                ? new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.WrongPassword, null)
+                : new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.SetupRequired, null);
         }
 
         logger.LogInformation("Owner password changed, other sessions ended");
