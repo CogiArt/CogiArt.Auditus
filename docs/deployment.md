@@ -185,6 +185,13 @@ Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restore
 caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
 
+**Derived sessions** (opened by a sign-in at another app) mean nothing to a release that does not know them; it would take them for
+ordinary ones. A release that knows them has the line `derived-sessions 1` in `RELEASE`; no release has it yet. Before
+`auditus-install-release` switches from such a release to one without the line (`--rollback`, the switch back after a failed check, an
+older archive), it stops `auditus-api` and ends them in the database. When the database refuses, nothing is switched and `auditus-api`
+stays stopped: repair the database and run the command again. The script on the server must be renewed (see "One server script at a
+time") before the first delivery of a release with the line. A switch by hand, without the script, ends nothing.
+
 **Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
 the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back
 the previous release has to keep running on the new database.

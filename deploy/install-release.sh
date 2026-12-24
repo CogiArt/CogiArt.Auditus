@@ -16,7 +16,10 @@
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
 # names the command. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses
 # at once and changes nothing. While /etc/auditus/sign-in-at-house exists it switches (also with --rollback) only to a release whose
-# deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release from before the unix socket does not start with the settings
+# deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release that knows derived sessions (opened by a sign-in at another app)
+# says so with a line "derived-sessions" in RELEASE. Before every switch from such a release to one without that line (--rollback, the
+# switch back after a failed check, an older archive) it stops auditus-api and ends the derived sessions in the database, because the
+# other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
 # Usage (as root): auditus-install-release <archive.tar.gz> | --rollback
@@ -35,6 +38,7 @@ readonly default_setup_code_file="/var/lib/auditus/setup-code.txt"
 readonly setup_link="/usr/local/sbin/auditus-setup-link"
 readonly sign_in_marker="/etc/auditus/sign-in-at-house"
 readonly sign_in_word="owner-mark"
+readonly derived_sessions_line="derived-sessions"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 
@@ -112,12 +116,50 @@ refuse_unmarked() {
   exit 1
 }
 
+knows_derived_sessions() { grep -q "^$derived_sessions_line " "$1/RELEASE" 2>/dev/null; }
+
+# The number is the stored value of the sign-in method of a derived session. A database without the table or a column has none.
+derived_sessions_sql() {
+  cat <<'SQL'
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM pg_attribute
+      WHERE attrelid = to_regclass('public.owner_session') AND attname IN ('auth_method', 'revoked_utc') AND NOT attisdropped) = 2 THEN
+    UPDATE public.owner_session SET revoked_utc = now() WHERE auth_method = 4 AND revoked_utc IS NULL;
+  END IF;
+END
+$$;
+SQL
+}
+
+# Called before the link changes: a failure leaves the release in place that knows these sessions, and the next call tries again.
+end_derived_sessions_before() {
+  local left
+  ! knows_derived_sessions "$1" || return 0
+  [[ -e "$current" || -L "$current" ]] || return 0
+  left="$(readlink -e "$current" || true)"
+  # A release that cannot be read counts as one that knows them.
+  if [[ -f "$left/RELEASE" ]] && ! knows_derived_sessions "$left"; then
+    return 0
+  fi
+  if ! systemctl stop auditus-api; then
+    echo "auditus-api does not stop; nothing was switched to $(basename "$1"). See journalctl -u auditus-api." >&2
+    exit 1
+  fi
+  if ! (cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' \
+      psql -X -v ON_ERROR_STOP=1 -q -d auditus -c "$(derived_sessions_sql)"); then
+    echo "The derived sessions could not be ended in the database; nothing was switched to $(basename "$1") and auditus-api stays stopped. Repair the database, then run auditus-install-release again (--rollback for an installed release)." >&2
+    exit 1
+  fi
+}
+
 previous="$(readlink -e "$current" 2>/dev/null || true)"
 
 if [[ "${1:-}" == "--rollback" ]]; then
   target="$(for folder in $(ls -1dt "$releases"/auditus-*); do if [[ "$folder" != "$previous" && -f "$folder/release.env" ]]; then echo "$folder"; break; fi; done)"
   [[ -n "$target" ]] || { echo "No other release to roll back to." >&2; exit 1; }
   knows_sign_in_marker "$target" || refuse_unmarked "$target"
+  end_derived_sessions_before "$target"
   switch_to "$target"
   restart_services
   healthy || { echo "Rolled back to $(basename "$target"), but the health check fails." >&2; exit 1; }
@@ -178,6 +220,7 @@ if grep -q '^keyring-check ' "$target/RELEASE"; then
   esac
 fi
 
+end_derived_sessions_before "$target"
 trap - EXIT
 switch_to "$target"
 restart_services
@@ -186,6 +229,7 @@ if ! healthy; then
   # No marker check: this only returns to the release that was just running, and the marker file is only ever written by the handover
   # script, which first requires an installed release that carries owner-mark.
   if [[ -n "$previous" && -d "$previous" ]]; then
+    end_derived_sessions_before "$previous"
     switch_to "$previous"
     restart_services
     echo "Switched back to $(basename "$previous")." >&2
