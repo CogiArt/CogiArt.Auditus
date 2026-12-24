@@ -12,12 +12,15 @@
  * Inside the client shell every window but the input bar shows the bar's assistant turn (assistantTurnServiceFactory), and the
  * windows keep their sign-in in step (AssistantSessionSyncService).
  * Before the router starts, the setup code of a setup link leaves the address (SetupLinkCodeService).
+ * A page or a library text file that cannot be loaded (after an update the old file names are gone) makes the library load the page
+ * in full (kcReloadOnChunkError, kcReloadOnCatalogueError).
  */
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideCogiArtCommon } from '@cogiart/common/core';
 import { LanguageService } from '@cogiart/common/language';
+import { kcReloadOnCatalogueError, kcReloadOnChunkError } from '@cogiart/common/reload';
 import { ThemeService } from '@cogiart/common/theme';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { BUILD_INFO_VALUE } from '../build-info';
@@ -37,7 +40,7 @@ import { recoveryWayInterceptor } from './presentation/shared/recovery-way/recov
 import { freshSignInInterceptor } from './presentation/shared/step-up-dialog/fresh-sign-in.interceptor';
 
 const createTranslateLoader = (): TranslateLoader =>
-  kcTranslateLoader(new AuditusTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey));
+  kcTranslateLoader(new AuditusTranslateLoader(inject(HttpClient), BUILD_INFO_VALUE.buildKey), undefined, kcReloadOnCatalogueError());
 
 const notificationLanguageHooks = (): KcLanguageHooks => {
   const notificationLanguage = inject(OwnerNotificationLanguageSyncService);
@@ -51,7 +54,7 @@ const speechSettingsOpener = (): (() => void) => {
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(kcReloadOnChunkError)),
     provideHttpClient(
       withInterceptors([
         auditusRequestInterceptor,
