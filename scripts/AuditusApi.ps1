@@ -49,6 +49,10 @@ function Invoke-AuditusApi {
     $client.Timeout = [TimeSpan]::FromSeconds($TimeoutSeconds)
     $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($Method), "$($script:AuditusBaseUrl)$Path")
     $null = $request.Headers.TryAddWithoutValidation($script:AuditusGuardHeaderName, $script:AuditusGuardHeaderValue)
+    if ($Method -in 'POST', 'PUT', 'DELETE') {
+        $origin = [uri]::new($script:AuditusBaseUrl).GetLeftPart([System.UriPartial]::Authority)
+        $null = $request.Headers.TryAddWithoutValidation('Origin', $origin)
+    }
 
     try {
         if ($Body -or $SecretFields) {
