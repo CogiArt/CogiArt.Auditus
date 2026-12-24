@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Wiederherstellen auf dem Server: eine Sperre, eine Sicherung davor, sauberes Abbrechen
+
+- Für dich: `auditus-restore` sichert zuerst den jetzigen Stand, läuft nie neben einem anderen Server-Skript und stellt auch nach
+  einem Abbruch den vorherigen Stand wieder her. Solange eine Wiederherstellung offen ist, schreibt und löscht die Sicherung nichts.
+  Am Ende nennt das Skript auch Passkeys und Authenticator-App zum Prüfen.
+- Technical: scripts and docs; `auditus-backup` and `auditus-restore` are delivered by hand (docs/deployment.md).
+
 ### 2026-12-24: Ein Verbindungscode gilt nur, solange die Anmeldung zählt
 
 - Für dich: Wird die Anmeldung während des Erstellens beendet, bekommst du keinen Code; erstelle nach der Anmeldung einen neuen.
