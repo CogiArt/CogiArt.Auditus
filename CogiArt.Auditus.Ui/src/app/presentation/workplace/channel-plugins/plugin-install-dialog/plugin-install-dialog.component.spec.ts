@@ -1,13 +1,18 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { provideHttpClient } from '@angular/common/http';
+import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { of } from 'rxjs';
+import { FRESH_SIGN_IN_HEADER, FRESH_SIGN_IN_REQUIRED } from '../../../../domain/constants/fresh-sign-in.constants';
 import { ChannelPluginPreview } from '../../../../domain/models/channel-plugins/channel-plugin-preview.interface';
 import { answerChannelPluginReads, pluginOf, textOfBlob, zipFileOf, zipTextFileOf } from '../../../../testing/channel-plugins.testing';
 import { settle, textOf } from '../../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
+import { freshSignInInterceptor } from '../../../shared/step-up-dialog/fresh-sign-in.interceptor';
+import { StepUpDialogService } from '../../../shared/step-up-dialog/step-up-dialog.service';
 import { PluginInstallDialogComponent } from './plugin-install-dialog.component';
 import { pressEnter } from '@cogiart/common/core/refuse-held-key/press-keys.testing';
 
@@ -42,11 +47,21 @@ describe('PluginInstallDialogComponent', () => {
   let http: HttpTestingController;
   let activeModal: { close: ReturnType<typeof vi.fn>; dismiss: ReturnType<typeof vi.fn> };
 
-  const open = async (file: Blob = zipTextFileOf(ZIP_TEXT)): Promise<void> => {
+  const open = async (
+    file: Blob = zipTextFileOf(ZIP_TEXT),
+    interceptors: HttpInterceptorFn[] = [],
+    extraProviders: Provider[] = [],
+  ): Promise<void> => {
     activeModal = { close: vi.fn(), dismiss: vi.fn() };
     TestBed.configureTestingModule({
       imports: [PluginInstallDialogComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: NgbActiveModal, useValue: activeModal }, englishTranslation()],
+      providers: [
+        provideHttpClient(withInterceptors(interceptors)),
+        provideHttpClientTesting(),
+        { provide: NgbActiveModal, useValue: activeModal },
+        englishTranslation(),
+        ...extraProviders,
+      ],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
@@ -166,6 +181,26 @@ describe('PluginInstallDialogComponent', () => {
     again.flush({ id: 'example.lemmy', version: '1.2.0' }, { status: 201, statusText: 'Created' });
     await settle(fixture);
     expect(activeModal.close).toHaveBeenCalledWith({ name: 'Lemmy', updated: false });
+  });
+
+  it('after a cancelled confirmation dialog asks for the confirmation again and sends nothing on its own', async () => {
+    const confirmDialog = vi.fn(() => of(false));
+    await open(zipTextFileOf(ZIP_TEXT), [freshSignInInterceptor], [{ provide: StepUpDialogService, useValue: { confirm: confirmDialog } }]);
+    previewRequest().flush(previewOf());
+    await settle(fixture);
+    el<HTMLButtonElement>('#plugin-install-confirm').click();
+    await settle(fixture);
+
+    http
+      .expectOne((candidate) => candidate.method === 'POST' && candidate.url === INSTALL_URL)
+      .flush(null, { status: 403, statusText: 'Forbidden', headers: { [FRESH_SIGN_IN_HEADER]: FRESH_SIGN_IN_REQUIRED } });
+    await settle(fixture);
+
+    expect(confirmDialog).toHaveBeenCalledOnce();
+    http.expectNone({ method: 'POST', url: INSTALL_URL });
+    expect(textOf(el('#plugin-install-error'))).toContain('fresh sign-in');
+    expect(el<HTMLButtonElement>('#plugin-install-confirm').disabled).toBe(false);
+    expect(activeModal.close).not.toHaveBeenCalled();
   });
 
   it('names the installed package it compared with, and previews the same bytes again when that package changed meanwhile', async () => {

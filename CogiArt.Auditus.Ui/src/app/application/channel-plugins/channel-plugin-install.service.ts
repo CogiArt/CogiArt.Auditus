@@ -7,7 +7,7 @@
  * package the preview compared with, so the API installs what the owner saw over what the owner saw installed. When the installed
  * package changed in the meantime (409), the preview is asked again from the same bytes and says so; nothing is installed. A refusal becomes the i18n key of its fixed reason code (never a text of the plugin), or of the HTTP status; a 401 sets
  * sessionEnded and no text. An install needs a fresh sign-in: the fresh sign-in interceptor asks for it and sends the same bytes again;
- * when the owner cancels that, the 403 keeps the bytes and the preview, so the owner can confirm again without choosing the file anew.
+ * when the owner cancels that, the service keeps the bytes and the preview, so the owner can confirm again without choosing the file anew.
  * One request at a time; an installed plugin is never sent again. After an install the shared plugin list is read again. Provided by
  * the preview dialog.
  * @param phase - Where the steps stand
