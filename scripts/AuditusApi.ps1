@@ -24,6 +24,8 @@ $script:AuditusMicrosoftAuthKind = 'MicrosoftOAuth'
 $script:AuditusSignInRequiredError = 'SignInRequired'
 $script:AuditusCookies = [System.Net.CookieContainer]::new()
 $script:AuditusSessionPath = '/api/session'
+$script:AuditusFreshSignInHeaderName = 'X-Auditus-Fresh-Sign-In'
+$script:AuditusFreshSignInPassword = 'required'
 $script:AuditusLoginAttempts = 3
 $script:AuditusSecondsPerMinute = 60
 
@@ -37,7 +39,7 @@ function Invoke-AuditusApi {
         [switch]$Heartbeat
     )
 
-    $outcome = [pscustomobject]@{ Success = $false; StatusCode = 0; Failure = $null; Data = $null; RetryAfterSeconds = 0 }
+    $outcome = [pscustomobject]@{ Success = $false; StatusCode = 0; Failure = $null; Data = $null; RetryAfterSeconds = 0; FreshSignIn = $null }
 
     $handler = [System.Net.Http.HttpClientHandler]::new()
     $handler.UseProxy = $false
@@ -74,6 +76,8 @@ function Invoke-AuditusApi {
         $response = $task.Result
         $outcome.StatusCode = [int]$response.StatusCode
         $outcome.Success = $response.IsSuccessStatusCode
+        $freshMark = [string[]]@()
+        if ($response.Headers.TryGetValues($script:AuditusFreshSignInHeaderName, [ref]$freshMark)) { $outcome.FreshSignIn = @($freshMark)[0] }
         if ($null -ne $response.Headers.RetryAfter -and $null -ne $response.Headers.RetryAfter.Delta) {
             $outcome.RetryAfterSeconds = [int][Math]::Ceiling($response.Headers.RetryAfter.Delta.TotalSeconds)
         }
@@ -145,6 +149,10 @@ function Get-AuditusFailureText {
     }
     if ($Messages.ContainsKey($code)) { return "Fehler (Status $code): $($Messages[$code])" }
 
+    if ($code -eq 403 -and $Response.FreshSignIn) {
+        return "Fehler (Status $code): Diese Änderung verlangt eine Anmeldung aus den letzten 15 Minuten. Starte das Skript noch einmal und führe den Schritt gleich nach der Anmeldung aus, oder mache die Änderung im Browser und bestätige dort die Anmeldung."
+    }
+
     $common = switch ($code) {
         403 { 'Die API hat die Anfrage abgelehnt. Sie verlangt einen Schutz-Header, den dieses Skript sendet; vermutlich passen API und Skript nicht zusammen.' }
         401 { 'Du bist bei Auditus nicht (mehr) angemeldet. Starte das Skript noch einmal; es fragt dann nach deinem Auditus-Passwort.' }
@@ -171,8 +179,31 @@ function Invoke-DistillStep {
 
     $response = Invoke-AuditusApi -Method $Method -Path $Path -Body $Body -SecretFields $SecretFields `
         -TimeoutSeconds $TimeoutSeconds -Heartbeat:$Heartbeat
+    if ($response.StatusCode -eq 403 -and $response.FreshSignIn -eq $script:AuditusFreshSignInPassword) {
+        Confirm-AuditusFreshSignIn
+        $response = Invoke-AuditusApi -Method $Method -Path $Path -Body $Body -SecretFields $SecretFields `
+            -TimeoutSeconds $TimeoutSeconds -Heartbeat:$Heartbeat
+    }
     if ($response.Success -or ($response.StatusCode -in $Tolerate)) { return $response }
     Stop-AuditusScript (Get-AuditusFailureText -Response $response -Messages $Messages)
+}
+
+function Confirm-AuditusFreshSignIn {
+    Write-Host ''
+    Write-Host 'Diese Änderung verlangt eine Anmeldung aus den letzten 15 Minuten. Bestätige sie; du bleibst angemeldet.' -ForegroundColor Yellow
+    for ($attempt = 1; $attempt -le $script:AuditusLoginAttempts; $attempt++) {
+        $password = Read-AuditusSecret 'Auditus-Passwort (die Eingabe bleibt unsichtbar)'
+        $response = Invoke-AuditusApi -Method POST -Path "$($script:AuditusSessionPath)/step-up" -SecretFields @{ password = $password }
+        $password.Dispose()
+        $password = $null
+        switch ($response.StatusCode) {
+            204 { Write-Host 'Bestätigt.' -ForegroundColor Green; return }
+            422 { Write-Host 'Das Passwort stimmt nicht.' -ForegroundColor Yellow }
+            429 { Stop-AuditusScript ("Zu viele falsche Passwörter. Auditus nimmt erst in {0} wieder eine Bestätigung an." -f (Format-AuditusWaitTime $response.RetryAfterSeconds)) }
+            default { Stop-AuditusScript (Get-AuditusFailureText -Response $response) }
+        }
+    }
+    Stop-AuditusScript 'Dreimal ein falsches Passwort. Starte das Skript noch einmal.'
 }
 
 function Get-AuditusList {

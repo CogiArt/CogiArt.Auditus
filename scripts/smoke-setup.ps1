@@ -15,7 +15,8 @@
 # written to any file. Ctrl+C while waiting leaves nothing broken: a pending sign-in simply expires in the API. On the first start it
 # lets the owner set the Auditus password (asked twice, never shown, never stored by the script).
 #
-# Calls: GET /api/session, POST /api/session/setup, POST /api/session/login,
+# Calls: GET /api/session, POST /api/session/setup, POST /api/session/login, POST /api/session/step-up (when a change needs a sign-in
+#        of the last 15 minutes; the helper asks for the password again),
 #        GET /api/llm/providers, PUT /api/llm/providers/{id}, GET /api/llm/models, POST /api/llm/models,
 #        PUT /api/llm/models/{id}/default, GET /api/source-accounts, POST /api/source-accounts,
 #        POST /api/source-accounts/{id}/test, DELETE /api/source-accounts/{id}, POST /api/microsoft-sign-ins,
