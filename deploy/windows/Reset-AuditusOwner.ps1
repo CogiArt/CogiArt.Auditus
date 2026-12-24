@@ -5,7 +5,8 @@
 # same database and secrets, and restarts the service after a confirmed reset. Administrator rights are the proof of ownership (they
 # can read the secrets folder). Without -Reset it only tells whether an owner exists; -Reset removes the password, the authenticator,
 # the recovery codes and every session; -ClearRecipient (with -Reset) also removes the notification recipient. It never prints a
-# password or a secret. While another app handles the sign-in of this installation the program says so and resets nothing. A confirmed reset also sets the rights of the setup folder (<DataRoot>\setup) back to the base of the
+# password or a secret. While another app handles the sign-in of this installation the program keeps the owner and ends only the accesses
+# (password and authenticator are reset in that app). A confirmed reset also sets the rights of the setup folder (<DataRoot>\setup) back to the base of the
 # installation (SYSTEM and Administrators full, the API account modify) plus read for one person: -SetupReaderSid, or else the account
 # that runs this script. Every earlier read grant is dropped, so only that person can open the new setup with the code from the Start
 # menu; another user of the PC asks once for administrator rights again (Open-Auditus.ps1).
@@ -88,5 +89,5 @@ if ($Reset) {
     Write-DistillStep "Setting the rights of $($layout.Setup) back (read only for the new owner's account)"
     Set-AuditusSetupFolderAccess $layout.Setup (Get-AuditusServiceSid $AuditusApiServiceName) $setupReaders
     $service.Start()
-    Write-Host "Open Auditus from the Start menu (or run Open-Auditus.ps1 from $PSScriptRoot in a PowerShell window that is NOT run as administrator): the setup opens with a new setup code." -ForegroundColor Green
+    Write-Host "Open Auditus from the Start menu (or run Open-Auditus.ps1 from $PSScriptRoot in a PowerShell window that is NOT run as administrator): where the reset removed the owner, the setup opens with a new setup code." -ForegroundColor Green
 }

@@ -1,8 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Auditus.Api.Domain.Enums;
-using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -17,8 +17,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// a stranger who was signed in may have changed them, so the owner checks them after the new setup. On request the recipient (bot and
 /// paired chat) is removed in the same transaction, before the reset row is written, so the alert of the reset never reaches a
 /// recipient a stranger set. Unlike design §7.1 the owner row is removed, not emptied, as the existing script does; the next start
-/// then asks for the setup again (in the internet mode with a new setup code). While the own door is closed (<see cref="OwnDoor"/>)
-/// nothing is reset and nothing changes, decided under the same row lock.
+/// then asks for the setup again (in the internet mode with a new setup code). Decided under the same row lock: with the mark
+/// <see cref="OwnDoorMarks.AtHouse"/> the owner row stays (password, authenticator and recovery codes are reset in the app that handles
+/// the sign-in, so the own door stays closed) while the sessions, passkeys, MCP tokens and announced changes end, the credential version
+/// is raised and locks and app links are ended as above; with any other mark nothing changes.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerReset(AuditusDbContext context)
@@ -27,10 +29,16 @@ public sealed class OwnerReset(AuditusDbContext context)
     /// <param name="cancellationToken">Cancels the query</param>
     public Task<bool> OwnerExistsAsync(CancellationToken cancellationToken) => context.OwnerAccounts.AnyAsync(cancellationToken);
 
-    /// <summary>Whether another app handles the sign-in of this installation; changes nothing.</summary>
-    /// <param name="cancellationToken">Cancels the queries</param>
-    public async Task<bool> IsRefusedAsync(CancellationToken cancellationToken) =>
-        await OwnerExistsAsync(cancellationToken) && !await context.OwnerAccounts.AnyAsync(OwnDoor.OpenRow, cancellationToken);
+    /// <summary>Whether the reset refuses: the owner row carries a mark other than <see cref="OwnDoorMarks.AtHouse"/>. Changes
+    /// nothing.</summary>
+    /// <param name="cancellationToken">Cancels the query</param>
+    public Task<bool> IsRefusedAsync(CancellationToken cancellationToken) =>
+        context.OwnerAccounts.AnyAsync(owner => owner.OwnDoorMark != null && owner.OwnDoorMark != OwnDoorMarks.AtHouse, cancellationToken);
+
+    /// <summary>Whether another app handles the sign-in, so a reset keeps the owner row; changes nothing.</summary>
+    /// <param name="cancellationToken">Cancels the query</param>
+    public Task<bool> IsSignInAtHouseAsync(CancellationToken cancellationToken) =>
+        context.OwnerAccounts.AnyAsync(owner => owner.OwnDoorMark == OwnDoorMarks.AtHouse, cancellationToken);
 
     /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one transaction; on request
     /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
@@ -52,6 +60,7 @@ public sealed class OwnerReset(AuditusDbContext context)
         }
 
         var existed = await OwnerExistsAsync(cancellationToken);
+        var atHouse = await IsSignInAtHouseAsync(cancellationToken);
         if (clearRecipient)
         {
             await context.OwnerNotificationSettings.ExecuteUpdateAsync(
@@ -66,9 +75,20 @@ public sealed class OwnerReset(AuditusDbContext context)
         }
 
         await context.Database.ExecuteSqlAsync($"DELETE FROM app_link_client WHERE state = 'Waiting'", cancellationToken);
+        if (atHouse)
+        {
+            await context.OwnerAccounts.ExecuteUpdateAsync(
+                setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
+            await context.OwnerSessions.ExecuteDeleteAsync(cancellationToken);
+            await context.OwnerPasskeys.ExecuteDeleteAsync(cancellationToken);
+            await context.Set<McpAccessToken>().ExecuteDeleteAsync(cancellationToken);
+            await context.PendingSecurityChanges.ExecuteDeleteAsync(cancellationToken);
+            await context.SignInCancelNotices.ExecuteDeleteAsync(cancellationToken);
+        }
+
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1),
+            WITH removed AS (DELETE FROM owner_account WHERE own_door_mark IS NULL RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1),
                 disconnected AS (UPDATE app_link_client SET state = 'Revoked', revoked_utc = {occurredUtc} WHERE state = 'Active' RETURNING 1)
             INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser)
             VALUES ({Guid.NewGuid()}, {occurredUtc}, {(short)SignInEventKind.SignInReset}, {(short)SignInEventOutcome.Succeeded},
@@ -76,6 +96,11 @@ public sealed class OwnerReset(AuditusDbContext context)
             """,
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (atHouse)
+        {
+            return OwnerResetOutcome.AccessEnded;
+        }
+
         return existed ? OwnerResetOutcome.Removed : OwnerResetOutcome.NoOwner;
     }
 }

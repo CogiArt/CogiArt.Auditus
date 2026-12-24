@@ -17,7 +17,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// of the next sign-in.
 /// It runs only when the first argument is exactly <see cref="ResetSwitch"/>; it reads the same configuration as the API (so the same
 /// database), but never migrates, starts a background service or listens on a port. Access to the server is the proof of ownership.
-/// While another app handles the sign-in it says so and changes nothing (a confirmed run ends with the failure code).
+/// While another app handles the sign-in (<see cref="OwnerReset.IsSignInAtHouseAsync"/>) it ends the accesses and keeps the owner row;
+/// with any other mark it says so and changes nothing (a confirmed run ends with the failure code).
 /// It first names the database and its host (never a password); nothing it prints names a password or a code. A confirmed reset first
 /// deletes the setup code file (<see cref="SetupCodeFile.TryDelete"/>), so the next start makes a new code (internet mode, or the local mode of the Windows installation) and an older
 /// setup link stops working; when the file cannot be deleted nothing is reset (fail-closed). It names that file.
@@ -35,7 +36,7 @@ public static class OwnerResetCommandLine
     public const string DoneLine = "owner-reset=done";
 
     public const string SignInElsewhereNotice =
-        "Sign-in for this installation is handled by another app, so it cannot be reset here. Nothing was changed.";
+        "Sign-in for this installation is handled by another app or is being moved to it, so it cannot be reset here. Nothing was changed.";
 
     public const string AccessEndedNotice =
         "Password and authenticator are not reset here: the app that handles the sign-in resets them.";
@@ -94,6 +95,14 @@ public static class OwnerResetCommandLine
                 return Refuse(IsConfirmed(args));
             }
 
+            var atHouse = await reset.IsSignInAtHouseAsync(CancellationToken.None);
+            if (!IsConfirmed(args) && atHouse)
+            {
+                Console.WriteLine($"An owner exists and another app handles the sign-in. Run again with {ConfirmSwitch} to end every session, passkey, MCP token, announced change and app connection, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well.");
+                Console.WriteLine(AccessEndedNotice);
+                return SucceededExitCode;
+            }
+
             if (!IsConfirmed(args))
             {
                 var exists = await reset.OwnerExistsAsync(CancellationToken.None);
@@ -118,10 +127,22 @@ public static class OwnerResetCommandLine
                 return Refuse(confirmed: true);
             }
 
-            Console.WriteLine(outcome == OwnerResetOutcome.Removed ? "The owner was removed and every lock lifted." : "No owner existed; every lock was lifted.");
+            var kept = outcome == OwnerResetOutcome.AccessEnded;
+            Console.WriteLine(outcome switch
+            {
+                OwnerResetOutcome.Removed => "The owner was removed and every lock lifted.",
+                OwnerResetOutcome.AccessEnded => "Every session, passkey, MCP token, announced change and app connection ended and every lock was lifted.",
+                _ => "No owner existed; every lock was lifted.",
+            });
             Console.WriteLine(clearRecipient
                 ? "The notification recipient was removed; pair your own bot and chat again after the setup."
                 : $"The notification recipient was kept ({ClearRecipientSwitch} removes it).");
+            if (kept)
+            {
+                Console.WriteLine(AccessEndedNotice);
+                return SucceededExitCode;
+            }
+
             Console.WriteLine(KeptSettingsNotice);
             Console.WriteLine($"Restart Auditus now. Where a setup code is needed (internet mode, Windows installation) the start writes a new one to {codeFile}; on a Linux server `sudo {SetupCodeRules.LinkCommand}` then shows the setup link, on Windows open Auditus from the Start menu.");
             return SucceededExitCode;

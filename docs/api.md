@@ -36,7 +36,8 @@ counted on the brake before stays). A session of password, authenticator code or
 while the mark is empty, checked under the owner row lock. Whatever sets the mark raises `credential_version` in the same statement
 and ends the sessions that no passkey signed in. Passkey sign-in and passkey step-up are not affected. No new link code is created and the shared
 settings of a link cannot be switched on (the list says `locked`); existing links keep fetching and can be ended. The reset commands and
-scripts reset nothing. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
+scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
+changes, locks and app connections end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is

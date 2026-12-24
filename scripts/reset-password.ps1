@@ -13,7 +13,8 @@
 # every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
 # database other than "auditus" is refused. While another app handles the sign-in of this installation (owner_account.own_door_mark has
-# a value) nothing is reset.
+# the value "at-house") the owner row stays: password, authenticator and recovery codes are reset there, while the sessions,
+# passkeys, MCP tokens, announced changes, locks and app connections end. Any other value refuses and changes nothing.
 #
 # -Pruefen: only check the connection and whether an owner exists; change nothing.
 
@@ -30,15 +31,22 @@ $defaultHost = 'localhost'
 $defaultPort = '5432'
 $psqlSearchPatterns = @('C:\PostgreSQL\*\bin\psql.exe', 'C:\Program Files\PostgreSQL\*\bin\psql.exe')
 $countSql = 'SELECT count(*) FROM owner_account;'
-$elsewhereSql = 'SELECT count(*) FROM owner_account WHERE own_door_mark IS NOT NULL;'
+$elsewhereSql = 'SELECT count(*) FROM owner_account WHERE own_door_mark IS NOT NULL AND own_door_mark <> ''at-house'';'
+$atHouseSql = 'SELECT count(*) FROM owner_account WHERE own_door_mark = ''at-house'';'
 $signInResetKind = 10
 $succeededOutcome = 0
 $unknownPlatform = 0
 $otherBrowser = 0
 $deleteSql = "SELECT id FROM owner_account FOR UPDATE; " +
-    "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL) THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
+    "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL AND own_door_mark <> ''at-house'') THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
-    "WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1), " +
+    "UPDATE owner_account SET credential_version = credential_version + 1 WHERE own_door_mark = 'at-house'; " +
+    "DELETE FROM owner_session WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
+    "DELETE FROM owner_passkey WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
+    "DELETE FROM mcp_access_token WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
+    "DELETE FROM pending_security_change WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
+    "DELETE FROM sign_in_cancel_notice WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
+    "WITH removed AS (DELETE FROM owner_account WHERE own_door_mark IS NULL RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1), " +
     "disconnected AS (UPDATE app_link_client SET state = 'Revoked', revoked_utc = now() WHERE state = 'Active' RETURNING 1), " +
     "logged AS (INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser) " +
     "VALUES (gen_random_uuid(), now(), $signInResetKind, $succeededOutcome, $unknownPlatform, $otherBrowser) RETURNING 1) " +
@@ -153,13 +161,22 @@ if ($null -eq $elsewhere) {
     Stop-AuditusScript 'Die Datenbank liess sich nicht prüfen. Starte die Auditus-API einmal mit start-auditus.ps1 und versuche es noch einmal. Es wurde nichts geändert.'
 }
 if ($elsewhere -gt 0) {
-    Stop-AuditusScript 'Die Anmeldung für diese Installation übernimmt eine andere App; hier lässt sie sich nicht zurücksetzen. Es wurde nichts geändert.'
+    Stop-AuditusScript 'Die Anmeldung für diese Installation übernimmt eine andere App oder wird gerade dorthin umgestellt; hier lässt sie sich nicht zurücksetzen. Es wurde nichts geändert.'
+}
+$atHouse = Invoke-OwnerSql $atHouseSql
+if ($null -eq $atHouse) {
+    Stop-AuditusScript 'Die Datenbank liess sich nicht prüfen. Es wurde nichts geändert.'
+}
+$question = 'Das Auditus-Passwort jetzt zurücksetzen?'
+if ($atHouse -gt 0) {
+    Write-Host 'Die Anmeldung übernimmt eine andere App: Passwort und Authenticator-App setzt du dort zurück. Hier lassen sich nur alle Anmeldungen, Passkeys, MCP-Token und App-Verbindungen beenden.' -ForegroundColor Yellow
+    $question = 'Alle Anmeldungen, Passkeys, MCP-Token und App-Verbindungen jetzt beenden?'
 }
 if ($Pruefen) {
     Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Auditus-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green
     exit 0
 }
-if (-not (Read-AuditusYesNo 'Das Auditus-Passwort jetzt zurücksetzen?' $false)) {
+if (-not (Read-AuditusYesNo $question $false)) {
     Write-Host 'Abgebrochen. Es wurde nichts geändert.' -ForegroundColor Yellow
     exit 0
 }
@@ -168,6 +185,11 @@ $removed = Invoke-OwnerSql $deleteSql
 $script:dbPassword = $null
 if ($null -eq $removed) {
     Stop-AuditusScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
+}
+if ($removed -eq 0) {
+    Write-Host 'Erledigt: Alle Anmeldungen, Passkeys, MCP-Token, Ankündigungen und Sperren sind beendet und verbundene Apps getrennt.' -ForegroundColor Green
+    Write-Host 'Passwort und Authenticator-App setzt du in der App zurück, die die Anmeldung übernimmt.'
+    exit 0
 }
 Write-Host 'Erledigt: Das Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
 Write-Host 'Verbundene Apps wurden getrennt. Nach einer Übernahme auch die Schlüssel bei den Anbietern ersetzen.' -ForegroundColor Yellow

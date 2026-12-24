@@ -9,7 +9,9 @@
 # keeps every setting; with --clear-recipient it removes the notification recipient (bot and chat) too. After the new setup check the
 # recipient, the AI providers and their addresses, the accounts and the MCP settings: a stranger who was signed in may have changed them.
 #
-# While another app handles the sign-in of this installation the command says so and resets nothing (with --confirm it fails).
+# While another app handles the sign-in of this installation a confirmed reset ends sessions, passkeys, MCP tokens, announced changes,
+# locks and app connections and keeps the owner; password and authenticator are reset in that app. While the sign-in is being moved
+# (or with a value this release does not know) the command says so and resets nothing (with --confirm it fails).
 # With --confirm it holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses at
 # once and changes nothing.
 #
@@ -58,6 +60,6 @@ if [[ "${1:-}" == "--confirm" ]]; then
     exit $(( status != 0 ? status : 1 ))
   fi
   echo "Now: systemctl restart auditus-api"
-  echo "Then: auditus-setup-link shows the new setup link."
+  echo "Then: where the owner was removed, auditus-setup-link shows the new setup link."
 fi
 exit "$status"
