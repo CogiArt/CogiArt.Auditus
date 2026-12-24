@@ -23,8 +23,10 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// </summary>
 /// <param name="vaults">Uses the waiting pairing code</param>
 /// <param name="devices">Stores the device and counts the active ones</param>
+/// <param name="owners">Tells the credential version before the code is used</param>
 /// <param name="time">Names the time of the exchange</param>
-public sealed class ExchangeVaultPairingCodeCommandHandler(IChannelVaultRepository vaults, IVaultDeviceRepository devices, TimeProvider time)
+public sealed class ExchangeVaultPairingCodeCommandHandler(
+    IChannelVaultRepository vaults, IVaultDeviceRepository devices, IOwnerAccountRepository owners, TimeProvider time)
     : IRequestHandler<ExchangeVaultPairingCodeCommand, ExchangeVaultPairingCodeOutcome>
 {
     public async Task<ExchangeVaultPairingCodeOutcome> Handle(ExchangeVaultPairingCodeCommand request, CancellationToken cancellationToken)

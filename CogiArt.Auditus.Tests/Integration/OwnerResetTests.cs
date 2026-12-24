@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using Microsoft.EntityFrameworkCore;
@@ -287,6 +288,61 @@ public class OwnerResetTests
         exit.ShouldBe(OwnerResetCommandLine.SucceededExitCode);
         printed.ShouldContain(OwnerResetCommandLine.AccessEndedNotice);
         printed.TrimEnd().Split('\n')[^1].Trim().ShouldBe(OwnerResetCommandLine.DoneLine);
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public async Task The_reset_ends_the_paired_browser_extensions_and_a_waiting_pairing_code(string? mark)
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        if (mark is not null)
+        {
+            await MarkAsync(mark);
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.VaultDevices.Add(new VaultDevice
+            {
+                Id = Guid.NewGuid(), Name = "laptop", TokenHash = new string('d', 64),
+                Origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop", CreatedUtc = Now,
+            });
+            await context.SaveChangesAsync();
+            await new ChannelVaultRepository(context).SetPairingCodeAsync(
+                new string('e', 64), Now.AddMinutes(5), Now, CancellationToken.None);
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.VaultDevices.SingleAsync()).RevokedUtc.ShouldNotBeNull();
+        var vault = await check.ChannelVaults.SingleAsync();
+        vault.PairingCodeHash.ShouldBeNull();
+        vault.PairingCodeExpiresUtc.ShouldBeNull();
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public async Task The_output_of_a_confirmed_reset_names_the_browser_extensions(string? mark)
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        if (mark is not null)
+        {
+            await MarkAsync(mark);
+        }
+
+        var codeFile = Path.Combine(Path.GetTempPath(), $"auditus-reset-code-{Guid.NewGuid():N}.txt");
+        var (exit, printed) = await RunPrintingAsync(
+            OwnerResetCommandLine.ResetSwitch,
+            OwnerResetCommandLine.ConfirmSwitch,
+            TestDatabase.ConnectionArgument,
+            $"--Auditus:Deployment:SetupCodePath={codeFile}");
+
+        exit.ShouldBe(OwnerResetCommandLine.SucceededExitCode);
+        printed.ShouldContain("browser extension");
     }
 
     private static async Task SeedPendingChangeAndTokenAsync()

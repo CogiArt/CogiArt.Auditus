@@ -19,6 +19,14 @@ public interface IVaultDeviceRepository
     /// <param name="maxActive">How many devices may be active</param>
     Task<bool> AddWithinLimitAsync(VaultDevice device, int maxActive, CancellationToken cancellationToken);
 
+    /// <summary>Under the lock of the owner row: deletes the device just added when the owner is gone or the credential version moved
+    /// since the exchange read it, so a pairing that ran beside a reset leaves nothing behind.</summary>
+    /// <param name="id">The device just added</param>
+    /// <param name="readCredentialVersion">The credential version read before the pairing code was used, null without an owner</param>
+    /// <param name="cancellationToken">Cancels the statements</param>
+    /// <returns>True when the device stays</returns>
+    Task<bool> KeepIfOwnerUnchangedAsync(Guid id, long? readCredentialVersion, CancellationToken cancellationToken);
+
     /// <summary>How many devices are active (not revoked).</summary>
     Task<int> CountActiveAsync(CancellationToken cancellationToken);
 

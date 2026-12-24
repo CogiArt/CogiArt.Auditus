@@ -43,6 +43,7 @@ public sealed class VaultPairingHandlerTests
         _time = new ManualTimeProvider(new DateTimeOffset(Now));
         _vaults.ConsumePairingCodeAsync(Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(true);
         _devices.AddWithinLimitAsync(Arg.Any<VaultDevice>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _devices.KeepIfOwnerUnchangedAsync(Arg.Any<Guid>(), Arg.Any<long?>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     [Test]
@@ -298,6 +299,6 @@ public sealed class VaultPairingHandlerTests
         Exchange(new VaultPairInput { Code = code, DeviceName = deviceName }, origin);
 
     private Task<ExchangeVaultPairingCodeOutcome> Exchange(VaultPairInput input, string? origin = ValidOrigin) =>
-        new ExchangeVaultPairingCodeCommandHandler(_vaults, _devices, _time).Handle(
+        new ExchangeVaultPairingCodeCommandHandler(_vaults, _devices, Substitute.For<IOwnerAccountRepository>(), _time).Handle(
             new ExchangeVaultPairingCodeCommand(input, origin), CancellationToken.None);
 }

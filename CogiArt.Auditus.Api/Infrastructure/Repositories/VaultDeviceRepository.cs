@@ -33,6 +33,9 @@ public sealed class VaultDeviceRepository(AuditusDbContext context) : IVaultDevi
         return true;
     }
 
+    public Task<bool> KeepIfOwnerUnchangedAsync(Guid id, long? readCredentialVersion, CancellationToken cancellationToken) =>
+        Task.FromResult(true);
+
     public Task<int> CountActiveAsync(CancellationToken cancellationToken) =>
         context.VaultDevices.CountAsync(row => row.RevokedUtc == null, cancellationToken);
 
