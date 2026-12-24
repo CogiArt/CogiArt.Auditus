@@ -133,13 +133,26 @@ describe('parseChatMarkdown', () => {
   });
 
   it('parses a long text of unclosed markers and unclosed link addresses in time', () => {
-    const repeats = 5000;
-    const budgetMs = 1000;
-    const noisy = '*a [c **d (x) '.repeat(repeats) + '`';
-    const addresses = '[a](x'.repeat(repeats);
-    const started = performance.now();
-    expect(textOf(parseChatMarkdown(noisy))).toBe(noisy.trim());
-    expect(textOf(parseChatMarkdown(addresses))).toBe(addresses);
-    expect(performance.now() - started).toBeLessThan(budgetMs);
-  });
+    const noisy = (repeats: number): string => '*a [c **d (x) '.repeat(repeats) + '`';
+    const addresses = (repeats: number): string => '[a](x'.repeat(repeats);
+    const linearOnly = 3;
+    const rounds = 5;
+    const timeOf = (text: string): number => {
+      const started = performance.now();
+      parseChatMarkdown(text);
+      return performance.now() - started;
+    };
+    // Twice the text takes about twice the time when the scan is linear and four times when it is quadratic. The fastest of
+    // several alternating rounds leaves out pauses of the machine, and a ratio does not depend on how fast the machine is.
+    const growthWhenDoubled = (build: (repeats: number) => string, repeats: number): number => {
+      const single = build(repeats);
+      const double = build(2 * repeats);
+      expect(textOf(parseChatMarkdown(double))).toBe(double.trim());
+      const times = Array.from({ length: rounds }, () => [timeOf(single), timeOf(double)]);
+      return Math.min(...times.map((time) => time[1])) / Math.min(...times.map((time) => time[0]));
+    };
+
+    expect(growthWhenDoubled(noisy, 20000)).toBeLessThan(linearOnly);
+    expect(growthWhenDoubled(addresses, 5000)).toBeLessThan(linearOnly);
+  }, 120000);
 });
