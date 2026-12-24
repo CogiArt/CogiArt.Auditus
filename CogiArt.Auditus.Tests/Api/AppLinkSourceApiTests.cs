@@ -3,13 +3,13 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.AppLink.Protocol;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.AppLink.Wire;
+using CogiArt.Common.Api.Speech.Shared;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -152,7 +152,8 @@ public class AppLinkSourceApiTests
             answer.Content.ShouldNotBeNull(section);
             if (section == AppLinkProtocol.SpeechGlossarySection)
             {
-                Encoding.UTF8.GetString(answer.Content).ShouldContain("Bar");
+                JsonSerializer.Deserialize<List<SharedGlossaryEntry>>(answer.Content, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                    .ShouldNotBeNull().Single().Term.ShouldBe("Rösti Bar");
             }
         }
     }
