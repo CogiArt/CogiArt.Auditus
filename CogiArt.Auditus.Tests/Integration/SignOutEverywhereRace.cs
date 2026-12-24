@@ -19,7 +19,13 @@ internal static class SignOutEverywhereRace
     /// <param name="nowUtc">The moment of the sign-out, on the clock of the application under test</param>
     /// <param name="request">The request that runs next to the sign-out</param>
     /// <returns>The answer of the request</returns>
-    internal static async Task<T> RunAsync<T>(DateTime nowUtc, Func<Task<T>> request)
+    internal static Task<T> RunAsync<T>(DateTime nowUtc, Func<Task<T>> request) =>
+        RunHeldAsync(context => new OwnerSessionRepository(context).RevokeAllAsync(nowUtc, CancellationToken.None), request);
+
+    /// <param name="held">The change that is held right before its commit; it has to commit one transaction</param>
+    /// <param name="request">The request that runs next to it and has to wait for a lock of it</param>
+    /// <returns>The answer of the request</returns>
+    internal static async Task<T> RunHeldAsync<T>(Func<AuditusDbContext, Task> held, Func<Task<T>> request)
     {
         var holding = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -32,7 +38,7 @@ internal static class SignOutEverywhereRace
             },
         };
         await using var context = new AuditusDbContext(TestDatabase.CreateOptionsBuilder().AddInterceptors(hook).Options);
-        var signingOut = Task.Run(() => new OwnerSessionRepository(context).RevokeAllAsync(nowUtc, CancellationToken.None));
+        var holdingChange = Task.Run(() => held(context));
         await holding.Task.WaitAsync(Patience);
         var running = Task.Run(request);
         try
@@ -44,7 +50,7 @@ internal static class SignOutEverywhereRace
             release.TrySetResult();
         }
 
-        await signingOut.WaitAsync(Patience);
+        await holdingChange.WaitAsync(Patience);
         return await running.WaitAsync(Patience);
     }
 
