@@ -110,6 +110,7 @@ public static class AuditusMcpSetup
                         ? Results.Conflict(new McpRefusal(nameof(McpTokenRefusal.NotAvailableInInternetMode)))
                         : await next(context);
             });
+            endpoint.AddEndpointFilter<McpTokenSessionRecheckFilter>();
         }
     }
 
