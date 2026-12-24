@@ -117,6 +117,15 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
 
 ## Deploying a release (update)
 
+**Order for a server that is set up already.** A delivery does not renew the scripts in `/usr/local`. Before the first delivery with
+`run-command.sh`, copy the three files below from `deploy/` to the server (for example to `/root/`) and run there, in this order:
+
+1. `install -D -m 0755 /root/run-command.sh /usr/local/lib/auditus/run-command.sh`. **Always first:** without it the new
+   `auditus-install-release` refuses every install and the new `auditus-reset-owner` every call, before they change anything.
+2. `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release`
+3. `install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`
+4. Only then deliver the release, as follows.
+
 From the development PC (PowerShell 7), in the Auditus repository:
 
 ```
@@ -141,18 +150,10 @@ restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the 
 `auditus-reset-owner --confirm` take the lock `/run/kc/auditus.lock` before their first change. While one of them runs, another one
 refuses at once and changes nothing, also the nightly backup, which then fails and writes nothing. A script that calls another one
 passes the lock on (the backup before a deployment or a restore). The lock ends with the process; the file stays and is never
-removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: before the first delivery with the lock, copy
-`deploy/install-release.sh`, `deploy/auditus-restore`, `deploy/backup.sh` and `deploy/auditus-reset-owner` to the server (for
-example to `/root/`) and run there
-`install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release`,
-`install -m 0755 /root/auditus-restore /usr/local/sbin/auditus-restore`,
-`install -m 0755 /root/backup.sh /usr/local/sbin/auditus-backup` and
-`install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`.
-On a server without `auditus-restore` follow "Delivering the restore command to a running server" for that script, which also needs
-its unit.
-Both need `/usr/local/lib/auditus/run-command.sh` (they refuse without it and change nothing), so copy `deploy/run-command.sh` in the same
-way first: `install -D -m 0755 /root/run-command.sh /usr/local/lib/auditus/run-command.sh`. systemd counts a command ended by a signal
-as finished; that shell and the unit type make it a failure.
+removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: renew them in the order at the top of this section.
+
+**A stopped command is a failure.** systemd counts a command ended by a signal as finished. `auditus-install-release` and
+`auditus-reset-owner` therefore run the program behind `/usr/local/lib/auditus/run-command.sh`, in a unit of `Type=oneshot`.
 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),
@@ -169,9 +170,8 @@ either.
 **Open points of the key ring check:**
 
 - The script installed on the server, `/usr/local/sbin/auditus-install-release`, must be replaced before the first delivery of a release
-  with the check, otherwise nothing is asked: copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
-  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there. Compared with commit `ae96630a` it is,
-  with `auditus-reset-owner` (see "One server script at a time"), what is put on the server by hand from `deploy/`: `deploy.ps1` takes `build-release.sh` to the build runner itself, and
+  with the check, otherwise nothing is asked: follow the order at the top of this section (`run-command.sh` first). Compared with commit `ae96630a` it is,
+  with `run-command.sh` and `auditus-reset-owner`, what is put on the server by hand from `deploy/`: `deploy.ps1` takes `build-release.sh` to the build runner itself, and
   `deploy/tests/` never goes to the server.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
 - A first installation that failed its health check stays installed. When the start check of the server mode refused its start, it never
@@ -234,8 +234,7 @@ the previous release has to keep running on the new database.
   `CogiArt.Auditus.Helpers/docs/bump.md`). A commit from before `deploy/auditus-sm.pin` (2026-12-07) builds without the Signal
   helper.
   **Servers whose `auditus-install-release` is older than 2026-12-07** do not write the Signal lines (the helper stays off):
-  copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
-  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there.
+  renew the scripts in the order at the top of "Deploying a release (update)".
   The pin also names `sums-sha256` (the SHA-256 of `SHA256SUMS` of that release); `deploy.ps1` and `build-release.sh` ignore it,
   Auditus uses it for «Hilfsprogramm einspielen». The server sets `Helpers__Signal__Path`, so the command is not offered there; the
   server stays on the pinned helper of its release.

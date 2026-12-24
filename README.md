@@ -316,8 +316,8 @@ eigenen Server hinter einem Reverse Proxy (HTTPS) gibt es den Internet-Modus. Es
   Update von `deploy/` einmal `bash deploy/server-setup.sh <host>`; das Skript überschreibt kein Geheimnis.
   **Achtung:** Es hält aber Docker und containerd an und schaltet sie ab, erneuert Units und Pakete und überschreibt die ganze
   Caddyfile. Sichere die Caddyfile vorher und trage eigene Änderungen danach wieder ein. Muss nur
-  `auditus-install-release` ersetzt werden, ist `server-setup.sh` nicht nötig: `deploy/install-release.sh` auf den Server kopieren
-  und dort `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` ausführen.
+  `auditus-install-release` ersetzt werden, ist `server-setup.sh` nicht nötig: Zuerst kommt `run-command.sh` auf den Server,
+  dann das Skript selbst; die Befehle stehen in dieser Reihenfolge in `docs/deployment.md`, «Deploying a release (update)».
 - **Docker (für Firmen):** Auditus und Caddy in Containern hinter einem eigenen Proxy-Netz, mit der Konfiguration unten.
 
 Der Internet-Modus ist noch nicht für die Öffentlichkeit freigegeben:
