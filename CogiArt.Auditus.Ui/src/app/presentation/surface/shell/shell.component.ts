@@ -19,13 +19,11 @@
  * the UI language from the server, where they are stored for every device: a stored value wins over the browser's copy, a missing one
  * is sent from it (the server lets the note language follow the UI language unless the owner chose a note language). The
  * CogiArt.Common library (PreferenceSyncService) loads them and shows an error toast itself, through Auditus' toast, for every failed
- * load or write of these two values, also of a change made in the profile. A dialog may stay open while the address changes, so an
- * open dialog counts as input a full reload of the window would lose (reportShellInput).
+ * load or write of these two values, also of a change made in the profile.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateService } from '@ngx-translate/core';
 import { map, merge, scan } from 'rxjs';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
@@ -37,7 +35,6 @@ import { OwnerNotificationOverviewService } from '../../../application/owner-not
 import { ProfilePictureService } from '../../../application/profile/profile-picture.service';
 import { BriefingService } from '../../../application/briefing/briefing.service';
 import { SettingsAnnouncerService } from '../../../application/shell/settings-announcer.service';
-import { reportShellInput } from '../../../application/shell/report-shell-input.helper';
 import { ShellWindowService } from '../../../application/shell/shell-window.service';
 import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { SEARCH_MAX_LENGTH } from '../../../domain/constants/search.constants';
@@ -128,12 +125,6 @@ export class ShellComponent implements OnInit, OnDestroy {
     const page = this.search.page();
     return page === null ? '' : this.translate.instant(page.placeholderKey);
   });
-
-  private readonly openDialogs = toSignal(inject(NgbModal).activeInstances.pipe(map((dialogs) => dialogs.length)), { initialValue: 0 });
-
-  constructor() {
-    reportShellInput(() => this.openDialogs() > 0);
-  }
 
   ngOnInit(): void {
     this.jumps.start();

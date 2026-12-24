@@ -4,7 +4,6 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, TemplateRef, viewChild } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { KcUnsavedInputService } from '@cogiart/common/core';
 import { provideRouter, Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { WAIT } from '../../../application/polling/wait.token';
@@ -114,18 +113,6 @@ describe('ShellComponent header', () => {
     slot.clear(source.componentInstance.menu());
     await settle(fixture);
     expect(host.querySelector('.kc-frame-slot')).toBeNull();
-  });
-
-  it('counts an open dialog as input a full reload would lose', async () => {
-    await create('/notes');
-    const unsaved = TestBed.inject(KcUnsavedInputService);
-    expect(unsaved.hasUnsavedInput()).toBe(false);
-
-    (host.querySelector('.kc-frame-sign-out') as HTMLButtonElement).click();
-    TestBed.inject(HttpTestingController).expectOne('/api/session/second-factor').flush({ totpEnabled: false });
-    await vi.waitFor(() => expect(modalIsOpen()).toBe(true));
-
-    expect(unsaved.hasUnsavedInput()).toBe(true);
   });
 
   it('names the sign-out question and closes it when the frame ends', async () => {
