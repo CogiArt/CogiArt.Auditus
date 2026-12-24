@@ -140,7 +140,7 @@ restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`), whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes
 no key and prints no key material. `empty` means that the key ring folder is missing or holds no key; it is accepted only for the first
-installation (no `/opt/auditus/current` yet). Otherwise, on anything but `yes` nothing is switched, the unpacked folder is removed and
+installation (`/opt/auditus/current` leads to no release yet). Otherwise, on anything but `yes` nothing is switched, the unpacked folder is removed and
 the running version stays. The check covers the key ring only; the rest of the start check of the server mode shows in the health check after the switch, which switches
 back on failure. `--rollback` asks nothing.
 
@@ -148,7 +148,7 @@ back on failure. `--rollback` asks nothing.
 
 - The script installed on the server, `/usr/local/sbin/auditus-install-release`, must be replaced before the first delivery of a release
   with the check, otherwise nothing is asked: `install -m 0755 deploy/install-release.sh /usr/local/sbin/auditus-install-release` on the
-  server (done from PC 1).
+  server.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
 
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change

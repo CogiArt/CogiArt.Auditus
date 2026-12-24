@@ -118,7 +118,7 @@ if grep -q '^keyring-check ' "$target/RELEASE"; then
   case "$answer" in
     yes) ;;
     empty)
-      [[ ! -e "$current" && ! -L "$current" ]] \
+      [[ ! -d "$previous" ]] \
         || { echo "$name finds no key in the key ring although a release is installed; nothing was switched, the running version stays." >&2; exit 1; }
       ;;
     *)
