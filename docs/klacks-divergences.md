@@ -621,6 +621,18 @@ shared sign-in (`AppLink/SignIn`; its linked side holds an HTTP client that stay
 Server: the pin adds `DELETE api/app-link/link` (a linked app ends its own link). The request guard lets exactly this method on
 exactly this path pass without `X-Auditus-Request`.
 
+### Pin a104c335222164c7bb3e7838d8510c0111112ac5: proxy marking, MCP server access, sign-in-only side (2026-12-24)
+
+- **Taken without a switch.** A linked app on the same computer gets the loopback providers (`AppLink` source side; never in the
+  server mode). The consent of the shared settings names what is shared. A locked microphone hears no interruption. A refused theme
+  or language write goes back to what was shown.
+- **No effect.** Token lifetime limit (Auditus keeps the default of 90 days), device pairing limit, job registry, MCP client, frame
+  jumps, own-proof password change, server deploy scripts: Auditus does not use these parts. `ICloudSpeechProviderSource.IsRestingAsync`
+  keeps its default (only a linked app has resting providers).
+- **Not switched on:** `AppLink.SignInOnlyEnabled`.
+- **No migration:** the tables of the areas `Mcp` and `AppLinkSource` are unchanged.
+- **Outbound HTTP:** one new type-only file in the guard list (`SignInLinkedServiceCollectionExtensions.cs`).
+
 ### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings, one settings page with a house (2026-12-24)
 
 Spans the library's R1, S1 and R2 steps (see its CHANGELOG). What it means for Auditus:
