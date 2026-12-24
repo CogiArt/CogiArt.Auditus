@@ -18,7 +18,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// sign-ins raises that number under the same row lock and revokes the sessions it ends in the same transaction (new recovery codes end none), so a sign-in that read the earlier
 /// number either commits before the change (and is revoked by it) or sees the new number and adds nothing. Under the same lock a
 /// session that no passkey signed in is added, and renewed by a proof other than a passkey, only while the own door is open
-/// (<see cref="OwnDoor"/>). The session of the cookie a sign-in came with is revoked first in
+/// (<see cref="OwnDoor"/>), and none at all is added while the sign-in is being moved to another app. The session of the cookie a sign-in came with is revoked first in
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out.
@@ -44,7 +44,8 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             return false;
         }
 
-        if (session.AuthMethod != OwnerAuthMethod.Passkey && !await IsOwnDoorOpenAsync(cancellationToken))
+        var owner = await context.OwnerAccounts.AsNoTracking().SingleAsync(row => row.Id == session.OwnerId, cancellationToken);
+        if (!OwnDoor.AllowsNewSession(owner, session.AuthMethod == OwnerAuthMethod.Passkey))
         {
             return false;
         }

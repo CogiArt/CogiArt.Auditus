@@ -14,7 +14,9 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 /// the owner row: no value means open, any value (also an unknown one) means closed, and a row that cannot be read ends the request.
 /// A write of a credential carries <see cref="OpenRow"/> in the statement that writes or locks the owner row, so a mark set after the
 /// row was read still stops it; so do the opening and the renewal of a session that no passkey proved. Whatever sets the mark raises the
-/// credential version in the same statement and ends the sessions no passkey signed in. Passkeys are not part of the own door.
+/// credential version in the same statement and ends the sessions no passkey signed in. Passkeys are not part of
+/// the own door, with one exception: while the sign-in is being moved to another app (<see cref="IsMoving"/>) no passkey opens a session
+/// and none is added or removed.
 /// To a derived session (<see cref="OwnerAuthMethod.House"/>) the door is always closed: it never changes the own credentials and never
 /// proves the owner with them.
 /// </summary>
@@ -41,12 +43,14 @@ public static class OwnDoor
 
     /// <summary>Whether the sign-in is being moved to another app right now (<see cref="OwnDoorMarks.MoveRunning"/>).</summary>
     /// <param name="owner">The stored owner row</param>
-    public static bool IsMoving(OwnerAccount owner) => false;
+    public static bool IsMoving(OwnerAccount owner) => owner.OwnDoorMark == OwnDoorMarks.MoveRunning;
 
-    /// <summary>Whether a new session may be opened on this row.</summary>
+    /// <summary>Whether a new session may be opened on this row: on an open door every way, on a closed one only a passkey, and
+    /// none while a move runs.</summary>
     /// <param name="owner">The stored owner row</param>
     /// <param name="byPasskey">Whether a passkey proved the sign-in</param>
-    public static bool AllowsNewSession(OwnerAccount owner, bool byPasskey) => byPasskey || IsOpen(owner);
+    public static bool AllowsNewSession(OwnerAccount owner, bool byPasskey) =>
+        IsOpen(owner) || (byPasskey && !IsMoving(owner));
 
     /// <summary>The first setup is possible only while there is no owner row, so never once a row carries the mark.</summary>
     /// <param name="owner">The stored owner row; null when none exists</param>

@@ -34,7 +34,9 @@ passkey stays, and the start rule of the internet mode asks for no authenticator
 carries the same condition on the owner row, so a change already in progress writes no credential and answers like a closed door (what it
 counted on the brake before stays). A session of password, authenticator code or recovery code is also opened and renewed only
 while the mark is empty, checked under the owner row lock. Whatever sets the mark raises `credential_version` in the same statement
-and ends the sessions that no passkey signed in. Passkey sign-in and passkey step-up are not affected. No new link code is created and the shared
+and ends the sessions that no passkey signed in. Passkey sign-in and passkey step-up are not affected, except with the value
+`move-running` (the sign-in is being moved to another app): then no passkey signs in (`passkey` 401) and none is added or removed (409), and
+only a session that is already open goes on. No new link code is created and the shared
 settings of a link cannot be switched on (the list says `locked`); existing links keep fetching and can be ended. The reset commands and
 scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
 changes, locks, app connections and paired browser extensions end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.

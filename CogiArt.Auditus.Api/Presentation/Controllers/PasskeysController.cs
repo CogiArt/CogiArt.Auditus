@@ -28,7 +28,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// refused answer, 409 at the limit), a new label (400, 404), the removal (fresh sign-in, ends every other session; 409 for the last
 /// passkey of an owner without the authenticator app) and lifting every
 /// lock of the sign-in brake (<c>DELETE locks</c>, only with a passkey proof of this session within the freshness time; 409 for a
-/// session opened with a recovery code). No answer
+/// session opened with a recovery code). While the sign-in is being moved to another app the sign-in answers 401, a new passkey and a
+/// removal 409. No answer
 /// carries a credential id, a public key or the ceremony id.
 /// </summary>
 /// <param name="mediator">Dispatches the commands and queries</param>
@@ -168,6 +169,7 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
             case PasskeyResult.SetupRequired:
             case PasskeyResult.LimitReached:
             case PasskeyResult.LastWayIn:
+            case PasskeyResult.MoveRunning:
                 return Conflict();
             case PasskeyResult.InvalidLabel:
                 ModelState.AddModelError(nameof(PasskeyLabelInput.Label), PasskeyLabelText);

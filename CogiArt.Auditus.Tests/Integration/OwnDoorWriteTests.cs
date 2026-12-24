@@ -277,9 +277,9 @@ public class OwnDoorWriteTests
         }
     }
 
-    [TestCase(OwnDoorMarks.MoveRunning, false)]
-    [TestCase(OwnDoorMarks.AtHouse, true)]
-    public async Task A_running_move_adds_no_passkey(string mark, bool added)
+    [TestCase(OwnDoorMarks.MoveRunning, PasskeyResult.MoveRunning)]
+    [TestCase(OwnDoorMarks.AtHouse, PasskeyResult.Done)]
+    public async Task A_running_move_adds_no_passkey(string mark, PasskeyResult expected)
     {
         await OwnerMoveMark.SetAsync(mark, Guid.NewGuid());
         await using var context = TestDatabase.CreateContext();
@@ -293,10 +293,11 @@ public class OwnDoorWriteTests
             CreatedUtc = Later,
         };
 
-        (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, _sessionId, CancellationToken.None))
-            .ShouldBe(added);
+        (await new OwnerPasskeyRepository(context).AddAsync(
+                passkey, PasskeyDefaults.MaxPasskeys, _sessionId, await ActingSession.VersionAsync(), CancellationToken.None))
+            .ShouldBe(expected);
 
-        (await context.OwnerPasskeys.CountAsync()).ShouldBe(added ? 1 : 0);
+        (await context.OwnerPasskeys.CountAsync()).ShouldBe(expected == PasskeyResult.Done ? 1 : 0);
     }
 
     [TestCase(false, false)]

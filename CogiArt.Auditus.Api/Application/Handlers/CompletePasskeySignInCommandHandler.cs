@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -15,7 +16,8 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// <see cref="OwnerAuthMethod.Passkey"/> is opened (fresh, and passkey-proved for lifting the locks). The session is opened against the
 /// credential version read before the check, so a change that ends sign-ins and committed meanwhile wins and nothing is opened. A sign-in that came
 /// with a still valid cookie ends that cookie's session. A passkey still in its wait (added in a restricted session) opens a restricted
-/// session and cancels nothing; any other passkey cancels the recovery way (<see cref="RecoveryRestrictionCancel"/>).
+/// session and cancels nothing; any other passkey cancels the recovery way (<see cref="RecoveryRestrictionCancel"/>). While the sign-in is
+/// being moved to another app (<see cref="OwnDoor.IsMoving"/>) every attempt is refused before anything is counted or checked.
 /// </summary>
 /// <param name="owners">Reads the owner row</param>
 /// <param name="check">Checks the answer</param>
@@ -39,6 +41,12 @@ public sealed class CompletePasskeySignInCommandHandler(
         if (owner is null)
         {
             return new PasskeyOutcome(PasskeyResult.SetupRequired);
+        }
+
+        if (OwnDoor.IsMoving(owner))
+        {
+            logger.LogWarning("Owner sign-in by passkey refused: the sign-in is being moved to another app");
+            return new PasskeyOutcome(PasskeyResult.Refused);
         }
 
         var (passkey, refusal) = await check.CheckAsync(

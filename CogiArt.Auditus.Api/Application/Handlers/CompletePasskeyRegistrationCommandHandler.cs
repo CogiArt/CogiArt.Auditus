@@ -71,7 +71,12 @@ public sealed class CompletePasskeyRegistrationCommandHandler(
         var added = await passkeys.AddAsync(passkey, PasskeyDefaults.MaxPasskeys, request.SessionId, owner.CredentialVersion, cancellationToken);
         if (added != PasskeyResult.Done)
         {
-            var reason = added == PasskeyResult.SessionEnded ? "the session ended" : "the passkey is known or the limit is reached";
+            var reason = added switch
+            {
+                PasskeyResult.SessionEnded => "the session ended",
+                PasskeyResult.MoveRunning => "a move of the sign-in runs",
+                _ => "the passkey is known or the limit is reached",
+            };
             return await RefuseAsync(request, reason, added);
         }
 

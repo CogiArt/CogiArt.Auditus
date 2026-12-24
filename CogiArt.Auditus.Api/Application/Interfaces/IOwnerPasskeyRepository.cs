@@ -29,7 +29,8 @@ public interface IOwnerPasskeyRepository
     /// <param name="sessionId">The registering session</param>
     /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
     /// <returns><see cref="PasskeyResult.Done"/>; else nothing is written: <see cref="PasskeyResult.SessionEnded"/> when the owner is gone or
-    /// the session ended, <see cref="PasskeyResult.LimitReached"/> when the id is known or the limit is reached</returns>
+    /// the session ended, <see cref="PasskeyResult.LimitReached"/> when the id is known or the limit is reached,
+    /// <see cref="PasskeyResult.MoveRunning"/> while the sign-in is being moved to another app</returns>
     /// <exception cref="Domain.Exceptions.AccessDataMovedException">The session counts, but the version moved</exception>
     Task<PasskeyResult> AddAsync(
         OwnerPasskey passkey, int maxPasskeys, Guid sessionId, long readCredentialVersion, CancellationToken cancellationToken);
@@ -53,7 +54,7 @@ public interface IOwnerPasskeyRepository
     /// passkey proof, so lifting the locks needs a passkey again. Its rows of the recovery way (the wait of a passkey added there, an
     /// announced removal) go with it, so no reminder ever names a passkey that is gone. Unless the app is a way in
     /// (<see cref="Domain.Services.OwnDoor.AppIsWayIn"/>, read under the lock of the owner row), the removal is refused when no other
-    /// passkey trusted at <paramref name="removedUtc"/> would be left.
+    /// passkey trusted at <paramref name="removedUtc"/> would be left; while the sign-in is being moved to another app it is always refused.
     /// </summary>
     /// <param name="id">The passkey</param>
     /// <param name="removedUtc">The moment, also the revocation time of the other sessions</param>

@@ -16,7 +16,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// an owner without it (the setup chose a passkey, owner decision 2026-12-07) keeps at least one trusted passkey, else the internet mode
 /// would have no second way in (<see cref="PasskeyResult.LastWayIn"/>, checked before an announcement and again under the lock of the
 /// owner row when the removal is done). While the own door is closed (<see cref="OwnDoor"/>) the app is no way in, so one trusted passkey
-/// stays. Written to the sign-in log as
+/// stays; while the sign-in is being moved to another app every passkey stays. Written to the sign-in log as
 /// <see cref="SignInEventKind.PasskeyRemoved"/>. From a restricted session (recovery way) the removal of a known passkey is announced and
 /// done only once released (<see cref="RecoveryRestrictionGate"/>).
 /// </summary>
@@ -40,6 +40,12 @@ public sealed class RemovePasskeyCommandHandler(
         if (owner is null)
         {
             return new PasskeyOutcome(PasskeyResult.SessionEnded);
+        }
+
+        if (OwnDoor.IsMoving(owner))
+        {
+            logger.LogWarning("Passkey removal refused: the sign-in is being moved to another app");
+            return new PasskeyOutcome(PasskeyResult.MoveRunning);
         }
 
         var stored = await passkeys.ListAsync(cancellationToken);
@@ -69,6 +75,7 @@ public sealed class RemovePasskeyCommandHandler(
             {
                 PasskeyRemoval.LastWayIn => PasskeyResult.LastWayIn,
                 PasskeyRemoval.SessionEnded => PasskeyResult.SessionEnded,
+                PasskeyRemoval.MoveRunning => PasskeyResult.MoveRunning,
                 _ => PasskeyResult.NotFound,
             });
         }

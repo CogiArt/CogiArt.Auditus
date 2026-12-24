@@ -24,7 +24,7 @@ public interface IOwnerSessionRepository
     /// <param name="maxActive">How many sessions may be active together, the new one included</param>
     /// <param name="replacedSessionId">The session of the cookie this sign-in came with; null when it came without a valid one</param>
     /// <returns>False when no owner exists, the credential version changed meanwhile, or a session restricted to the recovery way finds no
-    /// restricted session to push out of a full list, or the own door is closed and the session is not one of a passkey; then nothing is revoked
+    /// restricted session to push out of a full list, or the own door is closed and the session is not one of a passkey, or the sign-in is being moved to another app; then nothing is revoked
     /// either</returns>
     Task<bool> AddAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken);
