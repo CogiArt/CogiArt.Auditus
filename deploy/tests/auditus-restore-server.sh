@@ -204,6 +204,17 @@ wait "$script" || status=$?
 unchanged interrupted
 wait
 
+echo "== the server lock and the command's condition"
+(
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || exit 1
+  status=0
+  answer="$(env -u KC_LOCK_HELD bash "$here/backup.sh" nightly 2>&1 9>&-)" || status=$?
+  [[ $status -ne 0 && "$answer" == *"No backup was written."* ]]
+) || fail "a backup ran while another script held the lock"
+[[ -z "$(systemd-run --quiet --wait --pipe --collect --property=ConditionPathExists="$work/not-there" /bin/echo ran)" ]] \
+  || fail "a command unit ran although its condition does not hold"
+
 echo "== the good backup"
 sleep 1
 restore good

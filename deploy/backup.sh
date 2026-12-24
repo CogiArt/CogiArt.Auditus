@@ -9,7 +9,7 @@
 # half-written file never looks like a backup. Next to each dump the key ring folder (/var/lib/auditus/keyring, its keys are
 # encrypted with the key ring certificate) is written as <name>.keyring.tar.age, encrypted to the same public key: a restore needs
 # the database, that folder and the certificate together. The certificate and its password are never part of a backup (they live in
-# the owner's password manager). While a restore is not finished (/etc/auditus/restore-pending) it writes and removes nothing. Backups older than the retention (14 days) are deleted. When the group auditus-fetch exists, the
+# the owner's password manager). While a restore is not finished (/etc/auditus/restore-pending) or another Auditus server script holds the lock (/run/kc/auditus.lock) it writes and removes nothing and fails. Backups older than the retention (14 days) are deleted. When the group auditus-fetch exists, the
 # folder and the files are readable (never writable) by it, for deploy/fetch-backup.ps1.
 #
 # Usage: auditus-backup [nightly|pre-deploy]
@@ -35,6 +35,22 @@ case "$kind" in
   nightly|pre-deploy) ;;
   *) echo "Unknown kind '$kind' (nightly or pre-deploy)." >&2; exit 2 ;;
 esac
+
+# One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
+# that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
+take_server_lock() {
+  [[ "${KC_LOCK_HELD:-}" != "auditus" ]] || return 0
+  # A folder of root's own: a user who could open the lock file could hold the lock.
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
+  export KC_LOCK_HELD=auditus
+}
+
+# It holds the lock of the server scripts; a script that already holds it (KC_LOCK_HELD) calls this one.
+trap '(( $? == 0 )) || echo "No backup was written." >&2' EXIT
+take_server_lock
+trap - EXIT
 
 readonly restore_marker="/etc/auditus/restore-pending"
 [[ ! -e "$restore_marker" ]] \

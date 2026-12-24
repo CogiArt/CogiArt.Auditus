@@ -25,10 +25,13 @@ stub() {
   printf '#!/usr/bin/env bash\n%s\n' "$2" > "$work/stubs/$1"
   chmod +x "$work/stubs/$1"
 }
-stub age 'cat "$4"'
+stub age 'if [[ "$1" == --encrypt ]]; then cat > "${@: -1}"; else cat "$4"; fi'
+stub pg_dump 'echo dump'
+stub getent 'exit 2'
 stub logger 'exit 0'
 stub install 'mkdir -p "${@: -1}"'
-stub flock 'exit "${FLOCK_EXIT:-0}"'
+stub flock '[[ -z "${FLOCK_EXIT:-}" ]] || exit "$FLOCK_EXIT"
+if [[ -n "${ROOT:-}" ]]; then mkdir "$ROOT/lock-taken" 2>/dev/null; else exit 0; fi'
 stub sync 'marker=absent; [[ -e "$ROOT/etc/auditus/restore-pending" ]] && marker=present
 echo "sync $* marker=$marker" >> "$ROOT/calls"'
 stub df 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\nfs 0 0 %s 0%% /\n" "${FREE_KB:-999999999}"'
@@ -61,6 +64,7 @@ esac'
 stub fake-psql 'sql="$1"; list="$ROOT/databases"
 read -r -a names <<< "$(grep -o "\"[^\"]*\"" <<< "$sql" | tr -d "\"" | tr "\n" " ")"
 case "$sql" in
+  "SELECT 1 FROM pg_database"*) echo 1 ;;
   "SELECT pg_database_size"*) echo 10485760 ;;
   "SHOW data_directory") echo "$ROOT" ;;
   "CREATE DATABASE"*) echo "${names[0]} empty" >> "$list" ;;
@@ -78,12 +82,20 @@ case "$sql" in
     done ;;
   "SELECT datname"*) sed -n "s/^\(auditus_\(before\|failed\|new\)_[0-9]*\) .*/\1/p" "$list" | sort ;;
 esac'
+stub late-start 'sleep 5
+if [[ -n "$1" && ! -e "$1" ]]; then echo refused-late >> "$2/calls"; else echo started-late >> "$2/calls"; sed -i "s|^auditus .*|auditus touched|" "$2/databases"; fi'
 stub systemd-run 'echo "systemd-run $*" >> "$ROOT/calls"
 [[ "$*" == *--check-key-ring* ]] && { echo yes; exit "${KEY_EXIT:-0}"; }
 case "$CLEANUP_EXIT" in
   0) echo "Ended:"; echo "after-restore=done" ;;
   silent) echo "Ended:"; exit 0 ;;
   done-but-failed) echo "after-restore=done"; exit 1 ;;
+  late)
+    condition="$(sed -n "s/.*--property=ConditionPathExists=\([^ ]*\).*/\1/p" <<< "$*")"
+    # systemd registering the start only after the signal: it runs the unit when its condition still holds then.
+    nohup late-start "$condition" "$ROOT" > /dev/null 2>&1 < /dev/null &
+    kill -INT "$(cat "$ROOT/pid")"
+    for _ in $(seq 50); do sleep 0.1; done ;;
   INT|TERM)
     echo active > "$ROOT/command-unit"
     kill "-$CLEANUP_EXIT" "$(cat "$ROOT/pid")"
@@ -113,12 +125,13 @@ server() {
 # restore <exit code of pg_restore> <exit code of the command, or silent, done-but-failed, kill> [number of the rename that fails] [unit file]
 restore() {
   : > "$root/calls"
+  rm -rf "$root/lock-taken"
   rm -f "$root/renames"
   echo identity > "$root/identity"
   status=0
   output="$(PATH="$work/stubs:$PATH" ROOT="$root" UNIT="${4:-$unit}" PG_EXIT="$1" CLEANUP_EXIT="$2" FAIL_RENAME="${3:-0}" FREE_KB="${FREE_KB:-}" KEY_EXIT="${KEY_EXIT:-}" \
     LIE_RENAME="${LIE_RENAME:-}" STATE_FAILS="${STATE_FAILS:-}" STOP_FAILS="${STOP_FAILS:-}" FLOCK_EXIT="${FLOCK_EXIT:-}" RELOAD="${RELOAD:-}" BACKUP_EXIT="${BACKUP_EXIT:-}" \
-    bash -c 'echo $$ > "$ROOT/pid"; exec bash "$@"' _ "$root/auditus-restore" "$root/dump.age" "$root/keyring.age" "$root/identity" 2>&1 < /dev/null)" || status=$?
+    bash -c 'echo $$ > "$ROOT/pid"; exec bash "$@"' _ "$root/auditus-restore" "${dump_of_restore:-$root/dump.age}" "$root/keyring.age" "$root/identity" 2>&1 < /dev/null)" || status=$?
 }
 
 fail() {
@@ -233,6 +246,16 @@ for signal in INT TERM; do
     || fail "a signal to the script ends the command's unit before the swap back ($signal)"
 done
 
+server late-start
+restore 0 late
+[[ $status -ne 0 ]] && as_before && ! marker_exists || fail "a signal before the unit is registered swaps back"
+for _ in $(seq 100); do
+  called "late$" && break
+  sleep 0.2
+done
+called "systemd-run .*--property=ConditionPathExists=$root/root/auditus-restore\." && called "^refused-late" && as_before \
+  || fail "a unit that starts after the signal is refused and the old database stays untouched"
+
 server unit-does-not-end
 STOP_FAILS=1 restore 0 INT
 [[ $status -ne 0 && "$output" == *"could not be stopped"* ]] && marker_exists && restored && ! called "systemctl start" \
@@ -251,11 +274,60 @@ RELOAD=yes restore 0 0
 [[ $status -ne 0 && "$output" == *"daemon-reload"* ]] && as_before && ! marker_exists && [[ ! -s "$root/calls" ]] \
   || fail "with a unit systemd has not read nothing happens"
 
+real_backup() {
+  mkdir -p "$root/srv/auditus/backups"
+  echo key > "$root/etc/auditus/backup-recipient.txt"
+  sed -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/srv/auditus|$root/srv/auditus|g" -e "s|/var/lib/auditus|$root/var/lib/auditus|g" \
+    -e "s|/run/kc|$root/run/kc|g" "$here/backup.sh" > "$root/sbin/auditus-backup"
+}
+
+server old-backup
+real_backup
+old="$root/srv/auditus/backups/auditus-nightly-20000101T000000Z.dump.age"
+cp "$root/dump.age" "$old"
+touch -d "40 days ago" "$old"
+cp "$old" "$root/dump.age"
+dump_of_restore="$old"
+restore 0 0
+[[ $status -eq 0 ]] && restored && [[ -f "$old" ]] && compgen -G "$root/srv/auditus/backups/auditus-pre-deploy-*.dump.age" > /dev/null \
+  || fail "the backup before a restore is written under the restore's lock and removes no old one"
+dump_of_restore=""
+status=0
+output="$(PATH="$work/stubs:$PATH" ROOT="$root" bash "$root/sbin/auditus-backup" nightly 2>&1)" || status=$?
+[[ $status -ne 0 && "$output" == *"Another Auditus server script is running"* && "$output" == *"No backup was written."* && -f "$old" ]] \
+  || fail "the nightly backup fails and says so while another script holds the lock"
+rmdir "$root/lock-taken"
+status=0
+output="$(PATH="$work/stubs:$PATH" ROOT="$root" bash "$root/sbin/auditus-backup" nightly 2>&1)" || status=$?
+[[ $status -eq 0 && ! -e "$old" ]] || fail "the nightly backup runs when the lock is free and prunes after its own time"
+
+# auditus-install-release holds the same lock and calls the real backup.sh; the archive is not one, so it ends after the backup.
+server install-takes-backup
+real_backup
+: > "$root/calls"
+echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
+sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/usr/local/sbin|$root/sbin|g" \
+  -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$here/install-release.sh" > "$root/install-release.sh"
+chmod +x "$root/sbin/auditus-backup"
+archive="$root/auditus-20000101-000000-aaaaaaaaaa.tar.gz"
+echo "not an archive" > "$archive"
+( cd "$root" && sha256sum "$(basename "$archive")" > "$archive.sha256" )
+status=0
+output="$(PATH="$work/stubs:$PATH" ROOT="$root" bash "$root/install-release.sh" "$archive" 2>&1)" || status=$?
+[[ "$output" != *"Another Auditus server script"* ]] && compgen -G "$root/srv/auditus/backups/auditus-pre-deploy-*.dump.age" > /dev/null \
+  || fail "the backup of an install is not locked out by the install's own lock"
+rm -rf "$root/srv/auditus/backups"
+mkdir -p "$root/lock-taken"
+status=0
+output="$(PATH="$work/stubs:$PATH" ROOT="$root" bash "$root/install-release.sh" "$archive" 2>&1)" || status=$?
+[[ $status -ne 0 && "$output" == *"Another Auditus server script is running"* && ! -e "$root/srv/auditus/backups" ]] \
+  || fail "an install does nothing while another script holds the lock"
+
 server backup-unfinished
-sed "s|/etc/auditus|$root/etc/auditus|g" "$here/backup.sh" > "$root/backup.sh"
+sed -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/run/kc|$root/run/kc|g" "$here/backup.sh" > "$root/backup.sh"
 : > "$root/etc/auditus/restore-pending"
 status=0
-output="$(AUDITUS_BACKUP_DIR="$root/backups" bash "$root/backup.sh" nightly 2>&1)" || status=$?
+output="$(PATH="$work/stubs:$PATH" AUDITUS_BACKUP_DIR="$root/backups" bash "$root/backup.sh" nightly 2>&1)" || status=$?
 [[ $status -ne 0 && "$output" == *"restore is not finished"* && ! -e "$root/backups" ]] || fail "no backup while a restore is unfinished"
 
 server old-unit

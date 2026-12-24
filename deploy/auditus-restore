@@ -150,8 +150,10 @@ swap_back() {
 }
 
 # Nothing may work on the database or in the socket folder any more when they are swapped back: first the waiting client ends, then
-# the unit is stopped, which waits for its end.
+# the unit is stopped, which waits for its end. A start that systemd has not registered yet is not seen by that question: the unit
+# starts only while $work exists (ConditionPathExists), so $work has to be removed BEFORE the question is asked.
 end_command() {
+  [[ ! -e "$work" ]] || return 1
   if [[ -n "$client" ]]; then
     kill "$client" 2>/dev/null
     wait "$client" 2>/dev/null
@@ -235,7 +237,8 @@ as_app tar -xf - -C "$new_ring" --strip-components=1 keyring < "$work/keyring.ta
 # The present state as a backup of its own; after an unfinished run it is not one that may count as a backup, and backup.sh refuses.
 if (( unfinished_before )); then
   echo "An earlier restore did not finish: no backup of the present state is written."
-elif ! "$backup_command" pre-deploy 9>&-; then
+# Its pruning is kept away from old backups: the one being restored may be one of them.
+elif ! AUDITUS_BACKUP_RETENTION_DAYS=36500 "$backup_command" pre-deploy 9>&-; then
   echo "The present state could not be backed up; it stays on this server under the names listed at the end." >&2
 fi
 
@@ -259,6 +262,7 @@ trap 'exit 143' TERM
 as_service() {
   local code=0
   systemd-run --quiet --wait --pipe --collect --unit="$command_unit" \
+    --property=ConditionPathExists="$work" \
     --uid=auditus --gid=auditus-proxy \
     --property=SupplementaryGroups=auditus \
     --property=UMask=0077 \

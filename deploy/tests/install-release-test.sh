@@ -24,6 +24,8 @@ stub() {
   chmod +x "$work/stubs/$1"
 }
 stub chown 'exit 0'
+stub flock 'exit 0'
+stub install 'mkdir -p "${@: -1}"'
 stub sleep 'exit 0'
 stub systemctl 'exit 0'
 stub systemd-run 'case "$KEY_RING_ANSWER" in
@@ -41,7 +43,7 @@ fresh_server() {
   mkdir -p "$root/opt/auditus/releases" "$root/etc/auditus" "$root/upload"
   echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" \
-    -e "s|/usr/local/sbin|$root/sbin|g" -e "s|/var/lib/auditus|$root/var|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
+    -e "s|/usr/local/sbin|$root/sbin|g" -e "s|/var/lib/auditus|$root/var|g" -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
     "$script" > "$root/install-release.sh"
 }
 
@@ -56,7 +58,7 @@ install_release() {
   ( cd "$root/upload" && sha256sum "$1.tar.gz" > "$1.tar.gz.sha256" )
   status=0
   output="$(PATH="$work/stubs:$PATH" KEY_RING_ANSWER="$2" HEALTH_EXIT="$3" \
-    bash "$root/install-release.sh" "$root/upload/$1.tar.gz" 2>&1)" || status=$?
+    env -u KC_LOCK_HELD bash "$root/install-release.sh" "$root/upload/$1.tar.gz" 2>&1)" || status=$?
 }
 
 fail() {

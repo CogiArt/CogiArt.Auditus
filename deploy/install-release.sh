@@ -17,6 +17,8 @@
 # names the command. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
+# It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses.
+#
 # Usage (as root): auditus-install-release <archive.tar.gz> | --rollback
 
 set -euo pipefail
@@ -33,6 +35,20 @@ readonly default_setup_code_file="/var/lib/auditus/setup-code.txt"
 readonly setup_link="/usr/local/sbin/auditus-setup-link"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+
+# One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
+# that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
+take_server_lock() {
+  [[ "${KC_LOCK_HELD:-}" != "auditus" ]] || return 0
+  # A folder of root's own: a user who could open the lock file could hold the lock.
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
+  export KC_LOCK_HELD=auditus
+}
+
+take_server_lock
+
 if [[ -e /etc/auditus/restore-pending ]]; then
   echo "A restore is not finished (/etc/auditus/restore-pending); run auditus-restore again first. Nothing was changed." >&2
   exit 1
