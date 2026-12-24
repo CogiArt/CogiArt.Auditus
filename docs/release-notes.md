@@ -5,6 +5,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+## Deployed up to 2026-12-24 (195c4729)
+
 ### 2026-12-24: Zugangsdaten ändern und Wiederherstellungsweg abbrechen
 
 - Für dich: Passwort, Authenticator-App, Wiederherstellungscodes und Passkeys änderst du aus einer laufenden Sitzung. Ist sie inzwischen beendet, wird
