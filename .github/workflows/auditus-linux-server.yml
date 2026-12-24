@@ -2,7 +2,7 @@
 # The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
 # certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
 # server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
-# published API's command --check-key-ring with a certificate made for the run, and it tests install-release.sh with stubbed commands. A run started by hand, or pushed on a branch other than
+# published API's command --check-key-ring with a certificate made for the run, it tests install-release.sh with stubbed commands and fails when the database model has a change without a migration. A run started by hand, or pushed on a branch other than
 # main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
 name: auditus-linux-server
 on:
@@ -30,6 +30,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
   DOTNET_VERSION: '10.0.x'
+  EF_TOOL_VERSION: '10.0.15'
 jobs:
   server:
     runs-on: ubuntu-24.04
@@ -57,6 +58,11 @@ jobs:
           dotnet test CogiArt.Auditus.Tests --filter "TestCategory=LinuxServer|FullyQualifiedName~CogiArtCommonHostingAdoptionTests|FullyQualifiedName~McpSameMachineApiTests|FullyQualifiedName~InternetModeForwardedHeadersTests|FullyQualifiedName~InternetModeOperationsApiTests|FullyQualifiedName~SignInSecurityApiTests" \
             | tee "$RUNNER_TEMP/server-tests.log"
           grep -E 'Failed: +0, Passed: +[1-9][0-9]*, Skipped: +0,' "$RUNNER_TEMP/server-tests.log"
+      - name: the database model has no change without a migration
+        run: |
+          set -euo pipefail
+          dotnet tool install dotnet-ef --version "$EF_TOOL_VERSION" --tool-path "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/dotnet-ef" migrations has-pending-model-changes --project CogiArt.Auditus.Api
       - name: key ring check of the published API
         run: |
           set -euo pipefail
