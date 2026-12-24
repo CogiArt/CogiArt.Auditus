@@ -24,6 +24,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// <param name="ceremonies">Hands out the waiting ceremony once</param>
 /// <param name="relyingParty">Checks the answer</param>
 /// <param name="passkeys">Stores the passkey</param>
+/// <param name="owners">Names the credential version the request acts on</param>
 /// <param name="time">The moment of the registration</param>
 /// <param name="events">Writes the sign-in log</param>
 /// <param name="logger">Logs the outcome kind only</param>
@@ -31,6 +32,7 @@ public sealed class CompletePasskeyRegistrationCommandHandler(
     IPasskeyCeremonyStore ceremonies,
     IPasskeyRelyingParty relyingParty,
     IOwnerPasskeyRepository passkeys,
+    IOwnerAccountRepository owners,
     TimeProvider time,
     SignInEventRecorder events,
     ILogger<CompletePasskeyRegistrationCommandHandler> logger) : IRequestHandler<CompletePasskeyRegistrationCommand, PasskeyOutcome>
@@ -43,11 +45,12 @@ public sealed class CompletePasskeyRegistrationCommandHandler(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
+        var owner = await owners.FindAsync(cancellationToken);
         var ceremony = ceremonies.TakeFor(request.CeremonyId, PasskeyCeremonyPurpose.Registration, request.SessionId, now);
         var verified = ceremony is not null
             ? await relyingParty.VerifyRegistrationAsync(ceremony.OptionsJson, request.Credential, cancellationToken)
             : null;
-        if (verified is null)
+        if (verified is null || owner is null)
         {
             return await RefuseAsync(request, "the answer did not pass", PasskeyResult.Refused);
         }
@@ -65,9 +68,9 @@ public sealed class CompletePasskeyRegistrationCommandHandler(
             CreatedUtc = now,
             UntrustedUntilUtc = request.RecoveryRestricted ? now.AddHours(RecoveryRestrictionDefaults.WaitHours) : null,
         };
-        if (!await passkeys.AddAsync(passkey, PasskeyDefaults.MaxPasskeys, request.SessionId, cancellationToken))
+        if (!await passkeys.AddAsync(passkey, PasskeyDefaults.MaxPasskeys, request.SessionId, owner.CredentialVersion, cancellationToken))
         {
-            return await RefuseAsync(request, "the passkey is known, the limit is reached or the session ended", PasskeyResult.LimitReached);
+            return await RefuseAsync(request, "the passkey is known, the limit is reached, the session ended or the access data changed", PasskeyResult.LimitReached);
         }
 
         logger.LogInformation("Passkey added");

@@ -33,14 +33,11 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
     public Task<OwnerPasskey?> FindByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken) =>
         context.OwnerPasskeys.AsNoTracking().FirstOrDefaultAsync(passkey => passkey.CredentialId == credentialId, cancellationToken);
 
-    public async Task<bool> AddAsync(OwnerPasskey passkey, int maxPasskeys, Guid sessionId, CancellationToken cancellationToken)
+    public async Task<bool> AddAsync(
+        OwnerPasskey passkey, int maxPasskeys, Guid sessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var owners = await context.Database
-            .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
-            .ToListAsync(cancellationToken);
-        if (owners.Count != 1
-            || !await context.OwnerSessions.Where(OwnerSession.ActiveAt(passkey.CreatedUtc)).AnyAsync(session => session.Id == sessionId, cancellationToken)
+        if (!await context.LockForActingSessionAsync(sessionId, readCredentialVersion, passkey.CreatedUtc, cancellationToken)
             || await context.OwnerPasskeys.CountAsync(cancellationToken) >= maxPasskeys
             || await context.OwnerPasskeys.AnyAsync(known => known.CredentialId == passkey.CredentialId, cancellationToken))
         {

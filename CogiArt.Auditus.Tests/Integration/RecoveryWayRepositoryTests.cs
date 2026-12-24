@@ -37,6 +37,27 @@ public class RecoveryWayRepositoryTests
     public Task TearDown() => TestDatabase.RemoveOwnerAsync();
 
     [Test]
+    public async Task A_version_that_moved_since_the_request_read_it_adds_no_passkey()
+    {
+        var session = await InsertSessionAsync(revoked: false);
+        var read = await ActingSession.VersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerAccounts.ExecuteUpdateAsync(
+                setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1));
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, session, read, CancellationToken.None))
+                .ShouldBeFalse();
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
     public async Task A_session_that_ended_announces_nothing_and_adds_no_passkey()
     {
         var ended = await InsertSessionAsync(revoked: true);
@@ -45,7 +66,7 @@ public class RecoveryWayRepositoryTests
         {
             (await new PendingSecurityChangeRepository(context).AnnounceAsync(
                 SignInEventKind.RecoveryCodesRenewed, Guid.Empty, ended, Now, CancellationToken.None)).ShouldBeNull();
-            (await new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, ended, CancellationToken.None))
+            (await new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, ended, await ActingSession.VersionAsync(), CancellationToken.None))
                 .ShouldBeFalse();
         }
 
@@ -62,7 +83,7 @@ public class RecoveryWayRepositoryTests
         passkey.UntrustedUntilUtc = Now.AddHours(RecoveryRestrictionDefaults.WaitHours);
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, session, CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, session, await ActingSession.VersionAsync(), CancellationToken.None)).ShouldBeTrue();
         }
 
         PendingSecurityChange waiting;
