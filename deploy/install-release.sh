@@ -185,6 +185,8 @@ switch_to "$target"
 restart_services
 if ! healthy; then
   echo "Health check failed for $name." >&2
+  # No marker check: this only returns to the release that was just running, and the marker file is only ever written by the handover
+  # script, which first requires an installed release that carries owner-mark.
   if [[ -n "$previous" && -d "$previous" ]]; then
     switch_to "$previous"
     restart_services
