@@ -58,6 +58,8 @@ jobs:
         run: bash deploy/tests/reset-owner-test.sh
       - name: one server script at a time
         run: bash deploy/tests/server-lock-test.sh
+      - name: a stopped command is no success
+        run: bash deploy/tests/run-command-test.sh
       - name: server tests (nothing skipped)
         run: |
           set -o pipefail
