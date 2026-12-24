@@ -31,7 +31,10 @@ public sealed class VaultPairingHandlerTests
 
     private static readonly DateTime Now = new(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
 
+    private static readonly Guid SessionId = Guid.NewGuid();
+
     private IChannelVaultRepository _vaults = null!;
+    private IOwnerAccountRepository _owners = null!;
     private IVaultDeviceRepository _devices = null!;
     private TimeProvider _time = null!;
 
@@ -40,6 +43,9 @@ public sealed class VaultPairingHandlerTests
     {
         _vaults = Substitute.For<IChannelVaultRepository>();
         _devices = Substitute.For<IVaultDeviceRepository>();
+        _owners = Substitute.For<IOwnerAccountRepository>();
+        _owners.FindAsync(Arg.Any<CancellationToken>()).Returns(new OwnerAccount { Id = SingleRowIds.OwnerAccount });
+        _vaults.SetPairingCodeForSessionAsync(default!, default, default, default, default, default).ReturnsForAnyArgs(true);
         _time = new ManualTimeProvider(new DateTimeOffset(Now));
         _vaults.ConsumePairingCodeAsync(Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(true);
         _devices.AddWithinLimitAsync(Arg.Any<VaultDevice>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
@@ -49,8 +55,8 @@ public sealed class VaultPairingHandlerTests
     [Test]
     public async Task Create_stores_the_hash_of_the_normalised_code_with_the_lifetime_and_answers_the_formatted_code()
     {
-        var created = await new CreateVaultPairingCodeCommandHandler(_vaults, _time)
-            .Handle(new CreateVaultPairingCodeCommand(), CancellationToken.None);
+        var created = (await new CreateVaultPairingCodeCommandHandler(_vaults, _owners, _time)
+            .Handle(new CreateVaultPairingCodeCommand(SessionId), CancellationToken.None))!;
 
         var expectedExpiry = Now.AddMinutes(VaultDefaults.PairingCodeLifetimeMinutes);
         created.ExpiresUtc.ShouldBe(expectedExpiry);
@@ -58,21 +64,23 @@ public sealed class VaultPairingHandlerTests
         created.Code[VaultDefaults.PairingCodeGroupLength].ShouldBe(VaultDefaults.PairingCodeSeparator);
         var normalised = VaultSecretGenerator.NormalizePairingCode(created.Code);
         normalised.ShouldNotBeNull();
-        await _vaults.Received(1).SetPairingCodeAsync(
-            VaultSecretGenerator.HashPairingCode(normalised), expectedExpiry, Now, Arg.Any<CancellationToken>());
-        await _vaults.DidNotReceive().SetPairingCodeAsync(
-            VaultSecretGenerator.Hash(normalised), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+        await _vaults.Received(1).SetPairingCodeForSessionAsync(
+            VaultSecretGenerator.HashPairingCode(normalised), expectedExpiry, Now, SessionId, 0, Arg.Any<CancellationToken>());
+        await _vaults.DidNotReceive().SetPairingCodeForSessionAsync(
+            VaultSecretGenerator.Hash(normalised), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<Guid>(), Arg.Any<long>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task Create_never_stores_the_code_itself()
     {
         string? storedHash = null;
-        await _vaults.SetPairingCodeAsync(
-            Arg.Do<string>(hash => storedHash = hash), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+        await _vaults.SetPairingCodeForSessionAsync(
+            Arg.Do<string>(hash => storedHash = hash), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<Guid>(), Arg.Any<long>(),
+            Arg.Any<CancellationToken>());
 
-        var created = await new CreateVaultPairingCodeCommandHandler(_vaults, _time)
-            .Handle(new CreateVaultPairingCodeCommand(), CancellationToken.None);
+        var created = (await new CreateVaultPairingCodeCommandHandler(_vaults, _owners, _time)
+            .Handle(new CreateVaultPairingCodeCommand(SessionId), CancellationToken.None))!;
 
         storedHash.ShouldNotBeNull();
         storedHash.Length.ShouldBe(VaultDefaults.TokenHashLength);
@@ -285,8 +293,8 @@ public sealed class VaultPairingHandlerTests
     [Test]
     public async Task No_string_form_of_an_answer_shows_the_code_or_the_token()
     {
-        var created = await new CreateVaultPairingCodeCommandHandler(_vaults, _time)
-            .Handle(new CreateVaultPairingCodeCommand(), CancellationToken.None);
+        var created = (await new CreateVaultPairingCodeCommandHandler(_vaults, _owners, _time)
+            .Handle(new CreateVaultPairingCodeCommand(SessionId), CancellationToken.None))!;
         var paired = await Exchange(ValidCode, DeviceName, ValidOrigin);
 
         created.ToString().ShouldNotContain(created.Code);
@@ -299,6 +307,6 @@ public sealed class VaultPairingHandlerTests
         Exchange(new VaultPairInput { Code = code, DeviceName = deviceName }, origin);
 
     private Task<ExchangeVaultPairingCodeOutcome> Exchange(VaultPairInput input, string? origin = ValidOrigin) =>
-        new ExchangeVaultPairingCodeCommandHandler(_vaults, _devices, Substitute.For<IOwnerAccountRepository>(), _time).Handle(
+        new ExchangeVaultPairingCodeCommandHandler(_vaults, _devices, _owners, _time).Handle(
             new ExchangeVaultPairingCodeCommand(input, origin), CancellationToken.None);
 }

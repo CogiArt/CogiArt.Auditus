@@ -8,4 +8,4 @@ namespace CogiArt.Auditus.Api.Application.Commands;
 /// <summary>
 /// Creates the one-time pairing code of the channel vault and returns it once; a new code replaces the waiting one.
 /// </summary>
-public sealed record CreateVaultPairingCodeCommand : IRequest<VaultPairingCodeCreated>;
+public sealed record CreateVaultPairingCodeCommand(Guid SessionId) : IRequest<VaultPairingCodeCreated?>;

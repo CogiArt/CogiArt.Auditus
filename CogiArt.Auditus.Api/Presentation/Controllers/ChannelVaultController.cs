@@ -49,8 +49,12 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="201">Created. Body: the code (for example <c>ABCD-EFGH</c>) and the time it stops working.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost("pairing-code")]
-    public async Task<IActionResult> CreatePairingCode(CancellationToken cancellationToken) =>
-        StatusCode(StatusCodes.Status201Created, await mediator.Send(new CreateVaultPairingCodeCommand(), cancellationToken));
+    public async Task<IActionResult> CreatePairingCode(CancellationToken cancellationToken)
+    {
+        var created = await mediator.Send(
+            new CreateVaultPairingCodeCommand(OwnerSessionFeature.Of(HttpContext)!.Id), cancellationToken);
+        return created is null ? Unauthorized() : StatusCode(StatusCodes.Status201Created, created);
+    }
 
     /// <response code="204">The label is stored (also for a revoked device).</response>
     /// <response code="400">The label is empty, longer than forty characters or holds a control or format character.</response>

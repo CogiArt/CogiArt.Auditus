@@ -13,19 +13,31 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// Creates the pairing code: <see cref="VaultDefaults.PairingCodeLength"/> random characters, stored only as a keyed hash
 /// (<see cref="VaultSecretGenerator.HashPairingCode(string)"/>) with an expiry of
 /// <see cref="VaultDefaults.PairingCodeLifetimeMinutes"/> minutes; the code itself is in the answer once. A new code replaces the
-/// waiting one.
+/// waiting one. Nothing is stored or answered (null) when the owner is gone or the asking session ended meanwhile.
 /// </summary>
 /// <param name="vaults">Stores the hash of the code</param>
+/// <param name="owners">Tells the credential version the code is stored against</param>
 /// <param name="time">Names the time of creation</param>
-public sealed class CreateVaultPairingCodeCommandHandler(IChannelVaultRepository vaults, TimeProvider time)
-    : IRequestHandler<CreateVaultPairingCodeCommand, VaultPairingCodeCreated>
+public sealed class CreateVaultPairingCodeCommandHandler(
+    IChannelVaultRepository vaults, IOwnerAccountRepository owners, TimeProvider time)
+    : IRequestHandler<CreateVaultPairingCodeCommand, VaultPairingCodeCreated?>
 {
-    public async Task<VaultPairingCodeCreated> Handle(CreateVaultPairingCodeCommand request, CancellationToken cancellationToken)
+    public async Task<VaultPairingCodeCreated?> Handle(CreateVaultPairingCodeCommand request, CancellationToken cancellationToken)
     {
+        if (await owners.FindAsync(cancellationToken) is not { } owner)
+        {
+            return null;
+        }
+
         var now = time.GetUtcNow().UtcDateTime;
         var code = VaultSecretGenerator.NewPairingCode();
         var expires = now.AddMinutes(VaultDefaults.PairingCodeLifetimeMinutes);
-        await vaults.SetPairingCodeAsync(VaultSecretGenerator.HashPairingCode(code), expires, now, cancellationToken);
+        if (!await vaults.SetPairingCodeForSessionAsync(
+                VaultSecretGenerator.HashPairingCode(code), expires, now, request.SessionId, owner.CredentialVersion, cancellationToken))
+        {
+            return null;
+        }
+
         return new VaultPairingCodeCreated(VaultSecretGenerator.FormatPairingCode(code), expires);
     }
 }

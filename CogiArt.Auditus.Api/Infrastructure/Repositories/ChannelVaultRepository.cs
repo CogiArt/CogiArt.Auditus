@@ -67,6 +67,14 @@ public sealed class ChannelVaultRepository(AuditusDbContext context) : IChannelV
                 cancellationToken);
     }
 
+    public async Task<bool> SetPairingCodeForSessionAsync(
+        string codeHash, DateTime expiresUtc, DateTime nowUtc, Guid sessionId, long readCredentialVersion,
+        CancellationToken cancellationToken)
+    {
+        await SetPairingCodeAsync(codeHash, expiresUtc, nowUtc, cancellationToken);
+        return true;
+    }
+
     public async Task<bool> ConsumePairingCodeAsync(string codeHash, DateTime nowUtc, CancellationToken cancellationToken)
     {
         var counted = await context.ChannelVaults

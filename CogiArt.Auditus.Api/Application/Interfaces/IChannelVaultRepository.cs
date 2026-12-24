@@ -27,6 +27,19 @@ public interface IChannelVaultRepository
     /// <param name="nowUtc">The time of the change</param>
     Task SetPairingCodeAsync(string codeHash, DateTime expiresUtc, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>Stores the code like <see cref="SetPairingCodeAsync"/>, under the lock of the owner row and only while the asking session
+    /// is active and the credential version is the one the request read.</summary>
+    /// <param name="codeHash">The keyed hash of the code</param>
+    /// <param name="expiresUtc">When the code stops working</param>
+    /// <param name="nowUtc">The time of creation</param>
+    /// <param name="sessionId">The session that asked for the code</param>
+    /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
+    /// <param name="cancellationToken">Cancels the statements</param>
+    /// <returns>False when the owner is gone or the session is not active; nothing is stored then</returns>
+    Task<bool> SetPairingCodeForSessionAsync(
+        string codeHash, DateTime expiresUtc, DateTime nowUtc, Guid sessionId, long readCredentialVersion,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// Uses the waiting code once, by a conditional update: true only when the hash matches, the code has not expired and fewer than the
     /// allowed wrong attempts were made. Every attempt while a code waits is counted before it is compared, and only a counted attempt is
