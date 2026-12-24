@@ -408,28 +408,31 @@ const listScannedFiles = (): string[] =>
     return statSync(full).size <= MAX_FILE_BYTES && !isBinary(full);
   });
 
+// Both masks split a line only once something matches: they run per rule, and the licence notices hold lines of over a million characters.
 const maskLiterals = (line: string, literals: string[]): string => {
-  const characters = line.split('');
+  let characters: string[] | null = null;
   for (const literal of literals.filter((value) => value.length > 0)) {
     let start = line.indexOf(literal);
     while (start >= 0) {
+      characters ??= line.split('');
       for (let index = start; index < start + literal.length; index++) characters[index] = ' ';
       start = line.indexOf(literal, start + literal.length);
     }
   }
-  return characters.join('');
+  return characters === null ? line : characters.join('');
 };
 
 const maskRegexes = (line: string, regexes: RegExp[]): string => {
-  const characters = line.split('');
+  let characters: string[] | null = null;
   for (const regex of regexes) {
     for (const match of line.matchAll(new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : regex.flags + 'g'))) {
       if (match[0].length === 0) continue;
       const start = match.index ?? 0;
+      characters ??= line.split('');
       for (let index = start; index < start + match[0].length; index++) characters[index] = ' ';
     }
   }
-  return characters.join('');
+  return characters === null ? line : characters.join('');
 };
 
 const isIdentifierCharacter = (character: string): boolean => /[A-Za-z0-9_]/.test(character);
