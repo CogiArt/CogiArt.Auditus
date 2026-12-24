@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Commands;
@@ -12,10 +13,17 @@ namespace CogiArt.Auditus.Api.Application.Commands;
 /// <param name="currentPassword">The password in use now</param>
 /// <param name="newPassword">The password that replaces it</param>
 /// <param name="currentSessionId">The session of the request, the one session that stays signed in</param>
+/// <param name="sessionAuthMethod">How the session was opened; a derived session is refused</param>
 /// <param name="device">The device and address of the request, for the sign-in log</param>
 /// <param name="recoveryRestricted">Whether the session is restricted to the recovery way: the change is then announced and done only
 /// once released</param>
-public sealed class ChangeOwnerPasswordCommand(string currentPassword, string newPassword, Guid currentSessionId, SignInDevice device, bool recoveryRestricted)
+public sealed class ChangeOwnerPasswordCommand(
+    string currentPassword,
+    string newPassword,
+    Guid currentSessionId,
+    OwnerAuthMethod sessionAuthMethod,
+    SignInDevice device,
+    bool recoveryRestricted)
     : IRequest<ChangeOwnerPasswordOutcome>
 {
     public string CurrentPassword { get; } = currentPassword;
@@ -23,6 +31,8 @@ public sealed class ChangeOwnerPasswordCommand(string currentPassword, string ne
     public string NewPassword { get; } = newPassword;
 
     public Guid CurrentSessionId { get; } = currentSessionId;
+
+    public OwnerAuthMethod SessionAuthMethod { get; } = sessionAuthMethod;
 
     public SignInDevice Device { get; } = device;
 

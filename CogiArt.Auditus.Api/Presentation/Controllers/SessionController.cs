@@ -39,6 +39,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// (renews only the freshness of this session), and, behind a fresh sign-in, the set-up, confirmation and removal of the authenticator
 /// and new recovery codes; a wrong password or code there is 422 (never 401, which would end the session in the UI). Setup, sign-in,
 /// step-up and password change sit behind the flood brake <see cref="SessionRateLimit"/> (internet mode only, 429 with <c>Retry-After</c>).
+/// The step-up with password, the password change and the changes of the authenticator and the recovery codes answer a derived session
+/// like a closed own door.
 /// A session restricted to the recovery way gets 202 with the effective time instead of the password change, the authenticator
 /// replacement or removal and new recovery codes until the announced change is released (<c>docs/api.md</c>, "Recovery restriction");
 /// <c>pending-changes</c> lists the announcements and what the sign-in of this session cancelled, and, from an unrestricted session,
@@ -203,7 +205,12 @@ public sealed class SessionController(IMediator mediator, IOptions<DeploymentOpt
 
         var outcome = await mediator.Send(
             new ChangeOwnerPasswordCommand(
-                input.CurrentPassword, input.NewPassword, session.Id, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
+                input.CurrentPassword,
+                input.NewPassword,
+                session.Id,
+                session.AuthMethod,
+                SignInDeviceReader.Read(HttpContext),
+                session.RecoveryRestricted),
             cancellationToken);
         switch (outcome.Result)
         {
@@ -229,7 +236,7 @@ public sealed class SessionController(IMediator mediator, IOptions<DeploymentOpt
         WithSessionAsync(async session =>
         {
             var outcome = await mediator.Send(
-                new StepUpOwnerCommand(input.Password, input.TotpCode, session.Id, SignInDeviceReader.Read(HttpContext)),
+                new StepUpOwnerCommand(input.Password, input.TotpCode, session.Id, session.AuthMethod, SignInDeviceReader.Read(HttpContext)),
                 cancellationToken);
             return outcome.Result == SecondFactorResult.Done ? NoContent() : SecondFactorRefusal(outcome);
         });
@@ -260,7 +267,8 @@ public sealed class SessionController(IMediator mediator, IOptions<DeploymentOpt
         WithSessionAsync(async session =>
         {
             var outcome = await mediator.Send(
-                new ConfirmTotpEnrolmentCommand(input.Code, session.Id, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
+                new ConfirmTotpEnrolmentCommand(
+                    input.Code, session.Id, session.AuthMethod, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
                 cancellationToken);
             return outcome.Result == SecondFactorResult.Done
                 ? Ok(new RecoveryCodesResponse(outcome.RecoveryCodes!))
@@ -273,7 +281,8 @@ public sealed class SessionController(IMediator mediator, IOptions<DeploymentOpt
         WithSessionAsync(async session =>
         {
             var outcome = await mediator.Send(
-                new DisableTotpCommand(input.Code, session.Id, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
+                new DisableTotpCommand(
+                    input.Code, session.Id, session.AuthMethod, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
                 cancellationToken);
             return outcome.Result == SecondFactorResult.Done ? NoContent() : SecondFactorRefusal(outcome);
         });

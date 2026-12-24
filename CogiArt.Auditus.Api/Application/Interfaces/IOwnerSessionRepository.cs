@@ -17,7 +17,7 @@ public interface IOwnerSessionRepository
     /// <paramref name="maxActive"/> sessions would be exceeded, the longest unused ones are revoked first (a restricted session only
     /// ever revokes restricted ones). The session the sign-in replaces
     /// (the still valid cookie of the same browser) is revoked in the same transaction before the count, so a sign-in again from the same
-    /// browser never takes a second slot.
+    /// browser never takes a second slot. A derived session is not taken here (<see cref="AddDerivedAsync"/>).
     /// </summary>
     /// <param name="session">The new session; its creation time is the moment the active sessions are counted at</param>
     /// <param name="verifiedCredentialVersion">The credential version of the owner row this sign-in was checked against</param>
@@ -28,6 +28,19 @@ public interface IOwnerSessionRepository
     /// either</returns>
     Task<bool> AddAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds a derived session (<see cref="Domain.Enums.OwnerAuthMethod.House"/>) in one transaction that locks the owner row, only while the
+    /// stored credential version is still <paramref name="verifiedCredentialVersion"/>. The own door is not asked: the owner did not come
+    /// through it. When <paramref name="maxActive"/> sessions would be exceeded, the longest unused derived ones are revoked first (by a
+    /// restricted session only restricted derived ones), never an own one.
+    /// </summary>
+    /// <param name="session">The new session; its creation time is the moment the active sessions are counted at</param>
+    /// <param name="verifiedCredentialVersion">The credential version of the owner row this sign-in was checked against</param>
+    /// <param name="maxActive">How many sessions may be active together, own ones and the new one included</param>
+    /// <returns>False when no owner exists, the credential version changed meanwhile, or too few sessions may be pushed out of a full
+    /// list; then nothing is revoked either</returns>
+    Task<bool> AddDerivedAsync(OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken);
 
     /// <summary>The session with this hash that is active at <paramref name="nowUtc"/> (<see cref="OwnerSession.ActiveAt"/>), or
     /// null.</summary>

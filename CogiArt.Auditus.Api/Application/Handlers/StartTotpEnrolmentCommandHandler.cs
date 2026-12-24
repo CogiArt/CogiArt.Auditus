@@ -39,7 +39,7 @@ public sealed class StartTotpEnrolmentCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
-        if (!OwnDoor.IsOpen(owner))
+        if (!OwnDoor.IsOpen(owner, request.SessionAuthMethod))
         {
             return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }

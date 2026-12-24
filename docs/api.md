@@ -39,6 +39,13 @@ settings of a link cannot be switched on (the list says `locked`); existing link
 scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
 changes, locks, app connections and paired browser extensions end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
+**Derived sessions.** `owner_session.auth_method` 4 (`House`) is a session that comes from a sign-in at the app that handles the sign-in of
+this installation. No route opens one yet. It is not fresh by its sign-in, ends no later than the session it comes from, keeps the recovery
+restriction of that session, opens also while the own door is closed, and when all 10 places are taken it ends the longest unused derived
+session, never an own one (a restricted one only a restricted derived one); without such a session it is not opened. To such a session
+`password` answers 422 and `step-up`, `totp/enrolment`, `totp`, `totp/disable` and `recovery-codes` answer 409, like a closed own door;
+nothing is counted or checked.
+
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is
 readable for the service and writable only by root. Windows has no such file yet. While it exists,

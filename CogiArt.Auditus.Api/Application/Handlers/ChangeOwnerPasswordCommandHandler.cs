@@ -43,9 +43,9 @@ public sealed class ChangeOwnerPasswordCommandHandler(
             return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.SetupRequired, null);
         }
 
-        if (!OwnDoor.IsOpen(owner))
+        if (!OwnDoor.IsOpen(owner, request.SessionAuthMethod))
         {
-            logger.LogWarning("Owner password change refused: the own door is closed");
+            logger.LogWarning("Owner password change refused: the own door is closed or the session is a derived one");
             return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.WrongPassword, null);
         }
 

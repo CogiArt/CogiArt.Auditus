@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 
 namespace CogiArt.Auditus.Api.Domain.Services;
@@ -13,6 +14,8 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 /// A write of a credential carries <see cref="OpenRow"/> in the statement that writes or locks the owner row, so a mark set after the
 /// row was read still stops it; so do the opening and the renewal of a session that no passkey proved. Whatever sets the mark raises the
 /// credential version in the same statement and ends the sessions no passkey signed in. Passkeys are not part of the own door.
+/// To a derived session (<see cref="OwnerAuthMethod.House"/>) the door is always closed: it never changes the own credentials and never
+/// proves the owner with them.
 /// </summary>
 public static class OwnDoor
 {
@@ -23,6 +26,12 @@ public static class OwnDoor
 
     /// <param name="owner">The stored owner row</param>
     public static bool IsOpen(OwnerAccount owner) => OpenRowInMemory(owner);
+
+    /// <summary>Whether a request of a signed-in session may use the own door.</summary>
+    /// <param name="owner">The stored owner row</param>
+    /// <param name="sessionAuthMethod">How the session of the request was opened</param>
+    public static bool IsOpen(OwnerAccount owner, OwnerAuthMethod sessionAuthMethod) =>
+        sessionAuthMethod != OwnerAuthMethod.House && IsOpen(owner);
 
     /// <summary>Whether the authenticator app is a way in, so that the last trusted passkey may go: only with the app set up on a row
     /// whose door is open.</summary>

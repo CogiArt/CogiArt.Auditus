@@ -21,6 +21,9 @@ namespace CogiArt.Auditus.Api.Domain.Models;
 /// </summary>
 public class OwnerSession
 {
+    /// <summary>The <see cref="AuthenticatedUtc"/> of a session whose sign-in proves nothing here (a derived one): never fresh.</summary>
+    public static readonly DateTime NeverProvenUtc = DateTime.UnixEpoch;
+
     public Guid Id { get; set; }
 
     public int OwnerId { get; set; }

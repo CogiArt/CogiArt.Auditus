@@ -26,6 +26,7 @@ public static class SessionAuthenticationSetup
         services.AddScoped<OwnerCookieEvents>();
         services.AddScoped<OwnerSessionValidator>();
         services.AddScoped<OwnerSessionIssuer>();
+        services.AddScoped<DerivedOwnerSessionIssuer>();
         services.AddSingleton<IAuthorizationHandler, FreshSignInHandler>();
         services.AddSingleton<IAuthorizationHandler, UnrestrictedSessionHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, FreshSignInResultHandler>();

@@ -45,7 +45,7 @@ public sealed class RenewRecoveryCodesCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
-        if (!OwnDoor.IsOpen(owner) || (!owner.HasTotp && !deployment.Value.IsInternet))
+        if (!OwnDoor.IsOpen(owner, request.SessionAuthMethod) || (!owner.HasTotp && !deployment.Value.IsInternet))
         {
             return new SecondFactorOutcome(SecondFactorResult.NotPossible);
         }

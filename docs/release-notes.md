@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Vorbereitung für Sitzungen aus einer gemeinsamen Anmeldung
+
+- Für dich: nichts ändert sich. Noch öffnet nichts eine solche Sitzung.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: new sign-in method `House` (4) with its own way of opening a session (`docs/api.md`, "Derived sessions"). It widens the checks
+  `ck_owner_session_auth_method` and `ck_sign_in_event_method`; the migration for them is still missing, and without it Auditus does not
+  start. `auditus-install-release` ends such sessions before it switches to a release that does not know them; copy the script to the
+  server again (`docs/deployment.md`, "One server script at a time").
+
 ### 2026-12-25: Die Sprechpause gilt erst, wenn der Server sie gespeichert hat
 
 - Für dich: Lehnt der Server eine neue Sprechpause ab, springt der Regler auf den bisherigen Wert zurück. Hältst du Enter oder die

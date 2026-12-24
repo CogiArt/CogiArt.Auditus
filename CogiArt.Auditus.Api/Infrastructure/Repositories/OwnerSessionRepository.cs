@@ -19,7 +19,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// (<see cref="OwnDoor"/>). The session of the cookie a sign-in came with is revoked first in
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
-/// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
+/// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out.
+/// A derived session (<see cref="OwnerAuthMethod.House"/>) comes in through <see cref="AddDerivedAsync"/> only, without the own door, and
+/// only ever pushes out derived ones. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
 /// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> locks the owner row, raises the credential
 /// version and revokes in one transaction.
 /// </summary>
@@ -29,11 +31,13 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
     public async Task<bool> AddAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
     {
+        if (session.AuthMethod == OwnerAuthMethod.House)
+        {
+            throw new ArgumentException("A derived session is opened with AddDerivedAsync.", nameof(session));
+        }
+
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var storedVersions = await context.Database
-            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, session.OwnerId)
-            .ToListAsync(cancellationToken);
-        if (storedVersions.Count != 1 || storedVersions[0] != verifiedCredentialVersion)
+        if (!await LockOwnerAtVersionAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken))
         {
             return false;
         }
@@ -52,31 +56,33 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
                 .ExecuteUpdateAsync(setters => setters.SetProperty(active => active.RevokedUtc, now), cancellationToken);
         }
 
-        var active = await context.OwnerSessions
-            .Where(OwnerSession.ActiveAt(now))
-            .OrderBy(row => row.LastSeenUtc)
-            .ThenBy(row => row.CreatedUtc)
-            .Select(row => new { row.Id, row.RecoveryRestricted })
-            .ToListAsync(cancellationToken);
-        var surplus = active.Count - (maxActive - 1);
-        if (surplus > 0)
+        if (!await MakeRoomAsync(session, maxActive, cancellationToken))
         {
-            var evictable = session.RecoveryRestricted ? active.Where(row => row.RecoveryRestricted).ToList() : active;
-            if (evictable.Count < surplus)
-            {
-                return false;
-            }
-
-            var evicted = evictable.Take(surplus).Select(row => row.Id).ToList();
-            await context.OwnerSessions
-                .Where(active => evicted.Contains(active.Id))
-                .ExecuteUpdateAsync(setters => setters.SetProperty(active => active.RevokedUtc, now), cancellationToken);
+            return false;
         }
 
-        context.OwnerSessions.Add(session);
-        await context.SaveChangesAsync(cancellationToken);
+        await StoreAsync(session, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        context.Entry(session).State = EntityState.Detached;
+        return true;
+    }
+
+    public async Task<bool> AddDerivedAsync(
+        OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken)
+    {
+        if (session.AuthMethod != OwnerAuthMethod.House)
+        {
+            throw new ArgumentException("An own session is opened with AddAsync.", nameof(session));
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await LockOwnerAtVersionAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken)
+            || !await MakeRoomAsync(session, maxActive, cancellationToken))
+        {
+            return false;
+        }
+
+        await StoreAsync(session, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -169,6 +175,53 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         context.OwnerSessions
             .Where(session => session.RevokedUtc < cutoffUtc || session.IdleExpiresUtc < cutoffUtc || session.AbsoluteExpiresUtc < cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
+
+    private async Task<bool> LockOwnerAtVersionAsync(int ownerId, long verifiedCredentialVersion, CancellationToken cancellationToken)
+    {
+        var storedVersions = await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, ownerId)
+            .ToListAsync(cancellationToken);
+        return storedVersions.Count == 1 && storedVersions[0] == verifiedCredentialVersion;
+    }
+
+    private async Task<bool> MakeRoomAsync(OwnerSession session, int maxActive, CancellationToken cancellationToken)
+    {
+        var now = session.CreatedUtc;
+        var active = await context.OwnerSessions
+            .Where(OwnerSession.ActiveAt(now))
+            .OrderBy(row => row.LastSeenUtc)
+            .ThenBy(row => row.CreatedUtc)
+            .Select(row => new { row.Id, row.RecoveryRestricted, row.AuthMethod })
+            .ToListAsync(cancellationToken);
+        var surplus = active.Count - (maxActive - 1);
+        if (surplus <= 0)
+        {
+            return true;
+        }
+
+        var evicted = active
+            .Where(row => !session.RecoveryRestricted || row.RecoveryRestricted)
+            .Where(row => session.AuthMethod != OwnerAuthMethod.House || row.AuthMethod == OwnerAuthMethod.House)
+            .Take(surplus)
+            .Select(row => row.Id)
+            .ToList();
+        if (evicted.Count < surplus)
+        {
+            return false;
+        }
+
+        await context.OwnerSessions
+            .Where(row => evicted.Contains(row.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.RevokedUtc, now), cancellationToken);
+        return true;
+    }
+
+    private async Task StoreAsync(OwnerSession session, CancellationToken cancellationToken)
+    {
+        context.OwnerSessions.Add(session);
+        await context.SaveChangesAsync(cancellationToken);
+        context.Entry(session).State = EntityState.Detached;
+    }
 
     private Task<bool> IsOwnDoorOpenAsync(CancellationToken cancellationToken) =>
         context.OwnerAccounts.AnyAsync(OwnDoor.OpenRow, cancellationToken);
