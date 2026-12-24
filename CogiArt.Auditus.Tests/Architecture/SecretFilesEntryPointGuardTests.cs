@@ -5,7 +5,7 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Architecture;
 
 /// <summary>
-/// Every entry point that builds a host (the API, the owner reset, the AI key command) reads the secret files, so a container gets
+/// Every entry point that builds a host (the API, the owner reset, the AI key command, the move commands) reads the secret files, so a container gets
 /// the same configuration whichever command runs in it.
 /// </summary>
 [TestFixture]
@@ -14,6 +14,7 @@ public class SecretFilesEntryPointGuardTests
     [TestCase("Program.cs")]
     [TestCase("Presentation/Hosting/OwnerResetCommandLine.cs")]
     [TestCase("Presentation/Hosting/AiKeyCommandLine.cs")]
+    [TestCase("Presentation/Hosting/OwnerMoveCommandLine.cs")]
     public void The_entry_point_adds_the_secret_files(string relativePath) =>
         File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), relativePath)).ShouldContain(".AddAuditusSecretFiles()");
 }
