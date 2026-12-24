@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -33,8 +34,21 @@ public sealed class VaultDeviceRepository(AuditusDbContext context) : IVaultDevi
         return true;
     }
 
-    public Task<bool> KeepIfOwnerUnchangedAsync(Guid id, long? readCredentialVersion, CancellationToken cancellationToken) =>
-        Task.FromResult(true);
+    public async Task<bool> KeepIfOwnerUnchangedAsync(Guid id, long? readCredentialVersion, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var stored = await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
+            .ToListAsync(cancellationToken);
+        if (stored.Count == 1 && stored[0] == readCredentialVersion)
+        {
+            return true;
+        }
+
+        await context.VaultDevices.Where(row => row.Id == id).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return false;
+    }
 
     public Task<int> CountActiveAsync(CancellationToken cancellationToken) =>
         context.VaultDevices.CountAsync(row => row.RevokedUtc == null, cancellationToken);

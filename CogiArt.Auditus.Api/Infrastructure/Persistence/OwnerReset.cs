@@ -10,7 +10,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// <summary>
 /// The server reset of every way in (login design §7.1), the same statements as <c>scripts/reset-password.ps1</c>, in one transaction:
 /// the owner row is locked first, as every change that ends sessions does, so the two never wait for each other's rows; then
-/// the waiting link codes are deleted; a second statement removes the owner row (with it the password hash, the authenticator,
+/// the waiting link codes are deleted, the waiting pairing code of the browser extension is cleared and then, by a statement of its own,
+/// every paired extension is revoked; a last statement removes the owner row (with it the password hash, the authenticator,
 /// and by cascading foreign keys the recovery codes, the passkeys, the sessions and the MCP tokens), revokes every active app link,
 /// lifts every lock of the sign-in brake and writes one <c>SignInReset</c> row to the sign-in log. Mailboxes, notes,
 /// providers and settings stay, among them the recipient of the notifications, the AI providers with their addresses and the accounts:
@@ -20,7 +21,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// then asks for the setup again (in the internet mode with a new setup code). Decided under the same row lock: with the mark
 /// <see cref="OwnDoorMarks.AtHouse"/> the owner row stays (password, authenticator and recovery codes are reset in the app that handles
 /// the sign-in, so the own door stays closed) while the sessions, passkeys, MCP tokens and announced changes end, the credential version
-/// is raised and locks and app links are ended as above; with any other mark nothing changes.
+/// is raised and locks, app links and paired extensions are ended as above; with any other mark nothing changes.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerReset(AuditusDbContext context)
@@ -40,7 +41,7 @@ public sealed class OwnerReset(AuditusDbContext context)
     public Task<bool> IsSignInAtHouseAsync(CancellationToken cancellationToken) =>
         context.OwnerAccounts.AnyAsync(owner => owner.OwnDoorMark == OwnDoorMarks.AtHouse, cancellationToken);
 
-    /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one transaction; on request
+    /// <summary>Removes the owner, lifts every lock, disconnects every connected app and paired browser extension and logs the reset, in one transaction; on request
     /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
     /// told and drops its copy. The codes are deleted by a statement of their own: it waits for an exchange that holds a code, so the
     /// statement after it sees the app that exchange connected and revokes it.</summary>
@@ -75,6 +76,18 @@ public sealed class OwnerReset(AuditusDbContext context)
         }
 
         await context.Database.ExecuteSqlAsync($"DELETE FROM app_link_client WHERE state = 'Waiting'", cancellationToken);
+        await context.ChannelVaults
+            .Where(vault => vault.PairingCodeHash != null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(vault => vault.PairingCodeHash, (string?)null)
+                    .SetProperty(vault => vault.PairingCodeExpiresUtc, (DateTime?)null)
+                    .SetProperty(vault => vault.PairingCodeFailures, 0)
+                    .SetProperty(vault => vault.UpdatedUtc, occurredUtc),
+                cancellationToken);
+        await context.VaultDevices
+            .Where(device => device.RevokedUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(device => device.RevokedUtc, occurredUtc), cancellationToken);
         if (atHouse)
         {
             await context.OwnerAccounts.ExecuteUpdateAsync(

@@ -325,9 +325,13 @@ Off again: remove the line and restart `auditus-api`. The Docker layout (`compan
 
 ## Resetting every way in
 
+While another app handles the sign-in of the installation, the same command keeps the owner: password, authenticator and recovery
+codes are reset in that app, and no new setup follows. It ends the sessions, passkeys, MCP tokens, announced changes, app
+connections, paired browser extensions and locks. While the sign-in is being moved it changes nothing.
+
 ```
 auditus-reset-owner            # only says whether an owner exists, and which database it would touch
-auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; disconnects connected apps; lifts every lock
+auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; disconnects connected apps and browser extensions; lifts every lock
 auditus-reset-owner --confirm --clear-recipient  # the same, and removes the notification recipient (bot and paired chat)
 systemctl restart auditus-api  # --confirm deleted the old setup code file; the start writes a new code to /var/lib/auditus/setup-code.txt
 auditus-setup-link             # shows the new setup link

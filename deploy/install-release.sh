@@ -19,8 +19,6 @@
 # deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
-# It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses.
-#
 # Usage (as root): auditus-install-release <archive.tar.gz> | --rollback
 
 set -euo pipefail

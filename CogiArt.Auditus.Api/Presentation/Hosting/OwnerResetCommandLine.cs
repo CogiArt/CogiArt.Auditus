@@ -17,7 +17,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// of the next sign-in.
 /// It runs only when the first argument is exactly <see cref="ResetSwitch"/>; it reads the same configuration as the API (so the same
 /// database), but never migrates, starts a background service or listens on a port. Access to the server is the proof of ownership.
-/// While another app handles the sign-in (<see cref="OwnerReset.IsSignInAtHouseAsync"/>) it ends the accesses and keeps the owner row;
+/// While another app handles the sign-in (<see cref="OwnerReset.IsSignInAtHouseAsync"/>) it ends the accesses, paired browser extensions among them, and keeps the owner row;
 /// with any other mark it says so and changes nothing (a confirmed run ends with the failure code).
 /// It first names the database and its host (never a password); nothing it prints names a password or a code. A confirmed reset first
 /// deletes the setup code file (<see cref="SetupCodeFile.TryDelete"/>), so the next start makes a new code (internet mode, or the local mode of the Windows installation) and an older
@@ -44,7 +44,7 @@ public static class OwnerResetCommandLine
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
 
     private const string KeptSettingsNotice =
-        "A reset keeps every setting except the colour theme and the UI language, which the next sign-in takes over from the browser it is made in. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings. Connected apps were disconnected; after a takeover also replace the keys at the providers.";
+        "A reset keeps every setting except the colour theme and the UI language, which the next sign-in takes over from the browser it is made in. After the new setup check what a stranger who was signed in may have changed: the notification recipient (Settings, Notifications), the AI providers and their addresses (Settings, AI), the accounts and the MCP settings. Connected apps were disconnected and every paired browser extension ended; after a takeover also replace the keys at the providers.";
 
     /// <summary>True only when the first argument is exactly <see cref="ResetSwitch"/>.</summary>
     /// <param name="args">The command line arguments</param>
@@ -98,7 +98,7 @@ public static class OwnerResetCommandLine
             var atHouse = await reset.IsSignInAtHouseAsync(CancellationToken.None);
             if (!IsConfirmed(args) && atHouse)
             {
-                Console.WriteLine($"An owner exists and another app handles the sign-in. Run again with {ConfirmSwitch} to end every session, passkey, MCP token, announced change and app connection, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well.");
+                Console.WriteLine($"An owner exists and another app handles the sign-in. Run again with {ConfirmSwitch} to end every session, passkey, MCP token, announced change, app connection and paired browser extension, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well.");
                 Console.WriteLine(AccessEndedNotice);
                 return SucceededExitCode;
             }
@@ -107,7 +107,7 @@ public static class OwnerResetCommandLine
             {
                 var exists = await reset.OwnerExistsAsync(CancellationToken.None);
                 Console.WriteLine(exists
-                    ? $"An owner exists. Run again with {ConfirmSwitch} to remove the password, the authenticator, the recovery codes, the passkeys and every session, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well."
+                    ? $"An owner exists. Run again with {ConfirmSwitch} to remove the password, the authenticator, the recovery codes, the passkeys, every session and paired browser extension, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well."
                     : "No owner exists; the next start asks for the setup.");
                 Console.WriteLine(KeptSettingsNotice);
                 return SucceededExitCode;
@@ -130,8 +130,8 @@ public static class OwnerResetCommandLine
             var kept = outcome == OwnerResetOutcome.AccessEnded;
             Console.WriteLine(outcome switch
             {
-                OwnerResetOutcome.Removed => "The owner was removed and every lock lifted.",
-                OwnerResetOutcome.AccessEnded => "Every session, passkey, MCP token, announced change and app connection ended and every lock was lifted.",
+                OwnerResetOutcome.Removed => "The owner was removed, every paired browser extension ended and every lock lifted.",
+                OwnerResetOutcome.AccessEnded => "Every session, passkey, MCP token, announced change, app connection and paired browser extension ended and every lock was lifted.",
                 _ => "No owner existed; every lock was lifted.",
             });
             Console.WriteLine(clearRecipient

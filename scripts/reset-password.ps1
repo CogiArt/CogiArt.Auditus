@@ -10,11 +10,12 @@
 # of the sign-in brake is lifted (auth_throttle is emptied) and one row "SignInReset" is written to the sign-in log (sign_in_event,
 # which stays otherwise). The statements go to psql in one -c call and so run as one transaction, which first locks the owner row (the order the API
 # keeps too). Every connected app (app_link_client) is disconnected: a waiting link code is deleted, then by a second statement
-# every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. The connection string is read from the user secrets of the Api project
+# every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. Every paired browser
+# extension (vault_device) is revoked and a waiting pairing code cleared. The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
 # database other than "auditus" is refused. While another app handles the sign-in of this installation (owner_account.own_door_mark has
 # the value "at-house") the owner row stays: password, authenticator and recovery codes are reset there, while the sessions,
-# passkeys, MCP tokens, announced changes, locks and app connections end. Any other value refuses and changes nothing.
+# passkeys, MCP tokens, announced changes, locks, app connections and paired browser extensions end. Any other value refuses and changes nothing.
 #
 # -Pruefen: only check the connection and whether an owner exists; change nothing.
 
@@ -40,6 +41,8 @@ $otherBrowser = 0
 $deleteSql = "SELECT id FROM owner_account FOR UPDATE; " +
     "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL AND own_door_mark <> ''at-house'') THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
+    "UPDATE channel_vault SET pairing_code_hash = NULL, pairing_code_expires_utc = NULL, pairing_code_failures = 0, updated_utc = now() WHERE pairing_code_hash IS NOT NULL; " +
+    "UPDATE vault_device SET revoked_utc = now() WHERE revoked_utc IS NULL; " +
     "UPDATE owner_account SET credential_version = credential_version + 1 WHERE own_door_mark = 'at-house'; " +
     "DELETE FROM owner_session WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
     "DELETE FROM owner_passkey WHERE EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark = 'at-house'); " +
@@ -115,7 +118,7 @@ Write-Host '=== Auditus: Passwort zurücksetzen ===' -ForegroundColor Cyan
 Write-Host 'Dieses Skript entfernt das Auditus-Konto, also dein Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes, direkt in der Datenbank «auditus».'
 Write-Host 'Danach verlangt Auditus beim nächsten Öffnen im Browser oder in smoke-setup.ps1, dass du ein neues Passwort festlegst.'
 Write-Host 'Unverändert bleiben: deine Postfächer, alle Notizen, die abgelegten und aufgegebenen Mails, die KI-Anbieter mit ihren Schlüsseln und alle Einstellungen; nur Farbschema und Sprache der Oberfläche übernimmt die nächste Anmeldung aus dem Browser, in dem du dich anmeldest.'
-Write-Host 'Wer gerade angemeldet ist (Browser, Skripte), ist danach sofort abgemeldet, und alle Anmeldesperren nach falschen Passwörtern sind aufgehoben.'
+Write-Host 'Wer gerade angemeldet ist (Browser, Skripte), ist danach sofort abgemeldet, und alle Anmeldesperren nach falschen Passwörtern sind aufgehoben. Gekoppelte Browser-Erweiterungen koppelst du danach neu.'
 Write-Host 'Du darfst das, weil du Zugriff auf die Datenbank dieses Rechners hast; genau das ist hier der Nachweis, dass Auditus dir gehört.'
 Write-Host ''
 
@@ -169,8 +172,8 @@ if ($null -eq $atHouse) {
 }
 $question = 'Das Auditus-Passwort jetzt zurücksetzen?'
 if ($atHouse -gt 0) {
-    Write-Host 'Die Anmeldung übernimmt eine andere App: Passwort und Authenticator-App setzt du dort zurück. Hier lassen sich nur alle Anmeldungen, Passkeys, MCP-Token und App-Verbindungen beenden.' -ForegroundColor Yellow
-    $question = 'Alle Anmeldungen, Passkeys, MCP-Token und App-Verbindungen jetzt beenden?'
+    Write-Host 'Die Anmeldung übernimmt eine andere App: Passwort und Authenticator-App setzt du dort zurück. Hier lassen sich nur alle Anmeldungen, Passkeys, MCP-Token, App-Verbindungen und gekoppelten Browser-Erweiterungen beenden.' -ForegroundColor Yellow
+    $question = 'Alle Anmeldungen, Passkeys, MCP-Token, App-Verbindungen und Browser-Erweiterungen jetzt beenden?'
 }
 if ($Pruefen) {
     Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Auditus-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green
@@ -187,12 +190,12 @@ if ($null -eq $removed) {
     Stop-AuditusScript 'Das Zurücksetzen hat nicht geklappt; es wurde nichts geändert. Versuche es noch einmal; läuft PostgreSQL?'
 }
 if ($removed -eq 0) {
-    Write-Host 'Erledigt: Alle Anmeldungen, Passkeys, MCP-Token, Ankündigungen und Sperren sind beendet und verbundene Apps getrennt.' -ForegroundColor Green
+    Write-Host 'Erledigt: Alle Anmeldungen, Passkeys, MCP-Token, Ankündigungen und Sperren sind beendet, verbundene Apps und gekoppelte Browser-Erweiterungen getrennt.' -ForegroundColor Green
     Write-Host 'Passwort und Authenticator-App setzt du in der App zurück, die die Anmeldung übernimmt.'
     exit 0
 }
 Write-Host 'Erledigt: Das Auditus-Passwort, die Authenticator-App-Verbindung und die Wiederherstellungscodes sind entfernt.' -ForegroundColor Green
-Write-Host 'Verbundene Apps wurden getrennt. Nach einer Übernahme auch die Schlüssel bei den Anbietern ersetzen.' -ForegroundColor Yellow
+Write-Host 'Verbundene Apps und gekoppelte Browser-Erweiterungen wurden getrennt. Nach einer Übernahme auch die Schlüssel bei den Anbietern ersetzen.' -ForegroundColor Yellow
 Write-Host 'Den alten Eintrag «Auditus» in deiner Authenticator-App kannst du löschen; er gilt nicht mehr.'
 Write-Host 'Als Nächstes: Öffne Auditus im Browser oder starte smoke-setup.ps1 und lege ein neues Passwort fest (12 bis 128 Zeichen).'
 Write-Host 'Die API musst du dafür nicht neu starten.'

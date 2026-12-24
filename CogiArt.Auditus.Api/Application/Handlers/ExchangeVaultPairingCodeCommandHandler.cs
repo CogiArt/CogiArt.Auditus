@@ -19,6 +19,8 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// unlisted platform value is stored as unknown (<see cref="VaultDevicePlatforms"/>), never refused. A code that cannot be one is refused without a repository call; a valid code is used once.
 /// At most <see cref="VaultDefaults.MaxActiveDevices"/> devices may be active: at the limit the exchange is refused before the code is
 /// touched, so the code stays usable after a revocation; the count and the insert are still one atomic step of the repository.
+/// The code is used before the device is stored, so the device is kept only when the owner row, locked, still has the credential
+/// version read before the code was used: a reset in between leaves no paired extension.
 /// Only the hash of the token is stored, bound to the origin; the token string is in the answer once.
 /// </summary>
 /// <param name="vaults">Uses the waiting pairing code</param>
@@ -55,6 +57,7 @@ public sealed class ExchangeVaultPairingCodeCommandHandler(
             return Refused(ExchangeVaultPairingCodeResult.TooManyDevices);
         }
 
+        var readVersion = (await owners.FindAsync(cancellationToken))?.CredentialVersion;
         var now = time.GetUtcNow().UtcDateTime;
         if (!await vaults.ConsumePairingCodeAsync(VaultSecretGenerator.HashPairingCode(code), now, cancellationToken))
         {
@@ -76,6 +79,11 @@ public sealed class ExchangeVaultPairingCodeCommandHandler(
         if (!await devices.AddWithinLimitAsync(device, VaultDefaults.MaxActiveDevices, cancellationToken))
         {
             return Refused(ExchangeVaultPairingCodeResult.TooManyDevices);
+        }
+
+        if (!await devices.KeepIfOwnerUnchangedAsync(device.Id, readVersion, CancellationToken.None))
+        {
+            return Refused(ExchangeVaultPairingCodeResult.CodeInvalid);
         }
 
         return new ExchangeVaultPairingCodeOutcome(
