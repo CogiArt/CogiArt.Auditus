@@ -6,8 +6,10 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models.Assistant;
 using CogiArt.Auditus.Api.Presentation.Constants;
+using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
@@ -144,6 +146,37 @@ public class AssistantActionsControllerTests
     }
 
     [Test]
+    public async Task A_recovery_session_gets_403_with_the_restricted_mark_on_an_undo_it_may_not_run()
+    {
+        await _client.PostAsync(Confirm(Open("5000")), null);
+        var entry = _audit.Entries.Single().Id;
+        await RestrictSessionsAsync();
+
+        var response = await _client.PostAsync(Undo(entry), null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName).Single()
+            .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
+        _audit.Entries.ShouldHaveSingleItem();
+    }
+
+    [Test]
+    public async Task A_confirm_a_recovery_session_may_not_run_answers_refused_with_the_restricted_mark()
+    {
+        var first = await _client.PostAsync(Confirm(Open("5000")), null);
+        using var allowed = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
+        allowed.RootElement.GetProperty("recoveryRestricted").GetBoolean().ShouldBeFalse();
+        await RestrictSessionsAsync();
+
+        var response = await _client.PostAsync(Confirm(Open("9000")), null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        answer.RootElement.GetProperty("outcome").GetString().ShouldBe(nameof(AssistantActionOutcome.Refused));
+        answer.RootElement.GetProperty("recoveryRestricted").GetBoolean().ShouldBeTrue();
+    }
+
+    [Test]
     public async Task Undo_of_an_unknown_entry_is_404_with_a_code()
     {
         var response = await _client.PostAsync(Undo(Guid.NewGuid()), null);
@@ -163,6 +196,12 @@ public class AssistantActionsControllerTests
         entry.GetProperty("kind").GetString().ShouldBe(nameof(AssistantActionKind.DailyTokenLimit));
         entry.GetProperty("afterValue").GetString().ShouldBe("5000");
         entry.GetProperty("canUndo").GetBoolean().ShouldBeTrue();
+    }
+
+    private static async Task RestrictSessionsAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        (await context.Database.ExecuteSqlRawAsync("UPDATE owner_session SET recovery_restricted = true")).ShouldBeGreaterThan(0);
     }
 
     private Guid Open(string budget)

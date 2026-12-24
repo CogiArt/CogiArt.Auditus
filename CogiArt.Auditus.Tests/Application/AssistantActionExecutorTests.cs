@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Application.Assistant;
 using CogiArt.Auditus.Api.Application.Assistant.Actions;
 using CogiArt.Auditus.Api.Application.Commands;
 using CogiArt.Auditus.Api.Application.Constants;
@@ -388,6 +389,19 @@ public class AssistantActionExecutorTests
         undo.RecoveryRestricted.ShouldBeTrue();
         _world.Commands.ShouldBeEmpty();
         (await _world.CurrentValues().ReadAsync(kind, CancellationToken.None)).ShouldBe(value);
+    }
+
+    [Test]
+    public async Task The_streamed_result_of_a_refused_recovery_action_carries_the_restricted_mark_and_no_other_does()
+    {
+        var allowed = await Execute(AssistantActionKind.ReadingInterval, "60");
+        _world.RecoveryRestricted = true;
+        var refused = await Execute(AssistantActionKind.ReadingInterval, "90");
+
+        AssistantStreamEvent.ActionResult(new AssistantActionExecution(allowed, [], null))
+            .Data.ContainsKey(AssistantSseEvents.RecoveryRestrictedField).ShouldBeFalse();
+        AssistantStreamEvent.ActionResult(new AssistantActionExecution(refused, [], null))
+            .Data[AssistantSseEvents.RecoveryRestrictedField].ShouldBe(true);
     }
 
     [Test]

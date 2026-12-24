@@ -4,10 +4,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
+import { throwError } from 'rxjs';
+import { RecoveryWayHandledError } from '../../domain/errors/recovery-way-handled.error';
 import { AssistantActionCard } from '../../domain/models/assistant/assistant-action-card.interface';
 import { AssistantAnswerEvent } from '../../domain/models/assistant/assistant-answer-event.type';
 import { AssistantHistoryItem } from '../../domain/models/assistant/assistant-history-item.interface';
 import { AssistantStreamEvent } from '../../domain/models/assistant/assistant-stream-event.type';
+import { DataAssistantActionsService } from '../../infrastructure/api/data-assistant-actions.service';
 import { DataAssistantStreamService } from '../../infrastructure/api/data-assistant-stream.service';
 import { CLOCK } from '../polling/clock.token';
 import { SessionExpiryService } from '../session/session-expiry.service';
@@ -525,6 +528,21 @@ describe('AssistantTurnService', () => {
 
       expect(cards()[0].card.state).toBe('changed-meanwhile');
       expect(cards()[0].card.canUndo).toBe(false);
+    });
+
+    it('keeps the undo offer and adds no second message when the recovery way refuses the undo', async () => {
+      await propose('p-1');
+      service.confirmCard(cards()[0].key);
+      http
+        .expectOne(`${ACTIONS_URL}/p-1/confirm`)
+        .flush({ logId: 'l-1', kind: 'DailyTokenLimit', outcome: 'Executed', count: 0, value: '0', before: '40000', canUndo: true, notes: [] });
+      vi.spyOn(TestBed.inject(DataAssistantActionsService), 'undo').mockReturnValue(throwError(() => new RecoveryWayHandledError()));
+
+      service.undoCard(cards()[0].key);
+
+      expect(cards()[0].card).toEqual(expect.objectContaining({ state: 'executed', canUndo: true }));
+      expect(service.errorCode()).toBeNull();
+      expect(service.actionBusy()).toBe(false);
     });
 
     it('keeps the undo offer after a network failure or a failed undo and shows the failure; not undoable ends the offer', async () => {
