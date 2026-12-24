@@ -112,8 +112,12 @@ builder.Services.AddHostedService<SignInSecuritySweeper>();
 builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
 builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
 builder.Services.AddScoped<IOwnerSecondFactorRepository, OwnerSecondFactorRepository>();
+builder.Services.AddScoped<IOwnerMove, OwnerMove>();
 builder.Services.AddScoped(provider => new SignInAtHouseStartCheck(
-    provider.GetRequiredService<IOwnerAccountRepository>(), SignInAtHouseStartCheck.MarkerPathOfThisPlatform()));
+    provider.GetRequiredService<IOwnerMove>(),
+    provider.GetRequiredService<TimeProvider>(),
+    provider.GetRequiredService<ILogger<SignInAtHouseStartCheck>>(),
+    MoveMarkerReader.PathOfThisPlatform()));
 builder.Services.AddScoped<OwnerSecondFactor>();
 builder.Services.AddScoped<StepUpCodeCheck>();
 builder.Services.AddSingleton<IPendingTotpEnrolmentStore, InMemoryPendingTotpEnrolmentStore>();

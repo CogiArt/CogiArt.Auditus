@@ -2,88 +2,160 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Services;
-using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Tests.Api;
+using CogiArt.Auditus.Tests.Infrastructure;
 using NSubstitute;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Application;
 
+/// <summary>
+/// Every pair of marker file and stored state at the start: whether the application starts, whether the sign-in is handed over now, and
+/// whether the log says so. The step itself is tested on the real database.
+/// </summary>
 [TestFixture]
 public class SignInAtHouseStartCheckTests
 {
+    private const string NoNumber = "no number";
+
+    private static readonly Guid Number = Guid.Parse("0b6f4c1e-5d2a-4f37-9a8b-c3d4e5f60718");
+    private static readonly Guid Other = Guid.Parse("1c7a5d2f-6e3b-4a48-8b9c-d4e5f6071829");
+    private static readonly DateTimeOffset Now = new(2026, 12, 24, 8, 0, 0, TimeSpan.Zero);
+
     private string _folder = null!;
     private string _marker = null!;
+    private IOwnerMove _move = null!;
+    private LogCapture _logs = null!;
 
     [SetUp]
     public void SetUp()
     {
         _folder = Directory.CreateTempSubdirectory("auditus-marker-").FullName;
         _marker = Path.Combine(_folder, "sign-in-at-house");
+        _move = Substitute.For<IOwnerMove>();
+        _logs = new LogCapture();
+        StateIs(OwnerMovePhase.None, null);
+        CatchUpAnswers(true);
     }
 
     [TearDown]
     public void TearDown() => Directory.Delete(_folder, recursive: true);
 
     [Test]
-    public void The_path_of_the_marker_file_is_fixed() =>
-        SignInAtHouseMarker.FilePath.ShouldBe("/etc/auditus/sign-in-at-house");
-
-    [Test]
-    public void The_check_is_off_on_windows_only() =>
-        SignInAtHouseStartCheck.MarkerPathOfThisPlatform()
-            .ShouldBe(OperatingSystem.IsWindows() ? null : SignInAtHouseMarker.FilePath);
-
-    [Test]
-    public Task Without_the_file_the_start_goes_on() => RunAsync(_marker, new OwnerAccount());
-
-    [Test]
-    public Task With_a_missing_folder_the_start_goes_on() => RunAsync(Path.Combine(_folder, "none", "file"), new OwnerAccount());
-
-    [Test]
-    public Task Where_the_platform_has_no_file_the_start_goes_on() => RunAsync(null, null);
-
-    [Test]
-    public async Task With_the_file_and_a_marked_owner_row_the_start_goes_on()
+    public async Task Without_the_file_an_open_door_starts_in_silence()
     {
-        await File.WriteAllTextAsync(_marker, string.Empty);
+        await RunAsync();
 
-        await RunAsync(_marker, new OwnerAccount { OwnDoorMark = "a value of a later version" });
+        _logs.Messages.ShouldBeEmpty();
+        await ShouldNotHandOverAsync();
     }
 
     [Test]
-    public async Task With_the_file_and_an_unmarked_owner_row_the_start_stops()
+    public async Task Where_the_platform_has_no_file_nothing_is_asked()
     {
-        await File.WriteAllTextAsync(_marker, string.Empty);
+        await RunAsync(null);
 
-        var failure = await Should.ThrowAsync<InvalidOperationException>(() => RunAsync(_marker, new OwnerAccount()));
-
-        failure.Message.ShouldBe(SignInAtHouseStartCheck.NotMarkedProblem);
+        _move.ReceivedCalls().ShouldBeEmpty();
     }
 
     [Test]
-    public async Task With_the_file_and_no_owner_row_the_start_stops()
+    public async Task A_file_with_a_new_number_hands_over_from_an_open_door()
     {
-        await File.WriteAllTextAsync(_marker, string.Empty);
+        await WriteAsync(Number);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => RunAsync(_marker, null));
+        await RunAsync();
+
+        await _move.Received(1).CatchUpAsync(Number, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task A_file_that_cannot_be_read_stops_the_start_even_with_a_marked_row()
+    public async Task A_file_with_the_number_of_the_running_move_hands_over()
     {
-        Directory.CreateDirectory(_marker);
+        StateIs(OwnerMovePhase.Running, Number);
+        await WriteAsync(Number);
 
-        var failure = await Should.ThrowAsync<InvalidOperationException>(
-            () => RunAsync(_marker, new OwnerAccount { OwnDoorMark = "closed" }));
+        await RunAsync();
 
-        failure.Message.ShouldBe(SignInAtHouseStartCheck.UnreadableProblem);
+        await _move.Received(1).CatchUpAsync(Number, Now.UtcDateTime, Arg.Any<CancellationToken>());
     }
 
-    private static Task RunAsync(string? path, OwnerAccount? owner)
+    [TestCase(OwnerMovePhase.None)]
+    [TestCase(OwnerMovePhase.Running)]
+    public async Task A_hand_over_that_does_not_succeed_stops_the_start(OwnerMovePhase phase)
     {
-        var owners = Substitute.For<IOwnerAccountRepository>();
-        owners.FindAsync(Arg.Any<CancellationToken>()).Returns(owner);
-        return new SignInAtHouseStartCheck(owners, path).RunAsync(CancellationToken.None);
+        StateIs(phase, phase == OwnerMovePhase.Running ? Number : null);
+        CatchUpAnswers(false);
+        await WriteAsync(Number);
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => RunAsync())).Message.ShouldBe(SignInAtHouseStartCheck.NotHandedOverProblem);
     }
+
+    [Test]
+    public async Task A_used_number_with_an_open_door_is_only_reported()
+    {
+        _move.IsUsedAsync(Number, Arg.Any<CancellationToken>()).Returns(true);
+        await WriteAsync(Number);
+
+        await RunAsync();
+
+        _logs.Messages.Count.ShouldBe(1);
+        await ShouldNotHandOverAsync();
+    }
+
+    [Test]
+    public async Task A_file_without_a_number_stops_the_start_with_an_open_door()
+    {
+        await File.WriteAllTextAsync(_marker, NoNumber);
+
+        (await Should.ThrowAsync<InvalidOperationException>(() => RunAsync())).Message.ShouldBe(SignInAtHouseStartCheck.UnreadableProblem);
+        await ShouldNotHandOverAsync();
+    }
+
+    [TestCase(OwnerMovePhase.Running)]
+    [TestCase(OwnerMovePhase.Moved)]
+    [TestCase(OwnerMovePhase.Unknown)]
+    public async Task With_a_closed_door_a_missing_a_damaged_and_another_file_start_closed_with_a_report(OwnerMovePhase phase)
+    {
+        StateIs(phase, phase == OwnerMovePhase.Unknown ? null : Number);
+
+        await RunAsync();
+        await File.WriteAllTextAsync(_marker, NoNumber);
+        await RunAsync();
+        await WriteAsync(Other);
+        await RunAsync();
+
+        _logs.Messages.Count.ShouldBe(3);
+        await ShouldNotHandOverAsync();
+    }
+
+    [Test]
+    public async Task A_moved_sign_in_with_its_file_starts_in_silence()
+    {
+        StateIs(OwnerMovePhase.Moved, Number);
+        await WriteAsync(Number);
+
+        await RunAsync();
+
+        _logs.Messages.ShouldBeEmpty();
+        await ShouldNotHandOverAsync();
+    }
+
+    private void StateIs(OwnerMovePhase phase, Guid? number) =>
+        _move.ReadStateAsync(Arg.Any<CancellationToken>()).Returns(new OwnerMoveState(phase, number));
+
+    private void CatchUpAnswers(bool done) =>
+        _move.CatchUpAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(done);
+
+    private Task ShouldNotHandOverAsync() =>
+        _move.DidNotReceive().CatchUpAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+
+    private Task WriteAsync(Guid number) => File.WriteAllTextAsync(_marker, $"{number}\n");
+
+    private Task RunAsync() => RunAsync(_marker);
+
+    private Task RunAsync(string? path) =>
+        new SignInAtHouseStartCheck(_move, new AdjustableTimeProvider(Now), new CapturingLogger<SignInAtHouseStartCheck>(_logs), path)
+            .RunAsync(CancellationToken.None);
 }

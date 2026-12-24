@@ -1,40 +1,93 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using CogiArt.Auditus.Api.Application.Interfaces;
+using System.Net;
+using System.Net.Http.Json;
 using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Api;
 
-/// <summary>The real start of the application runs the check of the marker file.</summary>
+/// <summary>
+/// The real start of the application brings the marker file and the stored data together before the first request: a database from an
+/// older backup is handed over, so its password opens nothing and no session of it lives.
+/// </summary>
 [TestFixture]
 public class SignInAtHouseStartApiTests
 {
+    private const string Password = "start-check-api-password-3c8b";
+    private const string SetupPath = "/api/session/setup";
+    private const string LoginPath = "/api/session/login";
+
+    private string _marker = null!;
+
     [SetUp]
     public async Task SetUp()
     {
         await TestDatabase.ResetAsync();
         await TestDatabase.RemoveOwnerAsync();
+        _marker = Path.GetTempFileName();
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        File.Delete(_marker);
+        await TestDatabase.RemoveOwnerAsync();
+        await TestDatabase.ResetAsync();
     }
 
     [Test]
-    public void The_application_does_not_start_with_the_marker_file_and_no_marked_owner()
+    public void The_application_does_not_start_with_an_empty_marker_file_and_no_owner() =>
+        ShouldNotStart(SignInAtHouseStartCheck.UnreadableProblem);
+
+    [Test]
+    public async Task The_application_does_not_start_with_a_number_and_no_owner()
     {
-        var marker = Path.GetTempFileName();
-        try
-        {
-            using var factory = new AuditusApiFactory(services => services.AddScoped(provider =>
-                new SignInAtHouseStartCheck(provider.GetRequiredService<IOwnerAccountRepository>(), marker)));
+        await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
 
-            var failure = Should.Throw<Exception>(() => factory.CreateClient());
+        ShouldNotStart(SignInAtHouseStartCheck.NotHandedOverProblem);
+    }
 
-            failure.ToString().ShouldContain(SignInAtHouseStartCheck.NotMarkedProblem);
-        }
-        finally
+    [Test]
+    public async Task A_database_from_before_the_move_is_handed_over_at_the_start()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
         {
-            File.Delete(marker);
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         }
+
+        var number = Guid.NewGuid();
+        await File.WriteAllTextAsync(_marker, $"{number}\n");
+
+        long version;
+        using (var factory = Start())
+        using (var client = factory.CreateGuardedClient())
+        {
+            (await client.PostAsJsonAsync(LoginPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            await using var context = TestDatabase.CreateContext();
+            var owner = await context.OwnerAccounts.AsNoTracking().SingleAsync();
+            (owner.OwnDoorMark, owner.MoveNumber, owner.PasswordHash).ShouldBe((OwnDoorMarks.AtHouse, (Guid?)number, string.Empty));
+            (await context.OwnerSessions.CountAsync(session => session.RevokedUtc == null)).ShouldBe(0);
+            version = owner.CredentialVersion;
+        }
+
+        using var again = Start();
+        using var second = again.CreateGuardedClient();
+        (await ActingSession.VersionAsync()).ShouldBe(version);
+    }
+
+    private AuditusApiFactory Start() => new(services => services.AddScoped(
+        provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, _marker)));
+
+    private void ShouldNotStart(string problem)
+    {
+        using var factory = Start();
+
+        Should.Throw<Exception>(() => factory.CreateClient()).ToString().ShouldContain(problem);
     }
 }
