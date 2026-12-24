@@ -13,7 +13,7 @@ import { SpeechSettings } from '@cogiart/common/speech/shared/speech-settings.in
 import { RecognitionModel, SpeechEngine } from '@cogiart/common/speech/shared/speech.constants';
 import { LlmModel } from '../../domain/models/llm/llm-model.interface';
 
-const CLOUD_MODEL_PROVIDERS: Readonly<Partial<Record<string, string>>> = {
+export const CLOUD_MODEL_PROVIDERS: Readonly<Partial<Record<string, string>>> = {
   [RecognitionModel.CLOUD_OPENAI]: 'openai',
   [RecognitionModel.CLOUD_MISTRAL]: 'mistral',
   [RecognitionModel.CLOUD_GROQ]: 'groq',
