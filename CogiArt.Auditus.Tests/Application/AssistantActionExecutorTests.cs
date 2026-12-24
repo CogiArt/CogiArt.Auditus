@@ -357,7 +357,6 @@ public class AssistantActionExecutorTests
         _world.SettingRow.DailyTokenBudget.ShouldBe(40_000);
     }
 
-    [TestCase(AssistantActionKind.SpokenReplies, "false")]
     [TestCase(AssistantActionKind.ReplyVoice, "supertonic:M4")]
     [TestCase(AssistantActionKind.AutomaticReading, "false")]
     [TestCase(AssistantActionKind.ReadingInterval, "60")]
@@ -392,11 +391,39 @@ public class AssistantActionExecutorTests
     }
 
     [Test]
+    public async Task A_restricted_session_may_switch_spoken_replies_off_and_not_on_again()
+    {
+        _world.RecoveryRestricted = true;
+
+        var off = await Execute(AssistantActionKind.SpokenReplies, "false");
+        var on = await Execute(AssistantActionKind.SpokenReplies, "true");
+
+        off.Outcome.ShouldBe(AssistantActionOutcome.Executed);
+        off.RecoveryRestricted.ShouldBeFalse();
+        on.Outcome.ShouldBe(AssistantActionOutcome.Refused);
+        on.RecoveryRestricted.ShouldBeTrue();
+        (await _world.CurrentValues().ReadAsync(AssistantActionKind.SpokenReplies, CancellationToken.None)).ShouldBe("false");
+    }
+
+    [Test]
+    public async Task A_restricted_session_may_undo_the_switching_on_of_spoken_replies()
+    {
+        await Execute(AssistantActionKind.SpokenReplies, "false");
+        var on = await Execute(AssistantActionKind.SpokenReplies, "true");
+        _world.RecoveryRestricted = true;
+
+        var undo = await _world.Executor().UndoAsync(on.LogId!.Value, CancellationToken.None);
+
+        undo!.Outcome.ShouldBe(AssistantActionOutcome.Executed);
+        (await _world.CurrentValues().ReadAsync(AssistantActionKind.SpokenReplies, CancellationToken.None)).ShouldBe("false");
+    }
+
+    [Test]
     public async Task The_streamed_result_of_a_refused_recovery_action_carries_the_restricted_mark_and_no_other_does()
     {
-        var allowed = await Execute(AssistantActionKind.ReadingInterval, "60");
+        var allowed = await Execute(AssistantActionKind.NoteLanguage, "fr");
         _world.RecoveryRestricted = true;
-        var refused = await Execute(AssistantActionKind.ReadingInterval, "90");
+        var refused = await Execute(AssistantActionKind.ReadingInterval, "60");
 
         AssistantStreamEvent.ActionResult(new AssistantActionExecution(allowed, [], null))
             .Data.ContainsKey(AssistantSseEvents.RecoveryRestrictedField).ShouldBeFalse();

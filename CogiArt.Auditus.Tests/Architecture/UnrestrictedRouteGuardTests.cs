@@ -37,6 +37,8 @@ public sealed class UnrestrictedRouteGuardTests
         "MCP token only (an external AI tool, read skills only); no session of any kind reaches it, and it answers 404 while the owner's switch is off";
     private const string OwnNotice = "deletes only the asking session's own notice of what its sign-in cancelled (F47); a restricted session never has one";
     private const string PreviewOnly = "reads an uploaded package and describes it; stores and runs nothing";
+    private const string SwitchingOffOnly =
+        "switching spoken replies off is allowed to a restricted session; switching them on is refused by an endpoint filter";
     private const string NothingToAgree =
         "consent to a cloud speech service; only a linked app keeps consents, so in Auditus nothing ever waits or can be taken back";
 
@@ -134,6 +136,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["PUT api/preferences/language"] = DisplayPreference,
         ["POST api/speech/settings/cloud-consent"] = NothingToAgree,
         ["DELETE api/speech/settings/cloud-consent"] = NothingToAgree,
+        ["PUT api/speech/voice/spoken-replies"] = SwitchingOffOnly,
     };
 
     private const string DecisionNote = "decided by the project lead 2026-12-24, owner informed";
@@ -143,7 +146,6 @@ public sealed class UnrestrictedRouteGuardTests
         "PUT api/settings/polling",
         "PUT api/settings/briefing",
         "PUT api/speech/settings",
-        "PUT api/speech/voice/spoken-replies",
         "PUT api/profile/picture",
     ];
 
@@ -153,7 +155,10 @@ public sealed class UnrestrictedRouteGuardTests
         var routes = WriteRouteScan.Routes.ToDictionary(route => route.Key, StringComparer.Ordinal);
 
         SettingRoutes.Where(key => !routes[key].Unrestricted).ShouldBeEmpty(DecisionNote);
-        RecoveryRefusedSettings.All.Select(setting => "PUT " + setting.PutRoute).ShouldBeSubsetOf(SettingRoutes);
+        RecoveryRefusedSettings.All.Where(setting => !setting.SwitchingOffAllowed).Select(setting => "PUT " + setting.PutRoute)
+            .ShouldBeSubsetOf(SettingRoutes);
+        RecoveryRefusedSettings.All.Where(setting => setting.SwitchingOffAllowed).Select(setting => "PUT " + setting.PutRoute)
+            .ShouldAllBe(key => AllowList.GetValueOrDefault(key) == SwitchingOffOnly);
     }
 
     [Test]

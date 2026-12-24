@@ -10,4 +10,6 @@ namespace CogiArt.Auditus.Api.Application.Constants;
 /// </summary>
 /// <param name="PutRoute">The route pattern of the PUT, without a leading slash</param>
 /// <param name="Actions">The assistant actions of the setting</param>
-public sealed record RecoveryRefusedSetting(string PutRoute, IReadOnlyList<AssistantActionKind> Actions);
+/// <param name="SwitchingOffAllowed">True for an on/off setting that such a session may still switch off, never on</param>
+public sealed record RecoveryRefusedSetting(
+    string PutRoute, IReadOnlyList<AssistantActionKind> Actions, bool SwitchingOffAllowed = false);

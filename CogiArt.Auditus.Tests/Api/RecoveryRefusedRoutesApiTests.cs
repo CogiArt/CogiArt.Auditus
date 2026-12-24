@@ -2,6 +2,7 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
@@ -11,12 +12,14 @@ namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
 /// Settings a session restricted to the recovery way may read and not change, through the real pipeline: the reading schedule, the
-/// briefing, the speech settings, spoken replies and the profile picture.
+/// briefing, the speech settings, switching spoken replies on and the profile picture. Switching spoken replies off stays allowed.
 /// </summary>
 [TestFixture]
 public class RecoveryRefusedRoutesApiTests
 {
     private const string RestrictSql = "UPDATE owner_session SET recovery_restricted = true";
+
+    private const string SpokenRepliesPath = "/api/speech/voice/spoken-replies";
 
     private AuditusApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -41,7 +44,7 @@ public class RecoveryRefusedRoutesApiTests
     [TestCase("/api/settings/polling")]
     [TestCase("/api/settings/briefing")]
     [TestCase("/api/speech/settings")]
-    [TestCase("/api/speech/voice/spoken-replies")]
+    [TestCase(SpokenRepliesPath)]
     [TestCase("/api/profile/picture")]
     public async Task A_recovery_session_may_not_change_the_setting(string path)
     {
@@ -52,6 +55,31 @@ public class RecoveryRefusedRoutesApiTests
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName).Single()
             .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
+    }
+
+    [Test]
+    public async Task A_recovery_session_may_switch_spoken_replies_off()
+    {
+        await ExecuteAsync(RestrictSql);
+
+        var response = await _client.PutAsJsonAsync(SpokenRepliesPath, new { spokenReplies = false });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/speech/voice")).GetProperty("spokenReplies").GetBoolean().ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_recovery_session_may_not_switch_spoken_replies_on()
+    {
+        (await _client.PutAsJsonAsync(SpokenRepliesPath, new { spokenReplies = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ExecuteAsync(RestrictSql);
+
+        var response = await _client.PutAsJsonAsync(SpokenRepliesPath, new { spokenReplies = true });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName).Single()
+            .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/speech/voice")).GetProperty("spokenReplies").GetBoolean().ShouldBeFalse();
     }
 
     [TestCase("/api/settings/polling")]

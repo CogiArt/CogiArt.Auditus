@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// such as deleting an AI model, an MCP token, the assistant history or the profile picture, replacing an
 /// account password, a processing mode or a token, renewing the sign-in of an existing account (Microsoft also for the open
 /// links, Telegram, Discourse, Misskey, a linked-device re-link), ending a linked device, the alert language and the name of a passkey. Since 2026-12-24 it also guards changing the reading
-/// schedule, the briefing, the speech settings, spoken replies and the profile picture (decided by the project lead 2026-12-24, owner
+/// schedule, the briefing, the speech settings, switching spoken replies on (<see cref="SwitchingOffOnlyFilter"/>) and the profile picture (decided by the project lead 2026-12-24, owner
 /// informed). Normal work
 /// (notes, display names, icons) stays open; <c>UnrestrictedRouteGuardTests</c> keeps every other write route on a justified list. A restricted session is answered 403 with
 /// <see cref="ResponseHeaderName"/> = <see cref="ResponseHeaderValue"/> (<see cref="FreshSignInResultHandler"/>), never with the

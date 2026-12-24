@@ -228,7 +228,7 @@ public sealed class AssistantActionExecutor(
     }
 
     private bool RefusedInRestrictedSession(AssistantActionKind kind, string? from, string? to) =>
-        session.RecoveryRestricted && (RecoveryRefusedSettings.Refuses(kind) || RaisesBudget(kind, from, to));
+        session.RecoveryRestricted && (RecoveryRefusedSettings.Refuses(kind, to) || RaisesBudget(kind, from, to));
 
     private static bool RaisesBudget(AssistantActionKind kind, string? from, string? to) =>
         kind == AssistantActionKind.DailyTokenLimit

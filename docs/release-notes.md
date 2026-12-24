@@ -7,13 +7,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 
-- Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen, vorgelesene
-  Antworten und Profilbild nicht ändern, auch nicht über den Assistenten. Dafür meldest du dich mit deinem Passkey oder mit Passwort
-  und App-Code an.
+- Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen und Profilbild
+  nicht ändern und vorgelesene Antworten nicht einschalten, auch nicht über den Assistenten. Dafür meldest du dich mit deinem
+  Passkey oder mit Passwort und App-Code an. Vorgelesene Antworten ausschalten kannst du weiterhin.
 - Dodi: ja, die Wissenstexte zum Wiederherstellungsweg und zu den Aktionen nennen das.
-- Technical: `PUT api/settings/polling`, `PUT api/settings/briefing`, `PUT api/speech/settings`, `PUT api/speech/voice/spoken-replies`
-  and `PUT api/profile/picture` need an unrestricted session; the assistant refuses the matching actions on confirm and undo.
-  No migration.
+- Technical: `PUT api/settings/polling`, `PUT api/settings/briefing`, `PUT api/speech/settings` and `PUT api/profile/picture` need
+  an unrestricted session, `PUT api/speech/voice/spoken-replies` needs one to switch spoken replies on; the assistant refuses the
+  matching actions on confirm and undo. No migration.
 
 ### 2026-12-24: Löschen von Konto und KI-Anbieter und die Wahl des Standardmodells verlangen eine frische Anmeldung
 

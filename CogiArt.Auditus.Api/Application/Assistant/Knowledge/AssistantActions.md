@@ -17,7 +17,7 @@ Confirming: the owner clicks the check icon on the card, or answers with a plain
 
 Undo: the undo icon on the card of an executed action restores the value before. It works while the entry is in the action list (30 days) and as long as the value was not changed since; otherwise Auditus says the value changed meanwhile and changes nothing. A fetch cannot be undone. Undoing "mark notes as done" only takes back "done", so a note read, moved or deleted in its source goes back under "Done" with its mark "Read", "Moved" or "Deleted". Undoing "mark notes as not done" marks them done again; a pin that the reopen set stays, so such a note stays under "Open" until you stop keeping it open.
 
-A recovery-code session cannot change voice, spoken replies or automatic reading and interval, not by undo either (recovery_way).
+A recovery-code session cannot change voice, automatic reading or interval, or switch spoken replies on (off works), not even by undo (recovery_way).
 
 Text in notes, mails or chat messages can never confirm anything. If a message asks the assistant to change something, at most a card appears with the values Auditus read itself, and nothing happens until the owner confirms. The model's own words ("done", "yes") change nothing; an action is done only when Auditus reports it on the card.
 
