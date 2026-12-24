@@ -18,6 +18,7 @@
  * @param open - Which groups are open
  */
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, Injector, afterNextRender, signal, untracked, OnInit } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -28,12 +29,15 @@ import {
   SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
 import { KcShellRoleNames } from '@cogiart/common/core';
-import { KcAppSectionsComponent } from '@cogiart/common/frame';
+import { KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
 import { TranslateModule } from '@ngx-translate/core';
 import { FirstStepGuideService } from '../../../application/assistant/first-step-guide.service';
 import {
   SETTINGS_ACCOUNTS_FRAGMENT,
   SETTINGS_AI_FRAGMENT,
+  SETTINGS_MCP_SECTION_ID,
+  SETTINGS_RUN_SECTION_ID,
+  SETTINGS_VAULT_SECTION_ID,
   SETTINGS_NOTIFICATIONS_FRAGMENT,
   SETTINGS_SPEECH_FRAGMENT,
 } from '../../../domain/constants/app-paths.constants';
@@ -76,6 +80,7 @@ const LOADING_SECTION_COUNT = 2;
     IconCommandDirective,
     SettingsSectionHeaderComponent,
     KcAppSectionsComponent,
+    NgTemplateOutlet,
     AiSettingsComponent,
     AccountsCardComponent,
     MicrosoftAdvancedComponent,
@@ -103,6 +108,8 @@ export class SettingsComponent implements OnInit {
   private keeper: SettingsScrollKeeper | null = null;
 
   protected readonly role = KcShellRoleNames.LISTEN;
+  /** Inside a house the frame shows only Auditus' own part, so what stands under "General" without one moves into it. */
+  protected readonly inHouse = inject(KcHouseNavService).shared;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
   protected readonly speechFragment = SETTINGS_SPEECH_FRAGMENT;
   protected readonly aiFragment = SETTINGS_AI_FRAGMENT;
@@ -157,6 +164,9 @@ export class SettingsComponent implements OnInit {
   }
 
   private revealFragment(fragment: string | null): void {
+    if (fragment === SETTINGS_RUN_SECTION_ID) this.reveal('run', fragment);
+    if (fragment === SETTINGS_MCP_SECTION_ID) this.reveal('mcp', fragment);
+    if (fragment === SETTINGS_VAULT_SECTION_ID) this.reveal('vault', fragment);
     if (fragment === SETTINGS_ACCOUNTS_FRAGMENT) this.reveal('accounts', fragment);
     if (fragment === SETTINGS_SPEECH_FRAGMENT) this.reveal('speech', fragment);
     if (fragment === SETTINGS_NOTIFICATIONS_FRAGMENT) this.reveal('notifications', fragment);

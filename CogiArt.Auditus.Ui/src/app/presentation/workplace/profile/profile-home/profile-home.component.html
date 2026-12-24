@@ -10,10 +10,9 @@
           id="profile-custom-setting"
           class="container-profile-small container-profile-login-margin first"
         />
-        <app-profile-picture
-          id="profile-picture"
-          class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-        />
+        @if (!inHouse()) {
+          <ng-container [ngTemplateOutlet]="pictureCard" />
+        }
       </div>
     </div>
 
@@ -24,6 +23,9 @@
         </h3>
 
         <div id="profile-home-security-row" class="container-profilline profile-home-row">
+          @if (inHouse()) {
+            <ng-container [ngTemplateOutlet]="pictureCard" />
+          }
           <app-profile-password
             id="profile-password"
             class="container-profile-small container-profile-login-margin first border-right-card border-bottom-card"
@@ -57,3 +59,10 @@
 
   <div class="bottom-border-space"></div>
 </div>
+
+<ng-template #pictureCard>
+  <app-profile-picture
+    id="profile-picture"
+    class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+  />
+</ng-template>

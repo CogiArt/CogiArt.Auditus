@@ -2,12 +2,17 @@
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { importProvidersFrom, Provider, signal } from '@angular/core';
+import { importProvidersFrom, EnvironmentProviders, Provider, signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
+import { KcAppFrameComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { documentWithShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
+import { KcShellBridgeService } from '@cogiart/common/core';
+import { DOCUMENT } from '@angular/common';
+import { By } from '@angular/platform-browser';
 import { LanguageService } from '@cogiart/common/language';
 import { ProfilePictureService } from '../../../application/profile/profile-picture.service';
 import { ThemeService } from '@cogiart/common/theme';
@@ -39,7 +44,7 @@ describe('ShellComponent', () => {
   const LOAD_ERROR = 'Theme and language could not be loaded from the server. Until then, what this browser showed last applies.';
   let shown: ComponentFixture<ShellComponent> | undefined;
 
-  const configure = (extra: Provider[] = []): void => {
+  const configure = (extra: (Provider | EnvironmentProviders)[] = []): void => {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       deferBlockBehavior: DeferBlockBehavior.Manual,
@@ -95,6 +100,88 @@ describe('ShellComponent', () => {
     shown = undefined;
     TestBed.resetTestingModule();
     globalThis.localStorage.clear();
+  });
+
+  describe('the settings sections for a house', () => {
+    const IDS = ['ai', 'speech', 'accounts', 'polling', 'notifications', 'mcp', 'vault', 'security'];
+
+    /** The library's fake shell view has no navigator, which the language service reads. */
+    const documentOf = (shell: ReturnType<typeof fakeShell>): Document => {
+      Object.assign(shell.view, { navigator: globalThis.navigator });
+      return documentWithShell(shell);
+    };
+
+    const ROUTES = [{ path: 'settings', children: [] }, { path: 'profile', children: [] }];
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('are named to the frame, and a browser tab stays as it was: own links, nothing sent to a shell', async () => {
+      const navigate = vi.spyOn(KcShellBridgeService.prototype, 'navigate');
+      const signal = vi.spyOn(KcShellBridgeService.prototype, 'signal');
+      configure();
+      const host = await open();
+      shown?.detectChanges();
+
+      const frame = shown?.debugElement.query(By.directive(KcAppFrameComponent)).componentInstance as KcAppFrameComponent;
+      expect(frame.sharedInHouse()).toBe(true);
+      expect(frame.settingsSections().map((section) => section.id)).toEqual(IDS);
+      expect(TestBed.inject(KcHouseNavService).shared()).toBe(false);
+      expect(host.querySelector('#kc-frame-nav-settings')?.getAttribute('href')).toBe('/settings');
+      expect(host.querySelector('#kc-frame-nav-profile')?.getAttribute('href')).toBe('/profile');
+      expect(host.querySelector('kc-settings-outline')).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+      // The frame's jump service calls start() in every page; without a webview it must neither listen nor send.
+      expect(signal).not.toHaveBeenCalled();
+      expect(TestBed.inject(KcShellBridgeService).listening()).toBe(false);
+    });
+
+    it('stay inside Auditus in a shell without a house: gear and profile open its own pages and nothing is reported', async () => {
+      vi.useFakeTimers();
+      try {
+        const shell = fakeShell(2, true);
+        configure([provideRouter(ROUTES), { provide: DOCUMENT, useValue: documentOf(shell) }]);
+        const fixture = TestBed.createComponent(ShellComponent);
+        shown = fixture;
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+
+        for (const page of ['settings', 'profile']) {
+          host.querySelector<HTMLElement>(`#kc-frame-nav-${page}`)!.click();
+          await vi.advanceTimersByTimeAsync(500);
+          expect(TestBed.inject(Router).url).toBe(`/${page}`);
+        }
+
+        expect(TestBed.inject(KcHouseNavService).shared()).toBe(false);
+        expect(shell.navigations.filter((address) => address.startsWith('/__shell/nav') || address.startsWith('/__shell/open'))).toEqual([]);
+        expect(host.querySelector('kc-settings-outline')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('are reported to a house with their texts, and settings and profile of the rail lead there', async () => {
+      vi.useFakeTimers();
+      try {
+        const shell = fakeShell(2, true, undefined, undefined, undefined, true);
+        configure([{ provide: DOCUMENT, useValue: documentOf(shell) }]);
+        const fixture = TestBed.createComponent(ShellComponent);
+        shown = fixture;
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+
+        expect(TestBed.inject(KcHouseNavService).shared()).toBe(true);
+        const reports = shell.navigations.filter((address) => address.startsWith('/__shell/nav#'));
+        const items = JSON.parse(decodeURIComponent(reports.at(-1)!.split('#')[1])).items as { id: string; group?: string }[];
+        expect(items.filter((item) => item.group === 'settings').map((item) => item.id)).toEqual(IDS);
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#kc-frame-nav-settings')!.click();
+        expect(shell.navigations).toContain('/__shell/open?role=home&page=settings&top=0');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('sits in the shared frame: header, rail, the page outlet in the main area and the footer', async () => {

@@ -4,7 +4,8 @@
  * Every signed-in page in the frame of the CogiArt.Common library (kc-app-frame): the logo (the ear of the listening role, a link to
  * the dashboard), the search of the shown page (HeaderSearchService), the page's own header control (HeaderSlotService, the filter
  * menu of the notes page), the bell with the open notifications (NotificationPanelComponent), the sign-out (SignOutService), the rail
- * with the pages and the profile (with the profile picture) and settings at its foot, the page in the main area and the footer with
+ * with the pages and the profile (with the profile picture) and settings at its foot (with a house both lead there, and the frame
+ * names it Auditus' own sections, FRAME_SETTINGS_SECTIONS), the page in the main area and the footer with
  * imprint, privacy page and source code. The assistant bar stands beside the frame and floats above the footer, over the foot of the
  * main area, which keeps room for it; its code is loaded right after the first render (@defer), so it stays out of the initial
  * bundle. Inside the client shell (Ianus) no page has an input of its own (the shell shows the bar as a window of its own): the frame
@@ -27,7 +28,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { map, merge, scan } from 'rxjs';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { KC_APP_NAME, KcShellRoleNames } from '@cogiart/common/core';
-import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcSectionJumpService } from '@cogiart/common/frame';
+import { KcAppFrameComponent, KcFrameLink, KcFramePage, KcFrameSettingsSection, KcSectionJumpService } from '@cogiart/common/frame';
 import { BUILD_INFO_VALUE } from '../../../../build-info';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
@@ -52,6 +53,7 @@ import { AlertsMissingBannerComponent } from '../security-banners/alerts-missing
 import { AnnouncedChangesBannerComponent } from '../security-banners/announced-changes-banner.component';
 import { SignInCancelNoticeBannerComponent } from '../security-banners/sign-in-cancel-notice-banner.component';
 import { NAV_ITEMS } from '../nav/nav-items.constants';
+import { FRAME_SETTINGS_SECTIONS } from './settings-sections.constants';
 
 @Component({
   selector: 'app-shell',
@@ -105,6 +107,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly pages = computed<readonly KcFramePage[]>(() => {
     this.translations();
     return NAV_ITEMS.map(({ id, path, labelKey, icon }) => ({ id, path: `/${path}`, label: this.translate.instant(labelKey), icon }));
+  });
+  protected readonly settingsSections = computed<readonly KcFrameSettingsSection[]>(() => {
+    this.translations();
+    return FRAME_SETTINGS_SECTIONS.map(({ id, labelKey, path, fragment }) => ({ id, path, fragment, label: this.translate.instant(labelKey) }));
   });
   protected readonly footerLinks = computed<readonly KcFrameLink[]>(() => {
     this.translations();

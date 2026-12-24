@@ -9,7 +9,8 @@
  * speech group of the settings. Personal data and messengers of the sister page are left out on purpose (single owner account).
  */
 import { KcShellRoleNames } from '@cogiart/common/core';
-import { KcAppSectionsComponent } from '@cogiart/common/frame';
+import { KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AppearanceCardComponent } from '@cogiart/common/appearance/card';
 import { TranslateModule } from '@ngx-translate/core';
@@ -24,12 +25,14 @@ import { ProfileSecondFactorComponent } from '../profile-second-factor/profile-s
 
 @Component({
   selector: 'app-profile-home',
-  imports: [KcAppSectionsComponent, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfilePictureComponent],
+  imports: [KcAppSectionsComponent, NgTemplateOutlet, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfilePictureComponent],
   templateUrl: './profile-home.component.html',
   styleUrl: './profile-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileHomeComponent {
   protected readonly role = KcShellRoleNames.LISTEN;
+  /** Inside a house the frame shows only Auditus' own part, so the picture moves into it. */
+  protected readonly inHouse = inject(KcHouseNavService).shared;
   protected readonly passkeysEnabled = inject(SessionService).passkeysEnabled;
 }

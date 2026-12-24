@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { KcHouseNavService } from '@cogiart/common/frame';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../../../application/session/session.service';
 import { PreferenceStorageService } from '../../../../infrastructure/storage/preference-storage.service';
@@ -46,6 +47,17 @@ describe('ProfileHomeComponent', () => {
       'app-profile-sign-ins',
     ]);
     expect(host.querySelector('.container-dashboard > .bottom-border-space')).not.toBeNull();
+  });
+
+  it('moves the picture to the sign-in cards inside a house, where the section for all apps is not shown', () => {
+    const host = create();
+
+    TestBed.inject(KcHouseNavService).shared.set(true);
+    TestBed.tick();
+
+    expect(host.querySelector('#kc-section-all')).toBeNull();
+    expect(host.querySelectorAll('app-profile-picture').length).toBe(1);
+    expect(host.querySelector('#kc-section-listen #profile-home-security-row app-profile-picture')).not.toBeNull();
   });
 
   it('keeps the heading "Sign-in and security" above the cards of the sign-in, one level below the section', () => {

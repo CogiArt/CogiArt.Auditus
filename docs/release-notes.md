@@ -17,6 +17,9 @@ One dated section per deploy, with a short German summary for the owner (plan
   eingestellte Pause steht nur im Browser, bis du den Regler einmal bewegst.
 - Neu: Bei einer verbundenen App kannst du zusätzlich zu den KI-Anbietern die Spracheinstellungen und deine Namensliste teilen
   (Haken bei der Verbindung, frisch angemeldet). Ohne Haken wird nur geteilt, was bisher geteilt wurde.
+- Neu, nur mit einem gemeinsamen Haus: Zahnrad und Profil führen dann ins Haus, und
+  Auditus meldet ihm seine Abschnitte. KI und Sprache stehen dann unter «Auditus», weil Auditus seine eigenen behält; Darstellung
+  und Sprache der Oberfläche stehen dann nur im Haus. Ohne Haus sieht alles aus wie vorher.
 - Live prüfen (nur du kannst es): Einstellungen und Profil im Browser und in Ianus ansehen (auch die Symbole, ihre Regeln kommen
   jetzt aus dem gemeinsamen Stil), eine Aufnahme mit deiner gewählten Erkennung machen.
 - Dodi: ja, die Wissenstexte zu verbundenen Apps und zum Mikrofon nennen das Neue.

@@ -621,7 +621,7 @@ shared sign-in (`AppLink/SignIn`; its linked side holds an HTTP client that stay
 Server: the pin adds `DELETE api/app-link/link` (a linked app ends its own link). The request guard lets exactly this method on
 exactly this path pass without `X-Auditus-Request`.
 
-### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings (2026-12-24)
+### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings, one settings page with a house (2026-12-24)
 
 Spans the library's R1, S1 and R2 steps (see its CHANGELOG). What it means for Auditus:
 
@@ -632,5 +632,8 @@ Spans the library's R1, S1 and R2 steps (see its CHANGELOG). What it means for A
 - **Source side.** Auditus as source now offers the sections speech settings and name list besides the AI providers; a link gets
   them only with the owner's tick.
 - **Migration** `SpeechPause`: `speech_setting.speech_pause_ms`.
+- **House** (`sharedInHouse`, `settingsSections`): the frame names Auditus' sections; the AI, the speech and the profile picture move
+  from "General" into Auditus' own part there, because Auditus keeps its own. Theme and language are only in the house then. The rail
+  pages carry no `symbol`, so the house outline does not list them.
 - **Not switched on:** `Auth.OwnProofPerAction`, the profile area, `Speech.SettingsOnly`, the library source ports.
 - **Outbound HTTP:** the guard's file lists are unchanged.

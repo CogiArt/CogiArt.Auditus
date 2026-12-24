@@ -24,6 +24,9 @@ export const SETTINGS_ACCOUNTS_FRAGMENT = 'accounts';
 export const SETTINGS_SPEECH_FRAGMENT = 'speech';
 export const SETTINGS_NOTIFICATIONS_FRAGMENT = 'notifications';
 export const SETTINGS_AI_FRAGMENT = 'ai';
+export const SETTINGS_RUN_SECTION_ID = 'settings-section-run';
+export const SETTINGS_MCP_SECTION_ID = 'settings-section-mcp';
+export const SETTINGS_VAULT_SECTION_ID = 'settings-section-vault';
 
 export const DEFAULT_SIGNED_IN_URL = '/dashboard';
 export const LOGIN_URL = '/login';

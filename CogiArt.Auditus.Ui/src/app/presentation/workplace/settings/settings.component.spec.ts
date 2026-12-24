@@ -8,6 +8,7 @@ import { answerMcpReads } from '../../../testing/mcp.testing';
 import { answerVaultReads } from '../../../testing/vault.testing';
 import { TestBed } from '@angular/core/testing';
 import { missingRequiredAppKeys } from '@cogiart/common/core';
+import { KcHouseNavService } from '@cogiart/common/frame';
 import { SPEECH_REQUIRED_APP_KEYS } from '@cogiart/common/speech';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -163,6 +164,28 @@ describe('SettingsComponent', () => {
     expect(textOf(own.querySelector('kc-section-header h2'))).toBe('Auditus');
     expect(groups(own)).toEqual(['Accounts', 'Pass', 'Notifications', 'External AI tools (MCP)', 'Channel vault']);
     expect(host.querySelectorAll('#settings-container h2.settings-section-header').length).toBe(0);
+  });
+
+  it('moves the AI and the speech into the section of Auditus inside a house, which shows no section for all apps', async () => {
+    await open();
+    TestBed.inject(KcHouseNavService).shared.set(true);
+    harness.detectChanges();
+
+    const own = host.querySelector('#kc-section-listen') as HTMLElement;
+    expect(host.querySelector('#kc-section-all')).toBeNull();
+    expect(Array.from(own.querySelectorAll('app-settings-section-header h3 button')).map((button) => textOf(button))).toEqual([
+      'AI',
+      'Speech',
+      'Accounts',
+      'Pass',
+      'Notifications',
+      'External AI tools (MCP)',
+      'Channel vault',
+    ]);
+    expect(host.querySelectorAll('app-ai-settings').length).toBe(1);
+    expect(host.querySelectorAll('kc-speech-settings-card').length).toBe(1);
+
+    for (const request of http.match(() => true)) if (!request.cancelled) request.flush(null, { status: 503, statusText: 'unavailable' });
   });
 
   it('gives the channel vault card the width of the MCP card above it', async () => {
