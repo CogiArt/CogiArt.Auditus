@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using Shouldly;
 
@@ -30,7 +31,7 @@ public class ResetScriptSignInLogGuardTests
         script.ShouldContain($"$succeededOutcome = {(short)SignInEventOutcome.Succeeded}");
         script.ShouldContain($"$unknownPlatform = {(short)DevicePlatform.Unknown}");
         script.ShouldContain($"$otherBrowser = {(short)DeviceBrowser.Other}");
-        script.ShouldContain("WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1)");
+        script.ShouldContain("WITH removed AS (DELETE FROM owner_account WHERE own_door_mark IS NULL RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1)");
         script.ShouldContain("INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser)");
     }
 
@@ -55,7 +56,7 @@ public class ResetScriptSignInLogGuardTests
     {
         var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
 
-        source.ShouldContain("WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1)");
+        source.ShouldContain("WITH removed AS (DELETE FROM owner_account WHERE own_door_mark IS NULL RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1)");
         source.ShouldContain("INSERT INTO sign_in_event (id, occurred_utc, kind, outcome, device_platform, device_browser)");
         source.ShouldContain("(short)SignInEventKind.SignInReset");
         source.ShouldContain("(short)SignInEventOutcome.Succeeded");
@@ -64,12 +65,12 @@ public class ResetScriptSignInLogGuardTests
     }
 
     [Test]
-    public void Both_resets_refuse_a_marked_owner()
+    public void Both_resets_refuse_a_mark_other_than_the_house()
     {
         var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
         var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
 
-        script.ShouldContain("own_door_mark IS NOT NULL");
-        source.ShouldContain("if (await IsSignInElsewhereAsync(cancellationToken))");
+        script.ShouldContain($"own_door_mark <> ''{OwnDoorMarks.AtHouse}''");
+        source.ShouldContain("OwnDoorMarks.AtHouse");
     }
 }

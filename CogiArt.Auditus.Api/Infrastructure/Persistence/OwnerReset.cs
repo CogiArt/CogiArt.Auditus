@@ -29,7 +29,7 @@ public sealed class OwnerReset(AuditusDbContext context)
 
     /// <summary>Whether another app handles the sign-in of this installation; changes nothing.</summary>
     /// <param name="cancellationToken">Cancels the queries</param>
-    public async Task<bool> IsSignInElsewhereAsync(CancellationToken cancellationToken) =>
+    public async Task<bool> IsRefusedAsync(CancellationToken cancellationToken) =>
         await OwnerExistsAsync(cancellationToken) && !await context.OwnerAccounts.AnyAsync(OwnDoor.OpenRow, cancellationToken);
 
     /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one transaction; on request
@@ -46,9 +46,9 @@ public sealed class OwnerReset(AuditusDbContext context)
         await context.Database
             .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
-        if (await IsSignInElsewhereAsync(cancellationToken))
+        if (await IsRefusedAsync(cancellationToken))
         {
-            return OwnerResetOutcome.SignInElsewhere;
+            return OwnerResetOutcome.Refused;
         }
 
         var existed = await OwnerExistsAsync(cancellationToken);

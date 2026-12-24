@@ -37,6 +37,9 @@ public static class OwnerResetCommandLine
     public const string SignInElsewhereNotice =
         "Sign-in for this installation is handled by another app, so it cannot be reset here. Nothing was changed.";
 
+    public const string AccessEndedNotice =
+        "Password and authenticator are not reset here: the app that handles the sign-in resets them.";
+
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
 
     private const string KeptSettingsNotice =
@@ -86,7 +89,7 @@ public static class OwnerResetCommandLine
         {
             Console.WriteLine($"Database: {DatabaseName(builder.Configuration)}");
             var reset = scope.ServiceProvider.GetRequiredService<OwnerReset>();
-            if (await reset.IsSignInElsewhereAsync(CancellationToken.None))
+            if (await reset.IsRefusedAsync(CancellationToken.None))
             {
                 return Refuse(IsConfirmed(args));
             }
@@ -110,7 +113,7 @@ public static class OwnerResetCommandLine
 
             var clearRecipient = IsClearRecipient(args);
             var outcome = await reset.ResetAsync(TimeProvider.System.GetUtcNow().UtcDateTime, clearRecipient, CancellationToken.None);
-            if (outcome == OwnerResetOutcome.SignInElsewhere)
+            if (outcome == OwnerResetOutcome.Refused)
             {
                 return Refuse(confirmed: true);
             }

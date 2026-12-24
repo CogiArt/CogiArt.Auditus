@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Tests.Architecture;
 using CogiArt.Common.Api.AppLink.Source;
+using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shouldly;
@@ -53,14 +54,15 @@ public class OwnerResetRaceTests
     public Task The_script_reset_and_signing_out_everywhere_both_finish_with_a_waiting_code() =>
         AssertBothFinishAsync(context => context.Database.ExecuteSqlRawAsync(ScriptResetSql()));
 
-    [Test]
-    public async Task The_script_reset_refuses_a_marked_owner_and_changes_nothing()
+    [TestCase("move-running")]
+    [TestCase("a value of a later version")]
+    public async Task The_script_reset_refuses_a_marked_owner_and_changes_nothing(string mark)
     {
         await SeedOwnerAsync();
         await SeedWaitingCodeAsync();
         await using (var context = TestDatabase.CreateContext())
         {
-            await context.Database.ExecuteSqlRawAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
+            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
         }
 
         await using var resetting = TestDatabase.CreateContext();
@@ -70,6 +72,27 @@ public class OwnerResetRaceTests
         (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
         (await check.Set<AppLinkClient>().CountAsync()).ShouldBe(1);
         (await check.SignInEvents.CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task The_script_reset_keeps_the_owner_row_when_the_sign_in_is_at_the_house()
+    {
+        await SeedOwnerAsync();
+        await SeedWaitingCodeAsync();
+        await ActingSession.SeedAsync(Now);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {OwnDoorMarks.AtHouse}");
+        }
+
+        await using var resetting = TestDatabase.CreateContext();
+        await resetting.Database.ExecuteSqlRawAsync(ScriptResetSql());
+
+        await using var check = TestDatabase.CreateContext();
+        OwnDoor.IsOpen(await check.OwnerAccounts.SingleAsync()).ShouldBeFalse();
+        (await check.OwnerSessions.CountAsync()).ShouldBe(0);
+        (await check.Set<AppLinkClient>().CountAsync()).ShouldBe(0);
+        (await check.SignInEvents.CountAsync()).ShouldBe(1);
     }
 
     private static async Task AssertBothFinishAsync(Func<AuditusDbContext, Task> reset)

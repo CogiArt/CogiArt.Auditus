@@ -13,6 +13,7 @@ namespace CogiArt.Auditus.Tests.Architecture;
 public class WaitingAppLinkCodeGuardTests
 {
     private const string Call = "VoidWaitingAppLinkCodesAsync(";
+    private const string SameStatement = "DELETE FROM app_link_client WHERE state = 'Waiting'";
 
     private static readonly Regex MethodStart = new(@"^    (?=(public|private|internal|protected)\b)", RegexOptions.Multiline);
 
@@ -29,6 +30,7 @@ public class WaitingAppLinkCodeGuardTests
             .ToList();
 
         raising.ShouldNotBeEmpty();
-        raising.Where(found => !found.Method.Contains(Call, StringComparison.Ordinal)).Select(found => found.Path).ShouldBeEmpty();
+        raising
+            .Where(found => !found.Method.Contains(Call, StringComparison.Ordinal) && !found.Method.Contains(SameStatement, StringComparison.Ordinal)).Select(found => found.Path).ShouldBeEmpty();
     }
 }

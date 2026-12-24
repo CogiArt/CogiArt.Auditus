@@ -1,10 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Common.Api.AppLink.Source;
+using CogiArt.Common.Api.Mcp;
+using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
@@ -172,18 +175,19 @@ public class OwnerResetTests
         links[0].ProtectedLinkKey.ShouldNotBeNull();
     }
 
-    [Test]
-    public async Task A_marked_owner_is_not_reset_and_nothing_changes()
+    [TestCase("move-running")]
+    [TestCase(UnknownMark)]
+    public async Task A_marked_owner_is_not_reset_and_nothing_changes(string mark)
     {
         await SeedOwnerWithSessionAndLockAsync();
         await SeedRecipientAsync();
         await SeedAppLinksAsync(Link("waiting", AppLinkClientState.Waiting, codeHash: new string('b', 64)));
-        await MarkAsync();
+        await MarkAsync(mark);
         await using var context = TestDatabase.CreateContext();
         var reset = new OwnerReset(context);
-        (await reset.IsSignInElsewhereAsync(CancellationToken.None)).ShouldBeTrue();
+        (await reset.IsRefusedAsync(CancellationToken.None)).ShouldBeTrue();
 
-        (await reset.ResetAsync(Now, true, CancellationToken.None)).ShouldBe(OwnerResetOutcome.SignInElsewhere);
+        (await reset.ResetAsync(Now, true, CancellationToken.None)).ShouldBe(OwnerResetOutcome.Refused);
 
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
@@ -200,7 +204,7 @@ public class OwnerResetTests
     public async Task The_command_line_leaves_a_marked_owner_and_the_setup_code_file(bool confirmed, int exitCode)
     {
         await SeedOwnerWithSessionAndLockAsync();
-        await MarkAsync();
+        await MarkAsync(UnknownMark);
         var codeFile = Path.Combine(Path.GetTempPath(), $"auditus-reset-code-{Guid.NewGuid():N}.txt");
         await File.WriteAllTextAsync(codeFile, "code");
         try
@@ -226,6 +230,88 @@ public class OwnerResetTests
         {
             File.Delete(codeFile);
         }
+    }
+
+    [Test]
+    public async Task With_the_sign_in_at_the_house_every_access_ends_and_the_owner_row_stays_closed()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        await SeedPendingChangeAndTokenAsync();
+        await SeedAppLinksAsync(
+            Link("waiting", AppLinkClientState.Waiting, codeHash: new string('b', 64)),
+            Link("connected", AppLinkClientState.Active, tokenHash: new string('a', 64)));
+        await MarkAsync(OwnDoorMarks.AtHouse);
+        string hash;
+        long version;
+        await using (var before = TestDatabase.CreateContext())
+        {
+            var owner = await before.OwnerAccounts.SingleAsync();
+            (hash, version) = (owner.PasswordHash, owner.CredentialVersion);
+        }
+
+        await using var context = TestDatabase.CreateContext();
+        var reset = new OwnerReset(context);
+        (await reset.IsRefusedAsync(CancellationToken.None)).ShouldBeFalse();
+
+        (await reset.ResetAsync(Now, false, CancellationToken.None)).ShouldBe(OwnerResetOutcome.AccessEnded);
+
+        await using var check = TestDatabase.CreateContext();
+        var stored = await check.OwnerAccounts.SingleAsync();
+        stored.PasswordHash.ShouldBe(hash);
+        stored.OwnDoorMark.ShouldBe(OwnDoorMarks.AtHouse);
+        OwnDoor.IsOpen(stored).ShouldBeFalse();
+        stored.CredentialVersion.ShouldBe(version + 1);
+        (await check.OwnerSessions.CountAsync()).ShouldBe(0);
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(0);
+        (await check.PendingSecurityChanges.CountAsync()).ShouldBe(0);
+        (await check.Set<McpAccessToken>().CountAsync()).ShouldBe(0);
+        (await check.AuthThrottles.CountAsync()).ShouldBe(0);
+        (await check.SignInEvents.CountAsync()).ShouldBe(1);
+        var link = await check.Set<AppLinkClient>().SingleAsync();
+        link.State.ShouldBe(AppLinkClientState.Revoked);
+    }
+
+    [Test]
+    public async Task A_confirmed_reset_with_the_sign_in_at_the_house_succeeds_and_says_where_the_password_is_reset()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        await MarkAsync(OwnDoorMarks.AtHouse);
+        var codeFile = Path.Combine(Path.GetTempPath(), $"auditus-reset-code-{Guid.NewGuid():N}.txt");
+
+        var (exit, printed) = await RunPrintingAsync(
+            OwnerResetCommandLine.ResetSwitch,
+            OwnerResetCommandLine.ConfirmSwitch,
+            TestDatabase.ConnectionArgument,
+            $"--Auditus:Deployment:SetupCodePath={codeFile}");
+
+        exit.ShouldBe(OwnerResetCommandLine.SucceededExitCode);
+        printed.ShouldContain(OwnerResetCommandLine.AccessEndedNotice);
+        printed.TrimEnd().Split('\n')[^1].Trim().ShouldBe(OwnerResetCommandLine.DoneLine);
+    }
+
+    private static async Task SeedPendingChangeAndTokenAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.PendingSecurityChanges.Add(new PendingSecurityChange
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = SingleRowIds.OwnerAccount,
+            Kind = SignInEventKind.PasswordChange,
+            RequestedUtc = Now,
+            EffectiveUtc = Now.AddHours(48),
+        });
+        context.Set<McpAccessToken>().Add(new McpAccessToken
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = SingleRowIds.OwnerAccount,
+            Label = "reset-test-token",
+            TokenHash = new string('c', 64),
+            DisplaySuffix = "wxyz",
+            Scope = McpScopes.Masked,
+            CreatedUtc = Now,
+            ExpiresUtc = Now.AddDays(30),
+        });
+        await context.SaveChangesAsync();
     }
 
     [Test]
@@ -259,10 +345,10 @@ public class OwnerResetTests
         }
     }
 
-    private static async Task MarkAsync()
+    private static async Task MarkAsync(string mark)
     {
         await using var context = TestDatabase.CreateContext();
-        await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {UnknownMark}");
+        await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
     }
 
     private static AppLinkClient Link(
