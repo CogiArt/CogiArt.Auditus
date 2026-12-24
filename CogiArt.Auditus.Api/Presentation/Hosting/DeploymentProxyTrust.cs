@@ -4,7 +4,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 
 /// <summary>
 /// How the reverse proxy is trusted, decided once at the start from the section <c>Auditus:Deployment</c> and the configured listeners;
-/// the forwarded headers and the socket file mode read it from here and never from the configuration again.
+/// the socket file mode and the switch for MCP from the same machine read it from here and never from the configuration again.
 /// </summary>
 /// <param name="TrustsUnixSocket">True in the internet mode when every listener is a unix domain socket and no proxy network is set:
 /// the socket is the trusted proxy</param>

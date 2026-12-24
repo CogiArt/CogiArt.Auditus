@@ -22,9 +22,10 @@ using CogiArt.Auditus.Api.Domain.Services.Speech;
 using CogiArt.Auditus.Api.Infrastructure.Llm;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Api.Presentation.Security;
-using Microsoft.AspNetCore.HostFiltering;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
@@ -44,11 +45,9 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Auditus:Speech</c>) after Auditus' own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
 /// local host (otherwise there is none). The LLM area stays switched off (Auditus' own LLM code serves it until slice 4); the MCP area
-/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>), and Auditus is the source of AppLink (<see cref="AuditusAppLinkSetup"/>). The library's hosting area stays in its local mode; its host filter and Origin rule run in
-/// front of Auditus' own rules (<see cref="DeploymentSetup"/>, the request guard, the security headers) as
-/// <see cref="AuditusHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
-/// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
-/// separately reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
+/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>), and Auditus is the source of AppLink (<see cref="AuditusAppLinkSetup"/>). The library's hosting area runs in the mode <see cref="AuditusHostingProfile"/> derives: the server mode in the
+/// internet mode (its host filter, forwarded headers, Origin rule, security headers and start checks run in front of Auditus' own rules,
+/// see <see cref="DeploymentSetup"/>, the request guard and the security headers), the local mode otherwise. The routes get
 /// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>; the speech endpoints with <see cref="SpeechEndpointPolicies"/>); their JSON writes enums as strings, as
 /// Auditus' controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Auditus).
 /// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
@@ -94,22 +93,28 @@ public static class CogiArtCommonSetup
             hosting.Apply(options.Hosting);
             AuditusAppLinkSetup.Apply(options.AppLink, configuration);
         });
-        if (hosting.NarrowsHostFilter)
-        {
-            services.PostConfigure<HostFilteringOptions>(hosting.NarrowHostFilter);
-        }
-
         services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
             (options, speech) => AuditusSpeechAddresses.Apply(speech.Value, options.Speech));
         return services;
     }
+
+    /// <summary>
+    /// Runs the library's start check ahead of the database steps of <c>Program</c> (migration, seeding, <c>OwnerStartup</c>), so a
+    /// start it refuses leaves the database as it was. The host runs the same check again when it starts and logs its warnings then.
+    /// </summary>
+    /// <param name="services">The built application's services</param>
+    /// <param name="cancellationToken">Cancels the check</param>
+    public static Task RunAuditusHostingStartCheckAsync(this IServiceProvider services, CancellationToken cancellationToken) =>
+        ActivatorUtilities.CreateInstance<KcHostingStartCheckService>(services, NullLoggerFactory.Instance)
+            .StartingAsync(cancellationToken);
 
     private static AuditusHostingProfile HostingProfileOf(IConfiguration configuration, bool isDevelopment) =>
         AuditusHostingProfile.From(
             configuration.GetSection(DeploymentOptions.SectionName).Get<DeploymentOptions>() ?? new DeploymentOptions(),
             configuration[DeploymentDefaults.AllowedHostsKey],
             DeploymentSetup.ReadListeners(configuration),
-            isDevelopment);
+            isDevelopment,
+            configuration[DataProtectionSetup.KeyRingPathKey]);
 
     public static IEndpointRouteBuilder MapAuditusCogiArtCommon(this IEndpointRouteBuilder endpoints)
     {

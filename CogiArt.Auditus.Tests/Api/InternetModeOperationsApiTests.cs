@@ -120,19 +120,6 @@ public class InternetModeOperationsApiTests
     }
 
     [Test]
-    public void A_proxy_on_the_unix_socket_configures_no_proxy_address_or_network()
-    {
-        var settings = InternetModeApiTests.InternetSettings(_codeFile, null);
-        settings[DeploymentDefaults.UrlsKey] = UnixSocketHttp.UrlOf(UnixSocketHttp.SocketPathIn(_folder));
-        _factory = new AuditusApiFactory(settings: settings);
-        using var client = _factory.CreateClient();
-
-        var forwarded = _factory.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
-        forwarded.KnownIPNetworks.ShouldBeEmpty();
-        forwarded.KnownProxies.ShouldBeEmpty();
-    }
-
-    [Test]
     public void A_loopback_proxy_stops_the_start_although_the_api_listens_on_this_computer_alone()
     {
         _factory = new AuditusApiFactory(settings: InternetModeApiTests.InternetSettings(_codeFile, LoopbackProxyNetwork));

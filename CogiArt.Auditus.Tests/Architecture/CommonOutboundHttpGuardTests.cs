@@ -30,6 +30,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// calls nothing out, and never <c>AppLink.LinkedEnabled</c>, so the library registers no client; switching the linked side on needs a new decision here.
 /// Pin 0674c97 added the shared sign-in. Its linked side calls the source app; Auditus registers neither side of it, so it is dormant
 /// code here, listed for the same reason; switching it on needs a new decision.
+/// Pin a104c33 added the sign-in-only side. Its registration names the HTTP client only to register it; Auditus never sets
+/// <c>AppLink.SignInOnlyEnabled</c>, so nothing is registered.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
@@ -93,6 +95,7 @@ public class CommonOutboundHttpGuardTests
         "AppLink/Linked/AppLinkHttpClientNames.cs",
         "AppLink/Linked/AppLinkHttpClientSetup.cs",
         "AppLink/Linked/AppLinkLinkedServiceCollectionExtensions.cs",
+        "AppLink/SignIn/Linked/SignInLinkedServiceCollectionExtensions.cs",
         "Core/Http/CappedContentReader.cs",
         "Core/Outbound/KcOutboundAddressGuard.cs",
         "Core/Outbound/KcOutboundAddressGuardOptions.cs",

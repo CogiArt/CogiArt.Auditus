@@ -159,6 +159,7 @@ auditus-sm-tag $sm_tag
 auditus-sm-sha256 $sm_sha
 vault-extension-chromium-sha256 $extension_chromium_sha
 vault-extension-firefox-sha256 $extension_firefox_sha
+keyring-check 1
 EOF
 if [[ -n "$common_commit" ]]; then
   echo "common $common_commit" >> "$stage/RELEASE"

@@ -222,6 +222,10 @@ a.pill:focus-visible {
   background-color: var(--colorInactive);
 }
 
+.run-off-notice {
+  margin: 0;
+}
+
 .run-error {
   margin: 0;
   color: var(--alertDangerText);

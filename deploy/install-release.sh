@@ -6,8 +6,13 @@
 # /opt/auditus/releases/<version> (root-owned, read-only for the services), writes release.env (path and SHA-256 of the WhatsApp
 # helper and, when RELEASE names it, of the Signal helper auditus-sm; Auditus checks them before it starts a helper), switches the symlink /opt/auditus/current in one rename, restarts
 # auditus-stt and auditus-api and checks both (Stt on 127.0.0.1, the API on its unix socket as the user caddy, so a socket Caddy
-# cannot open fails the check, with the public Host header). A failed
-# check switches back to the previous release and restarts it. While the first setup is open (the setup code file exists), the end of a
+# cannot open fails the check, with the public Host header). Before the switch a release that brings the key ring check (a line
+# "keyring-check" in RELEASE) is asked with the service's user and environment whether it can use the key ring (read-only file
+# system, no new privileges, at most 60 seconds). It goes on with "yes", and with "empty" (no key yet) only when "current" does not
+# exist, not even as a link; anything else, also a check without an answer, stops the install, removes the unpacked folder and leaves
+# the running version untouched. A failed
+# check switches back to the previous release and restarts it; on a first installation there is none, so the new one stays and the script
+# says so. While the first setup is open (the setup code file exists), the end of a
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
 # names the command. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
@@ -49,12 +54,28 @@ healthy() {
   return 1
 }
 
+key_ring_answer() {
+  systemd-run --quiet --wait --pipe --collect --uid=auditus --gid=auditus \
+    --property=UMask=0077 \
+    --property=RuntimeMaxSec=60 \
+    --property=NoNewPrivileges=yes \
+    --property=ProtectSystem=strict \
+    --property=PrivateTmp=yes \
+    --property=EnvironmentFile=/etc/auditus/auditus.env \
+    --property=EnvironmentFile="$1/release.env" \
+    --property=WorkingDirectory="$1/api" \
+    --setenv=ASPNETCORE_ENVIRONMENT=Production \
+    --setenv=HOME=/var/lib/auditus \
+    --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    /usr/bin/dotnet "$1/api/CogiArt.Auditus.Api.dll" --check-key-ring
+}
+
 restart_services() {
   systemctl restart auditus-stt
   systemctl restart auditus-api
 }
 
-previous="$(readlink -f "$current" 2>/dev/null || true)"
+previous="$(readlink -e "$current" 2>/dev/null || true)"
 
 if [[ "${1:-}" == "--rollback" ]]; then
   target="$(for folder in $(ls -1dt "$releases"/auditus-*); do if [[ "$folder" != "$previous" && -f "$folder/release.env" ]]; then echo "$folder"; break; fi; done)"
@@ -98,6 +119,26 @@ fi
 } > "$target/release.env"
 chmod 0644 "$target/release.env"
 
+if grep -q '^keyring-check ' "$target/RELEASE"; then
+  status=0
+  answer="$(key_ring_answer "$target")" || status=$?
+  case "$answer:$status" in
+    yes:0) ;;
+    empty:2)
+      [[ ! -e "$current" && ! -L "$current" ]] \
+        || { echo "$name finds no key in the key ring although a release is installed; nothing was switched, the running version stays." >&2; exit 1; }
+      ;;
+    no:1)
+      echo "$name cannot use the key ring; nothing was switched, the running version stays." >&2
+      exit 1
+      ;;
+    *)
+      echo "The key ring check of $name gave no answer (time limit, systemd-run or the program failed); nothing was switched, the running version stays." >&2
+      exit 1
+      ;;
+  esac
+fi
+
 trap - EXIT
 switch_to "$target"
 restart_services
@@ -107,6 +148,8 @@ if ! healthy; then
     switch_to "$previous"
     restart_services
     echo "Switched back to $(basename "$previous")." >&2
+  else
+    echo "There is no earlier version to switch back to; $name stays installed." >&2
   fi
   exit 1
 fi

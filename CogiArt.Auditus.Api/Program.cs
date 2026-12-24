@@ -54,6 +54,11 @@ if (OwnerResetCommandLine.IsRequested(args))
     return await OwnerResetCommandLine.RunAsync(args);
 }
 
+if (KeyRingCheckCommandLine.IsRequested(args))
+{
+    return await KeyRingCheckCommandLine.RunAsync(args, Console.Out);
+}
+
 if (AiKeyCommandLine.IsRequested(args))
 {
     return await AiKeyCommandLine.RunAsync(args, Console.In, Console.Out, Console.Error);
@@ -426,6 +431,7 @@ TelegramLogSink.Install(app.Services.GetRequiredService<ILoggerFactory>().Create
 
 if (!EF.IsDesignTime)
 {
+    await app.Services.RunAuditusHostingStartCheckAsync(CancellationToken.None);
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<AuditusDbContext>().Database.MigrateAsync();
     app.Services.GetRequiredService<MicrosoftSignInOverride>().Set(
@@ -439,7 +445,6 @@ if (!EF.IsDesignTime)
 
 var uiFiles = app.FindUiFiles();
 
-app.UseAuditusForwardedHeaders();
 app.UseAuditusHsts();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();

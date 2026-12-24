@@ -4,15 +4,18 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using CogiArt.Common.Api.Mcp;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Mcp;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Hosting;
+using CogiArt.Common.Api.Mcp;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Client;
 using Shouldly;
@@ -105,6 +108,7 @@ public class McpSameMachineApiTests
         await using var mcp = await McpClient.CreateAsync(transport);
 
         (await mcp.ListToolsAsync()).ShouldNotBeEmpty();
+        ServerAccess().ShouldBe(McpServerAccess.ThisMachine);
     }
 
     [Test]
@@ -132,8 +136,8 @@ public class McpSameMachineApiTests
     {
         var token = await StartWithTokenAsync();
 
-        await ShouldBeNotFoundAsync(await McpAsync(token, forwardedFor));
-        await ShouldBeNotFoundAsync(await McpAsync(token: null, forwardedFor));
+        await ShouldBeClosedAsync(await McpAsync(token, forwardedFor));
+        await ShouldBeClosedAsync(await McpAsync(token: null, forwardedFor));
     }
 
     [TestCase("Forwarded", "for=127.0.0.1")]
@@ -145,20 +149,8 @@ public class McpSameMachineApiTests
     {
         var token = await StartWithTokenAsync();
 
-        await ShouldBeNotFoundAsync(await McpAsync(token, Outside, (header, value)));
-        await ShouldBeNotFoundAsync(await McpAsync(token, forwardedFor: null, (header, value)));
-    }
-
-    [TestCase(null)]
-    [TestCase(Loopback)]
-    public async Task A_loopback_connection_that_is_not_the_proxy_socket_is_404(string? forwardedFor)
-    {
-        var token = await StartWithTokenAsync();
-        using var direct = new HttpClient { BaseAddress = new Uri(_factory!.KestrelAddresses.First(address => address.Contains(Loopback))) };
-        using var request = McpRequest(token, forwardedFor);
-        request.Headers.Host = PublicHost;
-
-        await ShouldBeNotFoundAsync(await direct.SendAsync(request));
+        await ShouldBeClosedAsync(await McpAsync(token, Outside, (header, value)));
+        await ShouldBeClosedAsync(await McpAsync(token, forwardedFor: null, (header, value)));
     }
 
     [Test]
@@ -169,6 +161,14 @@ public class McpSameMachineApiTests
         var response = await McpAsync(token, Loopback, (HeaderNames.Origin, "https://evil.example"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task From_outside_a_foreign_origin_is_404_as_well()
+    {
+        var token = await StartWithTokenAsync();
+
+        await ShouldBeClosedAsync(await McpAsync(token, Outside, (HeaderNames.Origin, "https://evil.example")));
     }
 
     [Test]
@@ -187,7 +187,8 @@ public class McpSameMachineApiTests
         await StartAsync(allow: false);
         var token = await StoreSwitchAndTokenAsync();
 
-        await ShouldBeNotFoundAsync(await McpAsync(token, Loopback));
+        ServerAccess().ShouldBe(McpServerAccess.Closed);
+        await ShouldBeClosedAsync(await McpAsync(token, Loopback));
         var settings = await ReadSettingsAsync();
         settings.GetProperty("enabled").GetBoolean().ShouldBeFalse();
         settings.GetProperty("sameMachineOnly").GetBoolean().ShouldBeFalse();
@@ -203,19 +204,25 @@ public class McpSameMachineApiTests
         await StartAsync(allow: true, allowedByConfiguration: false);
         var token = await StoreSwitchAndTokenAsync();
 
-        await ShouldBeNotFoundAsync(await McpAsync(token, Loopback));
+        ServerAccess().ShouldBe(McpServerAccess.Closed);
+        await ShouldBeClosedAsync(await McpAsync(token, Loopback));
         (await ReadSettingsAsync()).GetProperty("sameMachineOnly").GetBoolean().ShouldBeFalse();
     }
 
     [Test]
-    public void With_a_proxy_over_tcp_the_setting_is_ignored()
+    public async Task With_a_proxy_over_tcp_the_setting_is_ignored_and_the_route_is_closed()
     {
         var settings = InternetModeApiTests.InternetSettings(_codeFile, ProxyNetwork);
         settings[AllowKey] = bool.TrueString;
         _factory = new AuditusApiFactory(settings: settings);
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+        using var request = McpRequest(token: null, forwardedFor: Loopback);
+
+        var response = await client.SendAsync(request);
 
         _factory.Services.GetRequiredService<McpSameMachineAccess>().IsOn.ShouldBeFalse();
+        ServerAccess().ShouldBe(McpServerAccess.Closed);
+        await ShouldBeClosedAsync(response);
     }
 
     [Test]
@@ -241,10 +248,8 @@ public class McpSameMachineApiTests
     {
         var token = await StartWithTokenAsync();
 
-        await ShouldBeNotFoundAsync(await McpAsync(token, Outside, path, (RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue)));
-        var withoutGuardHeader = await McpAsync(token, Outside, path);
-
-        withoutGuardHeader.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await ShouldBeClosedAsync(await McpAsync(token, Outside, path, (RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue)));
+        await ShouldBeClosedAsync(await McpAsync(token, Outside, path));
     }
 
     [TestCase("/MCP")]
@@ -285,6 +290,7 @@ public class McpSameMachineApiTests
         _client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
         _client.DefaultRequestHeaders.Add(ForwardedProto, Uri.UriSchemeHttps);
         _client.DefaultRequestHeaders.Add(ForwardedFor, OwnerAddress);
+        _client.DefaultRequestHeaders.Add(RequestGuardHeaders.FetchSiteHeaderName, KcOriginRuleMiddleware.SameOriginValue);
 
         var setup = await InternetModeApiTests.SetupAsync(_client, File.ReadAllText(_codeFile).Trim());
         setup.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -391,6 +397,16 @@ public class McpSameMachineApiTests
         }
 
         return await proxy.SendAsync(request);
+    }
+
+    private McpServerAccess ServerAccess() =>
+        _factory!.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Mcp.ServerAccess;
+
+    /// <summary>The library's 404 for a caller the server mode does not admit: it answers before any step of Auditus.</summary>
+    private static async Task ShouldBeClosedAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsByteArrayAsync()).ShouldBeEmpty();
     }
 
     private static async Task ShouldBeNotFoundAsync(HttpResponseMessage response)

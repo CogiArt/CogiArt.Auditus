@@ -6,6 +6,7 @@ using System.Net.Mime;
 using System.Text.Json;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
+using McpServerAccess = CogiArt.Common.Api.Mcp.McpServerAccess;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
@@ -25,13 +26,15 @@ namespace CogiArt.Auditus.Tests.Api;
 /// <summary>
 /// The hosting area of the CogiArt.Common library on the composed application host, once per way Auditus is installed. The owner's
 /// computer (local mode on 127.0.0.1, also as the Windows installation sets it up), a local network (local mode on every interface with
-/// the LAN names of <c>AllowedHosts</c>) and the company server (internet mode, the proxy over a private network, a listener on the
-/// container address) run the library's host filter and Origin rule in front of Auditus' own rules: legitimate reads and writes pass
+/// the LAN names of <c>AllowedHosts</c>) run the library's host filter and Origin rule in front of Auditus' own rules, the company
+/// server (internet mode, the proxy over a private network, a listener on the container address) the server mode's: legitimate reads and writes pass
 /// (the own page with the session cookie, the browser extension with its device token and its own origin, <c>localhost</c> next to
 /// <c>127.0.0.1</c>), hostile ones are refused (a foreign or rebound host name 400, a cookie-signed write from a foreign origin 403, an
-/// extension origin that carries the session cookie 403). Requests an Auditus rule refuses anyway are not used as proof; each refusal that
-/// only the library makes has a control with that step switched off. The native server behind Caddy on the unix socket keeps the
-/// library's steps switched off, exactly as before. Every on/off switch and enum of the library's hosting options is listed as reviewed,
+/// extension origin that carries the session cookie 403). Requests an Auditus rule refuses anyway are not used as proof in the local
+/// mode; each refusal that only the library makes there has a control with that step switched off. Both server setups run the library's
+/// server mode: the native server behind Caddy on the unix socket (public host and writes, browser extensions, Permissions-Policy once
+/// with the microphone, a session cookie that survives a restart, no start with a TCP listener beside the socket) and the company
+/// server. Every on/off switch and enum of the library's hosting options is listed as reviewed,
 /// so a later pin that adds one fails here until it is looked at.
 /// </summary>
 [TestFixture]
@@ -76,6 +79,11 @@ public class CogiArtCommonHostingAdoptionTests
     private const string Bearer = "Bearer";
     private const string ForwardedProtoHeader = "X-Forwarded-Proto";
     private const string Https = "https";
+    private const string KeyRingFolderName = "keyring";
+    private const string FirstRunFolderName = "first";
+    private const string SecondRunFolderName = "second";
+    private const string SessionStateProperty = "state";
+    private const string SignedInState = "SignedIn";
     private const string SpeechApiKeySetting = "Auditus:Speech:ApiKey";
     private const string InternalServiceHostSetting = "Auditus:Speech:InternalServiceHost";
     private const string RequireSetupCodeSetting = "Auditus:Deployment:RequireSetupCode";
@@ -140,24 +148,17 @@ public class CogiArtCommonHostingAdoptionTests
     }
 
     [Test]
-    public void The_native_server_keeps_every_library_step_switched_off_but_the_mcp_area_whose_route_the_gate_closes_in_internet_mode()
+    public void The_native_server_runs_the_library_server_mode_with_auditus_policies()
     {
         var socket = UnixSocketHttp.SocketPathIn(_folder);
         _factory = AuditusApiFactory.StartOnUnixSocket(socket, NativeServerSettings());
 
         var options = LibraryOptions();
 
-        options.Hosting.Mode.ShouldBe(KcHostingMode.Local);
-        options.Hosting.LocalHostFilteringEnabled.ShouldBeFalse();
-        options.Hosting.LocalOriginRuleEnabled.ShouldBeFalse();
-        options.Hosting.AllowLanAccess.ShouldBeTrue();
-        options.Hosting.AllowTauriOrigins.ShouldBeFalse();
-        options.Hosting.LanHosts.ShouldBeEmpty();
-        options.Hosting.AllowedOrigins.ShouldBeEmpty();
-        options.Hosting.AllowedCookieOrigins.ShouldBeEmpty();
-        options.Hosting.OriginRuleCookieNames.ShouldBeEmpty();
-        options.Hosting.OriginRuleExemptPaths.ShouldBeEmpty();
+        AssertServerMode(options.Hosting);
+        options.Hosting.TrustedProxyNetwork.ShouldBeNull();
         options.Mcp.Enabled.ShouldBeTrue();
+        options.Mcp.ServerAccess.ShouldBe(McpServerAccess.Closed);
         options.Llm.Enabled.ShouldBeFalse();
         _factory.Services.GetRequiredService<IOptions<HostFilteringOptions>>().Value.AllowedHosts.ShouldBe([PublicHost]);
     }
@@ -181,20 +182,76 @@ public class CogiArtCommonHostingAdoptionTests
         speech.InstallKey.ShouldBe(SpeechKey);
     }
 
-    [TestCase(LocalStep.HostFilter, HttpStatusCode.BadRequest)]
-    [TestCase(LocalStep.OriginRule, HttpStatusCode.Forbidden)]
-    public async Task Control_with_a_local_step_of_the_library_switched_on_the_native_server_refuses_its_public_requests(
-        LocalStep step, HttpStatusCode refusal)
+    [TestCase(ChromeExtensionOrigin)]
+    [TestCase(FirefoxExtensionOrigin)]
+    public async Task The_native_server_lets_the_extension_write_with_its_device_token(string extensionOrigin)
     {
         var socket = UnixSocketHttp.SocketPathIn(_folder);
-        _factory = AuditusApiFactory.StartOnUnixSocket(socket, NativeServerSettings(), SwitchOn(step));
+        _factory = AuditusApiFactory.StartOnUnixSocket(socket, NativeServerSettings());
+        using var client = UnixSocketHttp.Client(socket, PublicHost);
+        using var request = ExtensionWrite(PublicHost, extensionOrigin);
+        request.Headers.Add(RequestGuardHeaders.FetchSiteHeaderName, RequestGuardHeaders.CrossSiteValue);
+
+        var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [TestCase(PublicOrigin, false)]
+    [TestCase(AttackerOrigin, true)]
+    public async Task The_native_server_sends_the_permissions_policy_once_with_the_microphone(string origin, bool refused)
+    {
+        var socket = UnixSocketHttp.SocketPathIn(_folder);
+        _factory = AuditusApiFactory.StartOnUnixSocket(socket, NativeServerSettings());
         using var client = UnixSocketHttp.Client(socket, PublicHost);
 
-        var response = step == LocalStep.HostFilter
-            ? await client.SendAsync(ProxiedRequest(HttpMethod.Get, StatePath))
-            : await client.SendAsync(ProxiedRequest(HttpMethod.Post, LoginPath, PublicOrigin));
+        var response = await client.SendAsync(ProxiedRequest(HttpMethod.Post, LoginPath, origin));
 
-        response.StatusCode.ShouldBe(refusal);
+        (response.StatusCode == HttpStatusCode.Forbidden).ShouldBe(refused);
+        response.Headers.GetValues(SecurityHeaderValues.PermissionsPolicyHeaderName).ShouldBe([SecurityHeaderValues.PermissionsPolicy]);
+        response.Headers.GetValues(HeaderNames.ContentSecurityPolicy).ShouldBe([SecurityHeaderValues.ContentSecurityPolicy]);
+    }
+
+    [Test]
+    public async Task A_session_cookie_issued_before_a_restart_of_the_native_server_stays_valid()
+    {
+        var settings = NativeServerSettings();
+        var keyRing = Path.Combine(_folder, KeyRingFolderName);
+        var firstSocket = UnixSocketHttp.SocketPathIn(Path.Combine(_folder, FirstRunFolderName));
+        string cookie;
+        using (var before = AuditusApiFactory.StartOnUnixSocket(firstSocket, settings, keyRingPath: keyRing))
+        {
+            using var client = UnixSocketHttp.Client(firstSocket, PublicHost);
+            client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+            client.DefaultRequestHeaders.Add(ForwardedProtoHeader, Https);
+            client.DefaultRequestHeaders.Add(RequestGuardHeaders.FetchSiteHeaderName, KcOriginRuleMiddleware.SameOriginValue);
+            var setup = await InternetModeApiTests.SetupAsync(client, File.ReadAllText(_codeFile).Trim());
+            setup.StatusCode.ShouldBe(HttpStatusCode.OK);
+            cookie = setup.Headers.GetValues(HeaderNames.SetCookie)
+                .Single(value => value.StartsWith(SessionCookie.InternetName, StringComparison.Ordinal))
+                .Split(';')[0];
+        }
+
+        var secondSocket = UnixSocketHttp.SocketPathIn(Path.Combine(_folder, SecondRunFolderName));
+        _factory = AuditusApiFactory.StartOnUnixSocket(secondSocket, settings, keyRingPath: keyRing);
+        using var after = UnixSocketHttp.Client(secondSocket, PublicHost);
+        var request = ProxiedRequest(HttpMethod.Get, StatePath);
+        request.Headers.Add(HeaderNames.Cookie, cookie);
+
+        var state = JsonDocument.Parse(await (await after.SendAsync(request)).Content.ReadAsStringAsync()).RootElement;
+
+        state.GetProperty(SessionStateProperty).GetString().ShouldBe(SignedInState);
+    }
+
+    [Test]
+    public void The_native_server_does_not_start_with_a_tcp_listener_beside_the_proxy_socket()
+    {
+        var socket = UnixSocketHttp.SocketPathIn(_folder);
+
+        var failure = Should.Throw<Exception>(() =>
+            _factory = AuditusApiFactory.StartOnUnixSocket(socket, NativeServerSettings(), loopbackListenerBesideSocket: true));
+
+        failure.ToString().ShouldContain(KcHostingConfigurationCheck.CodeListenerProblem);
     }
 
     [Test]
@@ -452,17 +509,16 @@ public class CogiArtCommonHostingAdoptionTests
     }
 
     [Test]
-    public void The_company_server_gets_its_public_host_and_origin_and_keeps_its_host_filter_at_the_public_host()
+    public void The_company_server_runs_the_library_server_mode_behind_its_proxy_network()
     {
         _factory = new AuditusApiFactory(speechServiceUrl: CompanySpeechUrl, settings: CompanyServerSettings());
         using var client = _factory.CreateClient();
 
         var options = LibraryOptions();
 
-        AssertGuardsOn(options.Hosting);
-        options.Hosting.AllowLanAccess.ShouldBeTrue();
-        options.Hosting.LanHosts.ShouldBe([PublicHost]);
-        options.Hosting.AllowedCookieOrigins.ShouldBe([PublicOrigin]);
+        AssertServerMode(options.Hosting);
+        options.Hosting.TrustedProxyNetwork.ShouldBe(CompanyProxyNetwork);
+        options.Mcp.ServerAccess.ShouldBe(McpServerAccess.Closed);
         _factory.Services.GetRequiredService<IOptions<HostFilteringOptions>>().Value.AllowedHosts.ShouldBe([PublicHost]);
         var speech = options.Speech;
         speech.NormalizedLocalSttUrl.ShouldBe(CompanySpeechUrl);
@@ -509,39 +565,15 @@ public class CogiArtCommonHostingAdoptionTests
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [TestCase(PlainPublicOrigin)]
-    [TestCase(PlainLocalhostOrigin)]
-    public async Task Control_with_the_library_origin_rule_off_auditus_alone_still_refuses_the_plain_http_origins_on_the_company_server(string origin)
+    [Test]
+    public async Task The_company_server_refuses_an_extension_origin_that_carries_the_session_cookie()
     {
-        _factory = new AuditusApiFactory(
-            speechServiceUrl: CompanySpeechUrl, settings: CompanyServerSettings(), overrides: SwitchOff(LocalStep.OriginRule));
-        using var client = _factory.CreateClient();
-
-        var response = await client.SendAsync(Write(LogoutPath, PublicHost, origin, InternetSessionCookie));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [TestCase(false, HttpStatusCode.Forbidden)]
-    [TestCase(true, HttpStatusCode.Unauthorized)]
-    public async Task The_company_server_refuses_an_extension_origin_that_carries_the_session_cookie(
-        bool originRuleOff, HttpStatusCode expected)
-    {
-        _factory = new AuditusApiFactory(
-            speechServiceUrl: CompanySpeechUrl, settings: CompanyServerSettings(), overrides: originRuleOff ? SwitchOff(LocalStep.OriginRule) : null);
+        _factory = new AuditusApiFactory(speechServiceUrl: CompanySpeechUrl, settings: CompanyServerSettings());
         using var client = _factory.CreateClient();
 
         var response = await client.SendAsync(ExtensionWrite(PublicHost, ChromeExtensionOrigin, InternetSessionCookie));
 
-        response.StatusCode.ShouldBe(expected);
-    }
-
-    [Test]
-    public void Control_without_lan_access_the_company_server_does_not_start()
-    {
-        _factory = new AuditusApiFactory(speechServiceUrl: CompanySpeechUrl, settings: CompanyServerSettings(), overrides: RefuseLanAccess);
-
-        Should.Throw<Exception>(() => _factory.CreateClient()).ToString().ShouldContain(KcHostingConfigurationCheck.LanAccessRequiredProblem);
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private static string ForgedSessionCookie => $"{SessionCookie.Name}={ForgedSessionId}";
@@ -549,6 +581,21 @@ public class CogiArtCommonHostingAdoptionTests
     private static string InternetSessionCookie => $"{SessionCookie.InternetName}={ForgedSessionId}";
 
     private CogiArtCommonOptions LibraryOptions() => _factory!.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value;
+
+    private static void AssertServerMode(KcHostingOptions hosting)
+    {
+        hosting.Mode.ShouldBe(KcHostingMode.Server);
+        hosting.PublicOrigin.ShouldBe(PublicOrigin);
+        hosting.KeyRingPath.ShouldNotBeNullOrWhiteSpace();
+        hosting.ContentSecurityPolicy.ShouldBe(SecurityHeaderValues.ContentSecurityPolicy);
+        hosting.PermissionsPolicy.ShouldBe(SecurityHeaderValues.PermissionsPolicy);
+        hosting.AllowLanAccess.ShouldBeFalse();
+        hosting.LanHosts.ShouldBeEmpty();
+        hosting.AllowedOrigins.ShouldBe([KcAllowedOrigins.ChromeExtensionWildcard, KcAllowedOrigins.FirefoxExtensionWildcard]);
+        hosting.AllowedCookieOrigins.ShouldBeEmpty();
+        hosting.OriginRuleCookieNames.ShouldBe([SessionCookie.Name, PasskeyCookie.Name]);
+        hosting.OriginRuleExemptPaths.ShouldBe([McpRoutes.Pattern]);
+    }
 
     private static void AssertGuardsOn(KcHostingOptions hosting)
     {
@@ -633,19 +680,6 @@ public class CogiArtCommonHostingAdoptionTests
         request.Headers.Authorization = new AuthenticationHeaderValue(Bearer, DeviceToken);
         return request;
     }
-
-    private static Action<IServiceCollection> SwitchOn(LocalStep step) => services =>
-        services.PostConfigure<CogiArtCommonOptions>(options =>
-        {
-            if (step == LocalStep.HostFilter)
-            {
-                options.Hosting.LocalHostFilteringEnabled = true;
-            }
-            else
-            {
-                options.Hosting.LocalOriginRuleEnabled = true;
-            }
-        });
 
     private static Action<IServiceCollection> SwitchOff(LocalStep step) => services =>
         services.PostConfigure<CogiArtCommonOptions>(options =>

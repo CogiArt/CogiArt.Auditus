@@ -135,7 +135,29 @@ last 3 are kept) and from there to the server. The runner never gets the server'
 mistakes, not a compromised runner (whoever controls the runner can ship code that runs on the server). On the server `auditus-install-release`
 checks the SHA-256, **writes an encrypted dump first**, unpacks into a new release folder, writes `release.env`, switches `current`,
 restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the API as the user `caddy` with `curl --unix-socket
-/run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release. The three newest releases stay.
+/run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release; on a first installation there is none, so the new one stays and the script says so. The three newest releases stay.
+
+**Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
+and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),
+whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes
+no key and prints no key material. `empty` means that the key ring folder is missing or holds no key; it is accepted only for the first
+installation (`/opt/auditus/current` does not exist, not even as a link). Otherwise, on anything but `yes` nothing is switched, the unpacked folder is removed and
+the running version stays. The check covers the key ring only; the rest of the start check of the server mode shows in the health check after the switch, which switches
+back on failure. A check without an answer (time limit, `systemd-run` or the program failed) is reported as such and switches nothing
+either.
+
+**`auditus-install-release --rollback` does not ask the key ring:** it switches to the other release without this check.
+
+**Open points of the key ring check:**
+
+- The script installed on the server, `/usr/local/sbin/auditus-install-release`, must be replaced before the first delivery of a release
+  with the check, otherwise nothing is asked: copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there. Compared with commit `ae96630a` it is the
+  only file under `deploy/` that is put on the server by hand: `deploy.ps1` takes `build-release.sh` to the build runner itself, and
+  `deploy/tests/` never goes to the server.
+- The Docker company server (`company-server/`) has no key ring check before it switches.
+- A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
+  refused: fix the cause and restart the services so the installed release writes its first key, or remove `/opt/auditus/current`.
 
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
@@ -143,6 +165,10 @@ current release refuses to start with it), the
 Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restored first (`systemctl daemon-reload`, `systemctl restart
 caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
+
+**Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
+the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back
+the previous release has to keep running on the new database.
 
 ## Supply chain of a release
 
@@ -179,9 +205,8 @@ the pre-deploy dump for that (see "Restore").
   `CogiArt.Auditus.Helpers/docs/bump.md`). A commit from before `deploy/auditus-sm.pin` (2026-12-07) builds without the Signal
   helper.
   **Servers whose `auditus-install-release` is older than 2026-12-07** do not write the Signal lines (the helper stays off):
-  run `bash deploy/server-setup.sh <host>` once more, as for the setup link.
-  **Warning:** `server-setup.sh` stops and disables Docker and containerd, renews units and packages and
-  overwrites the whole Caddyfile: back the Caddyfile up first and enter your own changes again afterwards.
+  copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there.
   The pin also names `sums-sha256` (the SHA-256 of `SHA256SUMS` of that release); `deploy.ps1` and `build-release.sh` ignore it,
   Auditus uses it for «Hilfsprogramm einspielen». The server sets `Helpers__Signal__Path`, so the command is not offered there; the
   server stays on the pinned helper of its release.
@@ -279,6 +304,7 @@ from every other computer `/mcp` stays 404 (rules: `docs/api.md`, "External AI t
 
 What "same server" means: every local user and process can reach `/mcp` (the token is what stops them), and whatever relays outside
 traffic to Caddy over loopback (an SSH port forward, a tunnel, another local proxy that forwards to port 443) counts as this server.
+A caller that is not admitted gets 404 before any other check.
 Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
 ## Resetting every way in
@@ -342,6 +368,19 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
 does not check the period), PKCS#12 with a random password, and writes path and password into `auditus.env`. It never replaces an
 existing certificate: a new one would leave every stored secret (mailbox passwords, provider keys, authenticator) unreadable.
 Auditus does not start in the internet mode without it, or with a key in the key ring folder that no certificate protects.
+
+**After a start with a wrong certificate.** Such a start is refused, but it can leave a key encrypted with the wrong certificate in
+`/var/lib/auditus/keyring`, and the unit keeps restarting a refused service (`Restart=on-failure`). First
+`systemctl stop auditus-api`. What to do then depends on whether Auditus ever started successfully on this server. In both cases
+delete nothing.
+
+- **Never started successfully** (nothing is stored yet): move every `key-*.xml` into a folder beside the ring, then
+  `systemctl start auditus-api`.
+- **Established server** (Auditus ran, stored values exist): put the old certificate and its password line back, move **all** key
+  files written while the wrong certificate was configured (go by the file times), and only those, into a folder beside the ring,
+  then `systemctl start auditus-api`. A start with the old certificate while such a file is still in the ring is refused and writes
+  one more key under the old certificate, which stays where it is. **Never move the older key files: without them the stored mailbox
+  passwords and AI keys cannot be read any more.**
 
 ## Measuring speech
 

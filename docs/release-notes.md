@@ -24,6 +24,55 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: ja, der Wissenstext zur Namensliste und KI-Korrektur nennt das.
 - Technical: UI only. `provider-edit-dialog` reads `GET api/speech/settings` when it opens. No migration.
 
+### 2026-12-24: Die Startprüfung läuft vor der Datenbank
+
+- Für dich: Lehnt die Prüfung der Bibliothek vor dem Start eine Einstellung ab, startet Auditus nicht und fasst die Datenbank nicht an.
+  Der Grund steht wie bisher im Protokoll (`journalctl -u auditus-api`).
+- Dodi: nein, für die Bedienung ändert sich nichts.
+- Technical: `Program` runs the library's `KcHostingStartCheckService.StartingAsync` before the migration, the seeding and
+  `OwnerStartup`; the host runs it again at its start and logs the warnings. The other start checks (bound listeners and socket file
+  mode, the host's other start services, the owner check in `OwnerStartup`) run where they ran before. No migration.
+
+### 2026-12-24: Vor dem Umschalten prüft die neue Version den Schlüsselbund
+
+- Für dich: Beim Ausliefern fragt der Server die neue Version zuerst, ob sie den Schlüsselbund benutzen kann. Wenn nicht, bleibt die
+  alte Version laufen. Findet sie gar keinen Schlüssel, obwohl schon eine Version installiert ist, bleibt ebenfalls die alte laufen.
+  **Vor dem nächsten Ausliefern** `deploy/install-release.sh` auf den Server kopieren (zum Beispiel nach `/root/`) und dort einmal
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` ausführen.
+- Dodi: nein, das ist eine Sache der Installation.
+- Technical: command `--check-key-ring` (answers `yes`, `empty` or `no`; `empty` only passes a first installation), line `keyring-check` in `RELEASE`, `install-release.sh` asks before
+  the switch. Workflow `auditus-linux-server.yml` runs the server checks on Linux. `deploy/tests/rollback-probe.sh` checks that the
+  previous release starts again on the same settings, database and key ring; started by hand, the workflow runs it too. No migration.
+
+### 2026-12-24: Auditus sagt der gemeinsamen Bibliothek, dass es auf einem Server läuft
+
+- Für dich: An der Bedienung ändert sich auf dem Server nichts, deine Anmeldung bleibt gültig. Auditus prüft beim Start mehr:
+  läuft es dort nicht an, nennt das Protokoll den Grund (`journalctl -u auditus-api`), meist eine Einstellung zum Schlüsselbund, zum
+  Zertifikat oder zum Ordner des Sockets. Auf dem eigenen Computer und im lokalen Netz bleibt alles wie vorher.
+- Dodi: nein, für die Bedienung ändert sich nichts.
+- Technical: the internet mode runs the library's server mode (`Hosting.Mode = Server`): forwarded headers, proxy-socket marking,
+  `/mcp` access (`Mcp.ServerAccess`), Permissions-Policy, CSP and Origin rule come from the library; Auditus' own forwarded-headers
+  call and `ProxySocketConnection` are removed. The internet mode no longer starts in the `Development` environment. No migration.
+  Details in `docs/klacks-divergences.md`, "Server mode".
+
+### 2026-12-24: CogiArt.Common (pin a104c33)
+
+- Für dich: Eine verbundene App auf demselben Computer (gleiches Benutzerkonto, über eine lokale Adresse verbunden) bekommt jetzt
+  auch die lokalen Modell-Dienste, zum Beispiel ein lokales Ollama. Beide Apps brauchen dafür den neuen Stand.
+- Für dich: Beim neuen Verbindungs-Code nennt der Haken für die gemeinsamen Einstellungen, was geteilt wird.
+- Dodi: ja, der Wissenstext zu verbundenen Apps nennt die Ausnahme für denselben Computer.
+- Technical: CogiArt.Common 6e76e46 to a104c33. No migration (no table of the areas Auditus uses changed). The sign-in-only side
+  stays off. Details in `docs/klacks-divergences.md`, "Pin a104c33".
+
+### 2026-12-24: Die Übersicht sagt deutlich, wenn der automatische Abruf aus ist
+
+- Für dich: Ist der automatische Abruf aus, steht das als Hinweis auf der Kachel «Abruf», mit einem Link zur Einstellung. Hat
+  ihn der Server abgeschaltet, steht das ohne Link da, weil der Schalter dann nichts bewirkt. Nach einem Neustart zeigt die Kachel
+  den letzten Abrufversuch statt nur «Noch kein Abruf seit dem Start.»; ein Versuch kann auch fehlgeschlagen sein.
+- Dodi: ja, der Wissenstext zum automatischen Abruf nennt das.
+- Technical: `GET api/pipeline/status` adds `disabledByServer`. The last attempt is the newest `lastSyncUtc` of the accounts that
+  are not linked devices. No migration.
+
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 
 - Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen, vorgelesene

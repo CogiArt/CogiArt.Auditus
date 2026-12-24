@@ -76,7 +76,7 @@ public class AppLinkSourceApiTests
         exchanged.Problem.ShouldBe(AppLinkProblem.None);
         var grant = exchanged.Grant.ShouldNotBeNull();
         grant.SourceName.ShouldBe("Auditus");
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
         fetched.Problem.ShouldBe(AppLinkProblem.None);
         var provider = fetched.Answer.ShouldNotBeNull().Content.ShouldNotBeNull().Providers.Single(shared => shared.ProviderId == ProviderId);
         (provider.ProviderId, provider.ApiKey).ShouldBe((ProviderId, ApiKey));
@@ -263,7 +263,7 @@ public class AppLinkSourceApiTests
 
         await using var context = TestDatabase.CreateContext();
         (await context.Set<AppLinkClient>().AsNoTracking().SingleAsync()).State.ShouldBe(AppLinkClientState.Revoked);
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }
@@ -304,7 +304,7 @@ public class AppLinkSourceApiTests
 
         (await _client.DeleteAsync($"{ClientsPath}/{grant.LinkId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }
@@ -322,7 +322,7 @@ public class AppLinkSourceApiTests
             await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
         }
 
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }

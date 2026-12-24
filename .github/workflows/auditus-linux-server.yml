@@ -1,0 +1,126 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+# The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
+# certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
+# server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
+# published API's command --check-key-ring with a certificate made for the run, it tests install-release.sh with stubbed commands, runs its key ring check under the real systemd-run and fails when the database model has a change without a migration. A run started by hand, or pushed on a branch other than
+# main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
+name: auditus-linux-server
+on:
+  workflow_dispatch:
+    inputs:
+      old_ref:
+        description: 'Previous release for the rollback probe (commit, branch or tag)'
+        required: true
+        default: 'ae96630a35e0211761b375f134022edbfadb0bd1'
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'CogiArt.Auditus.Api/**'
+      - 'CogiArt.Auditus.Tests/**'
+      - 'common/**'
+      - 'deploy/**'
+      - '.github/workflows/auditus-linux-server.yml'
+permissions:
+  contents: read
+concurrency:
+  group: auditus-linux-server-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_VERSION: '10.0.x'
+  EF_TOOL_VERSION: '10.0.15'
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      AUDITUS_TEST_DB: Host=localhost;Port=5432;Database=auditus_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: start the PostgreSQL of the runner image and create auditus_test
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'root'"
+          sudo -u postgres createdb auditus_test
+      - name: install script without a server
+        run: bash deploy/tests/install-release-test.sh
+      - name: server tests (nothing skipped)
+        run: |
+          set -o pipefail
+          dotnet test CogiArt.Auditus.Tests --filter "TestCategory=LinuxServer|FullyQualifiedName~CogiArtCommonHostingAdoptionTests|FullyQualifiedName~McpSameMachineApiTests|FullyQualifiedName~InternetModeForwardedHeadersTests|FullyQualifiedName~InternetModeOperationsApiTests|FullyQualifiedName~SignInSecurityApiTests" \
+            | tee "$RUNNER_TEMP/server-tests.log"
+          grep -E 'Failed: +0, Passed: +[1-9][0-9]*, Skipped: +0,' "$RUNNER_TEMP/server-tests.log"
+      - name: the database model has no change without a migration
+        run: |
+          set -euo pipefail
+          dotnet tool install dotnet-ef --version "$EF_TOOL_VERSION" --tool-path "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/dotnet-ef" migrations has-pending-model-changes --project CogiArt.Auditus.Api
+      - name: key ring check of the published API
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/keycheck"
+          mkdir -p "$work/keyring"
+          dotnet publish CogiArt.Auditus.Api -c Release -o "$work/api" -v quiet -nologo
+          openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj "/CN=Auditus key ring check" \
+            -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -passout pass: -out "$work/certificate.pfx"
+          check() {
+            ( cd "$work/api" && ASPNETCORE_ENVIRONMENT=Production Auditus__Deployment__Mode=Internet \
+              Security__KeyRingPath="$work/keyring" Security__KeyRingCertificatePath="$1" \
+              dotnet CogiArt.Auditus.Api.dll --check-key-ring ) || true
+          }
+          [[ "$(check "$work/certificate.pfx")" == "empty" ]]
+          [[ "$(check "$work/missing.pfx")" == "no" ]]
+          [[ -z "$(ls -A "$work/keyring")" ]]
+      - name: key ring check of install-release.sh under the real systemd-run
+        run: |
+          set -euo pipefail
+          sudo -u postgres createdb auditus_keycheck
+          sudo KEYCHECK_DB='Host=localhost;Port=5432;Database=auditus_keycheck;Username=postgres;Password=root' \
+            DOTNET="$(command -v dotnet)" bash deploy/tests/key-ring-check-systemd.sh "$RUNNER_TEMP/keycheck/api"
+  rollback:
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          path: new
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          ref: ${{ inputs.old_ref || 'ae96630a35e0211761b375f134022edbfadb0bd1' }}
+          path: old
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: start the PostgreSQL of the runner image and install oathtool
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'root'"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq oathtool
+      - name: publish both releases
+        run: |
+          set -euo pipefail
+          for release in old new; do
+            dotnet publish "$release/CogiArt.Auditus.Api" -c Release -o "$RUNNER_TEMP/publish-$release" -v quiet -nologo
+          done
+      - name: rollback probe
+        run: bash new/deploy/tests/rollback-probe.sh "$RUNNER_TEMP/publish-old" "$RUNNER_TEMP/publish-new"

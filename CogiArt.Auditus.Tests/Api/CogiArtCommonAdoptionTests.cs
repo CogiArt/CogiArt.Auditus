@@ -14,6 +14,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Infrastructure;
 using CogiArt.Auditus.Tests.Integration;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,12 +32,14 @@ namespace CogiArt.Auditus.Tests.Api;
 /// on, LLM tables off). The composed host uses Auditus' owner and its note-language hook; the library registers no LLM service, and of
 /// the speech area only the two named clients for the own speech service and its hosted model installer besides its model check (the
 /// test host takes the installer out, so no test reaches a speech service); since the MCP move the MCP area too, with its three hosted
-/// services (job stop, token cleanup, tool check); the hosting area only its start check, which in Auditus' local mode with every local step switched off refuses nothing (<c>CogiArtCommonHostingAdoptionTests</c>).
+/// services (job stop, token cleanup, tool check); the hosting area its start check, which in Auditus' local mode with every local step switched off refuses nothing (<c>CogiArtCommonHostingAdoptionTests</c>),
+/// and the publisher of the instance secret, which has nothing to do because Auditus maps no instance proof.
 /// </summary>
 [TestFixture]
 public class CogiArtCommonAdoptionTests
 {
     private const string PreferencesPath = "/api/preferences";
+    private const string InstanceSecretPublisherService = "KcInstanceSecretPublisher";
     private const string McpJobStopService = "McpJobStopService";
     private const string McpTokenCleanupService = "McpTokenCleanupService";
     private const string McpToolCheckService = "McpToolCheckService";
@@ -111,15 +114,26 @@ public class CogiArtCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_and_the_three_of_the_mcp_area()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_and_the_three_of_the_mcp_area()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(CogiArtCommonOptions).Assembly)
             .Select(service => service.GetType().Name)
             .ShouldBe(
-                [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(KcHostingStartCheckService), McpJobStopService,
-                    McpTokenCleanupService, McpToolCheckService],
+                [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(KcHostingStartCheckService), InstanceSecretPublisherService,
+                    McpJobStopService, McpTokenCleanupService, McpToolCheckService],
                 ignoreOrder: true);
+    }
+
+    [Test]
+    public void Auditus_offers_no_instance_ping()
+    {
+        var routes = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText?.Trim('/'))
+            .ToList();
+
+        routes.ShouldNotBeEmpty();
+        routes.ShouldNotContain(KcInstanceProofEndpoints.PingRoute);
     }
 
     [Test]

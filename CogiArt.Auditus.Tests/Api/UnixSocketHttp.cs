@@ -10,6 +10,9 @@ namespace CogiArt.Auditus.Tests.Api;
 /// </summary>
 internal static class UnixSocketHttp
 {
+    private const UnixFileMode SocketFolderMode =
+        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute;
+
     private const string UrlPrefix = "http://unix:/";
     private const string SocketFileName = "api.sock";
 
@@ -24,7 +27,8 @@ internal static class UnixSocketHttp
     /// the same name under <see cref="ForeignDriveFolder"/> on the current drive; a socket in a folder that does not exist fails with
     /// "network down".
     /// </summary>
-    /// <param name="folder">The test folder; the socket folder is created</param>
+    /// <param name="folder">The test folder; the socket folder is created, on other systems than Windows closed to others as the server
+    /// mode demands (the service unit's <c>RuntimeDirectoryMode=0750</c>)</param>
     internal static string SocketPathIn(string folder)
     {
         var socketFolder = Path.GetFullPath(folder);
@@ -37,10 +41,11 @@ internal static class UnixSocketHttp
             }
         }
 
-        Directory.CreateDirectory(socketFolder);
+        var created = Directory.CreateDirectory(socketFolder);
         var path = Path.Combine(socketFolder, SocketFileName);
         if (!OperatingSystem.IsWindows())
         {
+            created.UnixFileMode = SocketFolderMode;
             return path;
         }
 
