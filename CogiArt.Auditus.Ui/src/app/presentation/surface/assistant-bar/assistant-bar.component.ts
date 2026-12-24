@@ -36,6 +36,8 @@
  * below dialogs when the conversation closes, the dialog closes or another dialog opens (for example the confirmation of the bar's own
  * deletion of the history). Known limit: ng-bootstrap hides everything outside an open dialog from screen readers (aria-hidden)
  * and keeps the Tab key in the dialog, so the lifted answer is seen and scrolled with the mouse, not reached by a screen reader.
+ * The bar stays through every navigation, so it reports an unsent text, a running question and a running recording as input a full
+ * reload of the window would lose (reportShellInput).
  * @param microphoneLocked - An answer runs and no recording does: the frame locks the microphone (a recording that an interruption started during an answer still ends with a click)
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param canCollapse - No recording and no question runs, so the bar may be folded
@@ -63,6 +65,7 @@ import { AssistantExplainService } from '../../../application/assistant/assistan
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
+import { reportShellInput } from '../../../application/shell/report-shell-input.helper';
 import { ChannelSetupGuideService } from '../../../application/channel-setup/channel-setup-guide.service';
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../../domain/constants/assistant.constants';
 import { AssistantBarPosition } from '../../../domain/constants/assistant-bar-position.constants';
@@ -141,6 +144,7 @@ export class AssistantBarComponent implements OnInit {
 
   constructor() {
     this.input.attach(this.field);
+    reportShellInput(() => this.input.text().trim() !== '' || this.turns.running() || this.mic.phase() !== 'idle');
     afterNextRender(() => this.refit());
     this.explain.attach(this.turns.running);
     inject(DestroyRef).onDestroy(() => {

@@ -7,6 +7,7 @@ import { KcUnsavedInputService } from '@cogiart/common/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { SessionService } from '../session/session.service';
+import { reportShellInput } from './report-shell-input.helper';
 import { auditusUnsavedInputGuard } from './unsaved-input.guard';
 
 describe('auditusUnsavedInputGuard', () => {
@@ -32,6 +33,16 @@ describe('auditusUnsavedInputGuard', () => {
   it('lets the page go when nothing is held', () => {
     expect(leave('SignedIn', false)).toBe(true);
     expect(asked()).toBe(false);
+  });
+
+  it('does not ask for what the shell holds beside the page, which counts again afterwards', () => {
+    TestBed.configureTestingModule({ imports: [TranslateModule.forRoot()], providers: [provideHttpClient()] });
+    TestBed.inject(SessionService).state.set('SignedIn');
+    TestBed.runInInjectionContext(() => reportShellInput(() => true));
+
+    expect(TestBed.runInInjectionContext(() => auditusUnsavedInputGuard({}, route, url, url))).toBe(true);
+    expect(asked()).toBe(false);
+    expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(true);
   });
 
   it('never asks once the session has ended', () => {

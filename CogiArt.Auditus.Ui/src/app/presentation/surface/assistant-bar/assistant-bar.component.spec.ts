@@ -4,12 +4,13 @@ import { beforeInput, inputEvent, pasteEvent } from '@cogiart/common/bar/testing
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NgZone, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationError, Router } from '@angular/router';
 import { TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KC_BAR_GRIP_STEP } from '@cogiart/common/bar';
 import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@cogiart/common/core';
+import { KC_PAGE_LOADER, kcReloadOnChunkError } from '@cogiart/common/reload';
 import {
   SpeechInputController,
   SpeechPlaybackQueueService,
@@ -180,6 +181,54 @@ describe('AssistantBarComponent', () => {
     release?.();
     http.verify();
     globalThis.localStorage.clear();
+  });
+
+  describe('a page part that cannot be loaded', () => {
+    const assign = vi.fn();
+    const missingPart = (): void =>
+      TestBed.runInInjectionContext(() =>
+        kcReloadOnChunkError({ error: new TypeError('Failed to fetch dynamically imported module'), url: '/notes', id: 1 } as NavigationError),
+      );
+    const notice = (): Element | null => document.body.querySelector('kc-reload-notice');
+
+    beforeEach(() => {
+      assign.mockReset();
+      globalThis.sessionStorage.clear();
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: KC_PAGE_LOADER,
+            useValue: { origin: location.origin, baseUri: `${location.origin}/`, assign, reachable: async () => true },
+          },
+        ],
+      });
+    });
+
+    afterEach(() => {
+      notice()?.remove();
+      globalThis.sessionStorage.clear();
+    });
+
+    it('shows the notice instead of reloading while the line holds unsent text', async () => {
+      await create();
+      typeInto(input(), 'Not sent yet');
+      await settle(fixture);
+
+      missingPart();
+      await flush();
+
+      expect(notice()).not.toBeNull();
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('loads the target page in full when the line is empty', async () => {
+      await create();
+
+      missingPart();
+
+      await vi.waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(`${location.origin}/notes`));
+      expect(notice()).toBeNull();
+    });
   });
 
   it('reads the thread once when it appears', async () => {
