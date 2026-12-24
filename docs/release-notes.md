@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Löschen von Konto und KI-Anbieter und die Wahl des Standardmodells verlangen eine frische Anmeldung
+
+- Für dich: Konto löschen, KI-Anbieter löschen und das Standardmodell wählen verlangen, dass du die Anmeldung bestätigst, wenn die
+  letzte über 15 Minuten her ist.
+- Dodi: ja, die Wissenstexte zu Konten und KI-Anbietern nennen das.
+- Technical: `DELETE api/source-accounts/{id}`, `DELETE api/llm/providers/{providerId}` and `PUT api/llm/models/{modelId}/default`
+  need an unrestricted session with a fresh sign-in. No migration.
+
 ### 2026-12-24: Die Datenbank auf dem Server ist nur noch für Auditus offen
 
 - Für dich: Auf dem Server darf sich nur noch Auditus (und der Datenbank-Verwalter) mit der Datenbank von Auditus verbinden. Gilt ab

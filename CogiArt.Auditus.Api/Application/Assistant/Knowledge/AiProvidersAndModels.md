@@ -6,7 +6,7 @@ A model on the own computer or in the own network (Ollama) works at once with Au
 
 Qwen Cloud is preset with its Token Plan address (https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/). A pay-as-you-go key needs the pay-as-you-go address (https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/), which the owner enters with the pencil of the provider. An installation whose Qwen Cloud still had the former preset address gets the Token Plan address with the update; an address the owner entered stays.
 
-On a company server the IT can lock the AI provider settings. Then the card of the providers shows a note instead of the commands to add, discover, change or delete a provider; the key the IT stored is used as it is. Updating models, choosing the default model and switching models on or off still work.
+On a company server the IT can lock the AI provider settings. Then the card of the providers shows a note instead of the commands to add, discover, change or delete a provider; the key the IT stored is used as it is. Updating models, choosing the default model and switching models on or off still work. Deleting a provider and choosing the default model ask to confirm the sign-in when the last one is more than 15 minutes ago.
 
 Saving a key (a new one or a changed one) always switches the provider on, also when it was switched off by hand. Saving without a new key (for example only the name or the address) keeps the switch as the owner set it. The owner can switch a provider off by hand at any time; it stays off until a key is entered again. Adding a new provider with a key also switches it on.
 

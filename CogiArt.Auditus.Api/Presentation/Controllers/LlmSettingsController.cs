@@ -16,7 +16,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// LLM settings: providers with their key (create, change, delete), models, and the default model. Keys are accepted and never
 /// returned. A provider body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is refused with 413 before it is read. A refusal the
 /// handler decides (endpoint not allowed, name empty after cleaning) is a 400 with the problem-details key of the field. Adding and
-/// changing a provider need a fresh sign-in (its endpoint decides where the messages go); a new endpoint is a security alert. The model
+/// changing a provider need a fresh sign-in (its endpoint decides where the messages go); a new endpoint is a security alert. Deleting a
+/// provider and choosing the default model need a fresh sign-in too. The model
 /// update runs for every enabled provider or, on the provider route, for that one provider only (the UI calls it right after a key was
 /// saved); both answer 409 while another update runs. While the IT lock is on (<see cref="ProviderSettingsLockAttribute"/>), creating,
 /// changing, deleting and discovering providers answer 403; reading, the model update and the model choice stay open.
@@ -74,7 +75,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
         };
     }
 
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpDelete("providers/{providerId}")]
     public async Task<IActionResult> DeleteProvider(string providerId, CancellationToken cancellationToken)
@@ -153,7 +154,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
         };
     }
 
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut("models/{modelId}/default")]
     public async Task<IActionResult> SetDefaultModel(string modelId, CancellationToken cancellationToken)
     {

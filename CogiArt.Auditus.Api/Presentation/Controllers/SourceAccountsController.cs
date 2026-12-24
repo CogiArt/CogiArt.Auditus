@@ -220,7 +220,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
         };
     }
 
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
