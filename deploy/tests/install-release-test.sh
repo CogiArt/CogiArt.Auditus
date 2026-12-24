@@ -256,4 +256,45 @@ install_release "$third" yes 1
 [[ $status -ne 0 && "$output" == *"Switched back to $second."* && "$(calls)" == *"sessions ended while current is $third"*"restart auditus-api" ]] \
   && current_is "$second" || fail "a failed update ends the derived sessions before the earlier release starts"
 
+# While the sign-in is being moved to another app neither an install nor a rollback switches. The running release is asked only when it
+# lists the word.
+# moving_server <folder>: the first and the second release are installed, both list the word; the second one is current
+moving_server() {
+  fresh_server "$1"
+  mkdir -p "$root/sbin"
+  printf '#!/usr/bin/env bash\necho asked >> "%s"\nprintf "%%b" "${MOVE_ANSWER:-}"\nexit "${MOVE_EXIT:-0}"\n' "$root/asked" > "$root/sbin/auditus-owner"
+  chmod +x "$root/sbin/auditus-owner"
+  app_conf='RELEASE_COMMANDS=owner-mark owner-handover\n'
+  release_lines=""
+  install_release "$first" empty 0
+  [[ $status -eq 0 && ! -e "$root/asked" ]] || fail "$1: a first installation asks nobody"
+  touch -d '2000-01-01' "$root/opt/auditus/releases/$first"
+  MOVE_ANSWER='state=none\n' install_release "$second" yes 0
+  [[ $status -eq 0 && -e "$root/asked" ]] && current_is "$second" || fail "$1: without a move a release installs"
+}
+
+moving_server moving
+for code in 0 1; do
+  MOVE_ANSWER='state=running\nhandover=0f9b1a52-6c1d-4e0a-8f55-3b7f0c2d9e11\n' MOVE_EXIT=$code install_release "$third" yes 0
+  [[ $status -ne 0 && "$output" == *"--move-back --confirm"* && ! -e "$root/opt/auditus/releases/$third" ]] && current_is "$second" \
+    || fail "while a move runs an install changes nothing (exit $code of the question)"
+done
+MOVE_ANSWER='state=running\n' roll_back
+[[ $status -ne 0 && "$output" == *"--move-back --confirm"* ]] && current_is "$second" || fail "while a move runs a rollback changes nothing"
+
+MOVE_ANSWER='state=moved\n' install_release "$third" yes 0
+[[ $status -eq 0 ]] && current_is "$third" || fail "after the move a release installs"
+
+for answer in 'state=none\n:1' ':0' 'state=later\n:0' ':1'; do
+  moving_server "unclear-${answer//[^a-z0-9]/-}"
+  app_conf='RELEASE_COMMANDS=owner-mark\n'
+  MOVE_ANSWER="${answer%:*}" MOVE_EXIT="${answer##*:}" install_release "$third" yes 0
+  [[ $status -ne 0 && "$output" == *"gave no clear answer"* && ! -e "$root/opt/auditus/releases/$third" ]] && current_is "$second" \
+    || fail "without a clear answer ($answer) a release that does not know a move is not installed"
+  app_conf='RELEASE_COMMANDS=owner-mark owner-handover\n'
+  MOVE_ANSWER="${answer%:*}" MOVE_EXIT="${answer##*:}" install_release "$third" yes 0
+  [[ $status -eq 0 && "$output" == *"gave no clear answer"* ]] && current_is "$third" \
+    || fail "without a clear answer ($answer) a release that knows a move installs, with a notice"
+done
+
 echo "ok: install-release.sh"
