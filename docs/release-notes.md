@@ -69,6 +69,10 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: `GET api/pipeline/status` adds `disabledByServer`. The last attempt is the newest `lastSyncUtc` of the accounts that
   are not linked devices. No migration.
 
+## Deployed up to 2026-12-24 (ae96630a)
+
+Everything below is on the server. Earlier deploys were not dated here one by one.
+
 ### 2026-12-24: Mit Wiederherstellungscode brauchen weitere Einstellungen die normale Anmeldung
 
 - Für dich: In einer Sitzung mit Wiederherstellungscode lassen sich Abruf-Plan, Überblick, Spracheinstellungen, vorgelesene
