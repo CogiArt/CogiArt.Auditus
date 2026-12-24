@@ -53,8 +53,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   recovery code, every reset and every new link code is refused. The release ships `deploy/app.conf` with `RELEASE_COMMANDS=owner-mark`.
   On Linux the API does not start when `/etc/auditus/sign-in-at-house` exists without the mark. Migration `OwnerOwnDoorMark`.
   Ending a session and every change of the access data now delete a waiting link code; connected apps stay.
-  `auditus-install-release` and `auditus-reset-owner --confirm` take one shared lock; copy both scripts to the server again
-  (`docs/deployment.md`, "One server script at a time").
+  `auditus-reset-owner --confirm` takes the shared lock of `auditus-install-release`, `auditus-restore` and `auditus-backup`; copy
+  the four scripts to the server again (`docs/deployment.md`, "One server script at a time").
 
 ## Deployed up to 2026-12-24 (195c4729)
 

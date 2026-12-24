@@ -137,13 +137,19 @@ checks the SHA-256, **writes an encrypted dump first**, unpacks into a new relea
 restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the API as the user `caddy` with `curl --unix-socket
 /run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release; on a first installation there is none, so the new one stays and the script says so. The three newest releases stay.
 
-**One server script at a time.** `auditus-install-release` and `auditus-reset-owner --confirm` take the lock `/run/kc/auditus.lock`
-before their first change. While another of them runs, the second one refuses at once and changes nothing; the lock ends with the
-process, the file stays and is never removed. The nightly backup does not take it. Both scripts are copies in `/usr/local/sbin`, which
-a delivery does not renew: before the first delivery with the lock, copy `deploy/install-release.sh` and `deploy/auditus-reset-owner`
-to the server (for example to `/root/`) and run there
-`install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` and
+**One server script at a time.** `auditus-install-release`, `auditus-restore`, `auditus-backup` and
+`auditus-reset-owner --confirm` take the lock `/run/kc/auditus.lock` before their first change. While one of them runs, another one
+refuses at once and changes nothing, also the nightly backup, which then fails and writes nothing. A script that calls another one
+passes the lock on (the backup before a deployment or a restore). The lock ends with the process; the file stays and is never
+removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: before the first delivery with the lock, copy
+`deploy/install-release.sh`, `deploy/auditus-restore`, `deploy/backup.sh` and `deploy/auditus-reset-owner` to the server (for
+example to `/root/`) and run there
+`install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release`,
+`install -m 0755 /root/auditus-restore /usr/local/sbin/auditus-restore`,
+`install -m 0755 /root/backup.sh /usr/local/sbin/auditus-backup` and
 `install -m 0755 /root/auditus-reset-owner /usr/local/sbin/auditus-reset-owner`.
+On a server without `auditus-restore` follow "Delivering the restore command to a running server" for that script, which also needs
+its unit.
 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),
