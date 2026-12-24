@@ -2040,7 +2040,7 @@
   "profile.devices.browser.safari": "Safari",
   "profile.devices.error.gone": "Cette connexion n'existe plus. La liste a été rechargée.",
   "profile.devices.everywhere": "Se déconnecter partout",
-  "profile.devices.everywhere-question": "Cela met fin à toutes les connexions à Auditus, sur cet appareil et sur tous les autres. Ensuite, vous vous reconnectez avec votre mot de passe. Les applications connectées le restent. Vous les déconnectez sous Paramètres, IA.",
+  "profile.devices.everywhere-question": "Cela met fin à toutes les connexions à Auditus, sur cet appareil et sur tous les autres. Ensuite, vous vous reconnectez avec votre mot de passe. Les accès des outils d'IA, de l'extension de navigateur, du bot et des applications connectées restent. Vous les retirez dans les Paramètres : « Outils d'IA externes (MCP) », « Coffre des canaux » (navigateurs associés), « Notifications » et « IA » (applications connectées).",
   "profile.devices.hint": "Chaque connexion est une session distincte. Elle prend fin après 48 heures sans utilisation et au plus tard 7 jours après la connexion.",
   "profile.devices.last-used": "dernière utilisation {{time}}",
   "profile.devices.platform.android": "Android",

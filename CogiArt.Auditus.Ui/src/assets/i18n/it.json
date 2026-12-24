@@ -2040,7 +2040,7 @@
   "profile.devices.browser.safari": "Safari",
   "profile.devices.error.gone": "Questo accesso non esiste più. L’elenco è stato ricaricato.",
   "profile.devices.everywhere": "Esci ovunque",
-  "profile.devices.everywhere-question": "Così terminano tutti gli accessi a Auditus, su questo e su ogni altro dispositivo. Poi accedi di nuovo con la tua password. Le app collegate restano collegate. Le scolleghi in Impostazioni, IA.",
+  "profile.devices.everywhere-question": "Così terminano tutti gli accessi a Auditus, su questo e su ogni altro dispositivo. Poi accedi di nuovo con la tua password. Gli accessi per gli strumenti IA, l'estensione del browser, il bot e le app collegate restano. Li rimuovi nelle Impostazioni: «Strumenti IA esterni (MCP)», «Cassaforte dei canali» (browser abbinati), «Notifiche» e «IA» (app collegate).",
   "profile.devices.hint": "Ogni accesso è una sessione a sé. Termina dopo 48 ore senza utilizzo e al più tardi 7 giorni dopo l’accesso.",
   "profile.devices.last-used": "ultimo utilizzo {{time}}",
   "profile.devices.platform.android": "Android",

@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: "Überall abmelden" sagt, was bestehen bleibt
+
+- Für dich: Die Rückfrage nennt jetzt, dass Zugänge für KI-Werkzeuge, die Browser-Erweiterung, den Bot und verbundene Apps bleiben
+  und wo du sie entfernst.
+- Dodi: ja, der Wissenstext zur Anmeldung nennt das.
+- Technical: texts only. No migration.
+
 ### 2026-12-24: Nach einer Rücksicherung beendet ein Befehl die zurückgebrachten Zugänge
 
 - Für dich: Spielst du eine Sicherung zurück, erledigt `auditus-restore` alle Schritte. Danach sind alle Anmeldungen, Zugänge für

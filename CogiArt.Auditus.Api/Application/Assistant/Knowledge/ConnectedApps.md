@@ -12,7 +12,7 @@ The owner is warned at every new connection (security alert and sign-in log). Th
 
 While the IT locks the AI provider settings, no new code can be created (apps already connected keep receiving the providers); this is also the case on an installation that has no address another app could reach (neither a public address nor one on this computer). The other app needs https to reach Auditus, or runs on the same computer.
 
-A reset of the sign-in on the server disconnects every connected app and drops a waiting code. "Sign out everywhere" and a password change drop only a waiting code; connected apps stay until they are disconnected in the card.
+A reset of the sign-in on the server disconnects every connected app and drops a waiting code. "Sign out everywhere" and a password change end sign-ins and drop a waiting code only. Connected apps, tokens of AI tools, paired browsers and the notification bot stay. They are removed under "Settings": a connected app in its card in "AI", tokens in "External AI tools (MCP)", a paired browser in "Channel vault" under "Paired browsers", the bot in "Notifications".
 
 If no security alert reaches the owner, the card says so under a new code.
 
