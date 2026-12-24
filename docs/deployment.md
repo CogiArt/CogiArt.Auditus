@@ -135,7 +135,7 @@ last 3 are kept) and from there to the server. The runner never gets the server'
 mistakes, not a compromised runner (whoever controls the runner can ship code that runs on the server). On the server `auditus-install-release`
 checks the SHA-256, **writes an encrypted dump first**, unpacks into a new release folder, writes `release.env`, switches `current`,
 restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the API as the user `caddy` with `curl --unix-socket
-/run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release. The three newest releases stay.
+/run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release; on a first installation there is none, so the new one stays and the script says so. The three newest releases stay.
 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
 and environment (`systemd-run`, `--check-key-ring`), whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes

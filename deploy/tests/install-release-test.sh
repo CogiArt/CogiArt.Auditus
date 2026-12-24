@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Tests install-release.sh without a server: a copy of the script works in a temporary folder (its fixed paths are rewritten, the root
+# check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
+# failing health check, an update with an empty key ring, an update with a failing health check.
+#
+# Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
+
+set -euo pipefail
+
+script="$(cd "$(dirname "$0")/.." && pwd)/install-release.sh"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+
+readonly first="auditus-20000101-000000-aaaaaaaaaa"
+readonly second="auditus-20000102-000000-bbbbbbbbbb"
+
+mkdir "$work/stubs"
+stub() {
+  printf '#!/usr/bin/env bash\n%s\n' "$2" > "$work/stubs/$1"
+  chmod +x "$work/stubs/$1"
+}
+stub chown 'exit 0'
+stub sleep 'exit 0'
+stub systemctl 'exit 0'
+stub systemd-run 'echo "$KEY_RING_ANSWER"'
+stub curl 'exit "$HEALTH_EXIT"'
+stub runuser '[[ "$2" == caddy ]] || exit 1; exit "$HEALTH_EXIT"'
+
+fresh_server() {
+  root="$work/$1"
+  mkdir -p "$root/opt/auditus/releases" "$root/etc/auditus" "$root/upload"
+  echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
+  sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" \
+    -e "s|/usr/local/sbin|$root/sbin|g" -e "s|/var/lib/auditus|$root/var|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
+    "$script" > "$root/install-release.sh"
+}
+
+# install <release name> <answer of the key ring check> <exit code of the health check>; sets status and output
+install_release() {
+  local build="$work/build"
+  rm -rf -- "$build"
+  mkdir -p "$build/$1/helpers" "$build/$1/api"
+  echo "helper" > "$build/$1/helpers/auditus-wa"
+  printf 'auditus-wa-sha256 %s\nkeyring-check 1\n' "$(sha256sum "$build/$1/helpers/auditus-wa" | cut -d' ' -f1)" > "$build/$1/RELEASE"
+  tar -czf "$root/upload/$1.tar.gz" -C "$build" "$1"
+  ( cd "$root/upload" && sha256sum "$1.tar.gz" > "$1.tar.gz.sha256" )
+  status=0
+  output="$(PATH="$work/stubs:$PATH" KEY_RING_ANSWER="$2" HEALTH_EXIT="$3" \
+    bash "$root/install-release.sh" "$root/upload/$1.tar.gz" 2>&1)" || status=$?
+}
+
+fail() {
+  printf 'FAIL: %s (exit %s)\n%s\n' "$1" "$status" "$output" >&2
+  exit 1
+}
+
+current_is() { [[ "$(readlink -e "$root/opt/auditus/current")" == "$(readlink -e "$root/opt/auditus/releases/$1")" ]]; }
+
+fresh_server first-ok
+install_release "$first" empty 0
+[[ $status -eq 0 ]] && current_is "$first" || fail "a first installation with an empty key ring installs"
+
+install_release "$second" empty 0
+[[ $status -ne 0 ]] && current_is "$first" && [[ ! -e "$root/opt/auditus/releases/$second" ]] \
+  || fail "an update with an empty key ring changes nothing"
+
+install_release "$second" yes 1
+[[ $status -ne 0 && "$output" == *"Switched back to $first."* ]] && current_is "$first" \
+  || fail "an update with a failing health check switches back"
+
+fresh_server first-unhealthy
+install_release "$first" empty 1
+[[ $status -ne 0 && "$output" == *"There is no earlier version"* && "$output" != *"Switched back"* ]] && current_is "$first" \
+  || fail "a first installation with a failing health check keeps the new release and says so"
+
+echo "ok: install-release.sh"

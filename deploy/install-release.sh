@@ -10,7 +10,8 @@
 # "keyring-check" in RELEASE) is asked with the service's user and environment whether it can use the key ring. It goes on with "yes",
 # and with "empty" (no key yet) only when no earlier release is installed; any other answer stops the install, removes the unpacked
 # folder and leaves the running version untouched. A failed
-# check switches back to the previous release and restarts it. While the first setup is open (the setup code file exists), the end of a
+# check switches back to the previous release and restarts it; on a first installation there is none, so the new one stays and the script
+# says so. While the first setup is open (the setup code file exists), the end of a
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
 # names the command. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
@@ -69,7 +70,7 @@ restart_services() {
   systemctl restart auditus-api
 }
 
-previous="$(readlink -f "$current" 2>/dev/null || true)"
+previous="$(readlink -e "$current" 2>/dev/null || true)"
 
 if [[ "${1:-}" == "--rollback" ]]; then
   target="$(for folder in $(ls -1dt "$releases"/auditus-*); do if [[ "$folder" != "$previous" && -f "$folder/release.env" ]]; then echo "$folder"; break; fi; done)"
@@ -137,6 +138,8 @@ if ! healthy; then
     switch_to "$previous"
     restart_services
     echo "Switched back to $(basename "$previous")." >&2
+  else
+    echo "There is no earlier version to switch back to; $name stays installed." >&2
   fi
   exit 1
 fi
