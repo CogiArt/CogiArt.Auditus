@@ -27,7 +27,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.LinkedDevices;
 /// (<see cref="LinkedDeviceDefaults.StartAnswerTimeoutSeconds"/>); an observer that throws on that first state ends the session the
 /// same way (<c>handlerFailed</c>). Requests (<see cref="StatusAsync"/>, <see cref="DrainAsync"/>,
 /// <see cref="UnlinkAsync"/>) run one at a time and give null when no answer came in time; an unlink does not queue behind a running
-/// request: that request (and one that starts while the unlink waits) stops waiting for its answer and gives null. <see cref="ShutdownAsync"/> waits for the
+/// request: that request (and one that starts while the unlink waits) stops waiting for its answer and gives null. A request whose write
+/// fails still gives an answer that arrived: when the helper has exited, the rest of its stdout is read first (at most
+/// <see cref="LinkedDeviceDefaults.TerminateGraceSeconds"/>). <see cref="ShutdownAsync"/> waits for the
 /// message in flight (at most <see cref="LinkedDeviceDefaults.IntakeDeadlineSeconds"/>), writes <c>shutdown</c>, waits
 /// <see cref="LinkedDeviceDefaults.ShutdownGraceSeconds"/> (not when <c>shutdown</c> could not be written), then signals
 /// termination, waits <see cref="LinkedDeviceDefaults.TerminateGraceSeconds"/> and kills; on a session that has ended already it
@@ -65,6 +67,7 @@ public sealed class HelperSession(
     private int _unanswered;
     private int _notified;
     private bool _stopping;
+    private Task? _stdoutTask;
     private Task? _stderrTask;
     private DateTime? _otherLinesMinuteStartUtc;
     private int _otherLinesThisMinute;
@@ -89,7 +92,7 @@ public sealed class HelperSession(
     public async Task<HelperSessionEnd?> OpenAsync(CancellationToken cancellationToken)
     {
         StartedUtc = timeProvider.GetUtcNow().UtcDateTime;
-        _ = Task.Run(ReadStdoutAsync, CancellationToken.None);
+        _stdoutTask = Task.Run(ReadStdoutAsync, CancellationToken.None);
         _stderrTask = Task.Run(
             () => new HelperStderrSink(start.AccountId, timeProvider, logger).RunAsync(process.StandardError, _stop.Token), CancellationToken.None);
 
@@ -477,8 +480,7 @@ public sealed class HelperSession(
 
             if (!await TryWriteAsync(send))
             {
-                await EndAsync(HelperSessionEndKind.Exited, HelperFaultCodes.StdinBroken);
-                return null;
+                return await EndAfterFailedRequestAsync(answer.Task);
             }
 
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(waitSeconds), timeProvider);
@@ -495,6 +497,29 @@ public sealed class HelperSession(
             }
 
             _requestGate.Release();
+        }
+    }
+
+    private async Task<HelperLine?> EndAfterFailedRequestAsync(Task<HelperLine> answer)
+    {
+        if (_stdoutTask is not null && HasExited())
+        {
+            await WaitAsync(_stdoutTask, LinkedDeviceDefaults.TerminateGraceSeconds);
+        }
+
+        await EndAsync(HelperSessionEndKind.Exited, HelperFaultCodes.StdinBroken);
+        return answer.IsCompletedSuccessfully ? await answer : null;
+    }
+
+    private bool HasExited()
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
         }
     }
 
