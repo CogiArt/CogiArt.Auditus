@@ -30,8 +30,15 @@ stub chown 'exit 0'
 stub flock 'exit 0'
 stub install 'mkdir -p "${@: -1}"'
 stub sleep 'exit 0'
-stub systemctl 'echo "systemctl $*" >> "$CALLS"
+# A stop of leftover commands is written to $STOPPED only; every other call also to $CALLS.
+stub systemctl 'echo "$*" >> "$STOPPED"
+if [[ "$*" == "stop kc-command-auditus-"* ]]; then
+  [[ -z "${STOP_FAILS:-}" ]]
+  exit
+fi
+echo "systemctl $*" >> "$CALLS"
 [[ "$1" != stop ]] || exit "$STOP_EXIT"'
+export STOPPED="$work/stopped"
 export CALL="$work/call"
 stub systemd-run 'printf "%s\n" "$@" > "$CALL"
 case "$KEY_RING_ANSWER" in
@@ -126,6 +133,19 @@ install_release "$first" empty 1
 install_release "$second" yes 0
 [[ $status -eq 0 ]] && current_is "$second" \
   || fail "after such an installation, a release that answers yes (the key is there) installs"
+
+fresh_server leftover
+rm -f "$STOPPED" "$CALL"
+install_release "$first" empty 0
+[[ $status -eq 0 && "$(head -n 1 "$STOPPED")" == "stop kc-command-auditus-*.service" ]] \
+  || fail "a command left behind is stopped before anything else"
+rm -f "$CALL"
+STOP_FAILS=1 install_release "$second" yes 0
+[[ $status -ne 0 && "$output" == *"could not be stopped; nothing was changed"* && ! -e "$CALL" \
+  && ! -e "$root/opt/auditus/releases/$second" ]] && current_is "$first" || fail "without that stop an install changes nothing"
+STOP_FAILS=1 roll_back
+[[ $status -ne 0 && "$output" == *"could not be stopped; nothing was changed"* ]] && current_is "$first" \
+  || fail "without that stop a rollback changes nothing"
 
 fresh_server no-shell
 rm "$root/lib/auditus/run-command.sh"

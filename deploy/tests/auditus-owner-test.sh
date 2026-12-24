@@ -22,21 +22,28 @@ stub() {
   printf '#!/usr/bin/env bash\n%s\n' "$2" > "$work/stubs/$1"
   chmod +x "$work/stubs/$1"
 }
+stub systemctl 'case "$1" in
+  is-active) if [[ -e "$ACTIVE" ]]; then echo activating; else echo inactive; exit 3; fi ;;
+  stop) echo "$2" >> "$STOPPED"
+    [[ -e "$(sed -n "s/^--property=ConditionPathExists=//p" "$CALL")" ]] && echo "started too late" >> "$STOPPED"
+    [[ -z "${STOP_FAILS:-}" ]] || exit 1
+    rm -f "$ACTIVE" ;;
+esac'
 stub systemd-run 'printf "%s\n" "$@" > "$CALL"
-[[ -z "${KIND:-}" ]] || readlink /proc/self/fd/1 > "$KIND"
+[[ -z "${KIND:-}" ]] || { kind="$(readlink "/proc/$$/fd/1")"; echo "$kind" > "$KIND"; }
 while [[ -n "${GATE:-}" && ! -e "$GATE" ]]; do sleep 0.1; done
 [[ -z "${ECHO_INPUT:-}" ]] || cat
 printf "%b" "${ANSWER:-}"
 exit "${ANSWER_EXIT:-0}"'
 rewritten() {
   sed -e "s|/opt/auditus|$work/opt/auditus|g" -e "s|/etc/auditus|$work/etc/auditus|g" -e "s|/usr/local/lib|$work/lib|g" \
-    -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script"
+    -e "s|/run/kc|$work/run/kc|g" -e "s|/run/auditus-command|$work/auditus-command|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script"
 }
 rewritten > "$work/without-terminal"
 rewritten | sed 's|\[\[ -t 0 && -t 1 \]\]|true|' > "$work/auditus-owner"
 
-export PATH="$work/stubs:$PATH" CALL="$work/call"
-unset KC_LOCK_HELD KC_COMMAND_SECONDS GATE KIND ECHO_INPUT ANSWER ANSWER_EXIT
+export PATH="$work/stubs:$PATH" CALL="$work/call" ACTIVE="$work/active" STOPPED="$work/stopped"
+unset STOP_FAILS KC_LOCK_HELD KC_COMMAND_SECONDS GATE KIND ECHO_INPUT ANSWER ANSWER_EXIT
 
 server() {
   rm -rf -- "$CALL" "$marker" "$work/etc/auditus/restore-pending" "$work/gate"
@@ -170,5 +177,52 @@ status=0
 wait "$holder" || status=$?
 holder=""
 [[ $status -ne 0 && -f "$marker" ]] || fail "a way back stopped before the word deletes nothing"
+
+server
+echo "$number" > "$marker"
+printf 'one\ntwo\n' > "$work/sent"
+status=0
+output="$(ECHO_INPUT=1 ANSWER='moved-back=done\n' bash "$work/auditus-owner" --move-back --confirm < "$work/sent" 2>&1)" || status=$?
+[[ $status -eq 0 && "$output" == "$(cat "$work/sent")"$'\n'"moved-back=done" ]] || fail "standard input reaches the way back"
+
+server
+echo "$number" > "$marker"
+
+# interrupted <signal> <exit code> <the script and its arguments>: a signal while the command runs; sets status and output
+interrupted() {
+  local signal="$1" script pid
+  shift 2
+  rm -f "$CALL" "$STOPPED"
+  : > "$ACTIVE"
+  # With job control the script gets SIGINT as from a terminal; without it a background job ignores that signal.
+  set -m
+  GATE="$work/never" bash "$@" > "$work/interrupted.log" 2>&1 &
+  pid=$!
+  set +m
+  for _ in $(seq 100); do
+    [[ ! -s "$CALL" ]] || break
+    sleep 0.1
+  done
+  kill -s "$signal" "$pid"
+  status=0
+  wait "$pid" || status=$?
+  output="$(cat "$work/interrupted.log")"
+}
+
+for case in "HUP 129" "INT 130" "TERM 143"; do
+  read -r signal code <<< "$case"
+  interrupted "$signal" "$code" "$work/auditus-owner" --move-back --confirm
+  unit="$(sed -n 's/^--unit=//p' "$CALL")"
+  [[ $status -eq $code && "$unit" == kc-command-auditus-*.service && "$(cat "$STOPPED")" == "$unit" && ! -e "$ACTIVE" ]] \
+    || fail "$signal stops the own unit, after its start condition is gone, and ends with $code"
+  [[ "$output" == *"aborted"* && "$output" == *"is open"* && "$output" != *"othing was changed"* ]] \
+    || fail "$signal: the text says that the outcome is open"
+  compgen -G "$work/auditus-command.*" > /dev/null && fail "$signal: the temporary folder is gone"
+  [[ -f "$marker" ]] || fail "$signal: the marker file stays"
+done
+STOP_FAILS=1 interrupted TERM 143 "$work/auditus-owner" --move-back --confirm
+[[ $status -eq 143 && "$output" == *"could not be stopped"* && "$output" == *"systemctl stop kc-command-auditus-"* ]] \
+  || fail "a command that cannot be stopped is named"
+rm -f "$ACTIVE"
 
 echo "ok: auditus-owner"

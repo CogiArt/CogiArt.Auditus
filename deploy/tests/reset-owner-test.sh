@@ -20,12 +20,23 @@ stub() {
 }
 stub install 'exit 0'
 stub flock 'exit 0'
-stub systemd-run 'printf "%s\n" "$@" > "$CALL"; printf "%b" "$RESET_OUTPUT"; exit "$RESET_EXIT"'
+stub systemctl 'case "$1" in
+  is-active) if [[ -e "$ACTIVE" ]]; then echo activating; else echo inactive; exit 3; fi ;;
+  stop) echo "$2" >> "$STOPPED"
+    [[ -e "$(sed -n "s/^--property=ConditionPathExists=//p" "$CALL")" ]] && echo "started too late" >> "$STOPPED"
+    [[ -z "${STOP_FAILS:-}" ]] || exit 1
+    rm -f "$ACTIVE" ;;
+esac'
+stub systemd-run 'printf "%s\n" "$@" > "$CALL"
+while [[ -n "${GATE:-}" && ! -e "$GATE" ]]; do sleep 0.1; done
+[[ -z "${ECHO_INPUT:-}" ]] || cat
+printf "%b" "$RESET_OUTPUT"; exit "$RESET_EXIT"'
 
 mkdir -p "$work/run/kc" "$work/lib/auditus"
 : > "$work/lib/auditus/run-command.sh"
-export CALL="$work/call"
-sed -e "s|/run/kc|$work/run/kc|g" -e "s|/usr/local/lib|$work/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$work/reset-owner.sh"
+export CALL="$work/call" ACTIVE="$work/active" STOPPED="$work/stopped"
+unset GATE ECHO_INPUT STOP_FAILS
+sed -e "s|/run/kc|$work/run/kc|g" -e "s|/usr/local/lib|$work/lib|g" -e "s|/run/auditus-command|$work/auditus-command|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$work/reset-owner.sh"
 
 # run <output of the command> <its exit code> <arguments>: sets status and output
 run() {
@@ -64,6 +75,47 @@ run 'An owner exists.\n' 3
 [[ $status -eq 3 ]] || fail "the question passes the exit code on"
 
 grep -q -- '^--unit=kc-command-auditus-' "$CALL" || fail "the unit has the name the shared scripts stop"
+
+head -c 200000 /dev/zero | tr '\0' 'x' > "$work/sent"
+ECHO_INPUT=1 RESET_OUTPUT='\nowner-reset=done\n' RESET_EXIT=0 PATH="$work/stubs:$PATH" \
+  bash "$work/reset-owner.sh" --confirm < "$work/sent" > "$work/received"
+[[ "$(head -n 1 "$work/received")" == "$(cat "$work/sent")" ]] || fail "standard input reaches the command and its whole output is shown"
+
+# interrupted <signal> <exit code> <the script and its arguments>: a signal while the command runs; sets status and output
+interrupted() {
+  local signal="$1" script pid
+  shift 2
+  rm -f "$CALL" "$STOPPED"
+  : > "$ACTIVE"
+  # With job control the script gets SIGINT as from a terminal; without it a background job ignores that signal.
+  set -m
+  GATE="$work/never" bash "$@" > "$work/interrupted.log" 2>&1 &
+  pid=$!
+  set +m
+  for _ in $(seq 100); do
+    [[ ! -s "$CALL" ]] || break
+    sleep 0.1
+  done
+  kill -s "$signal" "$pid"
+  status=0
+  wait "$pid" || status=$?
+  output="$(cat "$work/interrupted.log")"
+}
+
+for case in "HUP 129" "INT 130" "TERM 143"; do
+  read -r signal code <<< "$case"
+  PATH="$work/stubs:$PATH" RESET_OUTPUT="" RESET_EXIT=0 interrupted "$signal" "$code" "$work/reset-owner.sh" --confirm
+  unit="$(sed -n 's/^--unit=//p' "$CALL")"
+  [[ $status -eq $code && "$unit" == kc-command-auditus-*.service && "$(cat "$STOPPED")" == "$unit" && ! -e "$ACTIVE" ]] \
+    || fail "$signal stops the own unit, after its start condition is gone, and ends with $code"
+  [[ "$output" == *"aborted"* && "$output" == *"is open"* && "$output" != *"othing was changed"* ]] \
+    || fail "$signal: the text says that the outcome is open"
+  compgen -G "$work/auditus-command.*" > /dev/null && fail "$signal: the temporary folder is gone"
+done
+PATH="$work/stubs:$PATH" STOP_FAILS=1 interrupted TERM 143 "$work/reset-owner.sh" --confirm
+[[ $status -eq 143 && "$output" == *"could not be stopped"* && "$output" == *"systemctl stop kc-command-auditus-"* ]] \
+  || fail "a command that cannot be stopped is named"
+rm -f "$ACTIVE"
 
 rm "$work/lib/auditus/run-command.sh" "$CALL"
 run 'Database: auditus\nowner-reset=done\n' 0 --confirm

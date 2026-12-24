@@ -36,7 +36,7 @@ echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$work/et
 for script in install-release.sh auditus-reset-owner; do
   sed -e "s|/opt/auditus|$work/opt/auditus|g" -e "s|/etc/auditus|$work/etc/auditus|g" -e "s|/usr/local/sbin|$work/sbin|g" \
     -e "s|/usr/local/lib|$work/lib|g" \
-    -e "s|/var/lib/auditus|$work/var|g" -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
+    -e "s|/var/lib/auditus|$work/var|g" -e "s|/run/kc|$work/run/kc|g" -e "s|/run/auditus-command|$work/auditus-command|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' \
     "$deploy/$script" > "$work/$script"
 done
 echo "helper" > "$work/build/$release/helpers/auditus-wa"
