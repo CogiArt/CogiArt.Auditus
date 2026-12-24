@@ -15,7 +15,8 @@
 # says so. While the first setup is open (the setup code file exists), the end of a
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
 # names the command. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses
-# at once and changes nothing. While /etc/auditus/sign-in-at-house exists it switches (also with --rollback) only to a release whose
+# at once and changes nothing. Then it stops commands of Auditus that an interrupted script left behind.
+# While /etc/auditus/sign-in-at-house exists it switches (also with --rollback) only to a release whose
 # deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release that knows derived sessions (opened by a sign-in at another app)
 # says so with a line "derived-sessions" in RELEASE. Before every switch from such a release to one without that line (--rollback, the
 # switch back after a failed check, an older archive) it stops auditus-api and ends the derived sessions in the database, because the
@@ -65,6 +66,11 @@ if [[ -e /etc/auditus/restore-pending ]]; then
   echo "A restore is not finished (/etc/auditus/restore-pending); run auditus-restore again first. Nothing was changed." >&2
   exit 1
 fi
+
+# A command that an interrupted script left behind must not work on the database beside a backup or a switch.
+systemctl stop "kc-command-auditus-*.service" \
+  || { echo "A command of Auditus could not be stopped; nothing was changed. See: systemctl list-units --all 'kc-command-auditus-*'" >&2; exit 1; }
+
 public_host="$(sed -n 's|^Auditus__Deployment__PublicOrigin=https://||p' /etc/auditus/auditus.env | cut -d/ -f1 | cut -d: -f1)"
 [[ -n "$public_host" ]] || { echo "No public origin in /etc/auditus/auditus.env." >&2; exit 1; }
 setup_code_file="$(sed -n 's|^Auditus__Deployment__SetupCodePath=||p' /etc/auditus/auditus.env | tail -n1 | tr -d '\r')"

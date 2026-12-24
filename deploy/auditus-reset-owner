@@ -13,7 +13,7 @@
 # locks and app connections and keeps the owner; password and authenticator are reset in that app. While the sign-in is being moved
 # (or with a value this release does not know) the command says so and resets nothing (with --confirm it fails).
 # The command runs behind /usr/local/lib/auditus/run-command.sh in a unit of Type=oneshot with a time limit of 15 minutes, so a stopped
-# or hung command is never taken for a finished one.
+# or hung command is never taken for a finished one. A signal to this script stops the command and waits for its end.
 # With --confirm it holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses at
 # once and changes nothing.
 #
@@ -42,14 +42,48 @@ take_server_lock() {
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
 [[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was changed. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
 
+confirmed=""
 if [[ "${1:-}" == "--confirm" ]]; then
+  confirmed=1
   take_server_lock
 fi
 
-status=0
 # The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
-output="$(systemd-run --quiet --wait --pipe --collect \
-  --unit="kc-command-auditus-$$-$RANDOM" \
+readonly command_unit="kc-command-auditus-$$-$RANDOM.service"
+work="$(mktemp -d /run/auditus-command.XXXXXX)"
+# The unit goes on when systemd-run ends, so an interrupted script stops it and waits for its end. A start that systemd has not
+# registered yet is not seen by the question whether it runs: the unit starts only while $work exists (ConditionPathExists), so $work
+# is removed before that question.
+command_ended() {
+  local state
+  state="$(systemctl is-active "$command_unit")" || true
+  [[ "$state" == inactive || "$state" == failed || "$state" == unknown ]]
+}
+aborted() { # <exit code>
+  trap '' HUP INT TERM
+  set +e
+  rm -rf -- "$work"
+  kill $(jobs -p) 2>/dev/null
+  wait
+  command_ended || systemctl stop "$command_unit"
+  command_ended || echo "The command could not be stopped; do it by hand: systemctl stop $command_unit" >&2
+  if [[ "$confirmed" ]]; then
+    echo "The reset was aborted. Whether it was still completed is open. Check with auditus-reset-owner (without --confirm): when it finds no owner, the reset was done and Auditus must be restarted; otherwise, also when another app handles the sign-in, run it again with --confirm." >&2
+  else
+    echo "The question was aborted without an answer." >&2
+  fi
+  exit "$1"
+}
+trap 'rm -rf -- "$work"' EXIT
+trap 'aborted 129' HUP
+trap 'aborted 130' INT
+trap 'aborted 143' TERM
+
+# In the background, so that a signal ends the wait at once; a background job gets its standard input only when it is named.
+status=0
+systemd-run --quiet --wait --pipe --collect \
+  --unit="$command_unit" \
+  --property=ConditionPathExists="$work" \
   --uid=auditus --gid=auditus \
   --property=Type=oneshot \
   --property=TimeoutStartSec=900 \
@@ -60,7 +94,11 @@ output="$(systemd-run --quiet --wait --pipe --collect \
   --setenv=ASPNETCORE_ENVIRONMENT=Production \
   --setenv=HOME=/var/lib/auditus \
   --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-  /bin/bash "$run_command" /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"})" || status=$?
+  /bin/bash "$run_command" /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"} \
+  <&0 > "$work/answer" 9>&- &
+wait "$!" || status=$?
+trap '' HUP INT TERM
+output="$(< "$work/answer")"
 [[ -z "$output" ]] || printf '%s\n' "$output"
 
 if [[ "${1:-}" == "--confirm" ]]; then

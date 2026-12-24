@@ -13,7 +13,8 @@
 #
 # --move-back is for a person at a terminal, never for a script. With --confirm it holds the lock of the Auditus server scripts and
 # deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
-# moved-back=done. Stopped in between, the same call again makes up for it and asks for no new password.
+# moved-back=done. A signal stops the command and waits for its end. Stopped in between, the same call again makes up for it and asks
+# for no new password.
 #
 # Usage (as root): auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number>
 #                  | --move-abort <number> | --move-back [--confirm]
@@ -55,8 +56,9 @@ take_server_lock() {
 }
 
 # The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
+readonly command_unit="kc-command-auditus-$$-$RANDOM.service"
 command=(systemd-run --quiet --wait --pipe --collect
-  --unit="kc-command-auditus-$$-$RANDOM"
+  --unit="$command_unit"
   --uid=auditus --gid=auditus
   --property=Type=oneshot
   --property=TimeoutStartSec="${KC_COMMAND_SECONDS:-900}"
@@ -66,8 +68,8 @@ command=(systemd-run --quiet --wait --pipe --collect
   --property=WorkingDirectory="$current/api"
   --setenv=ASPNETCORE_ENVIRONMENT=Production
   --setenv=HOME=/var/lib/auditus
-  --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1
-  /bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
+  --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1)
+program=(/bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
 
 if [[ "$1" == "--move-begin" && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
   echo "A restore of Auditus is unfinished ($restore_pending exists); no move was begun. Finish the restore first." >&2
@@ -79,20 +81,48 @@ if [[ "$1" == "--move-back" ]]; then
 fi
 
 if [[ "$1" != "--move-back" || "${2:-}" != "--confirm" ]]; then
-  exec "${command[@]}"
+  exec "${command[@]}" "${program[@]}"
 fi
 
 take_server_lock
+work="$(mktemp -d /run/auditus-command.XXXXXX)"
+# The unit goes on when systemd-run ends, so an interrupted script stops it and waits for its end. A start that systemd has not
+# registered yet is not seen by the question whether it runs: the unit starts only while $work exists (ConditionPathExists), so $work
+# is removed before that question.
+command_ended() {
+  local state
+  state="$(systemctl is-active "$command_unit")" || true
+  [[ "$state" == inactive || "$state" == failed || "$state" == unknown ]]
+}
+aborted() { # <exit code>
+  trap '' HUP INT TERM
+  set +e
+  rm -rf -- "$work"
+  kill $(jobs -p) 2>/dev/null
+  wait
+  command_ended || systemctl stop "$command_unit"
+  command_ended || echo "The command could not be stopped; do it by hand: systemctl stop $command_unit" >&2
+  echo "The way back was aborted. Whether the sign-in was still taken back is open; $marker was not touched. auditus-owner --move-state shows it: running or moved means not done. Before Auditus is restarted, run auditus-owner --move-back --confirm again: it completes what is left, or says that there is nothing to take back." >&2
+  exit "$1"
+}
+trap 'rm -rf -- "$work"' EXIT
+trap 'aborted 129' HUP
+trap 'aborted 130' INT
+trap 'aborted 143' TERM
+
+# In the background, so that a signal ends the wait at once; a background job gets its standard input only when it is named.
 status=0
-output="$("${command[@]}")" || status=$?
+"${command[@]}" --property=ConditionPathExists="$work" "${program[@]}" <&0 > "$work/answer" 9>&- &
+wait "$!" || status=$?
+# The command has ended. From here on nothing may stop the script before the file is gone.
+trap '' HUP INT TERM
+output="$(< "$work/answer")"
 if [[ $status -ne 0 || "${output##*$'\n'}" != "$done_line" ]]; then
   [[ -z "$output" ]] || printf '%s\n' "$output"
   echo "The way back did not report success (exit code $status, last line $done_line expected); $marker was not touched." >&2
   exit $(( status != 0 ? status : 1 ))
 fi
 
-# The database is done. From here on nothing may stop the script before the file is gone.
-trap '' HUP INT TERM
 if ! rm -f -- "$marker"; then
   echo "The sign-in was taken back, but $marker could not be deleted. Remove the cause and run auditus-owner --move-back --confirm again before Auditus is restarted; it asks for no new password." >&2
   exit 1
