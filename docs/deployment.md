@@ -158,6 +158,9 @@ either.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
 - A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
   refused: fix the cause and restart the services so the installed release writes its first key, or remove `/opt/auditus/current`.
+  If the certificate is exchanged after a refused first start has written a key, the check answers `no`; while Auditus has never
+  started successfully on this server, move every `key-*.xml` out of `/var/lib/auditus/keyring` into a folder beside it (delete
+  nothing) and restart `auditus-api`.
 
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
@@ -165,6 +168,10 @@ current release refuses to start with it), the
 Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restored first (`systemctl daemon-reload`, `systemctl restart
 caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
+
+**Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
+the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back
+the previous release has to keep running on the new database.
 
 ## Supply chain of a release
 
