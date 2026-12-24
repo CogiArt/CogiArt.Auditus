@@ -629,6 +629,10 @@ Auditus has no known-proxy list of its own and registers no startup filter for t
 - **Kept beside the library** (same values): the host filter options, HSTS, the security headers middleware (also `Cache-Control:
   no-store` on API answers), the socket file mode, the request guard, the MCP gate with its switches. The gate's loopback check of a
   program on the same server is a second check behind the library's 404.
+- **Open point:** the host filter options, HSTS (`DeploymentSetup`, `UseAuditusHsts` in `Program.cs`), the security headers
+  (`SecurityHeadersMiddleware`) and the socket file mode (`UseAuditusUnixSocketFileMode`) exist in Auditus and in the library's server
+  mode. Removing Auditus' copies is not done and not scheduled; until then a change to one of these values has to be checked in both
+  places.
 - **Different from before on a server:** `/mcp` answers a caller that is not admitted with the library's 404 (without
   `Cache-Control: no-store`), before Auditus' own 403 for a foreign origin. A request from an extension that carries a session cookie
   and a cookie-signed write without `Origin` or `Sec-Fetch-Site: same-origin` are 403 on the native server too. The start check is
