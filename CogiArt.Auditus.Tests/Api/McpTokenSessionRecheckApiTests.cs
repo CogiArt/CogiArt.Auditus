@@ -30,7 +30,7 @@ public class McpTokenSessionRecheckApiTests
     private HttpClient _owner = null!;
     private Func<Task>? _inBetween;
     private AuditusDbContext? _holding;
-    private Task? _signingOut;
+    private Task? _background;
 
     [SetUp]
     public async Task SetUp()
@@ -39,7 +39,7 @@ public class McpTokenSessionRecheckApiTests
         await TestDatabase.RemoveOwnerAsync();
         _inBetween = null;
         _holding = null;
-        _signingOut = null;
+        _background = null;
         var store = Substitute.For<IMcpTokenRepository>();
         store.AddWithinLimitAsync(default!, default, default, default).ReturnsForAnyArgs(async call =>
         {
@@ -64,9 +64,9 @@ public class McpTokenSessionRecheckApiTests
             await _holding.DisposeAsync();
         }
 
-        if (_signingOut is not null)
+        if (_background is not null)
         {
-            await _signingOut.WaitAsync(Patience);
+            await _background.WaitAsync(Patience);
         }
 
         _owner.Dispose();
@@ -89,6 +89,54 @@ public class McpTokenSessionRecheckApiTests
     }
 
     [Test]
+    public async Task A_token_stored_after_a_reset_that_removed_the_owner_is_never_answered()
+    {
+        _inBetween = async () =>
+        {
+            await using var context = TestDatabase.CreateContext();
+            await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
+        };
+
+        await ShouldBeRefusedAsync(HttpStatusCode.Unauthorized);
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public async Task A_token_stored_while_a_reset_is_not_yet_committed_is_never_answered_and_none_remains(string? mark)
+    {
+        Task? reset = null;
+        _inBetween = async () =>
+        {
+            await using (var context = TestDatabase.CreateContext())
+            {
+                await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
+            }
+
+            _holding = TestDatabase.CreateContext();
+            await _holding.Database.BeginTransactionAsync();
+            await _holding.Database.ExecuteSqlRawAsync("SELECT id FROM owner_session FOR UPDATE");
+            reset = _background = Task.Run(async () =>
+            {
+                await using var context = TestDatabase.CreateContext();
+                await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
+            });
+            await WaitUntilBlockedOrDoneAsync(reset, 1);
+        };
+
+        var request = _owner.PostAsJsonAsync(TokensPath, new { label = "laptop" });
+        await WaitUntilBlockedOrDoneAsync(request, 2);
+        _holding.ShouldNotBeNull();
+        await _holding.Database.CommitTransactionAsync();
+        reset.ShouldNotBeNull();
+        await reset.WaitAsync(Patience);
+        var response = await request;
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"token\":");
+        (await CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
     public async Task A_token_stored_after_signing_out_is_deleted_and_never_answered()
     {
         _inBetween = async () =>
@@ -108,20 +156,20 @@ public class McpTokenSessionRecheckApiTests
             _holding = TestDatabase.CreateContext();
             await _holding.Database.BeginTransactionAsync();
             await _holding.Database.ExecuteSqlRawAsync("SELECT id FROM owner_session FOR UPDATE");
-            _signingOut = Task.Run(async () =>
+            _background = Task.Run(async () =>
             {
                 await using var context = TestDatabase.CreateContext();
                 await new OwnerSessionRepository(context).RevokeAllAsync(DateTime.UtcNow, CancellationToken.None);
             });
-            await WaitUntilBlockedOrDoneAsync(_signingOut, 1);
+            await WaitUntilBlockedOrDoneAsync(_background, 1);
         };
 
         var request = _owner.PostAsJsonAsync(TokensPath, new { label = "laptop" });
         await WaitUntilBlockedOrDoneAsync(request, 2);
         _holding.ShouldNotBeNull();
         await _holding.Database.CommitTransactionAsync();
-        _signingOut.ShouldNotBeNull();
-        await _signingOut.WaitAsync(Patience);
+        _background.ShouldNotBeNull();
+        await _background.WaitAsync(Patience);
         var response = await request;
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
