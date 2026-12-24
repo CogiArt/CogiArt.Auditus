@@ -45,6 +45,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: command `--after-restore` (`--confirm` to run), script `deploy/auditus-restore`, line `after-restore` in `RELEASE`. No
   migration. On an existing server install the new unit `auditus-api.service` (then `systemctl daemon-reload`), the new
   `install-release.sh` and `auditus-restore` once (`docs/deployment.md`, "Delivering the restore command to a running server").
+### 2026-12-24: Auditus kann die Anmeldung mit Passwort gesperrt halten
+
+- Für dich: nichts ändert sich. Die Sperre ist nirgends eingeschaltet.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: new column `owner_account.own_door_mark` (nullable). While it has a value, every way with password, authenticator code or
+  recovery code, every reset and every new link code is refused. The release ships `deploy/app.conf` with `RELEASE_COMMANDS=owner-mark`.
+  On Linux the API does not start when `/etc/auditus/sign-in-at-house` exists without the mark. Migration `OwnerOwnDoorMark`.
 
 ## Deployed up to 2026-12-24 (195c4729)
 

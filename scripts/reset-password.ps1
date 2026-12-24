@@ -12,7 +12,8 @@
 # keeps too). Every connected app (app_link_client) is disconnected: a waiting link code is deleted, then by a second statement
 # every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
-# database other than "auditus" is refused.
+# database other than "auditus" is refused. While another app handles the sign-in of this installation (owner_account.own_door_mark has
+# a value) nothing is reset.
 #
 # -Pruefen: only check the connection and whether an owner exists; change nothing.
 
@@ -29,11 +30,13 @@ $defaultHost = 'localhost'
 $defaultPort = '5432'
 $psqlSearchPatterns = @('C:\PostgreSQL\*\bin\psql.exe', 'C:\Program Files\PostgreSQL\*\bin\psql.exe')
 $countSql = 'SELECT count(*) FROM owner_account;'
+$elsewhereSql = 'SELECT count(*) FROM owner_account WHERE own_door_mark IS NOT NULL;'
 $signInResetKind = 10
 $succeededOutcome = 0
 $unknownPlatform = 0
 $otherBrowser = 0
 $deleteSql = "SELECT id FROM owner_account FOR UPDATE; " +
+    "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL) THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
     "WITH removed AS (DELETE FROM owner_account RETURNING 1), unlocked AS (DELETE FROM auth_throttle RETURNING 1), " +
     "disconnected AS (UPDATE app_link_client SET state = 'Revoked', revoked_utc = now() WHERE state = 'Active' RETURNING 1), " +
@@ -144,6 +147,13 @@ if ($null -eq $count) {
 if ($count -eq 0) {
     Write-Host 'Es gibt im Moment kein Auditus-Passwort. Du kannst gleich ein neues festlegen: im Browser oder mit smoke-setup.ps1.' -ForegroundColor Green
     exit 0
+}
+$elsewhere = Invoke-OwnerSql $elsewhereSql
+if ($null -eq $elsewhere) {
+    Stop-AuditusScript 'Die Datenbank liess sich nicht prüfen. Starte die Auditus-API einmal mit start-auditus.ps1 und versuche es noch einmal. Es wurde nichts geändert.'
+}
+if ($elsewhere -gt 0) {
+    Stop-AuditusScript 'Die Anmeldung für diese Installation übernimmt eine andere App; hier lässt sie sich nicht zurücksetzen. Es wurde nichts geändert.'
 }
 if ($Pruefen) {
     Write-Host 'Prüfung: Die Verbindung klappt, und es gibt ein Auditus-Konto. Es wurde nichts geändert (Schalter -Pruefen).' -ForegroundColor Green

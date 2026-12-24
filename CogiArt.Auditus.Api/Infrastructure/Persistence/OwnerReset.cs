@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -16,7 +17,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// a stranger who was signed in may have changed them, so the owner checks them after the new setup. On request the recipient (bot and
 /// paired chat) is removed in the same transaction, before the reset row is written, so the alert of the reset never reaches a
 /// recipient a stranger set. Unlike design §7.1 the owner row is removed, not emptied, as the existing script does; the next start
-/// then asks for the setup again (in the internet mode with a new setup code).
+/// then asks for the setup again (in the internet mode with a new setup code). While the own door is closed (<see cref="OwnDoor"/>)
+/// nothing is reset and nothing changes, decided under the same row lock.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerReset(AuditusDbContext context)
@@ -27,7 +29,8 @@ public sealed class OwnerReset(AuditusDbContext context)
 
     /// <summary>Whether another app handles the sign-in of this installation; changes nothing.</summary>
     /// <param name="cancellationToken">Cancels the queries</param>
-    public Task<bool> IsSignInElsewhereAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+    public async Task<bool> IsSignInElsewhereAsync(CancellationToken cancellationToken) =>
+        await OwnerExistsAsync(cancellationToken) && !await context.OwnerAccounts.AnyAsync(OwnDoor.OpenRow, cancellationToken);
 
     /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one transaction; on request
     /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
@@ -43,6 +46,11 @@ public sealed class OwnerReset(AuditusDbContext context)
         await context.Database
             .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
+        if (await IsSignInElsewhereAsync(cancellationToken))
+        {
+            return OwnerResetOutcome.SignInElsewhere;
+        }
+
         var existed = await OwnerExistsAsync(cancellationToken);
         if (clearRecipient)
         {

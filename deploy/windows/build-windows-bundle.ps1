@@ -14,6 +14,7 @@
 #           the build), framework-dependent for the same runtime identifier;
 #   - app\ and stt\ keep only appsettings.json: every other appsettings*.json (appsettings.Development.json, and any local file
 #           that git ignores but the publish would copy) is removed, so a local setting never ships;
+#   - deploy\app.conf  what the release can do, as on Linux;
 #   - RELEASE  version, commit, whether the source tree had changes, rid, Stt tag and commit, the minimum runtime versions (from
 #           the runtimeconfig files), SHA-256 of both extension zips, and "common <commit>" when the commit pins CogiArt.Common.
 # The CogiArt.Common library (git submodule common/CogiArt.Common, compiled into UI and API from its sources): when HEAD pins it, an
@@ -229,6 +230,9 @@ try {
     }
     Remove-LocalSettings $stt
     Assert-File (Join-Path $stt 'Klacks.Stt.exe') 'The Klacks.Stt publish has no Klacks.Stt.exe (the Windows service needs the apphost).'
+
+    $deployFolder = New-Item -ItemType Directory -Force -Path (Join-Path $stage 'deploy')
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'deploy\app.conf') -Destination $deployFolder.FullName
 
     Write-Host "== PE gate $Rid"
     & (Join-Path $PSScriptRoot 'Assert-PeMachine.ps1') -Root $stage -Rid $Rid

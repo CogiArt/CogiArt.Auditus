@@ -6,7 +6,7 @@
 # (Go, linux/amd64, the flags of CogiArt.Auditus.Helpers/scripts/build-release.ps1, with the toolchain pinned in go.mod, downloaded
 # into the work folder and checked against go.dev's SHA-256), and Klacks.Stt at the tag of deploy/stt-version. The result is
 # <work>/out/auditus-<version>.tar.gz plus a .sha256 file; RELEASE inside names the commit, the versions and the SHA-256 of the
-# helper; INSTALL-WITH-AI.md (the guide for an AI assistant that helps with an installation) lies at the top of the archive.
+# helper; deploy/app.conf (what the release can do) goes along under the same path; INSTALL-WITH-AI.md (the guide for an AI assistant that helps with an installation) lies at the top of the archive.
 # The channel vault's browser extension is built with the store build (npm ci --ignore-scripts, npm run build:store into the work
 # folder): its Chromium and Firefox packages, each with its own manifest, are copied as api/vault-extension/auditus-channel-vault-
 # chromium.zip and -firefox.zip (manifest.json at the top of each zip, outside wwwroot, so only the owner's route
@@ -147,6 +147,7 @@ dotnet publish "$work/stt-src/Klacks.Stt/Klacks.Stt.csproj" -c Release -r linux-
 rm -f "$stage/stt/appsettings.Development.json"
 
 install -m 0644 "$src/INSTALL-WITH-AI.md" "$stage/INSTALL-WITH-AI.md"
+install -D -m 0644 "$src/deploy/app.conf" "$stage/deploy/app.conf"
 
 cat > "$stage/RELEASE" <<EOF
 version $version

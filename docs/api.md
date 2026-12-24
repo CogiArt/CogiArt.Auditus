@@ -27,6 +27,18 @@ This file is the current contract of the API for the web UI and the scripts; the
 
 ## Page "Anmeldung / Ersteinrichtung"
 
+**Own door.** The ways with password, authenticator code and recovery code are open while `owner_account.own_door_mark` is empty. While it
+has any value: `login` answers 401, `password` 422, `step-up`, the four authenticator and recovery-code routes and
+`pending-changes/cancel` 409, the setup routes answer as for an existing owner, nothing is counted, checked or stored, the last trusted
+passkey stays, and the start rule of the internet mode asks for no authenticator or passkey. Every write of a credential or of a used code
+carries the same condition on the owner row, so a change already in progress writes no credential and answers like a closed door (what it
+counted on the brake before stays). Passkey sign-in and passkey step-up are not affected. No new link code is created and the shared
+settings of a link cannot be switched on (the list says `locked`); existing links keep fetching and can be ended. The reset commands and
+scripts reset nothing. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
+
+On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
+read, the API does not start. Windows has no such file yet.
+
 | Method | Route | Request | Responses |
 |---|---|---|---|
 | GET | `/api/session` (anonymous) | – | 200 `{ "state": "SetupRequired" \| "SignedOut" \| "SignedIn", "passwordMinLength": 12, "passwordMaxLength": 128, "hasProfilePicture": bool, "profilePictureVersion": long \| null, "setupCodeRequired": bool, "setupCodeSource": "Server" \| "StartMenu" \| null }`. `setupCodeRequired` is true only for `SetupRequired` in the internet mode and in the local mode with `Auditus:Deployment:RequireSetupCode` (the Windows installation); `setupCodeSource` then says where the code comes from (`Server`: the server command `auditus-setup-link`; `StartMenu`: the Start menu entry of the Windows installation, whose launcher `deploy/windows/Open-Auditus.ps1` reads the code file), otherwise null. The two picture fields are filled only for `SignedIn`: `hasProfilePicture` true while a picture is stored, `profilePictureVersion` the time it was stored as Unix milliseconds (null without a picture). For `SetupRequired` and `SignedOut` they are always `false` and `null`, and the picture is not even read, so an anonymous caller learns nothing about it. |

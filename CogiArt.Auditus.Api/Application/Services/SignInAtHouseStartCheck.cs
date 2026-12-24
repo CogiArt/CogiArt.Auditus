@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Services;
 
 namespace CogiArt.Auditus.Api.Application.Services;
 
@@ -21,5 +22,36 @@ public sealed class SignInAtHouseStartCheck(IOwnerAccountRepository owners, stri
     // The path exists on the Linux server only; a Windows installation has none yet, so the check is off there.
     public static string? MarkerPathOfThisPlatform() => OperatingSystem.IsWindows() ? null : SignInAtHouseMarker.FilePath;
 
-    public Task RunAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <exception cref="InvalidOperationException">The marker file exists and the owner row is not marked, or the file cannot be read</exception>
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (markerPath is null || !IsPresent(markerPath))
+        {
+            return;
+        }
+
+        if (await owners.FindAsync(cancellationToken) is { } owner && !OwnDoor.IsOpen(owner))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(NotMarkedProblem);
+    }
+
+    private static bool IsPresent(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return true;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException(UnreadableProblem, exception);
+        }
+    }
 }

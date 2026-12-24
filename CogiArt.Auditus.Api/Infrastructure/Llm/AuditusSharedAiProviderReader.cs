@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Llm;
@@ -12,7 +13,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 /// <summary>
 /// The library's AppLink port over Auditus' own provider tables: every stored provider with its models, and the key in plain text of
 /// each one that is switched on and needs a key; the library decides what travels and seals it. Such a key that cannot be decrypted throws and so fails the whole read: a provider handed over
-/// without its key would lose the key in every linked app.
+/// without its key would lose the key in every linked app. While the own door is closed (<see cref="OwnDoor"/>) it counts as locked: no
+/// new link code and no switching on of the shared settings; existing links keep fetching and can be ended.
 /// </summary>
 /// <param name="settings">The stored providers and models</param>
 /// <param name="protector">Decrypts the stored keys</param>
@@ -24,8 +26,10 @@ public sealed class AuditusSharedAiProviderReader(
     IOptions<DeploymentOptions> deployment, IOwnerAccountRepository owners)
     : ISharedAiProviderReader
 {
-    public Task<bool> IsLockedAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(administration.Value.ProviderSettingsLocked || EffectiveLinkBaseUrl.Of(deployment.Value) is null);
+    public async Task<bool> IsLockedAsync(CancellationToken cancellationToken) =>
+        administration.Value.ProviderSettingsLocked
+        || EffectiveLinkBaseUrl.Of(deployment.Value) is null
+        || await owners.FindAsync(cancellationToken) is { } owner && !OwnDoor.IsOpen(owner);
 
     public async Task<SharedAiProviderSet> ReadAsync(CancellationToken cancellationToken)
     {

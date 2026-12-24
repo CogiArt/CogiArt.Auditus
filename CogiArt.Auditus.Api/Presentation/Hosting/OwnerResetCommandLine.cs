@@ -17,6 +17,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// of the next sign-in.
 /// It runs only when the first argument is exactly <see cref="ResetSwitch"/>; it reads the same configuration as the API (so the same
 /// database), but never migrates, starts a background service or listens on a port. Access to the server is the proof of ownership.
+/// While another app handles the sign-in it says so and changes nothing (a confirmed run ends with the failure code).
 /// It first names the database and its host (never a password); nothing it prints names a password or a code. A confirmed reset first
 /// deletes the setup code file (<see cref="SetupCodeFile.TryDelete"/>), so the next start makes a new code (internet mode, or the local mode of the Windows installation) and an older
 /// setup link stops working; when the file cannot be deleted nothing is reset (fail-closed). It names that file.
@@ -28,6 +29,9 @@ public static class OwnerResetCommandLine
     public const string ClearRecipientSwitch = "--clear-recipient";
     public const int SucceededExitCode = 0;
     public const int FailedExitCode = 1;
+
+    public const string SignInElsewhereNotice =
+        "Sign-in for this installation is handled by another app, so it cannot be reset here. Nothing was changed.";
 
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
 
@@ -67,6 +71,11 @@ public static class OwnerResetCommandLine
         {
             Console.WriteLine($"Database: {DatabaseName(builder.Configuration)}");
             var reset = scope.ServiceProvider.GetRequiredService<OwnerReset>();
+            if (await reset.IsSignInElsewhereAsync(CancellationToken.None))
+            {
+                return Refuse(IsConfirmed(args));
+            }
+
             if (!IsConfirmed(args))
             {
                 var exists = await reset.OwnerExistsAsync(CancellationToken.None);
@@ -86,6 +95,11 @@ public static class OwnerResetCommandLine
 
             var clearRecipient = IsClearRecipient(args);
             var outcome = await reset.ResetAsync(TimeProvider.System.GetUtcNow().UtcDateTime, clearRecipient, CancellationToken.None);
+            if (outcome == OwnerResetOutcome.SignInElsewhere)
+            {
+                return Refuse(confirmed: true);
+            }
+
             Console.WriteLine(outcome == OwnerResetOutcome.Removed ? "The owner was removed and every lock lifted." : "No owner existed; every lock was lifted.");
             Console.WriteLine(clearRecipient
                 ? "The notification recipient was removed; pair your own bot and chat again after the setup."
@@ -99,6 +113,12 @@ public static class OwnerResetCommandLine
             Console.Error.WriteLine($"The reset failed ({exception.GetType().Name}); nothing was changed.");
             return FailedExitCode;
         }
+    }
+
+    private static int Refuse(bool confirmed)
+    {
+        (confirmed ? Console.Error : Console.Out).WriteLine(SignInElsewhereNotice);
+        return confirmed ? FailedExitCode : SucceededExitCode;
     }
 
     private static string DatabaseName(IConfiguration configuration)

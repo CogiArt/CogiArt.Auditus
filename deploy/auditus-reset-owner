@@ -9,6 +9,8 @@
 # keeps every setting; with --clear-recipient it removes the notification recipient (bot and chat) too. After the new setup check the
 # recipient, the AI providers and their addresses, the accounts and the MCP settings: a stranger who was signed in may have changed them.
 #
+# While another app handles the sign-in of this installation the command says so and resets nothing (with --confirm it fails).
+#
 # Usage (as root): auditus-reset-owner [--confirm [--clear-recipient]]
 
 set -euo pipefail

@@ -459,6 +459,7 @@ if (!EF.IsDesignTime)
     await app.Services.RunAuditusHostingStartCheckAsync(CancellationToken.None);
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<AuditusDbContext>().Database.MigrateAsync();
+    await startupScope.ServiceProvider.GetRequiredService<SignInAtHouseStartCheck>().RunAsync(CancellationToken.None);
     app.Services.GetRequiredService<MicrosoftSignInOverride>().Set(
         await startupScope.ServiceProvider.GetRequiredService<IMicrosoftSignInSettingRepository>().FindClientIdAsync(CancellationToken.None));
     app.Services.GetRequiredService<ApprovedPrivateDestinations>().Replace(
