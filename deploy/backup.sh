@@ -9,7 +9,7 @@
 # half-written file never looks like a backup. Next to each dump the key ring folder (/var/lib/auditus/keyring, its keys are
 # encrypted with the key ring certificate) is written as <name>.keyring.tar.age, encrypted to the same public key: a restore needs
 # the database, that folder and the certificate together. The certificate and its password are never part of a backup (they live in
-# the owner's password manager). Backups older than the retention (14 days) are deleted. When the group auditus-fetch exists, the
+# the owner's password manager). While a restore is not finished (/etc/auditus/restore-pending) it writes and removes nothing. Backups older than the retention (14 days) are deleted. When the group auditus-fetch exists, the
 # folder and the files are readable (never writable) by it, for deploy/fetch-backup.ps1.
 #
 # Usage: auditus-backup [nightly|pre-deploy]
@@ -35,6 +35,10 @@ case "$kind" in
   nightly|pre-deploy) ;;
   *) echo "Unknown kind '$kind' (nightly or pre-deploy)." >&2; exit 2 ;;
 esac
+
+readonly restore_marker="/etc/auditus/restore-pending"
+[[ ! -e "$restore_marker" ]] \
+  || { echo "A restore is not finished ($restore_marker); no backup is written and no old one is removed." >&2; exit 1; }
 
 command -v age >/dev/null || { echo "age is not installed." >&2; exit 1; }
 command -v pg_dump >/dev/null || { echo "pg_dump is not installed." >&2; exit 1; }

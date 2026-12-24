@@ -4,7 +4,7 @@
 # The whole restore against a real PostgreSQL and systemd: it lays out an installation of a published API as server-setup.sh does
 # (users, folders, database with peer sign-in, settings, key ring certificate, auditus-api.service), sets up the owner over the unix
 # socket, takes a backup with backup.sh, changes something and runs auditus-restore. First with a backup that is newer than the
-# program and then with the command terminated by SIGTERM, which both have to leave everything as it was before the run; then with the good one, which has to bring the backup's state back
+# program, then with the command terminated by SIGTERM and then with the script itself interrupted by SIGINT, which all have to leave everything as it was before the run; then with the good one, which has to bring the backup's state back
 # with every access ended. It creates the user auditus, /etc/auditus, /var/lib/auditus, /opt/auditus, /srv/auditus and the database
 # auditus and does not remove them, so it refuses to run where one of them exists. For a throwaway CI runner only, never for a server.
 # Needs: systemd, a running PostgreSQL with peer sign-in over the local socket, age, curl, openssl, oathtool, python3, dotnet.
@@ -84,6 +84,7 @@ chmod 0644 /etc/auditus/backup-recipient.txt
 
 install -m 0644 "$here/systemd/auditus-api.service" /etc/systemd/system/
 systemctl daemon-reload
+install -m 0755 "$here/backup.sh" /usr/local/sbin/auditus-backup
 
 api() {
   curl -sS --unix-socket /run/auditus/api.sock -H "Host: $host" -H "X-Forwarded-Proto: https" -H "X-Forwarded-For: 198.51.100.7" \
@@ -150,33 +151,58 @@ healthy || fail "the API does not run after the swap back"
 [[ "$(state)" == "SignedIn" ]] || fail "the session from before the failed run is gone"
 [[ "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 2 ]] || fail "the database is not the one from before the failed run"
 
+# Waits until the run has swapped the databases, then holds the owner row of the restored one, where the command ends the access.
+hold_the_command() {
+  (
+    for _ in $(seq 600); do
+      [[ -z "$(superuser "SELECT 1 FROM pg_database WHERE datname ~ '^auditus_before_'")" ]] || break
+      sleep 0.2
+    done
+    cd / && runuser -u postgres -- psql -X -q -d auditus -c "BEGIN; SELECT 1 FROM owner_account FOR UPDATE; SELECT pg_sleep(120); COMMIT;"
+  ) >/dev/null 2>&1 &
+}
+command_is_held() {
+  for _ in $(seq 600); do
+    [[ -z "$(superuser "SELECT 1 FROM pg_stat_activity WHERE datname = 'auditus' AND wait_event_type = 'Lock'")" ]] || return 0
+    sleep 0.2
+  done
+  return 1
+}
+# As before the run: no marker, the command's unit gone, the API running on the old database.
+unchanged() {
+  [[ ! -e "$marker" ]] || fail "the marker stayed after the swap back"
+  ! systemctl is-active --quiet auditus-restore-command.service || fail "the command still runs"
+  healthy || fail "the API does not run after the swap back"
+  [[ "$(state)" == "SignedIn" && "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 2 ]] \
+    || fail "the state from before the $1 run is not back"
+}
+
 echo "== the command ended by SIGTERM"
-# A lock on the owner row of the restored database holds the command where it ends the access; the signal is sent there.
+hold_the_command
 (
-  for _ in $(seq 600); do
-    [[ -z "$(superuser "SELECT 1 FROM pg_database WHERE datname ~ '^auditus_before_'")" ]] || break
-    sleep 0.2
-  done
-  cd / && runuser -u postgres -- psql -X -q -d auditus -c "BEGIN; SELECT 1 FROM owner_account FOR UPDATE; SELECT pg_sleep(120); COMMIT;"
-) >/dev/null 2>&1 &
-(
-  for _ in $(seq 600); do
-    if [[ -n "$(superuser "SELECT 1 FROM pg_stat_activity WHERE datname = 'auditus' AND wait_event_type = 'Lock'")" ]]; then
-      pkill -TERM -f '^/usr/bin/dotnet .*--after-restore --confirm' && touch "$work/terminated"
-      break
-    fi
-    sleep 0.2
-  done
+  command_is_held && pkill -TERM -f '^/usr/bin/dotnet .*--after-restore --confirm' && touch "$work/terminated"
 ) &
 sleep 1
 restore good
 wait
 [[ -e "$work/terminated" ]] || fail "the command was not terminated while it ran"
 [[ $status -ne 0 ]] || fail "a terminated command counted as success"
-[[ ! -e "$marker" ]] || fail "the marker stayed after the swap back"
-healthy || fail "the API does not run after the swap back"
-[[ "$(state)" == "SignedIn" && "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 2 ]] \
-  || fail "the state from before the terminated run is not back"
+unchanged terminated
+
+echo "== the script interrupted by SIGINT"
+hold_the_command
+cp "$work/identity" "$work/identity.interrupted"
+sleep 1
+# A background job of a script ignores SIGINT unless it gets the default back.
+env --default-signal=INT bash "$here/auditus-restore" "$work/good.dump.age" "$work/good.keyring.tar.age" "$work/identity.interrupted" &
+script=$!
+command_is_held || fail "the command did not reach the lock"
+kill -INT "$script"
+status=0
+wait "$script" || status=$?
+[[ $status -ne 0 ]] || fail "an interrupted run counted as success"
+unchanged interrupted
+wait
 
 echo "== the good backup"
 sleep 1
@@ -193,6 +219,7 @@ healthy || fail "the API does not run after the restore"
 kept="$(superuser "SELECT max(datname) FROM pg_database WHERE datname ~ '^auditus_before_'")"
 [[ -n "$kept" && "$(count "mcp_access_token WHERE label = 'after-backup'" "$kept")" == 1 ]] || fail "the old database was not kept"
 [[ -n "$(find /var/lib/auditus -maxdepth 1 -name 'keyring.before-*')" ]] || fail "the old key ring was not kept"
+[[ -n "$(find /srv/auditus/backups -name 'auditus-pre-deploy-*.dump.age')" ]] || fail "no backup of the state before the restore"
 sleep 31
 answer="$(api -o /dev/null -w '%{http_code}' -X POST \
   -d "{\"password\":\"$password\",\"totpCode\":\"$(oathtool -b --totp "$secret")\"}" http://auditus/api/session/login)"

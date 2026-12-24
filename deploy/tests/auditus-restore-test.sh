@@ -6,7 +6,9 @@
 # the stub of psql keeps a list of databases in a file, each with its content. Key ring folders are real folders. Cases: a restore that
 # succeeds and a second one after it, too little disk space, a dump that does not load, a command after the restore that fails (also what a backup newer than
 # the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
-# and an installed unit without the condition. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
+# an installed unit without the condition or not yet read by systemd, a rename that happens although psql reports an error, a
+# state that cannot be read, a signal to the script while the command runs (also with a command unit that does not end), a held
+# server lock and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -25,11 +27,24 @@ stub() {
 }
 stub age 'cat "$4"'
 stub logger 'exit 0'
+stub install 'mkdir -p "${@: -1}"'
+stub flock 'exit "${FLOCK_EXIT:-0}"'
+stub sync 'marker=absent; [[ -e "$ROOT/etc/auditus/restore-pending" ]] && marker=present
+echo "sync $* marker=$marker" >> "$ROOT/calls"'
 stub df 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\nfs 0 0 %s 0%% /\n" "${FREE_KB:-999999999}"'
 stub shred 'rm -f "${@: -1}"'
 stub date 'n="$(cat "$ROOT/stamp" 2>/dev/null || echo 20260101000000)"; echo "$((n + 1))" | tee "$ROOT/stamp"'
-stub systemctl 'if [[ "$1" == cat ]]; then sed "s|/etc/auditus|$ROOT/etc/auditus|g" "$UNIT"; exit 0; fi
-echo "systemctl $*" >> "$ROOT/calls"'
+stub systemctl 'state="$(cat "$ROOT/command-unit" 2>/dev/null || echo inactive)"
+case "$1" in
+  cat) sed "s|/etc/auditus|$ROOT/etc/auditus|g" "$UNIT"; exit 0 ;;
+  show) echo "${RELOAD:-no}"; exit 0 ;;
+  is-active) echo "$state"; [[ "$state" == active ]] && exit 0; exit 3 ;;
+esac
+echo "systemctl $*" >> "$ROOT/calls"
+if [[ "$1 $2" == "stop auditus-restore-command.service" ]]; then
+  [[ -z "${STOP_FAILS:-}" ]] || exit 1
+  echo inactive > "$ROOT/command-unit"
+fi'
 stub runuser 'user="$2"; shift 3
 if [[ "$1" == env ]]; then shift; while [[ "$1" == -i || "$1" == *=* ]]; do shift; done; fi
 marker=absent; [[ -e "$ROOT/etc/auditus/restore-pending" ]] && marker=present
@@ -53,7 +68,14 @@ case "$sql" in
   "BEGIN;"*)
     count="$(($(cat "$ROOT/renames" 2>/dev/null || echo 0) + 1))"; echo "$count" > "$ROOT/renames"
     [[ "$count" != "$FAIL_RENAME" ]] || exit 1
-    sed -i -e "s|^${names[0]} |${names[1]} |" -e "s|^${names[2]} |${names[3]} |" "$list" ;;
+    echo rename >> "$ROOT/calls"
+    sed -i -e "s|^${names[0]} |${names[1]} |" -e "s|^${names[2]} |${names[3]} |" "$list"
+    [[ "$count" != "${LIE_RENAME:-}" ]] || exit 1 ;;
+  "SELECT datname FROM pg_database WHERE datname IN"*)
+    [[ -z "${STATE_FAILS:-}" ]] || exit 1
+    for name in $(tr -c "a-z0-9_" "\n" <<< "$sql" | grep "^auditus"); do
+      if grep -q "^$name " "$list"; then echo "$name"; fi
+    done ;;
   "SELECT datname"*) sed -n "s/^\(auditus_\(before\|failed\|new\)_[0-9]*\) .*/\1/p" "$list" | sort ;;
 esac'
 stub systemd-run 'echo "systemd-run $*" >> "$ROOT/calls"
@@ -62,6 +84,11 @@ case "$CLEANUP_EXIT" in
   0) echo "Ended:"; echo "after-restore=done" ;;
   silent) echo "Ended:"; exit 0 ;;
   done-but-failed) echo "after-restore=done"; exit 1 ;;
+  INT|TERM)
+    echo active > "$ROOT/command-unit"
+    kill "-$CLEANUP_EXIT" "$(cat "$ROOT/pid")"
+    for _ in $(seq 50); do sleep 0.1; done
+    echo "after-restore=done" ;;
   kill) kill -9 "$(cat "$ROOT/pid")" "$PPID" 2>/dev/null; exit 1 ;;
   *) exit "$CLEANUP_EXIT" ;;
 esac'
@@ -71,13 +98,16 @@ server() {
   root="$work/$1"
   mkdir -p "$root/opt/auditus/current" "$root/etc/auditus" "$root/root" "$root/var/lib/auditus/keyring" "$root/backup/keyring"
   echo "after-restore 1" > "$root/opt/auditus/current/RELEASE"
+  mkdir -p "$root/sbin"
+  printf '#!/usr/bin/env bash\nmarker=absent; [[ -e "$ROOT/etc/auditus/restore-pending" ]] && marker=present\necho "backup $* marker=$marker" >> "$ROOT/calls"\nexit "${BACKUP_EXIT:-0}"\n' > "$root/sbin/auditus-backup"
+  chmod +x "$root/sbin/auditus-backup"
   echo "auditus live" > "$root/databases"
   echo live > "$root/var/lib/auditus/keyring/key.xml"
   echo backup > "$root/backup/keyring/key.xml"
   echo backup > "$root/dump.age"
   tar -C "$root/backup" -cf "$root/keyring.age" keyring
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/var/lib/auditus|$root/var/lib/auditus|g" \
-    -e "s|/root/|$root/root/|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
+    -e "s|/root/|$root/root/|g" -e "s|/usr/local/sbin/auditus-backup|$root/sbin/auditus-backup|g" -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
 }
 
 # restore <exit code of pg_restore> <exit code of the command, or silent, done-but-failed, kill> [number of the rename that fails] [unit file]
@@ -87,6 +117,7 @@ restore() {
   echo identity > "$root/identity"
   status=0
   output="$(PATH="$work/stubs:$PATH" ROOT="$root" UNIT="${4:-$unit}" PG_EXIT="$1" CLEANUP_EXIT="$2" FAIL_RENAME="${3:-0}" FREE_KB="${FREE_KB:-}" KEY_EXIT="${KEY_EXIT:-}" \
+    LIE_RENAME="${LIE_RENAME:-}" STATE_FAILS="${STATE_FAILS:-}" STOP_FAILS="${STOP_FAILS:-}" FLOCK_EXIT="${FLOCK_EXIT:-}" RELOAD="${RELOAD:-}" BACKUP_EXIT="${BACKUP_EXIT:-}" \
     bash -c 'echo $$ > "$ROOT/pid"; exec bash "$@"' _ "$root/auditus-restore" "$root/dump.age" "$root/keyring.age" "$root/identity" 2>&1 < /dev/null)" || status=$?
 }
 
@@ -167,6 +198,65 @@ sed -i "s/^auditus backup$/auditus half/" "$root/databases"
 restore 0 1
 [[ $status -ne 0 && "$(database auditus)" == half ]] && marker_exists && ! called "systemctl start" \
   || fail "a failure after an unfinished run keeps the marker and the API stopped"
+
+server order
+restore 0 0
+line() { grep -n -m1 -- "$1" "$root/calls" | cut -d: -f1; }
+[[ $status -eq 0 ]] && (( $(line "backup pre-deploy marker=absent") < $(line "sync .*marker=present") \
+  && $(line "sync .*marker=present") < $(line "systemctl stop auditus-api") && $(line "systemctl stop auditus-api") < $(line "^rename") )) \
+  || fail "backup, marker on disk, stop of the API and rename in this order"
+[[ "$output" == *"passkeys and authenticator"* ]] || fail "the last line names passkeys and authenticator apps"
+
+server backup-fails
+BACKUP_EXIT=1 restore 0 0
+[[ $status -eq 0 && "$output" == *"could not be backed up"* ]] && restored || fail "a failed backup of the present state is named"
+
+for renamed in 1 2; do
+  server "lie-$renamed"
+  if [[ $renamed == 1 ]]; then LIE_RENAME=1 restore 0 0; else LIE_RENAME=2 restore 0 1; fi
+  [[ $status -ne 0 ]] && as_before && ! marker_exists && called "systemctl start auditus-api" \
+    || fail "a rename that happened although psql reports an error is seen ($renamed)"
+done
+
+server state-unreadable
+STATE_FAILS=1 restore 0 1
+[[ $status -ne 0 && "$output" == *"could not be undone"* ]] && marker_exists && ! called "systemctl start" \
+  && [[ "$(count_databases new)" == 0 && "$(count_databases before)" == 1 ]] || fail "a state that cannot be read starts nothing"
+
+for signal in INT TERM; do
+  server "signal-$signal"
+  restore 0 "$signal"
+  [[ $status -ne 0 && "$output" != *"Restored."* ]] && as_before && ! marker_exists && called "systemctl start auditus-api" \
+    && (( $(line "stop auditus-restore-command") < $(line "start auditus-api") )) \
+    && [[ "$(grep -c '^rename' "$root/calls")" == 2 ]] \
+    && (( $(line "stop auditus-restore-command") < $(grep -n '^rename' "$root/calls" | tail -n1 | cut -d: -f1) )) \
+    || fail "a signal to the script ends the command's unit before the swap back ($signal)"
+done
+
+server unit-does-not-end
+STOP_FAILS=1 restore 0 INT
+[[ $status -ne 0 && "$output" == *"could not be stopped"* ]] && marker_exists && restored && ! called "systemctl start" \
+  && [[ "$(grep -c '^rename' "$root/calls")" == 1 ]] || fail "a command unit that does not end leaves everything and the marker"
+restore 0 0
+[[ $status -ne 0 && "$output" == *"Nothing was changed"* ]] && ! called "pg_restore" \
+  || fail "while the command unit of an earlier run is running nothing happens"
+
+server locked
+FLOCK_EXIT=1 restore 0 0
+[[ $status -ne 0 && "$output" == *"nothing was changed"* ]] && as_before && ! marker_exists && [[ ! -s "$root/calls" ]] \
+  || fail "while another server script holds the lock nothing happens"
+
+server not-reloaded
+RELOAD=yes restore 0 0
+[[ $status -ne 0 && "$output" == *"daemon-reload"* ]] && as_before && ! marker_exists && [[ ! -s "$root/calls" ]] \
+  || fail "with a unit systemd has not read nothing happens"
+
+server backup-unfinished
+sed "s|/etc/auditus|$root/etc/auditus|g" "$here/backup.sh" > "$root/backup.sh"
+: > "$root/etc/auditus/restore-pending"
+status=0
+output="$(AUDITUS_BACKUP_DIR="$root/backups" bash "$root/backup.sh" nightly 2>&1)" || status=$?
+[[ $status -ne 0 && "$output" == *"restore is not finished"* && ! -e "$root/backups" ]] || fail "no backup while a restore is unfinished"
 
 server old-unit
 grep -v '^ConditionPathExists=' "$unit" > "$work/old.service"

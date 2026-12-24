@@ -2,11 +2,13 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Nothing is
-# overwritten. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
-# Then /etc/auditus/restore-pending is written, the API stops and both take the place of the present ones, which are kept
+# overwritten. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock) from the start to its end. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
+# Then the present state is backed up (auditus-backup), /etc/auditus/restore-pending is written to disk, the API stops and both take the place of the present ones, which are kept
 # (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
-# backup brings back. When one of the two fails, both are swapped back and the API starts as before. While the marker exists
+# backup brings back. The command runs as the unit auditus-restore-command. When it fails or this script is interrupted, that unit
+# is stopped first, then both are swapped back according to what is really there, and the API starts as before. When the unit does
+# not end or the state is not clear, nothing is started and the marker stays. While the marker exists
 # auditus-api.service does not start, also after a reboot. If the marker was there already (an earlier run did not finish), a failed
 # run leaves it and the API stays stopped, because what was there before this run is not known to be safe to start. No old database
 # and no old key ring is ever deleted here; they are listed at the end. What comes out of the backup is handled as the user auditus,
@@ -32,12 +34,37 @@ readonly marker="/etc/auditus/restore-pending"
 readonly data="/var/lib/auditus"
 readonly live_ring="$data/keyring"
 readonly reserve_kb=102400
+readonly command_unit="auditus-restore-command.service"
+readonly backup_command="/usr/local/sbin/auditus-backup"
+
+# One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
+# that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
+take_server_lock() {
+  [[ "${KC_LOCK_HELD:-}" != "auditus" ]] || return 0
+  # A folder of root's own: a user who could open the lock file could hold the lock.
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
+  export KC_LOCK_HELD=auditus
+}
+
+take_server_lock
+
+command_ended() {
+  local state
+  state="$(systemctl is-active "$command_unit")" || true
+  [[ "$state" == inactive || "$state" == failed || "$state" == unknown ]]
+}
 
 grep -q '^after-restore ' "$current/RELEASE" \
   || { echo "The installed release has no --after-restore; install a newer release first. Nothing was changed." >&2; exit 1; }
 
 systemctl cat "$unit.service" | grep -Fx "ConditionPathExists=!$marker" >/dev/null \
   || { echo "The installed $unit.service does not know $marker; install deploy/systemd/$unit.service and run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
+[[ "$(systemctl show --property=NeedDaemonReload --value "$unit.service")" == no ]] \
+  || { echo "systemd has not read the present $unit.service; run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
+command_ended \
+  || { echo "$command_unit of an earlier run is still running; stop it with 'systemctl stop $command_unit' first. Nothing was changed." >&2; exit 1; }
 
 pg() { (cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' psql -X -v ON_ERROR_STOP=1 -tAq -d postgres "$@"); }
 # With an empty environment: nothing of root's shell reaches a process that runs as the app's user.
@@ -55,7 +82,8 @@ unfinished_before=0
 [[ ! -e "$marker" ]] || unfinished_before=1
 
 work="$(mktemp -d /root/auditus-restore.XXXXXX)"
-created=0 marked=0 database_swapped=0 ring_kept=0 ring_in_place=0 done_well=0
+created=0 marked=0 had_ring=0 done_well=0
+client=""
 
 free_kb() { df -Pk "$1" | awk 'NR==2{print $4}'; }
 
@@ -82,19 +110,61 @@ rename_databases() { # <name the present one gets> <name of the one that takes i
   pg -c "BEGIN; ALTER DATABASE \"$app\" RENAME TO \"$1\"; ALTER DATABASE \"$2\" RENAME TO \"$app\"; COMMIT;"
 }
 
-# Puts the database and the key ring of the start of this run back; false when one of them could not be moved.
+present_databases() {
+  pg -c "SELECT datname FROM pg_database WHERE datname IN ('$app', '$new_db', '$kept_db', '$failed_db') ORDER BY datname"
+}
+among() { grep -Fx "$2" <<< "$1" >/dev/null; }
+
+# Both swaps back decide by what is there now, not by what this run remembers to have done; false in any doubt.
+swap_database_back() {
+  local names
+  names="$(present_databases)" || return 1
+  among "$names" "$app" || return 1
+  if among "$names" "$kept_db"; then
+    # Whatever the rename reports, the list afterwards says whether it happened.
+    rename_databases "$failed_db" "$kept_db"
+    names="$(present_databases)" || return 1
+    among "$names" "$app" && among "$names" "$failed_db" && ! among "$names" "$kept_db"
+  else
+    among "$names" "$new_db" && ! among "$names" "$failed_db"
+  fi
+}
+
+swap_ring_back() {
+  if [[ -e "$kept_ring" ]]; then
+    [[ ! -e "$live_ring" ]] || as_app mv -T "$live_ring" "$failed_ring" || return 1
+    as_app mv -T "$kept_ring" "$live_ring" || return 1
+  elif [[ ! -e "$new_ring" ]]; then
+    (( ! had_ring )) || return 1
+    [[ ! -e "$live_ring" ]] || as_app mv -T "$live_ring" "$failed_ring" || return 1
+  fi
+  if (( had_ring )); then [[ -e "$live_ring" && ! -e "$kept_ring" ]]; else [[ ! -e "$live_ring" ]]; fi
+}
+
+# Puts the database and the key ring of the start of this run back.
 swap_back() {
   local ok=0
-  if (( ring_in_place )); then
-    if as_app mv -T "$live_ring" "$failed_ring"; then ring_in_place=0; else ok=1; fi
-  fi
-  if (( ring_kept && ! ring_in_place )); then
-    if as_app mv -T "$kept_ring" "$live_ring"; then ring_kept=0; else ok=1; fi
-  fi
-  if (( database_swapped )); then
-    if rename_databases "$failed_db" "$kept_db"; then database_swapped=0; else ok=1; fi
-  fi
+  swap_ring_back || ok=1
+  swap_database_back || ok=1
   return "$ok"
+}
+
+# Nothing may work on the database or in the socket folder any more when they are swapped back: first the waiting client ends, then
+# the unit is stopped, which waits for its end.
+end_command() {
+  if [[ -n "$client" ]]; then
+    kill "$client" 2>/dev/null
+    wait "$client" 2>/dev/null
+    client=""
+  fi
+  command_ended || systemctl stop "$command_unit"
+  command_ended
+}
+
+# Copies this run made and never put in place; after a swap nothing carries these names.
+remove_unused_copies() {
+  (( ! created )) || pg -c "DROP DATABASE IF EXISTS \"$new_db\"" >/dev/null
+  [[ ! -e "$new_ring" ]] || as_app rm -rf -- "$new_ring"
 }
 
 list_old_states() {
@@ -118,14 +188,18 @@ finish() {
   [[ -f "$work/restore.dump" ]] && shred -u "$work/restore.dump"
   rm -rf "$work"
   if (( ! done_well )); then
-    # Copies this run made and never put in place; after a swap nothing carries these names.
-    (( ! created )) || pg -c "DROP DATABASE IF EXISTS \"$new_db\"" >/dev/null
-    [[ ! -e "$new_ring" ]] || as_app rm -rf -- "$new_ring"
     if (( ! marked )); then
+      remove_unused_copies
       echo "The restore failed before anything was changed." >&2
       (( ! unfinished_before )) || echo "$marker is still there from an earlier run: $unit does not start until a restore succeeds." >&2
     else
-      swap_back || back=1
+      if end_command; then
+        swap_back || back=1
+      else
+        back=1
+        echo "$command_unit could not be stopped, so nothing is swapped back." >&2
+      fi
+      (( back )) || remove_unused_copies
       if (( back == 0 && ! unfinished_before )); then
         rm -f "$marker"
         echo "The restore failed; the database and the key ring are the ones from before. $unit starts again." >&2
@@ -144,6 +218,8 @@ finish() {
   exit "$status"
 }
 trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Everything is prepared while the API keeps running: a failure up to here changes nothing.
 require_space
@@ -156,25 +232,33 @@ as_app pg_restore -h /var/run/postgresql --no-owner --no-privileges --exit-on-er
 as_app mkdir -m 0700 "$new_ring"
 as_app tar -xf - -C "$new_ring" --strip-components=1 keyring < "$work/keyring.tar"
 
+# The present state as a backup of its own; after an unfinished run it is not one that may count as a backup, and backup.sh refuses.
+if (( unfinished_before )); then
+  echo "An earlier restore did not finish: no backup of the present state is written."
+elif ! "$backup_command" pre-deploy 9>&-; then
+  echo "The present state could not be backed up; it stays on this server under the names listed at the end." >&2
+fi
+
+[[ ! -e "$live_ring" ]] || had_ring=1
 trap '' HUP PIPE
 : > "$marker"
 marked=1
+# On disk before anything changes, so that the API stays stopped also after a power loss.
+sync "$marker" "$(dirname "$marker")"
 systemctl stop "$unit"
 # Database and key ring change places together: no interrupt in between.
 trap '' INT TERM
 rename_databases "$kept_db" "$new_db"
-database_swapped=1
-if [[ -e "$live_ring" ]]; then
-  as_app mv -T "$live_ring" "$kept_ring"
-  ring_kept=1
-fi
+(( ! had_ring )) || as_app mv -T "$live_ring" "$kept_ring"
 as_app mv -T "$new_ring" "$live_ring"
-ring_in_place=1
-trap - INT TERM
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # The same user, groups, settings and socket folder as auditus-api.service, so the start check of the command sees what a start sees.
+# What the command prints goes into $work/answer. The script waits for it in a way a signal ends at once.
 as_service() {
-  systemd-run --quiet --wait --pipe --collect \
+  local code=0
+  systemd-run --quiet --wait --pipe --collect --unit="$command_unit" \
     --uid=auditus --gid=auditus-proxy \
     --property=SupplementaryGroups=auditus \
     --property=UMask=0077 \
@@ -187,16 +271,22 @@ as_service() {
     --setenv=HOME=/var/lib/auditus \
     --setenv=Urls=http://unix:/run/auditus/api.sock \
     --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-    /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@"
+    /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@" > "$work/answer" 9>&- &
+  client=$!
+  wait "$client" || code=$?
+  client=""
+  return "$code"
 }
 
 # systemd-run --wait reports 0 for a command ended by SIGTERM: a fixed last word and the exit code are both required.
 code=0
-answer="$(as_service --check-key-ring)" || code=$?
+as_service --check-key-ring || code=$?
+answer="$(< "$work/answer")"
 [[ "$answer:$code" == "yes:0" ]] \
   || { echo "The key ring check answered '$answer' with exit code $code instead of 'yes' with 0: wrong certificate or wrong key ring archive." >&2; exit 1; }
 code=0
-result="$(as_service --after-restore --confirm)" || code=$?
+as_service --after-restore --confirm || code=$?
+result="$(< "$work/answer")"
 [[ -z "$result" ]] || printf '%s\n' "$result"
 [[ "${result##*$'\n'}:$code" == "after-restore=done:0" ]] \
   || { echo "The command after the restore did not finish (exit code $code)." >&2; exit 1; }
@@ -206,4 +296,4 @@ logger -t auditus-restore -p user.warning "Restore finished; the access the back
 
 systemctl start "$unit" || { echo "Restored, but $unit does not start; see journalctl -u $unit." >&2; exit 1; }
 shred -u "$identity"
-echo "Restored. Sign in, then change the password if it changed since the backup and generate new recovery codes."
+echo "Restored. Sign in, then check the passkeys and authenticator apps (one removed after the backup works again), change the password if it changed since the backup and generate new recovery codes."
