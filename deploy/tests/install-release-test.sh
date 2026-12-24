@@ -3,8 +3,9 @@
 #
 # Tests install-release.sh without a server: a copy of the script works in a temporary folder (its fixed paths are rewritten, the root
 # check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
-# failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run, an update
-# with a failing health check.
+# failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run or that
+# ends badly after its answer, an update with a failing health check, an installation beside a "current" link that leads nowhere. The
+# properties of the real systemd-run call are tested by key-ring-check-systemd.sh.
 #
 # Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -25,8 +26,13 @@ stub() {
 stub chown 'exit 0'
 stub sleep 'exit 0'
 stub systemctl 'exit 0'
-stub systemd-run 'if [[ "$KEY_RING_ANSWER" == unstartable ]]; then echo "Failed to start transient service unit." >&2; exit 1; fi
-echo "$KEY_RING_ANSWER"'
+stub systemd-run 'case "$KEY_RING_ANSWER" in
+  unstartable) echo "Failed to start transient service unit." >&2; exit 1 ;;
+  hung) echo yes; exit 1 ;;
+  empty) echo empty; exit 2 ;;
+  no) echo no; exit 1 ;;
+  *) echo "$KEY_RING_ANSWER" ;;
+esac'
 stub curl 'exit "$HEALTH_EXIT"'
 stub runuser '[[ "$2" == caddy ]] || exit 1; exit "$HEALTH_EXIT"'
 
@@ -78,6 +84,7 @@ refused() {
 refused no "cannot use the key ring"
 refused "" "gave no answer"
 refused unstartable "gave no answer"
+refused hung "gave no answer"
 
 install_release "$second" yes 1
 [[ $status -ne 0 && "$output" == *"Switched back to $first."* ]] && current_is "$first" \
@@ -87,5 +94,12 @@ fresh_server first-unhealthy
 install_release "$first" empty 1
 [[ $status -ne 0 && "$output" == *"There is no earlier version"* && "$output" != *"Switched back"* ]] && current_is "$first" \
   || fail "a first installation with a failing health check keeps the new release and says so"
+
+fresh_server dangling
+ln -s "$root/opt/auditus/releases/gone" "$root/opt/auditus/current"
+install_release "$second" empty 0
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && ! -e "$root/opt/auditus/releases/$second" ]] \
+  && [[ -L "$root/opt/auditus/current" && ! -e "$root/opt/auditus/current" ]] \
+  || fail "an empty key ring beside a current link that leads nowhere installs nothing"
 
 echo "ok: install-release.sh"

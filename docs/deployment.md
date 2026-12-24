@@ -138,11 +138,15 @@ restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the 
 /run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release; on a first installation there is none, so the new one stays and the script says so. The three newest releases stay.
 
 **Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
-and environment (`systemd-run`, `--check-key-ring`), whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes
+and environment (`systemd-run`, `--check-key-ring`; read-only file system, private `/tmp`, no new privileges, at most 60 seconds),
+whether it can use the key ring. It answers only `yes`, `empty` or `no`, writes
 no key and prints no key material. `empty` means that the key ring folder is missing or holds no key; it is accepted only for the first
-installation (`/opt/auditus/current` leads to no release yet). Otherwise, on anything but `yes` nothing is switched, the unpacked folder is removed and
+installation (`/opt/auditus/current` does not exist, not even as a link). Otherwise, on anything but `yes` nothing is switched, the unpacked folder is removed and
 the running version stays. The check covers the key ring only; the rest of the start check of the server mode shows in the health check after the switch, which switches
-back on failure. `--rollback` asks nothing.
+back on failure. A check without an answer (time limit, `systemd-run` or the program failed) is reported as such and switches nothing
+either.
+
+**`auditus-install-release --rollback` does not ask the key ring:** it switches to the other release without this check.
 
 **Open points of the key ring check:**
 
