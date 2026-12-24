@@ -30,6 +30,10 @@ public static class OwnerResetCommandLine
     public const int SucceededExitCode = 0;
     public const int FailedExitCode = 1;
 
+    /// <summary>The last line of a confirmed reset that succeeded. The scripts require it besides the exit code, because a runner can
+    /// report a terminated command as ended with 0.</summary>
+    public const string DoneLine = "owner-reset=done";
+
     public const string SignInElsewhereNotice =
         "Sign-in for this installation is handled by another app, so it cannot be reset here. Nothing was changed.";
 
@@ -59,6 +63,17 @@ public static class OwnerResetCommandLine
     /// <param name="args">The command line arguments, the reset switch first</param>
     /// <returns>The exit code of the process</returns>
     public static async Task<int> RunAsync(string[] args)
+    {
+        var exitCode = await ResetAsync(args);
+        if (exitCode == SucceededExitCode && IsConfirmed(args))
+        {
+            Console.WriteLine(DoneLine);
+        }
+
+        return exitCode;
+    }
+
+    private static async Task<int> ResetAsync(string[] args)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ConfigurationArguments(args) });
         builder.Configuration.AddAuditusSecretFiles();

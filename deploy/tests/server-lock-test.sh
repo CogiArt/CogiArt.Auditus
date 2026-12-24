@@ -28,7 +28,8 @@ stub systemctl 'echo "systemctl $*" >> "$CALLS"'
 stub curl 'exit 0'
 stub runuser '[[ "$2" == caddy ]] || exit 1; exit 0'
 stub systemd-run 'echo systemd-run >> "$CALLS"
-while [[ -n "${GATE:-}" && ! -e "$GATE" ]]; do sleep 0.1; done'
+while [[ -n "${GATE:-}" && ! -e "$GATE" ]]; do sleep 0.1; done
+echo owner-reset=done'
 
 echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$work/etc/auditus/auditus.env"
 for script in install-release.sh auditus-reset-owner; do

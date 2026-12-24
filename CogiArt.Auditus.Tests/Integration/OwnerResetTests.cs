@@ -214,8 +214,10 @@ public class OwnerResetTests
             args.Add(TestDatabase.ConnectionArgument);
             args.Add($"--Auditus:Deployment:SetupCodePath={codeFile}");
 
-            (await OwnerResetCommandLine.RunAsync([.. args])).ShouldBe(exitCode);
+            var (exit, printed) = await RunPrintingAsync([.. args]);
 
+            exit.ShouldBe(exitCode);
+            printed.ShouldNotContain(OwnerResetCommandLine.DoneLine);
             File.Exists(codeFile).ShouldBeTrue();
             await using var check = TestDatabase.CreateContext();
             (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
@@ -223,6 +225,37 @@ public class OwnerResetTests
         finally
         {
             File.Delete(codeFile);
+        }
+    }
+
+    [Test]
+    public async Task A_confirmed_reset_ends_with_the_done_line()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        var codeFile = Path.Combine(Path.GetTempPath(), $"auditus-reset-code-{Guid.NewGuid():N}.txt");
+
+        var (exit, printed) = await RunPrintingAsync(
+            OwnerResetCommandLine.ResetSwitch,
+            OwnerResetCommandLine.ConfirmSwitch,
+            TestDatabase.ConnectionArgument,
+            $"--Auditus:Deployment:SetupCodePath={codeFile}");
+
+        exit.ShouldBe(OwnerResetCommandLine.SucceededExitCode);
+        printed.TrimEnd().Split('\n')[^1].Trim().ShouldBe(OwnerResetCommandLine.DoneLine);
+    }
+
+    private static async Task<(int Exit, string Printed)> RunPrintingAsync(params string[] args)
+    {
+        var original = Console.Out;
+        using var printed = new StringWriter();
+        Console.SetOut(printed);
+        try
+        {
+            return (await OwnerResetCommandLine.RunAsync(args), printed.ToString());
+        }
+        finally
+        {
+            Console.SetOut(original);
         }
     }
 

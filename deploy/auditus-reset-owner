@@ -39,7 +39,8 @@ if [[ "${1:-}" == "--confirm" ]]; then
   take_server_lock
 fi
 
-systemd-run --quiet --wait --pipe --collect \
+status=0
+output="$(systemd-run --quiet --wait --pipe --collect \
   --uid=auditus --gid=auditus \
   --property=EnvironmentFile=/etc/auditus/auditus.env \
   --property=EnvironmentFile=/opt/auditus/current/release.env \
@@ -47,9 +48,16 @@ systemd-run --quiet --wait --pipe --collect \
   --setenv=ASPNETCORE_ENVIRONMENT=Production \
   --setenv=HOME=/var/lib/auditus \
   --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-  /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"}
+  /usr/bin/dotnet /opt/auditus/current/api/CogiArt.Auditus.Api.dll --reset-owner ${1:+"$1"} ${2:+"$2"})" || status=$?
+[[ -z "$output" ]] || printf '%s\n' "$output"
 
 if [[ "${1:-}" == "--confirm" ]]; then
+  # systemd-run reports 0 for a command ended by SIGTERM, so a confirmed reset also has to say that it is done.
+  if [[ $status -ne 0 || "${output##*$'\n'}" != "owner-reset=done" ]]; then
+    echo "The reset did not report success (exit code $status, last line owner-reset=done expected); do not restart on its account. Run auditus-reset-owner without --confirm to see whether an owner still exists." >&2
+    exit $(( status != 0 ? status : 1 ))
+  fi
   echo "Now: systemctl restart auditus-api"
   echo "Then: auditus-setup-link shows the new setup link."
 fi
+exit "$status"

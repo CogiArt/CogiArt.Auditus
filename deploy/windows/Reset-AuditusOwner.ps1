@@ -33,6 +33,7 @@ $ErrorActionPreference = 'Stop'
 $ResetSwitch = '--reset-owner'
 $ConfirmSwitch = '--confirm'
 $ClearRecipientSwitch = '--clear-recipient'
+$ResetDoneLine = 'owner-reset=done'
 
 if (-not (Test-AuditusAdministrator)) { throw 'Run this script in a PowerShell started as administrator.' }
 if ($ClearRecipient -and -not $Reset) { throw '-ClearRecipient only works together with -Reset.' }
@@ -62,14 +63,20 @@ if ($ClearRecipient) { $arguments += $ClearRecipientSwitch }
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo $executable
 $startInfo.Arguments = $arguments -join ' '
 $startInfo.UseShellExecute = $false
+$startInfo.RedirectStandardOutput = $true
 $startInfo.WorkingDirectory = Split-Path -Parent $executable
 foreach ($entry in $environment) {
     $pair = $entry.Split('=', 2)
     $startInfo.EnvironmentVariables[$pair[0]] = $pair[1]
 }
 $process = [System.Diagnostics.Process]::Start($startInfo)
+$output = $process.StandardOutput.ReadToEnd().TrimEnd()
 $process.WaitForExit()
+if ($output) { Write-Host $output }
 if ($process.ExitCode -ne 0) { throw "The reset failed (exit code $($process.ExitCode)); nothing was restarted." }
+if ($Reset -and (($output -split "`r?`n") | Select-Object -Last 1) -cne $ResetDoneLine) {
+    throw "The reset did not report success (last line $ResetDoneLine expected); nothing was restarted."
+}
 
 if ($Reset) {
     $service = Get-Service -Name $AuditusApiServiceName

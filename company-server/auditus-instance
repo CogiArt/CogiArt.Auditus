@@ -430,8 +430,13 @@ cmd_reset_owner() {
     *) die "Usage: auditus-instance reset-owner <name> [--confirm [--clear-recipient]]" ;;
   esac
   (( $# <= 2 )) || die "Usage: auditus-instance reset-owner <name> [--confirm [--clear-recipient]]"
-  compose exec -T "auditus-$name" dotnet /app/CogiArt.Auditus.Api.dll --reset-owner "$@"
+  local status=0 output
+  output="$(compose exec -T "auditus-$name" dotnet /app/CogiArt.Auditus.Api.dll --reset-owner "$@")" || status=$?
+  [[ -z "$output" ]] || printf '%s\n' "$output"
+  (( status == 0 )) || die "The reset of auditus-$name failed (exit code $status); nothing was restarted."
   if [[ "${1:-}" == "--confirm" ]]; then
+    [[ "${output##*$'\n'}" == "owner-reset=done" ]] \
+      || die "The reset of auditus-$name did not report success (last line owner-reset=done expected); nothing was restarted."
     compose restart "auditus-$name" > /dev/null
     healthy "$name" || die "auditus-$name does not answer after the restart (auditus-instance logs $name)."
     show_setup_link "$name"

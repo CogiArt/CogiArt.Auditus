@@ -32,6 +32,13 @@ test_reset_owner_accepts_only_the_native_switches() (
   assert_contains "$(<"$STUB_CALLS")" "restart auditus-anna" "restart after the reset"
 )
 
+test_a_reset_needs_its_last_line_and_exit_code_0() (
+  with_two
+  ! STUB_RESET_SILENT=1 bash "$tool" reset-owner anna --confirm > /dev/null 2>&1 || assert_eq accepted refused "exit 0 without the line"
+  ! STUB_RESET_EXIT=1 bash "$tool" reset-owner anna --confirm > /dev/null 2>&1 || assert_eq accepted refused "the line with exit 1"
+  assert_not_contains "$(<"$STUB_CALLS")" "restart auditus-anna" "no restart"
+)
+
 test_allow_writes_the_matcher_and_refuses_garbage() (
   with_two
   bash "$tool" allow 203.0.113.0/24 2001:db8::/48 > /dev/null 2>&1
@@ -100,5 +107,6 @@ test_set_ai_key_passes_the_expected_endpoint_right_after_the_provider
 test_set_ai_key_refuses_a_bad_endpoint_an_unknown_instance_and_an_empty_key
 test_lock_ai_off_renders_false_and_restarts_only_that_instance
 test_reset_owner_accepts_only_the_native_switches
+test_a_reset_needs_its_last_line_and_exit_code_0
 test_allow_writes_the_matcher_and_refuses_garbage
 finish

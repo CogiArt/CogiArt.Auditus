@@ -327,7 +327,9 @@ systemctl restart auditus-api  # --confirm deleted the old setup code file; the 
 auditus-setup-link             # shows the new setup link
 ```
 
-It runs the API's own command `--reset-owner` as the service user with the service's environment. Notes, mailboxes and **every
+A confirmed reset counts only with exit code 0 and the last line `owner-reset=done` (also for `auditus-instance reset-owner` and
+`Reset-AuditusOwner.ps1`); a release from before that line makes the script report an error, so renew the script only together with
+such a release. It runs the API's own command `--reset-owner` as the service user with the service's environment. Notes, mailboxes and **every
 setting stay**, also those a stranger who was signed in may have changed; only the colour theme and the UI language go with the
 owner and come back from the browser of the next sign-in. After the new setup check: the notification recipient
 (Settings, "Notifications"; a stranger's bot would receive every later alert, so after a takeover use `--clear-recipient`, which
