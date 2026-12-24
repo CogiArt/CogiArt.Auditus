@@ -79,6 +79,8 @@ fi
 if ! runuser -u postgres -- psql -tAqc "SELECT 1 FROM pg_database WHERE datname = 'auditus'" | grep -q 1; then
   runuser -u postgres -- psql -qc "CREATE DATABASE auditus OWNER auditus ENCODING 'UTF8' TEMPLATE template0"
 fi
+# On every run: only the owner role and the superuser may connect, whatever other databases share this PostgreSQL.
+runuser -u postgres -- psql -qc "REVOKE CONNECT ON DATABASE auditus FROM PUBLIC"
 listen_addresses="$(runuser -u postgres -- psql -tAqc "SHOW listen_addresses")"   || { echo "Could not read listen_addresses from PostgreSQL." >&2; exit 1; }
 if [[ "$listen_addresses" != "" ]]; then
   runuser -u postgres -- psql -qc "ALTER SYSTEM SET listen_addresses = ''"

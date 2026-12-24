@@ -27,7 +27,7 @@ the socket belong to it, and Auditus gives the socket `0660` once it listens: on
 `PrivateTmp`, `SystemCallFilter=@system-service`, `ProtectProc=invisible`, writes only `/var/lib/auditus`, `MemoryMax=2G`),
 `auditus-stt` (user `auditus-stt`, `127.0.0.1:5095` only, with its key, 4 threads, the same sandbox, `MemoryMax=3G`),
 `postgresql@19-main` (unix socket only: `listen_addresses = ''`, no TCP port at all; Auditus connects over the socket with peer
-authentication, there is no database password), `caddy` (80/443 TCP, the only public ports; HTTP/3 is off and UDP 443 is closed in
+authentication, there is no database password; every run of `server-setup.sh` revokes `CONNECT` on the database `auditus` from `PUBLIC`), `caddy` (80/443 TCP, the only public ports; HTTP/3 is off and UDP 443 is closed in
 UFW; its admin API is a unix socket only the caddy user can open, so no other process on the server can change the proxy),
 `auditus-backup.timer` (nightly). Docker is installed on the server but stopped and disabled; it is not used.
 

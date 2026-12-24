@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Die Datenbank auf dem Server ist nur noch für Auditus offen
+
+- Für dich: Auf dem Server darf sich nur noch Auditus (und der Datenbank-Verwalter) mit der Datenbank von Auditus verbinden. Gilt ab
+  dem nächsten Lauf von `server-setup.sh`.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: `server-setup.sh` runs `REVOKE CONNECT ON DATABASE auditus FROM PUBLIC` on every run. No migration.
+
 ### 2026-12-24: CogiArt.Common R2 (pin 6e76e46)
 
 - Für dich: Bei der Spracherkennung ändert sich für deine gespeicherte Wahl nichts. Eine schon gewählte Cloud-Erkennung bleibt an,
