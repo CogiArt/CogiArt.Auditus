@@ -834,7 +834,8 @@ Example linux-amd64: `bin_sha256=3abd14be6e2a9d3809b4dc68df4549d322ca51318ce0188
   EPERM. Under the API it is a child process, so the probe ran it below `/bin/sh -c`. Any launcher that starts a helper as its
   own unit or with `setsid` would hit the same exit 3 (applies to distill-wa as well).
 - A server whose installed `auditus-install-release` predates this change writes no Signal lines (the helper stays off) until
-  `deploy/server-setup.sh` is run once more.
+  `deploy/install-release.sh` is copied to the server and installed there as that file
+  (`install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release`).
 
 ## 2026-12-07 bump procedure and monthly report (plan B, task B7)
 

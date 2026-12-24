@@ -197,9 +197,8 @@ the pre-deploy dump for that (see "Restore").
   `CogiArt.Auditus.Helpers/docs/bump.md`). A commit from before `deploy/auditus-sm.pin` (2026-12-07) builds without the Signal
   helper.
   **Servers whose `auditus-install-release` is older than 2026-12-07** do not write the Signal lines (the helper stays off):
-  run `bash deploy/server-setup.sh <host>` once more, as for the setup link.
-  **Warning:** `server-setup.sh` stops and disables Docker and containerd, renews units and packages and
-  overwrites the whole Caddyfile: back the Caddyfile up first and enter your own changes again afterwards.
+  copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there.
   The pin also names `sums-sha256` (the SHA-256 of `SHA256SUMS` of that release); `deploy.ps1` and `build-release.sh` ignore it,
   Auditus uses it for «Hilfsprogramm einspielen». The server sets `Helpers__Signal__Path`, so the command is not offered there; the
   server stays on the pinned helper of its release.

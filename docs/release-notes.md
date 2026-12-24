@@ -9,8 +9,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: Beim Ausliefern fragt der Server die neue Version zuerst, ob sie den Schlüsselbund benutzen kann. Wenn nicht, bleibt die
   alte Version laufen. Findet sie gar keinen Schlüssel, obwohl schon eine Version installiert ist, bleibt ebenfalls die alte laufen.
-  **Vor dem nächsten Ausliefern** auf dem Server einmal
-  `install -m 0755 deploy/install-release.sh /usr/local/sbin/auditus-install-release` (oder `server-setup.sh`) ausführen.
+  **Vor dem nächsten Ausliefern** `deploy/install-release.sh` auf den Server kopieren (zum Beispiel nach `/root/`) und dort einmal
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` ausführen.
 - Dodi: nein, das ist eine Sache der Installation.
 - Technical: command `--check-key-ring` (answers `yes`, `empty` or `no`; `empty` only passes a first installation), line `keyring-check` in `RELEASE`, `install-release.sh` asks before
   the switch. Workflow `auditus-linux-server.yml` runs the server checks on Linux. `deploy/tests/rollback-probe.sh` checks that the
