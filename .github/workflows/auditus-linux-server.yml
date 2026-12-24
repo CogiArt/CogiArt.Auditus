@@ -2,10 +2,17 @@
 # The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
 # certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
 # server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
-# published API's command --check-key-ring with a certificate made for the run. It reads no secret.
+# published API's command --check-key-ring with a certificate made for the run. A run started by hand also runs the job rollback: it
+# publishes the previous release (input old_ref) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
 name: auditus-linux-server
 on:
   workflow_dispatch:
+    inputs:
+      old_ref:
+        description: 'Previous release for the rollback probe (commit, branch or tag)'
+        required: true
+        default: 'ae96630a35e0211761b375f134022edbfadb0bd1'
+        type: string
   push:
     branches: [main]
     paths:
@@ -17,7 +24,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: auditus-linux-server-${{ github.ref }}
+  group: auditus-linux-server-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -62,6 +69,44 @@ jobs:
               Security__KeyRingPath="$work/keyring" Security__KeyRingCertificatePath="$1" \
               dotnet CogiArt.Auditus.Api.dll --check-key-ring ) || true
           }
-          [[ "$(check "$work/certificate.pfx")" == "yes" ]]
+          [[ "$(check "$work/certificate.pfx")" == "empty" ]]
           [[ "$(check "$work/missing.pfx")" == "no" ]]
           [[ -z "$(ls -A "$work/keyring")" ]]
+  rollback:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          path: new
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          ref: ${{ inputs.old_ref }}
+          path: old
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: start the PostgreSQL of the runner image and install oathtool
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'root'"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq oathtool
+      - name: publish both releases
+        run: |
+          set -euo pipefail
+          for release in old new; do
+            dotnet publish "$release/CogiArt.Auditus.Api" -c Release -o "$RUNNER_TEMP/publish-$release" -v quiet -nologo
+          done
+      - name: rollback probe
+        run: bash new/deploy/tests/rollback-probe.sh "$RUNNER_TEMP/publish-old" "$RUNNER_TEMP/publish-new"

@@ -11,8 +11,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// <c>--check-key-ring</c> (<see cref="KeyRingCheckCommandLine"/>): the answer is <c>yes</c> or <c>no</c> and nothing else, the check
-/// never writes a key, and it refuses a key ring this program could not use in the internet mode. No database and no listener.
+/// <c>--check-key-ring</c> (<see cref="KeyRingCheckCommandLine"/>): the answer is <c>yes</c>, <c>empty</c> or <c>no</c> and nothing else,
+/// the check never writes a key, and it refuses a key ring this program could not use in the internet mode. No database and no listener.
 /// </summary>
 [TestFixture]
 [Category(LinuxServerCategory.Name)]
@@ -46,12 +46,24 @@ public class KeyRingCheckCommandLineTests
     }
 
     [Test]
-    public async Task An_empty_key_ring_is_yes_and_stays_empty()
+    public async Task A_missing_key_ring_folder_is_empty_and_gets_no_key()
     {
         var (code, output) = await CheckAsync(_keyRing, _certificate);
 
-        output.ShouldBe(KeyRingCheckCommandLine.Yes);
-        code.ShouldBe(KeyRingCheckCommandLine.SucceededExitCode);
+        output.ShouldBe(KeyRingCheckCommandLine.Empty);
+        code.ShouldBe(KeyRingCheckCommandLine.EmptyExitCode);
+        KeyFiles().ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task A_key_ring_folder_without_keys_is_empty_and_stays_empty()
+    {
+        Directory.CreateDirectory(_keyRing);
+
+        var (code, output) = await CheckAsync(_keyRing, _certificate);
+
+        output.ShouldBe(KeyRingCheckCommandLine.Empty);
+        code.ShouldBe(KeyRingCheckCommandLine.EmptyExitCode);
         KeyFiles().ShouldBeEmpty();
     }
 
