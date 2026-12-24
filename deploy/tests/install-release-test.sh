@@ -4,7 +4,7 @@
 # Tests install-release.sh without a server: a copy of the script works in a temporary folder (its fixed paths are rewritten, the root
 # check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
 # failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run or that
-# ends badly after its answer, an update with a failing health check, an installation beside a "current" link that leads nowhere. The
+# ends badly after its answer, an update with a failing health check, an update after a failed first installation, an installation beside a "current" link that leads nowhere. The
 # properties of the real systemd-run call are tested by key-ring-check-systemd.sh.
 #
 # Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
@@ -94,6 +94,10 @@ fresh_server first-unhealthy
 install_release "$first" empty 1
 [[ $status -ne 0 && "$output" == *"There is no earlier version"* && "$output" != *"Switched back"* ]] && current_is "$first" \
   || fail "a first installation with a failing health check keeps the new release and says so"
+
+install_release "$second" yes 0
+[[ $status -eq 0 ]] && current_is "$second" \
+  || fail "after such an installation, a release that answers yes (the key is there) installs"
 
 fresh_server dangling
 ln -s "$root/opt/auditus/releases/gone" "$root/opt/auditus/current"
