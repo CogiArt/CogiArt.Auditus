@@ -32,6 +32,7 @@ public class StartCheckKeyRingTests
     private const string EncryptedSecretElement = "<encryptedSecret";
     private const string PlainSecretElement = "<masterKey";
     private const string StoredSecret = "stored mailbox password";
+    private const int RefusedStartsInARow = 3;
 
     private string _folder = null!;
     private string _keyRing = null!;
@@ -141,6 +142,28 @@ public class StartCheckKeyRingTests
         File.Move(older, Path.Combine(aside, Path.GetFileName(older)));
 
         Should.Throw<CryptographicException>(() => StartAndUnprotect(_settings, stored));
+    }
+
+    [Test]
+    public void Repeated_refused_starts_add_one_key_under_the_wrong_certificate_and_one_under_the_old_one()
+    {
+        StartAndProtect(_settings, StoredSecret);
+        var wrong = SettingsWithNewCertificate(Path.Combine(_folder, "wrong"));
+
+        KeyFileCountsOfRefusedStarts(wrong).ShouldBe([2, 2, 2]);
+        KeyFileCountsOfRefusedStarts(_settings).ShouldBe([3, 3, 3]);
+    }
+
+    private List<int> KeyFileCountsOfRefusedStarts(IReadOnlyDictionary<string, string?> settings)
+    {
+        var counts = new List<int>();
+        for (var start = 0; start < RefusedStartsInARow; start++)
+        {
+            Should.Throw<Exception>(() => StartAccepted(settings)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
+            counts.Add(KeyFiles().Count);
+        }
+
+        return counts;
     }
 
     private static Dictionary<string, string?> SettingsWithNewCertificate(string folder) =>
