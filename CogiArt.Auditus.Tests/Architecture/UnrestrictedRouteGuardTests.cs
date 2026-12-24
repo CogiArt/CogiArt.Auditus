@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Application.Constants;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Architecture;
@@ -15,6 +16,10 @@ public sealed class UnrestrictedRouteGuardTests
     private const string Anonymous = "anonymous: needs no session at all (sign-in, set-up, cancel with the app code, the exchange of a link code)";
     private const string AnnounceGate = "the change waits 48 hours on the recovery way (announce gate in the handler)";
     private const string StepUp = "confirms the own session only; restricted sessions stay restricted";
+    private const string AssistantActions =
+        "confirm and undo of an assistant action stay open; what a restricted session may not change the executor refuses per kind";
+    private const string ModelSync =
+        "It can set a missing default model and switch off vanished models; the session selects nothing and the provider address stays locked.";
     private const string NormalWork = "normal work the owner decided to keep open (notes, display names, icons, the assistant, the channel setup guide's own state)";
     private const string Additive =
         "adds something new (or finishes such a start); it is not undone by a cancel of the recovery way: what a restricted session added "
@@ -34,7 +39,6 @@ public sealed class UnrestrictedRouteGuardTests
     private const string PreviewOnly = "reads an uploaded package and describes it; stores and runs nothing";
     private const string NothingToAgree =
         "consent to a cloud speech service; only a linked app keeps consents, so in Auditus nothing ever waits or can be taken back";
-    private const string OpenPoint = "not on the owner's list of 2026-12-06; open point for the owner";
 
     private static readonly Dictionary<string, string> AllowList = new(StringComparer.Ordinal)
     {
@@ -73,9 +77,9 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/source-accounts/{id:guid}/sign-in-halt/release"] = NormalWork,
         ["POST api/assistant/turns"] = NormalWork,
         ["POST api/assistant/welcome"] = NormalWork,
-        ["POST api/assistant/actions/{pendingId:guid}/confirm"] = NormalWork,
+        ["POST api/assistant/actions/{pendingId:guid}/confirm"] = AssistantActions,
         ["DELETE api/assistant/actions/{pendingId:guid}"] = NormalWork,
-        ["POST api/assistant/actions/log/{logId:guid}/undo"] = NormalWork,
+        ["POST api/assistant/actions/log/{logId:guid}/undo"] = AssistantActions,
         ["POST api/vault/device/pair"] = Anonymous,
         ["POST api/app-link/exchange"] = Anonymous,
         ["DELETE api/app-link/link"] = LinkToken,
@@ -101,7 +105,7 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/owner-notifications/test"] = NormalWork,
         ["POST api/mailbox-settings/proposal"] = NormalWork,
         ["POST api/llm/providers/discover"] = NormalWork,
-        ["POST api/llm/models/sync"] = Additive,
+        ["POST api/llm/models/sync"] = ModelSync,
         ["POST api/llm/providers/{providerId}/models/sync"] = Additive,
         ["POST api/llm/models"] = Additive,
         ["POST api/source-accounts"] = Additive,
@@ -128,14 +132,29 @@ public sealed class UnrestrictedRouteGuardTests
         ["PUT api/settings/note-language/ui-language"] = UiLanguage,
         ["PUT api/preferences/theme"] = DisplayPreference,
         ["PUT api/preferences/language"] = DisplayPreference,
-        ["PUT api/settings/polling"] = OpenPoint,
-        ["PUT api/settings/briefing"] = OpenPoint,
-        ["PUT api/speech/settings"] = OpenPoint,
         ["POST api/speech/settings/cloud-consent"] = NothingToAgree,
         ["DELETE api/speech/settings/cloud-consent"] = NothingToAgree,
-        ["PUT api/speech/voice/spoken-replies"] = OpenPoint,
-        ["PUT api/profile/picture"] = OpenPoint,
     };
+
+    private const string DecisionNote = "decided by the project lead 2026-12-24, owner informed";
+
+    private static readonly string[] SettingRoutes =
+    [
+        "PUT api/settings/polling",
+        "PUT api/settings/briefing",
+        "PUT api/speech/settings",
+        "PUT api/speech/voice/spoken-replies",
+        "PUT api/profile/picture",
+    ];
+
+    [Test]
+    public void The_setting_routes_need_an_unrestricted_session()
+    {
+        var routes = WriteRouteScan.Routes.ToDictionary(route => route.Key, StringComparer.Ordinal);
+
+        SettingRoutes.Where(key => !routes[key].Unrestricted).ShouldBeEmpty(DecisionNote);
+        RecoveryRefusedSettings.All.Select(setting => "PUT " + setting.PutRoute).ShouldBeSubsetOf(SettingRoutes);
+    }
 
     [Test]
     public void Every_write_route_needs_an_unrestricted_session_or_is_listed_with_a_reason()

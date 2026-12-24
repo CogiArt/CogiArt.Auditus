@@ -299,6 +299,7 @@
   "assistant.action.state.failed": "Nicht ausgeführt: ein Fehler ist aufgetreten, nichts wurde geändert",
   "assistant.action.state.pending": "Wartet auf deine Bestätigung (5 Minuten)",
   "assistant.action.state.refused": "Nicht ausgeführt: Auditus hat den Wert abgelehnt",
+  "assistant.action.state.refused-restricted": "Nicht ausgeführt: nicht möglich in einer Sitzung, die mit einem Wiederherstellungscode angemeldet ist. Melde dich mit deinem Passkey oder mit Passwort und App-Code an.",
   "assistant.action.state.replaced": "Durch einen neueren Vorschlag ersetzt",
   "assistant.action.state.target-gone": "Nicht ausgeführt: eine Notiz ist nicht mehr sichtbar",
   "assistant.action.state.unchanged": "Nichts zu ändern: der Wert war schon so",

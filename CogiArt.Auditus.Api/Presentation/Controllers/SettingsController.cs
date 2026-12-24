@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -18,6 +19,7 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// the note language follows it until the owner chose a note language himself (204; 400 for a value that is not a short language code). The
 /// web UI no longer calls it: it stores its language with PUT api/preferences/language, which runs the same follow.
 /// The briefing settings (GET/PUT …/briefing) hold the switch of the briefing sentence and the pause after which the briefing is offered.
+/// Changing the briefing settings or the schedule of the automatic reading needs an unrestricted session.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
 [ApiController]
@@ -57,6 +59,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
         mediator.Send(new GetBriefingSettingsQuery(), cancellationToken);
 
     /// <response code="204">Stored; the sentence follows from the next distilled note on, the pause at the next briefing read.</response>
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("briefing")]
     public async Task<IActionResult> UpdateBriefing([FromBody] BriefingSettingsInput input, CancellationToken cancellationToken)
     {
@@ -68,6 +71,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
     public Task<PollingSettingsSummary> GetPolling(CancellationToken cancellationToken) =>
         mediator.Send(new GetPollingSettingsQuery(), cancellationToken);
 
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("polling")]
     public async Task<IActionResult> UpdatePolling([FromBody] PollingSettingsInput input, CancellationToken cancellationToken)
     {

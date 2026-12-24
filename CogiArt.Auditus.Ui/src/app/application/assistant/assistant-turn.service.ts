@@ -36,6 +36,7 @@ import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../domain/constant
 import { ASSISTANT_ACTION_QUESTION_KEY, ASSISTANT_ACTION_SPOKEN_PAUSE, AssistantActionErrorCodes } from '../../domain/constants/assistant-action.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS, SETUP_HELP_ASK_KEY } from '../../domain/constants/assistant.constants';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
+import { RecoveryWayHandledError } from '../../domain/errors/recovery-way-handled.error';
 import { AssistantActionCard } from '../../domain/models/assistant/assistant-action-card.interface';
 import { AssistantAnswerEvent } from '../../domain/models/assistant/assistant-answer-event.type';
 import { AssistantErrorCode } from '../../domain/models/assistant/assistant-error-code.type';
@@ -221,7 +222,7 @@ export class AssistantTurnService {
           this.updateCard(key, (old) => ({ ...old, state: 'changed-meanwhile', canUndo: false }));
         } else if (code === AssistantActionErrorCodes.NOT_UNDOABLE || code === AssistantActionErrorCodes.ACTION_NOT_FOUND) {
           this.updateCard(key, (old) => ({ ...old, canUndo: false }));
-        } else {
+        } else if (!(error instanceof RecoveryWayHandledError)) {
           this.fail(failureOf(error));
         }
         this.actionBusy.set(false);

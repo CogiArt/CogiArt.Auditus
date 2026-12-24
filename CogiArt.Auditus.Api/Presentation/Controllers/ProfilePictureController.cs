@@ -16,7 +16,7 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// The owner's profile picture. GET answers the stored JPEG bytes (404 when none), PUT replaces it with the raw request body
 /// (<c>image/jpeg</c> only, otherwise 415; 400 unless the bytes pass <see cref="Application.Services.ProfilePictureContent"/>), DELETE
 /// removes it (204 also when none is stored). A body over <see cref="ProfilePictureRules.MaxBytes"/> is refused with 413 before it is
-/// read; the body is also never read beyond that limit. The bytes are never logged.
+/// read; the body is also never read beyond that limit. The bytes are never logged. Replacing and removing need an unrestricted session.
 /// </summary>
 /// <param name="mediator">Dispatches the commands and the query</param>
 [ApiController]
@@ -37,6 +37,7 @@ public sealed class ProfilePictureController(IMediator mediator) : ControllerBas
         return File(content, ProfilePictureRules.MediaType);
     }
 
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut]
     [RequestSizeLimit(ProfilePictureRules.MaxBytes)]
     public async Task<IActionResult> Replace(CancellationToken cancellationToken)

@@ -299,6 +299,7 @@
   "assistant.action.state.failed": "Not carried out: an error occurred, nothing was changed",
   "assistant.action.state.pending": "Waiting for your confirmation (5 minutes)",
   "assistant.action.state.refused": "Not carried out: Auditus refused the value",
+  "assistant.action.state.refused-restricted": "Not carried out: not possible in a session signed in with a recovery code. Sign in with your passkey or with password and app code.",
   "assistant.action.state.replaced": "Replaced by a newer proposal",
   "assistant.action.state.target-gone": "Not carried out: a note is no longer visible",
   "assistant.action.state.unchanged": "Nothing to change: the value was already set",

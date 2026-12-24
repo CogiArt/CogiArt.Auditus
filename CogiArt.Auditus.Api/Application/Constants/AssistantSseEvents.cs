@@ -39,6 +39,7 @@ public static class AssistantSseEvents
     public const string ExpiresUtcField = "expiresUtc";
     public const string NotesField = "notes";
     public const string CanUndoField = "canUndo";
+    public const string RecoveryRestrictedField = "recoveryRestricted";
     public const string TargetField = "target";
 
     public const string AddAccountTarget = "add_account";

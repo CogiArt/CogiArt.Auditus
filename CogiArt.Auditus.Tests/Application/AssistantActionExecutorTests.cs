@@ -356,6 +356,40 @@ public class AssistantActionExecutorTests
         _world.SettingRow.DailyTokenBudget.ShouldBe(40_000);
     }
 
+    [TestCase(AssistantActionKind.SpokenReplies, "false")]
+    [TestCase(AssistantActionKind.ReplyVoice, "supertonic:M4")]
+    [TestCase(AssistantActionKind.AutomaticReading, "false")]
+    [TestCase(AssistantActionKind.ReadingInterval, "60")]
+    public async Task A_restricted_session_may_not_change_speech_or_reading_settings(AssistantActionKind kind, string value)
+    {
+        _world.RecoveryRestricted = true;
+
+        var result = await Execute(kind, value);
+
+        result.Outcome.ShouldBe(AssistantActionOutcome.Refused);
+        result.RecoveryRestricted.ShouldBeTrue();
+        _world.Commands.ShouldBeEmpty();
+        _world.Audit.Entries.ShouldHaveSingleItem().Outcome.ShouldBe(AssistantActionOutcome.Refused);
+    }
+
+    [TestCase(AssistantActionKind.SpokenReplies, "false")]
+    [TestCase(AssistantActionKind.ReplyVoice, "supertonic:M4")]
+    [TestCase(AssistantActionKind.AutomaticReading, "false")]
+    [TestCase(AssistantActionKind.ReadingInterval, "60")]
+    public async Task A_restricted_session_may_not_undo_a_speech_or_reading_change(AssistantActionKind kind, string value)
+    {
+        var changed = await Execute(kind, value);
+        _world.RecoveryRestricted = true;
+        _world.Commands.Clear();
+
+        var undo = await _world.Executor().UndoAsync(changed.LogId!.Value, CancellationToken.None);
+
+        undo!.Outcome.ShouldBe(AssistantActionOutcome.Refused);
+        undo.RecoveryRestricted.ShouldBeTrue();
+        _world.Commands.ShouldBeEmpty();
+        (await _world.CurrentValues().ReadAsync(kind, CancellationToken.None)).ShouldBe(value);
+    }
+
     [Test]
     public async Task A_restricted_session_may_still_change_other_settings()
     {

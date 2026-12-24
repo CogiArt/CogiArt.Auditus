@@ -49,7 +49,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// <see cref="AuditusHostingProfile"/> derives them per setup, and stay off only on the native server behind Caddy. On the company
 /// server the host filter is narrowed back to exactly the public host after the library's setup. The library's server mode is a later,
 /// separately reviewed step (<c>docs/klacks-divergences.md</c>). The routes get
-/// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>); their JSON writes enums as strings, as
+/// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>; the speech endpoints with <see cref="SpeechEndpointPolicies"/>); their JSON writes enums as strings, as
 /// Auditus' controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Auditus).
 /// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
 /// </summary>
@@ -114,7 +114,7 @@ public static class CogiArtCommonSetup
     public static IEndpointRouteBuilder MapAuditusCogiArtCommon(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapCogiArtCommonPreferences(KcEndpointKindPolicies.Apply);
-        endpoints.MapCogiArtCommonSpeech(KcEndpointKindPolicies.Apply);
+        endpoints.MapCogiArtCommonSpeech(SpeechEndpointPolicies.Apply);
         endpoints.MapAuditusMcp();
         endpoints.MapAuditusAppLink();
         return endpoints;

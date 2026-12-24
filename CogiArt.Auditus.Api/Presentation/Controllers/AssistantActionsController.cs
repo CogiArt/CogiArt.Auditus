@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Api.Presentation.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -14,7 +15,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// The owner's side of the assistant's actions; none of them involves a model. <c>POST actions/{pendingId}/confirm</c> runs the open
 /// card when it has that id (once: a second confirm finds no open card, 404 ActionNotOpen); <c>DELETE actions/{pendingId}</c> drops it
 /// (204, also when it was no longer open); <c>POST actions/log/{logId}/undo</c> runs the inverse of an audit entry (404 ActionNotFound,
-/// 409 NotUndoable or ChangedMeanwhile, 500 Failed); <c>GET actions</c> lists the audit of the retention time, newest first. Answers
+/// 409 NotUndoable or ChangedMeanwhile, 500 Failed, 403 with the restricted mark when a session restricted to the
+/// recovery way may not undo it; a confirm it may not run answers 200 with the outcome Refused and recoveryRestricted); <c>GET actions</c> lists the audit of the retention time, newest first. Answers
 /// carry codes, kinds, values of the fixed domain and the topics of the notes read by id, never an exception text. The guard header
 /// and the session are checked before this code runs.
 /// </summary>
@@ -54,6 +56,12 @@ public sealed class AssistantActionsController(IMediator mediator, IAssistantAct
         if (undone is null)
         {
             return NotFound(new AssistantActionErrorAnswer(AssistantActionErrorCode.ActionNotFound));
+        }
+
+        if (undone.Result.RecoveryRestricted)
+        {
+            Response.Headers[UnrestrictedSessionRequirement.ResponseHeaderName] = UnrestrictedSessionRequirement.ResponseHeaderValue;
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
 
         return undone.Result.Outcome switch

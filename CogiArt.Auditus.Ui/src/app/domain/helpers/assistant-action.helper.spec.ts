@@ -54,6 +54,13 @@ describe('assistant action helper', () => {
     expect(stateOfOutcome(3)).toBe('failed');
   });
 
+  it('gives a refusal of a recovery session its own card state', () => {
+    const answer = { kind: 'ReplyVoice', outcome: 'Refused', count: 0, recoveryRestricted: true };
+
+    expect(actionCardOf(answer, null)).toEqual(expect.objectContaining({ state: 'refused-restricted' }));
+    expect(actionCardOf({ ...answer, recoveryRestricted: false }, null)).toEqual(expect.objectContaining({ state: 'refused' }));
+  });
+
   it('describes a daily token limit of 0 as AI off and the flags by their value', () => {
     expect(actionTextKey(card({ kind: 'DailyTokenLimit', value: '0' }))).toBe('assistant.action.text.ai-off');
     expect(actionTextKey(card({ kind: 'DailyTokenLimit', value: '5000' }))).toBe('assistant.action.text.daily-token-limit');

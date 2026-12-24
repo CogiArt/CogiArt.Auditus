@@ -299,6 +299,7 @@
   "assistant.action.state.failed": "Non exécuté : une erreur s'est produite, rien n'a changé",
   "assistant.action.state.pending": "Attend votre confirmation (5 minutes)",
   "assistant.action.state.refused": "Non exécuté : Auditus a refusé la valeur",
+  "assistant.action.state.refused-restricted": "Non exécuté : impossible dans une session connectée avec un code de récupération. Connectez-vous avec votre clé d'accès ou avec le mot de passe et le code de l'application.",
   "assistant.action.state.replaced": "Remplacé par une proposition plus récente",
   "assistant.action.state.target-gone": "Non exécuté : une note n'est plus visible",
   "assistant.action.state.unchanged": "Rien à changer : la valeur était déjà ainsi",

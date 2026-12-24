@@ -24,8 +24,9 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Actions;
 /// so it never pins a note; the pin set by a reopen stays when that reopen is undone. Outcomes without a change (Refused, TargetGone,
 /// NothingToChange, AlreadyRunning, Failed) are logged on a best-effort basis. Only the wait for the turn is cancellable: once the
 /// executor writes, it finishes without the caller's token. Executions and undos run one at a time; logs carry kind, origin, outcome,
-/// count and duration, never a value or a note. A session restricted to the recovery way may not raise the daily token limit, neither by
-/// a confirmed card nor by an undo of a lowering (<see cref="DailyTokenBudgetRules"/>): that ends Refused and changes nothing.
+/// count and duration, never a value or a note. A session restricted to the recovery way may neither raise the daily token limit
+/// (<see cref="DailyTokenBudgetRules"/>) nor change a setting of <see cref="RecoveryRefusedSettings"/>, by a confirmed card or by an
+/// undo: that ends Refused, marked <see cref="AssistantActionResult.RecoveryRestricted"/>, and changes nothing.
 /// </summary>
 /// <param name="mediator">Sends the narrow commands</param>
 /// <param name="notes">Tells which notes the assistant may see and which of them have a fact set</param>
@@ -164,9 +165,9 @@ public sealed class AssistantActionExecutor(
             return await RecordAsync(kind, origin, AssistantActionOutcome.NothingToChange, now, value);
         }
 
-        if (RaisesBudgetInRestrictedSession(kind, now, value))
+        if (RefusedInRestrictedSession(kind, now, value))
         {
-            return await RecordAsync(kind, origin, AssistantActionOutcome.Refused, now, value);
+            return (await RecordAsync(kind, origin, AssistantActionOutcome.Refused, now, value)) with { RecoveryRestricted = true };
         }
 
         await using var transaction = await transactions.BeginAsync(CancellationToken.None);
@@ -198,9 +199,12 @@ public sealed class AssistantActionExecutor(
                     null, entry.Kind, AssistantActionOutcome.ChangedMeanwhile, [], entry.AfterValue, entry.BeforeValue);
             }
 
-            if (RaisesBudgetInRestrictedSession(entry.Kind, entry.AfterValue, entry.BeforeValue))
+            if (RefusedInRestrictedSession(entry.Kind, entry.AfterValue, entry.BeforeValue))
             {
-                return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Refused, [], entry.AfterValue, entry.BeforeValue);
+                return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Refused, [], entry.AfterValue, entry.BeforeValue)
+                {
+                    RecoveryRestricted = true,
+                };
             }
 
             await using var transaction = await transactions.BeginAsync(CancellationToken.None);
@@ -223,9 +227,11 @@ public sealed class AssistantActionExecutor(
         }
     }
 
-    private bool RaisesBudgetInRestrictedSession(AssistantActionKind kind, string? from, string? to) =>
+    private bool RefusedInRestrictedSession(AssistantActionKind kind, string? from, string? to) =>
+        session.RecoveryRestricted && (RecoveryRefusedSettings.Refuses(kind) || RaisesBudget(kind, from, to));
+
+    private static bool RaisesBudget(AssistantActionKind kind, string? from, string? to) =>
         kind == AssistantActionKind.DailyTokenLimit
-        && session.RecoveryRestricted
         && (!AssistantActionValueRules.TryParseBudget(from, out var current)
             || !AssistantActionValueRules.TryParseBudget(to, out var wanted)
             || !DailyTokenBudgetRules.MayChange(recoveryRestricted: true, current, wanted));

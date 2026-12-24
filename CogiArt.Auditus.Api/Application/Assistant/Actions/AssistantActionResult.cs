@@ -22,6 +22,9 @@ public sealed record AssistantActionResult(
     string? BeforeValue,
     string? AfterValue)
 {
+    /// <summary>True when the action was refused because the session is restricted to the recovery way.</summary>
+    public bool RecoveryRestricted { get; init; }
+
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append(nameof(Kind)).Append(" = ").Append(Kind).Append(", ");
