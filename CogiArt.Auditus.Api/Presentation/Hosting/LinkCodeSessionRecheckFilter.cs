@@ -2,7 +2,6 @@
 
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Exceptions;
-using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Presentation.Security;
@@ -10,15 +9,16 @@ using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.AppLink.Wire;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
 
 /// <summary>
 /// Around creating a link code (<see cref="AppLinkRoutes.Codes"/>), which the library stores without the lock of the owner row: the
-/// credential version is read before, and after the code is stored the asking session and the version are read again from the database.
-/// When the session ended or the version moved in between, the waiting code is voided and the code is not answered: 401 for an ended
-/// session, else <see cref="AccessDataMovedException"/>. No lock is needed: a later sign-out and changes of the access data delete the
-/// waiting code themselves.
+/// credential version is read before, and after the code is stored the asking session and the version are checked again in one
+/// transaction that takes that lock first (<see cref="ActingSessionLock"/>), so a change that is written and not yet committed is waited
+/// for. When the owner is gone, the session ended or the version moved, the waiting code is voided and the code is not answered: 401
+/// without owner or session, else <see cref="AccessDataMovedException"/>.
 /// </summary>
 public sealed class LinkCodeSessionRecheckFilter : IEndpointFilter
 {
@@ -40,15 +40,28 @@ public sealed class LinkCodeSessionRecheckFilter : IEndpointFilter
 
         var sessionId = http.Features.Get<OwnerSessionFeature>()!.Session.Id;
         var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
-        var active = await database.OwnerSessions.Where(OwnerSession.ActiveAt(now))
-            .AnyAsync(session => session.Id == sessionId, CancellationToken.None);
-        if (active && await ReadVersionAsync(database, CancellationToken.None) == readVersion)
+        await using var transaction = await database.Database.BeginTransactionAsync(CancellationToken.None);
+        try
         {
-            return result;
+            if (await database.LockForActingSessionAsync(sessionId, readVersion, now, CancellationToken.None))
+            {
+                return result;
+            }
+        }
+        catch (AccessDataMovedException)
+        {
+            await VoidAsync(database, transaction);
+            throw;
         }
 
+        await VoidAsync(database, transaction);
+        return Results.Unauthorized();
+    }
+
+    private static async Task VoidAsync(AuditusDbContext database, IDbContextTransaction transaction)
+    {
         await database.VoidWaitingAppLinkCodesAsync(CancellationToken.None);
-        return active ? throw new AccessDataMovedException() : Results.Unauthorized();
+        await transaction.CommitAsync(CancellationToken.None);
     }
 
     private static bool IsCodeCreation(HttpContext http) =>
