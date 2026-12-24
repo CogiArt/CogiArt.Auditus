@@ -150,6 +150,8 @@ back on failure. `--rollback` asks nothing.
   with the check, otherwise nothing is asked: `install -m 0755 deploy/install-release.sh /usr/local/sbin/auditus-install-release` on the
   server.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
+- A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
+  refused: fix the cause and restart the services so the installed release writes its first key, or remove `/opt/auditus/current`.
 
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
