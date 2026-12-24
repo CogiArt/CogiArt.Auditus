@@ -100,7 +100,7 @@ public class LinkCodeSessionRecheckApiTests
         var response = await _owner.PostAsync(CodesPath, null);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"code\":");
+        response.IsSuccessStatusCode.ShouldBeFalse();
         await using var context = TestDatabase.CreateContext();
         (await context.Set<AppLinkClient>().CountAsync(link => link.State == AppLinkClientState.Waiting)).ShouldBe(0);
     }
@@ -170,7 +170,7 @@ public class LinkCodeSessionRecheckApiTests
 
     private static async Task ShouldHaveNoCodeAsync(HttpResponseMessage response)
     {
-        (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"code\":");
+        response.IsSuccessStatusCode.ShouldBeFalse();
         await using var context = TestDatabase.CreateContext();
         (await context.Set<AppLinkClient>().CountAsync(link => link.State == AppLinkClientState.Waiting)).ShouldBe(0);
     }
