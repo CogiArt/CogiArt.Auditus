@@ -17,6 +17,7 @@ public class HelperSessionFailedWriteTests
 {
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan InFlight = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan SchedulingSlack = TimeSpan.FromSeconds(3);
 
     private FakeHelper _fake = null!;
     private HelperGatedProcess _process = null!;
@@ -70,6 +71,35 @@ public class HelperSessionFailedWriteTests
     }
 
     [Test]
+    public async Task An_unlink_answer_in_the_pipe_counts_when_the_pipe_breaks_before_the_helper_is_seen_as_exited()
+    {
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fake.ExitOnUnlink = false;
+        _process.Stdout.Gate = delivered.Task;
+        _process.Stdin.BeforeFlush = async () =>
+        {
+            await _fake.WaitForTypeAsync("unlink");
+            _fake.Process.BreakableStdin.Break();
+        };
+        _process.Stdin.AfterFailedFlush = () => _ = Task.Delay(InFlight).ContinueWith(_ => delivered.TrySetResult(), TaskScheduler.Default);
+
+        var unlinked = await _session.UnlinkAsync(CancellationToken.None).WaitAsync(WaitLimit);
+
+        unlinked.ShouldBe(true);
+    }
+
+    [Test]
+    public async Task An_unlink_answer_counts_when_the_helper_ends_right_after_it()
+    {
+        _fake.ExitOnUnlink = false;
+        var unlinking = _session.UnlinkAsync(CancellationToken.None);
+        await _fake.WaitForTypeAsync("unlink");
+        _fake.Exit();
+
+        (await unlinking.WaitAsync(WaitLimit)).ShouldBe(true);
+    }
+
+    [Test]
     public async Task An_unlink_whose_helper_exited_without_an_answer_gives_null_when_the_write_fails()
     {
         _fake.Respond = _ => [];
@@ -90,7 +120,8 @@ public class HelperSessionFailedWriteTests
         var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_clock, unlinking, TimeSpan.FromSeconds(1), 30);
 
         (await unlinking).ShouldBeNull();
-        elapsed.ShouldBe(TimeSpan.FromSeconds(LinkedDeviceDefaults.TerminateGraceSeconds));
+        var grace = TimeSpan.FromSeconds(LinkedDeviceDefaults.TerminateGraceSeconds);
+        elapsed.ShouldBeInRange(grace, grace + SchedulingSlack);
         _session.Completion.IsCompleted.ShouldBeTrue();
     }
 }

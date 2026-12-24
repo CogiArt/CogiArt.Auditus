@@ -28,8 +28,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.LinkedDevices;
 /// same way (<c>handlerFailed</c>). Requests (<see cref="StatusAsync"/>, <see cref="DrainAsync"/>,
 /// <see cref="UnlinkAsync"/>) run one at a time and give null when no answer came in time; an unlink does not queue behind a running
 /// request: that request (and one that starts while the unlink waits) stops waiting for its answer and gives null. A request whose write
-/// fails still gives an answer that arrived: when the helper has exited, the rest of its stdout is read first (at most
-/// <see cref="LinkedDeviceDefaults.TerminateGraceSeconds"/>). <see cref="ShutdownAsync"/> waits for the
+/// fails still gives an answer that arrived: the rest of stdout is read until the answer is there or stdout ends (at most
+/// <see cref="LinkedDeviceDefaults.TerminateGraceSeconds"/>). A stdout that ends before <c>hello</c> or the first <c>state</c> ends
+/// the session as <see cref="HelperSessionEndKind.Exited"/>, not as a timeout. <see cref="ShutdownAsync"/> waits for the
 /// message in flight (at most <see cref="LinkedDeviceDefaults.IntakeDeadlineSeconds"/>), writes <c>shutdown</c>, waits
 /// <see cref="LinkedDeviceDefaults.ShutdownGraceSeconds"/> (not when <c>shutdown</c> could not be written), then signals
 /// termination, waits <see cref="LinkedDeviceDefaults.TerminateGraceSeconds"/> and kills; on a session that has ended already it
@@ -99,7 +100,7 @@ public sealed class HelperSession(
         var helloLine = await NextLineAsync(LinkedDeviceDefaults.HelloTimeoutSeconds, cancellationToken);
         if (helloLine is null)
         {
-            return await EndAsync(HelperSessionEndKind.TimedOut, HelperFaultCodes.HelloTimeout);
+            return await EndWithoutLineAsync(HelperFaultCodes.HelloTimeout);
         }
 
         if (helloLine.Type != HelperContract.Hello || HelperLineParser.TryReadHello(helloLine, out var hello) is not null)
@@ -125,7 +126,7 @@ public sealed class HelperSession(
         var stateLine = await NextLineAsync(LinkedDeviceDefaults.StartAnswerTimeoutSeconds, cancellationToken);
         if (stateLine is null)
         {
-            return await EndAsync(HelperSessionEndKind.TimedOut, HelperFaultCodes.StartTimeout);
+            return await EndWithoutLineAsync(HelperFaultCodes.StartTimeout);
         }
 
         if (stateLine.Type != HelperContract.State || HelperLineParser.TryReadState(stateLine, out var state) is not null)
@@ -147,6 +148,11 @@ public sealed class HelperSession(
         _ = Task.Run(LoopAsync, CancellationToken.None);
         return null;
     }
+
+    private Task<HelperSessionEnd> EndWithoutLineAsync(string timeoutCode) =>
+        _lines.Reader.Completion.IsCompleted
+            ? EndAsync(HelperSessionEndKind.Exited, null)
+            : EndAsync(HelperSessionEndKind.TimedOut, timeoutCode);
 
     public async Task<HelperStateReport?> StatusAsync(CancellationToken cancellationToken)
     {
@@ -485,8 +491,8 @@ public sealed class HelperSession(
 
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(waitSeconds), timeProvider);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
-            var finished = await Task.WhenAny(answer.Task, _ended.Task, yielded.Task, Task.Delay(Timeout.Infinite, linked.Token));
-            return finished == answer.Task ? await answer.Task : null;
+            await Task.WhenAny(answer.Task, _ended.Task, yielded.Task, Task.Delay(Timeout.Infinite, linked.Token));
+            return answer.Task.IsCompletedSuccessfully ? await answer.Task : null;
         }
         finally
         {
@@ -502,25 +508,13 @@ public sealed class HelperSession(
 
     private async Task<HelperLine?> EndAfterFailedRequestAsync(Task<HelperLine> answer)
     {
-        if (_stdoutTask is not null && HasExited())
+        if (_stdoutTask is not null)
         {
-            await WaitAsync(_stdoutTask, LinkedDeviceDefaults.TerminateGraceSeconds);
+            await WaitAsync(Task.WhenAny(answer, _stdoutTask), LinkedDeviceDefaults.TerminateGraceSeconds);
         }
 
         await EndAsync(HelperSessionEndKind.Exited, HelperFaultCodes.StdinBroken);
         return answer.IsCompletedSuccessfully ? await answer : null;
-    }
-
-    private bool HasExited()
-    {
-        try
-        {
-            return process.HasExited;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
     }
 
     private void Complete(HelperLine line)

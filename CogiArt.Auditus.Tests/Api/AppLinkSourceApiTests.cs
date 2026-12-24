@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
@@ -115,6 +116,45 @@ public class AppLinkSourceApiTests
             .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
         (await _client.GetAsync(ClientsPath)).StatusCode.ShouldBe(HttpStatusCode.OK);
         await ShouldHaveNoLinkAsync();
+    }
+
+    [Test]
+    public async Task The_speech_sections_answer_only_with_the_tick_which_a_recovery_session_cannot_set()
+    {
+        (await _client.PostAsJsonAsync("/api/speech/glossary", new { term = "Rösti Bar" })).StatusCode.ShouldBe(HttpStatusCode.Created);
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        var linked = new AppLinkSourceClient(BareClients());
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var shared = $"{ClientsPath}/{grant.LinkId}/shared-settings";
+        var sections = new[] { AppLinkProtocol.SpeechSection, AppLinkProtocol.SpeechGlossarySection };
+
+        foreach (var section in sections)
+        {
+            var refused = await linked.FetchSectionAsync(
+                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, CancellationToken.None);
+            var answer = refused.Answer.ShouldNotBeNull();
+            answer.State.ShouldBe(AppLinkAnswerStates.NotGranted, section);
+            answer.Content.ShouldBeNull(section);
+        }
+
+        await ExecuteAsync("UPDATE owner_session SET recovery_restricted = true");
+        (await _client.PostAsync(shared, null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await _client.DeleteAsync(shared)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await ExecuteAsync("UPDATE owner_session SET recovery_restricted = false");
+        (await _client.PostAsync(shared, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        foreach (var section in sections)
+        {
+            var granted = await linked.FetchSectionAsync(
+                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, CancellationToken.None);
+            var answer = granted.Answer.ShouldNotBeNull();
+            answer.State.ShouldBe(AppLinkAnswerStates.Content, section);
+            answer.Content.ShouldNotBeNull(section);
+            if (section == AppLinkProtocol.SpeechGlossarySection)
+            {
+                Encoding.UTF8.GetString(answer.Content).ShouldContain("Bar");
+            }
+        }
     }
 
     [Test]

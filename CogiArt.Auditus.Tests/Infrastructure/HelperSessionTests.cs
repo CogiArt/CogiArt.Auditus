@@ -62,6 +62,34 @@ public class HelperSessionTests
     }
 
     [Test]
+    public async Task A_helper_that_ends_before_hello_is_an_exit_and_no_hello_timeout()
+    {
+        var fake = new FakeHelper(hello: null);
+        await using var session = Session(fake, HelperNetwork.WhatsApp);
+
+        var opening = session.OpenAsync(CancellationToken.None);
+        fake.CloseStdout();
+
+        (await opening.WaitAsync(TimeSpan.FromSeconds(10)))!.ShouldBe(new HelperSessionEnd(HelperSessionEndKind.Exited, null));
+        fake.Process.Disposed.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task A_helper_that_ends_before_it_answers_start_is_an_exit_and_no_start_timeout()
+    {
+        var fake = new FakeHelper { Respond = _ => [] };
+        await using var session = Session(fake, HelperNetwork.WhatsApp);
+
+        var opening = session.OpenAsync(CancellationToken.None);
+        await fake.WaitForTypeAsync("start");
+        await Task.Delay(100);
+        fake.CloseStdout();
+
+        (await opening.WaitAsync(TimeSpan.FromSeconds(10)))!.ShouldBe(new HelperSessionEnd(HelperSessionEndKind.Exited, null));
+        fake.Process.Disposed.ShouldBeTrue();
+    }
+
+    [Test]
     public async Task A_helper_that_never_answers_start_is_killed_and_counted_as_a_crash()
     {
         var fake = new FakeHelper { Respond = _ => [] };
