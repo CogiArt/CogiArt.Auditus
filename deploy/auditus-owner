@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# The commands that move the sign-in of this installation to another app and back, installed as /usr/local/sbin/auditus-owner. It runs
+# the API's own --move-* commands as the service user with exactly the environment of auditus-api.service, in a transient systemd unit
+# behind /usr/local/lib/auditus/run-command.sh, so a stopped or hung command is never taken for a finished one. Standard input and
+# output are handed over as they are: --move-export writes only into a pipe. The time limit is 15 minutes, or KC_COMMAND_SECONDS.
+#
+# It passes on only the commands below, and only to a release whose deploy/app.conf lists owner-handover in RELEASE_COMMANDS: an older
+# one does not know them and would start as a second server. --move-begin refuses while a restore is unfinished
+# (/etc/auditus/restore-pending). Exit codes of the commands: 0 done, 1 failed, 2 wrong call, 4 the authenticator secret cannot be
+# opened, 7 refused, 8 the database is older than the release.
+#
+# --move-back is for a person at a terminal, never for a script. With --confirm it holds the lock of the Auditus server scripts and
+# deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
+# moved-back=done. Stopped in between, the same call again makes up for it and asks for no new password.
+#
+# Usage (as root): auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number>
+#                  | --move-abort <number> | --move-back [--confirm]
+
+set -euo pipefail
+
+readonly current="/opt/auditus/current"
+readonly run_command="/usr/local/lib/auditus/run-command.sh"
+readonly marker="/etc/auditus/sign-in-at-house"
+readonly restore_pending="/etc/auditus/restore-pending"
+readonly release_word="owner-handover"
+readonly done_line="moved-back=done"
+
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+case "${1:-}" in
+  --move-state|--move-begin|--move-export|--move-commit|--move-abort|--move-back) ;;
+  *) echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm]" >&2; exit 2 ;;
+esac
+
+lists_release_word() {
+  local word
+  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$current/deploy/app.conf" 2>/dev/null); do
+    [[ "$word" != "$release_word" ]] || return 0
+  done
+  return 1
+}
+lists_release_word || { echo "The installed release does not know these commands ($release_word is not in RELEASE_COMMANDS of its deploy/app.conf); nothing was started." >&2; exit 1; }
+[[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was started. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
+
+# One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
+# that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
+take_server_lock() {
+  [[ "${KC_LOCK_HELD:-}" != "auditus" ]] || return 0
+  # A folder of root's own: a user who could open the lock file could hold the lock.
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
+  export KC_LOCK_HELD=auditus
+}
+
+command=(systemd-run --quiet --wait --pipe --collect
+  --uid=auditus --gid=auditus
+  --property=Type=oneshot
+  --property=TimeoutStartSec="${KC_COMMAND_SECONDS:-900}"
+  --property=TimeoutStopSec=10
+  --property=EnvironmentFile=/etc/auditus/auditus.env
+  --property=EnvironmentFile="$current/release.env"
+  --property=WorkingDirectory="$current/api"
+  --setenv=ASPNETCORE_ENVIRONMENT=Production
+  --setenv=HOME=/var/lib/auditus
+  --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1
+  /bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
+
+if [[ "$1" == "--move-begin" && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
+  echo "A restore of Auditus is unfinished ($restore_pending exists); no move was begun. Finish the restore first." >&2
+  exit 1
+fi
+
+if [[ "$1" == "--move-back" ]]; then
+  [[ -t 0 && -t 1 ]] || { echo "--move-back is for a person at a terminal; nothing was changed." >&2; exit 2; }
+fi
+
+if [[ "$1" != "--move-back" || "${2:-}" != "--confirm" ]]; then
+  exec "${command[@]}"
+fi
+
+take_server_lock
+status=0
+output="$("${command[@]}")" || status=$?
+if [[ $status -ne 0 || "${output##*$'\n'}" != "$done_line" ]]; then
+  [[ -z "$output" ]] || printf '%s\n' "$output"
+  echo "The way back did not report success (exit code $status, last line $done_line expected); $marker was not touched." >&2
+  exit $(( status != 0 ? status : 1 ))
+fi
+
+# The database is done. From here on nothing may stop the script before the file is gone.
+trap '' HUP INT TERM
+if ! rm -f -- "$marker"; then
+  echo "The sign-in was taken back, but $marker could not be deleted. Remove the cause and run auditus-owner --move-back --confirm again before Auditus is restarted; it asks for no new password." >&2
+  exit 1
+fi
+printf '%s\n' "$output"
