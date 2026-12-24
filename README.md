@@ -344,7 +344,8 @@ kann der Browser keine Passkeys, bleibt nur die App. Zum Schluss zeigt Auditus e
 Wiederherstellungscodes. Nach der Einrichtung wird die Datei gelöscht. Ein Server im Internet-Modus,
 dessen Konto weder eine Authenticator-App noch einen Passkey hat, startet nicht; setze das Konto dort mit `reset-password.ps1` zurück und richte
 es mit dem neuen Einrichtungscode neu ein. Externe KI-Werkzeuge (MCP) sind im Internet-Modus ausgeschaltet, bis ihre eigene Anmeldung über das Internet gebaut
-ist. Alle Schlüssel und Antworten stehen in [`docs/api.md`](docs/api.md), Abschnitt «Deployment mode».
+ist. Einzige Ausnahme, standardmässig aus: Auf einem nativen Linux-Server können Programme **auf demselben Server** mit einem Token lesen
+(`Auditus__Mcp__AllowFromSameMachine=true`, Schritte in [`docs/deployment.md`](docs/deployment.md)); von aussen bleibt `/mcp` geschlossen. Alle Schlüssel und Antworten stehen in [`docs/api.md`](docs/api.md), Abschnitt «Deployment mode».
 
 ## Microsoft-Postfach (Outlook.com, Hotmail, Live, Microsoft 365)
 

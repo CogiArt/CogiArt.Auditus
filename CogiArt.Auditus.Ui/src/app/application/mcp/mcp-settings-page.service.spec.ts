@@ -27,7 +27,7 @@ describe('McpSettingsPageService', () => {
     expect(service.settingsLoading()).toBe(true);
     http.expectOne({ method: 'GET', url: SETTINGS_URL }).flush(mcpSettingsOf({ enabled: true }));
 
-    expect(service.settings()).toEqual({ enabled: true, allowedByConfiguration: true, internetMode: false });
+    expect(service.settings()).toEqual({ enabled: true, allowedByConfiguration: true, internetMode: false, sameMachineOnly: false });
     expect(service.settingsErrorKey()).toBeNull();
     http.expectNone({ method: 'GET', url: '/api/mcp/tokens' });
 

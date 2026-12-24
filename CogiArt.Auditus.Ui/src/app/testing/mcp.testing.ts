@@ -11,7 +11,8 @@ import { McpSettings } from '../domain/models/mcp/mcp-settings.interface';
 
 const MCP_ROUTES = { settings: '/api/mcp/settings', tokens: '/api/mcp/tokens' } as const;
 
-export const mcpSettingsOf = (change: Partial<McpSettings> = {}): McpSettings => ({ enabled: false, allowedByConfiguration: true, internetMode: false, ...change });
+export const mcpSettingsOf = (change: Partial<McpSettings> = {}): McpSettings => ({ enabled: false, allowedByConfiguration: true, internetMode: false,
+  sameMachineOnly: false, ...change });
 
 export const kcMcpSettingsOf = (change: Partial<KcMcpSettings> = {}): KcMcpSettings => ({
   route: '/mcp',

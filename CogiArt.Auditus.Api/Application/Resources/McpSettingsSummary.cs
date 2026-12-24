@@ -7,5 +7,6 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// </summary>
 /// <param name="Enabled">Whether external AI tools may use the MCP endpoint (off when nothing is stored)</param>
 /// <param name="AllowedByConfiguration">False when the installation's configuration forbids MCP altogether</param>
-/// <param name="InternetMode">True when the installation runs in the internet mode: MCP stays off until its own sign-in (OAuth) exists</param>
-public sealed record McpSettingsSummary(bool Enabled, bool AllowedByConfiguration, bool InternetMode);
+/// <param name="InternetMode">True when the installation runs in the internet mode: MCP from other computers stays off until its own sign-in (OAuth) exists</param>
+/// <param name="SameMachineOnly">True when the internet mode has MCP on for programs on the same server only</param>
+public sealed record McpSettingsSummary(bool Enabled, bool AllowedByConfiguration, bool InternetMode, bool SameMachineOnly);

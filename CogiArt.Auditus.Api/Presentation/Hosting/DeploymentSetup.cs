@@ -126,6 +126,8 @@ public static class DeploymentSetup
     /// allows no other listener next to the sockets and Kestrel gives every TCP connection an address. A future transport without an IP
     /// address (named pipes, an in-process server) would be trusted as well and must be refused by the start check first (guards:
     /// <c>InternetModeForwardedHeadersTests</c>, <c>SignInSecurityApiTests</c>).
+    /// Such a connection is marked with <see cref="ProxySocketConnection"/> before its headers are applied, so the MCP gate can tell an
+    /// address the proxy reported from the address of a direct connection.
     /// </summary>
     /// <param name="app">The application</param>
     public static WebApplication UseAuditusForwardedHeaders(this WebApplication app)
@@ -137,7 +139,15 @@ public static class DeploymentSetup
 
         if (app.Services.GetRequiredService<DeploymentProxyTrust>().TrustsUnixSocket)
         {
-            app.UseWhen(context => context.Connection.RemoteIpAddress is null, socket => socket.UseForwardedHeaders());
+            app.UseWhen(context => context.Connection.RemoteIpAddress is null, socket =>
+            {
+                socket.Use((context, next) =>
+                {
+                    context.Features.Set(ProxySocketConnection.Instance);
+                    return next(context);
+                });
+                socket.UseForwardedHeaders();
+            });
         }
         else
         {
