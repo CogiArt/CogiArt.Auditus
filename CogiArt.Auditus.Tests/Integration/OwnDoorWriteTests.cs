@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
@@ -184,7 +185,7 @@ public class OwnDoorWriteTests
             (await new OwnerSecondFactorRepository(context).DisableTotpAsync(Later, _sessionId, read, CancellationToken.None)).ShouldBeTrue();
         }
 
-        (await RemovePasskeyAsync(id, read)).ShouldBe(PasskeyRemoval.SessionEnded);
+        await Should.ThrowAsync<AccessDataMovedException>(() => RemovePasskeyAsync(id, read));
         (await RemovePasskeyAsync(id, await ActingSession.VersionAsync())).ShouldBe(PasskeyRemoval.LastWayIn);
 
         await ShouldStillHaveAsync(id);

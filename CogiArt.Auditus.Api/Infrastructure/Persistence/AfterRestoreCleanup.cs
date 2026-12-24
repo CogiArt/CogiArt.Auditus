@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.EntityFrameworkCore;
@@ -70,9 +71,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         var tokens = await context.Set<McpAccessToken>()
             .Where(token => token.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedUtc, nowUtc), cancellationToken);
-        var codes = await context.Set<AppLinkClient>()
-            .Where(link => link.State == AppLinkClientState.Waiting)
-            .ExecuteDeleteAsync(cancellationToken);
+        var codes = await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         var apps = await context.Set<AppLinkClient>()
             .Where(link => link.State == AppLinkClientState.Active)
             .ExecuteUpdateAsync(
