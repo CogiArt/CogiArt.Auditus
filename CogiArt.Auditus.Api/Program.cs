@@ -54,6 +54,11 @@ if (OwnerResetCommandLine.IsRequested(args))
     return await OwnerResetCommandLine.RunAsync(args);
 }
 
+if (KeyRingCheckCommandLine.IsRequested(args))
+{
+    return await KeyRingCheckCommandLine.RunAsync(args, Console.Out);
+}
+
 if (AiKeyCommandLine.IsRequested(args))
 {
     return await AiKeyCommandLine.RunAsync(args, Console.In, Console.Out, Console.Error);

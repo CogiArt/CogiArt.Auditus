@@ -1,0 +1,67 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+# The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
+# certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
+# server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
+# published API's command --check-key-ring with a certificate made for the run. It reads no secret.
+name: auditus-linux-server
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'CogiArt.Auditus.Api/**'
+      - 'CogiArt.Auditus.Tests/**'
+      - 'common/**'
+      - 'deploy/**'
+      - '.github/workflows/auditus-linux-server.yml'
+permissions:
+  contents: read
+concurrency:
+  group: auditus-linux-server-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_VERSION: '10.0.x'
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      AUDITUS_TEST_DB: Host=localhost;Port=5432;Database=auditus_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: start the PostgreSQL of the runner image and create auditus_test
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'root'"
+          sudo -u postgres createdb auditus_test
+      - name: server tests (nothing skipped)
+        run: |
+          set -o pipefail
+          dotnet test CogiArt.Auditus.Tests --filter "TestCategory=LinuxServer|FullyQualifiedName~CogiArtCommonHostingAdoptionTests|FullyQualifiedName~McpSameMachineApiTests|FullyQualifiedName~InternetModeForwardedHeadersTests|FullyQualifiedName~InternetModeOperationsApiTests|FullyQualifiedName~SignInSecurityApiTests" \
+            | tee "$RUNNER_TEMP/server-tests.log"
+          grep -E 'Failed: +0, Passed: +[1-9][0-9]*, Skipped: +0,' "$RUNNER_TEMP/server-tests.log"
+      - name: key ring check of the published API
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/keycheck"
+          mkdir -p "$work/keyring"
+          dotnet publish CogiArt.Auditus.Api -c Release -o "$work/api" -v quiet -nologo
+          openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj "/CN=Auditus key ring check" \
+            -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+          openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -passout pass: -out "$work/certificate.pfx"
+          check() {
+            ( cd "$work/api" && ASPNETCORE_ENVIRONMENT=Production Auditus__Deployment__Mode=Internet \
+              Security__KeyRingPath="$work/keyring" Security__KeyRingCertificatePath="$1" \
+              dotnet CogiArt.Auditus.Api.dll --check-key-ring ) || true
+          }
+          [[ "$(check "$work/certificate.pfx")" == "yes" ]]
+          [[ "$(check "$work/missing.pfx")" == "no" ]]
+          [[ -z "$(ls -A "$work/keyring")" ]]

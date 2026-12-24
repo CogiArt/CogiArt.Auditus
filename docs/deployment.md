@@ -137,6 +137,14 @@ checks the SHA-256, **writes an encrypted dump first**, unpacks into a new relea
 restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the API as the user `caddy` with `curl --unix-socket
 /run/auditus/api.sock` and the public `Host` header, otherwise the host filter answers 400). A failed check switches back to the previous release. The three newest releases stay.
 
+**Key ring check before the switch.** A release whose `RELEASE` holds a line `keyring-check` is asked first, with the service's user
+and environment (`systemd-run`, `--check-key-ring`), whether it can use the key ring. It answers only `yes` or `no`, writes no key and
+prints no key material. On anything but `yes` nothing is switched, the unpacked folder is removed and the running version stays. The
+installed script does this only in its current version: before the first deploy of such a release run
+`install -m 0755 deploy/install-release.sh /usr/local/sbin/auditus-install-release` on the server (or `server-setup.sh`). The check
+covers the key ring only; the rest of the start check of the server mode shows in the health check after the switch, which switches
+back on failure. `--rollback` asks nothing.
+
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
 current release refuses to start with it), the
