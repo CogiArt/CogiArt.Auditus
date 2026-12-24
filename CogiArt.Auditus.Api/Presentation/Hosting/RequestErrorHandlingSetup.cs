@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Exceptions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
 
@@ -28,7 +29,8 @@ public static class RequestErrorHandlingSetup
             })
             .Configure<ProblemDetailsOptions>(options => options.CustomizeProblemDetails = context =>
             {
-                if (context.Exception is AccessDataMovedException)
+                var exception = context.Exception ?? context.HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
+                if (exception is AccessDataMovedException)
                 {
                     context.ProblemDetails.Extensions[ProblemCodes.Member] = ProblemCodes.AccessDataMoved;
                 }
