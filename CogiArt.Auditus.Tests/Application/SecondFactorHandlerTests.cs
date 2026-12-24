@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Commands;
 using CogiArt.Auditus.Api.Application.Handlers;
+using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
@@ -15,6 +16,7 @@ using CogiArt.Auditus.Tests.Api;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Application;
@@ -30,6 +32,7 @@ namespace CogiArt.Auditus.Tests.Application;
 public class SecondFactorHandlerTests
 {
     private const string Password = "first-owner-password-9a7b";
+    private const string ClosedMark = "closed";
     private const string WrongPassword = "not-the-owner-password-1c";
 
     private static readonly DateTimeOffset Start = new(2026, 12, 5, 8, 0, 0, TimeSpan.Zero);
@@ -665,7 +668,7 @@ public class SecondFactorHandlerTests
 
     private OwnerSecondFactor NewSecondFactor() => new(_protector, _hasher, _factors, new CapturingLogger<OwnerSecondFactor>(_logs));
 
-    private StepUpCodeCheck NewCheck() => new(NewSecondFactor(), _factors, _throttle, NewRecorder(), new CapturingLogger<StepUpCodeCheck>(_logs));
+    private StepUpCodeCheck NewCheck() => new(_owners, NewSecondFactor(), _factors, _throttle, NewRecorder(), new CapturingLogger<StepUpCodeCheck>(_logs));
 
     private Task<SecondFactorOutcome> RenewAsync(
         Guid sessionId, string? currentCode, OwnerAuthMethod sessionAuthMethod = OwnerAuthMethod.Password) =>
@@ -763,4 +766,150 @@ public class SecondFactorHandlerTests
                 NewGate(),
                 new CapturingLogger<DisableTotpCommandHandler>(_logs))
             .Handle(new DisableTotpCommand(code, sessionId, Device, false), CancellationToken.None);
+
+    [Test]
+    public async Task A_closed_own_door_refuses_every_sign_in_and_proof_before_anything_is_counted()
+    {
+        var codes = await EnrolAsync();
+        var session = AddSession();
+        var authenticated = session.AuthenticatedUtc;
+        var sessionCount = _sessions.Rows.Count;
+        var eventCount = _events.Rows.Count;
+        _owners.Owner!.OwnDoorMark = ClosedMark;
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        (await LoginAsync(Password, CurrentCode())).Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        (await LoginAsync(Password, null, codes[0])).Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        (await LoginAsync(Password, null)).Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        (await StepUpAsync(session.Id, Password, CurrentCode())).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await CancelWithCodeAsync(CurrentCode())).Result.ShouldBe(SecondFactorResult.NotPossible);
+
+        _sessions.Rows.Count.ShouldBe(sessionCount);
+        session.AuthenticatedUtc.ShouldBe(authenticated);
+        _events.Rows.Count.ShouldBe(eventCount);
+        _throttle.Rows.ShouldBeEmpty();
+        (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Count.ShouldBe(codes.Count);
+    }
+
+    [Test]
+    public async Task A_closed_own_door_refuses_every_change_of_the_authenticator_and_the_recovery_codes()
+    {
+        await EnrolAsync();
+        var session = AddSession();
+        var waiting = (await StartEnrolmentAsync(session.Id, CurrentCode())).Enrolment.ShouldNotBeNull();
+        var secret = _owners.Owner!.ProtectedTotpSecret;
+        var hashes = (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Select(code => code.CodeHash).ToList();
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        _owners.Owner.OwnDoorMark = ClosedMark;
+
+        (await ConfirmAsync(session.Id, CodeAt(waiting.Base32Secret, _time.GetUtcNow().UtcDateTime))).Result
+            .ShouldBe(SecondFactorResult.NotPossible);
+        (await StartEnrolmentAsync(session.Id, CurrentCode())).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await DisableAsync(session.Id, CurrentCode())).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await RenewAsync(session.Id, CurrentCode())).Result.ShouldBe(SecondFactorResult.NotPossible);
+
+        _owners.Owner.ProtectedTotpSecret.ShouldBe(secret);
+        (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Select(code => code.CodeHash).ShouldBe(hashes);
+    }
+
+    [Test]
+    public async Task A_closed_own_door_keeps_the_last_trusted_passkey_although_the_app_is_set_up()
+    {
+        await EnrolAsync();
+        _owners.Owner!.OwnDoorMark = ClosedMark;
+        var passkey = new OwnerPasskey { Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount };
+        var passkeys = Substitute.For<IOwnerPasskeyRepository>();
+        passkeys.ListAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<OwnerPasskey>>([passkey]));
+
+        var outcome = await new RemovePasskeyCommandHandler(
+                _owners, passkeys, _time, NewRecorder(), NewGate(), new CapturingLogger<RemovePasskeyCommandHandler>(_logs))
+            .Handle(new RemovePasskeyCommand(passkey.Id, Guid.NewGuid(), Device, false), CancellationToken.None);
+
+        outcome.Result.ShouldBe(PasskeyResult.LastWayIn);
+        passkeys.ReceivedCalls().ShouldNotContain(call => call.GetMethodInfo().Name == nameof(IOwnerPasskeyRepository.RemoveAsync));
+    }
+
+    [Test]
+    public async Task A_door_closed_after_the_row_was_read_gets_the_answer_of_a_closed_door()
+    {
+        await EnrolAsync();
+        var session = AddSession();
+        var waiting = (await StartEnrolmentAsync(session.Id, CurrentCode())).Enrolment.ShouldNotBeNull();
+        var hash = _owners.Owner!.PasswordHash;
+        var secret = _owners.Owner.ProtectedTotpSecret;
+        _owners.BeforeCredentialWrite = () => _owners.Owner!.OwnDoorMark = ClosedMark;
+
+        async Task<T> InFlightAsync<T>(Func<Task<T>> request)
+        {
+            _owners.Owner!.OwnDoorMark = null;
+            _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+            return await request();
+        }
+
+        (await InFlightAsync(() => ConfirmAsync(session.Id, CodeAt(waiting.Base32Secret, _time.GetUtcNow().UtcDateTime)))).Result
+            .ShouldBe(SecondFactorResult.NotPossible);
+        (await InFlightAsync(() => StepUpAsync(session.Id, Password, CurrentCode()))).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await InFlightAsync(() => CancelWithCodeAsync(CurrentCode()))).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await InFlightAsync(() => ChangePasswordAsync(session.Id))).Result.ShouldBe(ChangeOwnerPasswordResult.WrongPassword);
+
+        _owners.Owner.PasswordHash.ShouldBe(hash);
+        _owners.Owner.ProtectedTotpSecret.ShouldBe(secret);
+    }
+
+    [TestCase(false, SecondFactorResult.SetupRequired)]
+    [TestCase(true, SecondFactorResult.NotPossible)]
+    public async Task A_refused_write_is_answered_like_a_closed_door_only_when_the_door_is_closed(bool closes, SecondFactorResult expected)
+    {
+        await EnrolAsync();
+        var session = AddSession();
+        var refusing = Substitute.For<IOwnerSecondFactorRepository>();
+        Task<bool> Refuse()
+        {
+            _owners.Owner!.OwnDoorMark = closes ? ClosedMark : null;
+            return Task.FromResult(false);
+        }
+
+        refusing.DisableTotpAsync(default, default, default, default).ReturnsForAnyArgs(_ => Refuse());
+        refusing.ReplaceRecoveryCodesAsync(default!, default, default, default, default, default).ReturnsForAnyArgs(_ => Refuse());
+
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        var disabled = await new DisableTotpCommandHandler(
+                _owners, NewCheck(), refusing, _time, Deployment(), NewRecorder(), NewGate(),
+                new CapturingLogger<DisableTotpCommandHandler>(_logs))
+            .Handle(new DisableTotpCommand(CurrentCode(), session.Id, Device, false), CancellationToken.None);
+        _owners.Owner!.OwnDoorMark = null;
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        var renewed = await new RenewRecoveryCodesCommandHandler(
+                _owners, NewCheck(), NewSecondFactor(), refusing, _time, NewRecorder(), NewGate(), Deployment(),
+                new CapturingLogger<RenewRecoveryCodesCommandHandler>(_logs))
+            .Handle(
+                new RenewRecoveryCodesCommand(session.Id, OwnerAuthMethod.Password, CurrentCode(), Device, false), CancellationToken.None);
+
+        disabled.Result.ShouldBe(expected);
+        renewed.Result.ShouldBe(expected);
+    }
+
+    private Task<ChangeOwnerPasswordOutcome> ChangePasswordAsync(Guid sessionId) =>
+        new ChangeOwnerPasswordCommandHandler(
+                _owners,
+                _hasher,
+                _throttle,
+                Substitute.For<IAuditusClock>(),
+                NewRecorder(),
+                NewGate(),
+                new CapturingLogger<ChangeOwnerPasswordCommandHandler>(_logs))
+            .Handle(
+                new ChangeOwnerPasswordCommand(Password, "second-owner-password-4d2e", sessionId, Device, false), CancellationToken.None);
+
+    private Task<SecondFactorOutcome> CancelWithCodeAsync(string code) =>
+        new CancelPendingChangesWithCodeCommandHandler(
+                _owners,
+                NewSecondFactor(),
+                _factors,
+                _throttle,
+                NewCancel(),
+                _time,
+                NewRecorder(),
+                new CapturingLogger<CancelPendingChangesWithCodeCommandHandler>(_logs))
+            .Handle(new CancelPendingChangesWithCodeCommand(code, Device), CancellationToken.None);
 }

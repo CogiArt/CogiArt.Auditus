@@ -62,4 +62,14 @@ public class ResetScriptSignInLogGuardTests
         source.ShouldContain("(short)DevicePlatform.Unknown");
         source.ShouldContain("(short)DeviceBrowser.Other");
     }
+
+    [Test]
+    public void Both_resets_refuse_a_marked_owner()
+    {
+        var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
+        var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
+
+        script.ShouldContain("own_door_mark IS NOT NULL");
+        source.ShouldContain("if (await IsSignInElsewhereAsync(cancellationToken))");
+    }
 }

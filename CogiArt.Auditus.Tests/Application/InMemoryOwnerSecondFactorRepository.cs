@@ -8,7 +8,7 @@ namespace CogiArt.Auditus.Tests.Application;
 
 /// <summary>
 /// The second factor on the owner of an <see cref="InMemoryOwnerAccountRepository"/>, with the same conditional rules as the database:
-/// a step is accepted only after the last one, a recovery code is used once.
+/// a step is accepted only after the last one, a recovery code is used once, and nothing is written while the own door is closed.
 /// </summary>
 /// <param name="owners">Holds the owner row and its recovery codes</param>
 /// <param name="sessions">The sessions an enable or disable revokes</param>
@@ -18,7 +18,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
     public Task<bool> TryAcceptTotpStepAsync(long step, CancellationToken cancellationToken)
     {
         var owner = owners.Owner;
-        if (owner?.TotpEnrolledUtc is null || (owner.TotpLastStep is { } last && last >= step))
+        if (owners.RefusesWrite() || owner?.TotpEnrolledUtc is null || (owner.TotpLastStep is { } last && last >= step))
         {
             return Task.FromResult(false);
         }
@@ -36,7 +36,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         long readCredentialVersion,
         CancellationToken cancellationToken)
     {
-        if (owners.Owner is not { } owner)
+        if (owners.RefusesWrite() || owners.Owner is not { } owner)
         {
             return Task.FromResult(false);
         }
@@ -59,7 +59,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
     public Task<bool> DisableTotpAsync(
         DateTime disabledUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
-        if (owners.Owner is not { TotpEnrolledUtc: not null } owner)
+        if (owners.RefusesWrite() || owners.Owner is not { TotpEnrolledUtc: not null } owner)
         {
             return Task.FromResult(false);
         }
@@ -81,7 +81,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         DateTime nowUtc,
         CancellationToken cancellationToken)
     {
-        if (owners.Owner is null || (requireTotp && owners.Owner.TotpEnrolledUtc is null))
+        if (owners.RefusesWrite() || owners.Owner is null || (requireTotp && owners.Owner.TotpEnrolledUtc is null))
         {
             return Task.FromResult(false);
         }
@@ -98,7 +98,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
     public Task<bool> TryUseRecoveryCodeAsync(Guid id, DateTime usedUtc, CancellationToken cancellationToken)
     {
         var code = owners.RecoveryCodes.SingleOrDefault(row => row.Id == id && row.UsedUtc is null);
-        if (code is null)
+        if (owners.RefusesWrite() || code is null)
         {
             return Task.FromResult(false);
         }

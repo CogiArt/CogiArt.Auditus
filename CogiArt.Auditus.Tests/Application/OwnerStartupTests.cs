@@ -107,4 +107,15 @@ public class OwnerStartupTests
 
     private static OwnerAccount PasswordOnlyOwner() =>
         new() { Id = SingleRowIds.OwnerAccount, PasswordHash = "hash", CreatedUtc = Start.UtcDateTime, PasswordChangedUtc = Start.UtcDateTime };
+
+    [Test]
+    public async Task The_internet_mode_starts_for_an_owner_with_a_closed_own_door_and_no_second_factor()
+    {
+        _owners.Owner = PasswordOnlyOwner();
+        _owners.Owner.OwnDoorMark = "closed";
+
+        await NewStartup(new DeploymentOptions { Mode = DeploymentMode.Internet }).RunAsync(CancellationToken.None);
+
+        File.Exists(_file).ShouldBeFalse();
+    }
 }

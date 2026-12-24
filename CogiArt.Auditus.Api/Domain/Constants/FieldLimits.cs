@@ -22,6 +22,7 @@ public static class FieldLimits
     public const int UrlLength = 500;
     public const int ApiVersionLength = 50;
     public const int PasswordHashLength = 500;
+    public const int OwnDoorMarkLength = 32;
     public const int SessionTokenHashLength = 64;
     public const int IpAddressLength = 45;
     public const int ChatIdLength = 32;

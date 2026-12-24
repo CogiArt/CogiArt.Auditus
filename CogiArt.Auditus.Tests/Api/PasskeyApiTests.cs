@@ -829,6 +829,28 @@ public class PasskeyApiTests
         (await client.PostAsync(StepUpOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Test]
+    public async Task While_the_own_door_is_closed_the_passkey_signs_in_and_confirms_and_the_last_one_stays()
+    {
+        var factory = await InternetFactoryAsync();
+        using var passkey = await RegisterAsync(factory);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE owner_account SET own_door_mark = 'closed'");
+        }
+
+        using var phone = PublicClient(factory);
+        (await PasskeySignInAsync(phone, passkey)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var (_, optionsJson) = await StartCeremonyAsync(phone, StepUpOptionsPath);
+        var proof = new { credential = passkey.Assert(optionsJson, PublicOrigin, PublicHost) };
+        (await phone.PostAsync(StepUpPath, JsonContent.Create(proof))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var id = JsonDocument.Parse(await phone.GetStringAsync(PasskeysPath)).RootElement.EnumerateArray().Single().GetProperty("id").GetGuid();
+        (await phone.DeleteAsync($"{PasskeysPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(1);
+    }
+
     private async Task<AuditusApiFactory> InternetFactoryAsync()
     {
         using (var local = new AuditusApiFactory())

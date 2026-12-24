@@ -98,7 +98,7 @@ public class OwnerChangeActingSessionTests
                     .ReplaceRecoveryCodesAsync([], false, acting, read, Now, CancellationToken.None);
             default:
                 var removal = await new OwnerPasskeyRepository(context)
-                    .RemoveAsync(PasskeyId, Now, acting, read, false, CancellationToken.None);
+                    .RemoveAsync(PasskeyId, Now, acting, read, CancellationToken.None);
                 removal.ShouldBeOneOf(PasskeyRemoval.Removed, PasskeyRemoval.SessionEnded);
                 return removal == PasskeyRemoval.Removed;
         }

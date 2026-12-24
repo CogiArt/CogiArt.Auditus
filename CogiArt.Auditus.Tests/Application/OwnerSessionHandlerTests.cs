@@ -750,4 +750,23 @@ public class OwnerSessionHandlerTests
                     new InMemoryPendingSecurityChangeRepository(_sessions), _time, NewRecorder(), new CapturingLogger<RecoveryRestrictionGate>(_logs)),
                 new CapturingLogger<ChangeOwnerPasswordCommandHandler>(_logs))
             .Handle(new ChangeOwnerPasswordCommand(current, next, currentSession ?? Guid.Empty, Device, false), CancellationToken.None);
+
+    [Test]
+    public async Task A_closed_own_door_checks_no_password_at_sign_in_or_password_change()
+    {
+        (await SetupAsync()).Result.ShouldBe(SetupOwnerResult.Created);
+        var owner = _repository.Owner!;
+        owner.OwnDoorMark = "closed";
+        var hash = owner.PasswordHash;
+        var verified = _counting.VerifyCount;
+        var sessionCount = _sessions.Rows.Count;
+
+        (await LoginAsync(Password)).Result.ShouldBe(OwnerLoginResult.WrongPassword);
+        (await ChangeAsync(Password, "second-owner-password-4d2e")).Result.ShouldBe(ChangeOwnerPasswordResult.WrongPassword);
+
+        _counting.VerifyCount.ShouldBe(verified);
+        _throttle.Rows.ShouldBeEmpty();
+        _sessions.Rows.Count.ShouldBe(sessionCount);
+        owner.PasswordHash.ShouldBe(hash);
+    }
 }

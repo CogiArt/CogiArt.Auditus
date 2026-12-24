@@ -29,8 +29,8 @@ public interface IOwnerAccountRepository
 
     /// <summary>
     /// Stores a new password hash and, in the same transaction, raises the credential version and revokes every session but <paramref name="keptSessionId"/>. Returns false,
-    /// and writes nothing, when no owner exists, the version moved since <paramref name="readCredentialVersion"/> or that session is
-    /// not active.
+    /// and writes nothing, when no owner exists, the version moved since <paramref name="readCredentialVersion"/>, that session is
+    /// not active or the own door is closed.
     /// </summary>
     /// <param name="passwordHash">The hash of the new password</param>
     /// <param name="changedUtc">The time of the change, also the revocation time of the other sessions</param>
@@ -45,7 +45,7 @@ public interface IOwnerAccountRepository
     /// </summary>
     /// <param name="verifiedPasswordHash">The stored hash the password was checked against</param>
     /// <param name="passwordHash">The new hash of the same password</param>
-    /// <returns>False when no owner exists or the hash changed meanwhile (a password change or reset won); nothing is written
+    /// <returns>False when no owner exists, the own door is closed or the hash changed meanwhile (a password change or reset won); nothing is written
     /// then</returns>
     Task<bool> SavePasswordHashAsync(string verifiedPasswordHash, string passwordHash, CancellationToken cancellationToken);
 }

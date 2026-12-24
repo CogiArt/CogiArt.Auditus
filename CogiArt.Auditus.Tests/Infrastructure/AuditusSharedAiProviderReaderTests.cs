@@ -62,7 +62,7 @@ public class AuditusSharedAiProviderReaderTests
         var repository = Repository([Provider("openai", Key, isEnabled: true)], []);
         protector.UnprotectFails = true;
 
-        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable());
+        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable(), Owners(null));
 
         await Should.ThrowAsync<CryptographicException>(() => reader.ReadAsync(CancellationToken.None));
     }
@@ -76,7 +76,7 @@ public class AuditusSharedAiProviderReaderTests
         provider.RequiresApiKey = requiresApiKey;
         var repository = Repository([provider], []);
         protector.UnprotectFails = true;
-        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable());
+        var reader = new AuditusSharedAiProviderReader(repository, protector, Options.Create(new AdministrationOptions()), Reachable(), Owners(null));
 
         var set = await reader.ReadAsync(CancellationToken.None);
 
@@ -88,7 +88,8 @@ public class AuditusSharedAiProviderReaderTests
     public async Task The_lock_of_the_it_is_reported(bool locked)
     {
         var reader = new AuditusSharedAiProviderReader(
-            Repository([], []), _protector, Options.Create(new AdministrationOptions { ProviderSettingsLocked = locked }), Reachable());
+            Repository([], []), _protector, Options.Create(new AdministrationOptions { ProviderSettingsLocked = locked }), Reachable(),
+            Owners(null));
 
         (await reader.IsLockedAsync(CancellationToken.None)).ShouldBe(locked);
     }
@@ -98,16 +99,35 @@ public class AuditusSharedAiProviderReaderTests
     {
         var reader = new AuditusSharedAiProviderReader(
             Repository([], []), _protector, Options.Create(new AdministrationOptions()),
-            Options.Create(new DeploymentOptions { ListeningUrls = "http://unix:/run/auditus/api.sock" }));
+            Options.Create(new DeploymentOptions { ListeningUrls = "http://unix:/run/auditus/api.sock" }), Owners(null));
 
         (await reader.IsLockedAsync(CancellationToken.None)).ShouldBeTrue();
+    }
+
+    [TestCase(null, false)]
+    [TestCase("closed", true)]
+    [TestCase("a value of a later version", true)]
+    public async Task A_closed_own_door_counts_as_locked(string? mark, bool locked)
+    {
+        var reader = new AuditusSharedAiProviderReader(
+            Repository([], []), _protector, Options.Create(new AdministrationOptions()), Reachable(),
+            Owners(new OwnerAccount { OwnDoorMark = mark }));
+
+        (await reader.IsLockedAsync(CancellationToken.None)).ShouldBe(locked);
+    }
+
+    private static IOwnerAccountRepository Owners(OwnerAccount? owner)
+    {
+        var owners = Substitute.For<IOwnerAccountRepository>();
+        owners.FindAsync(Arg.Any<CancellationToken>()).Returns(owner);
+        return owners;
     }
 
     private static IOptions<DeploymentOptions> Reachable() =>
         Options.Create(new DeploymentOptions { ListeningUrls = "http://127.0.0.1:5080" });
 
     private AuditusSharedAiProviderReader Reader(ILlmSettingsRepository repository) =>
-        new(repository, _protector, Options.Create(new AdministrationOptions()), Reachable());
+        new(repository, _protector, Options.Create(new AdministrationOptions()), Reachable(), Owners(null));
 
     private static ILlmSettingsRepository Repository(List<LlmProviderSetting> providers, List<LlmModelSetting> models)
     {

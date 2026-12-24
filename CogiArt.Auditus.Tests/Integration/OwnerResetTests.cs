@@ -22,6 +22,8 @@ namespace CogiArt.Auditus.Tests.Integration;
 [TestFixture]
 public class OwnerResetTests
 {
+    private const string UnknownMark = "a value of a later version";
+
     private static readonly DateTime Now = new(2026, 12, 5, 9, 0, 0, DateTimeKind.Utc);
 
     [SetUp]
@@ -42,7 +44,7 @@ public class OwnerResetTests
         var reset = new OwnerReset(context);
         (await reset.OwnerExistsAsync(CancellationToken.None)).ShouldBeTrue();
 
-        (await reset.ResetAsync(Now, false, CancellationToken.None)).ShouldBeTrue();
+        (await reset.ResetAsync(Now, false, CancellationToken.None)).ShouldBe(OwnerResetOutcome.Removed);
 
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerAccounts.CountAsync()).ShouldBe(0);
@@ -66,7 +68,7 @@ public class OwnerResetTests
         }
 
         await using var context = TestDatabase.CreateContext();
-        (await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None)).ShouldBeFalse();
+        (await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None)).ShouldBe(OwnerResetOutcome.NoOwner);
 
         await using var check = TestDatabase.CreateContext();
         (await check.AuthThrottles.CountAsync()).ShouldBe(0);
@@ -168,6 +170,66 @@ public class OwnerResetTests
         ]);
         links[0].TokenHash.ShouldNotBeNull();
         links[0].ProtectedLinkKey.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task A_marked_owner_is_not_reset_and_nothing_changes()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        await SeedRecipientAsync();
+        await SeedAppLinksAsync(Link("waiting", AppLinkClientState.Waiting, codeHash: new string('b', 64)));
+        await MarkAsync();
+        await using var context = TestDatabase.CreateContext();
+        var reset = new OwnerReset(context);
+        (await reset.IsSignInElsewhereAsync(CancellationToken.None)).ShouldBeTrue();
+
+        (await reset.ResetAsync(Now, true, CancellationToken.None)).ShouldBe(OwnerResetOutcome.SignInElsewhere);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
+        (await check.OwnerSessions.CountAsync()).ShouldBe(1);
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(1);
+        (await check.AuthThrottles.CountAsync()).ShouldBe(1);
+        (await check.SignInEvents.CountAsync()).ShouldBe(0);
+        (await check.OwnerNotificationSettings.SingleAsync()).ChatId.ShouldNotBeNull();
+        (await check.Set<AppLinkClient>().CountAsync()).ShouldBe(1);
+    }
+
+    [TestCase(true, OwnerResetCommandLine.FailedExitCode)]
+    [TestCase(false, OwnerResetCommandLine.SucceededExitCode)]
+    public async Task The_command_line_leaves_a_marked_owner_and_the_setup_code_file(bool confirmed, int exitCode)
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        await MarkAsync();
+        var codeFile = Path.Combine(Path.GetTempPath(), $"auditus-reset-code-{Guid.NewGuid():N}.txt");
+        await File.WriteAllTextAsync(codeFile, "code");
+        try
+        {
+            List<string> args = [OwnerResetCommandLine.ResetSwitch];
+            if (confirmed)
+            {
+                args.Add(OwnerResetCommandLine.ConfirmSwitch);
+            }
+
+            args.Add(TestDatabase.ConnectionArgument);
+            args.Add($"--Auditus:Deployment:SetupCodePath={codeFile}");
+
+            (await OwnerResetCommandLine.RunAsync([.. args])).ShouldBe(exitCode);
+
+            File.Exists(codeFile).ShouldBeTrue();
+            await using var check = TestDatabase.CreateContext();
+            (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
+        }
+        finally
+        {
+            File.Delete(codeFile);
+        }
+    }
+
+    private static async Task MarkAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {UnknownMark}");
     }
 
     private static AppLinkClient Link(

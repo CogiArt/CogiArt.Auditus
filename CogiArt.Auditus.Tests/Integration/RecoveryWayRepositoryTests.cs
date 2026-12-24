@@ -110,7 +110,21 @@ public class RecoveryWayRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).RemoveAsync(passkey.Id, Now, session, await ActingSession.VersionAsync(), false, CancellationToken.None)).ShouldBe(PasskeyRemoval.Removed);
+            context.OwnerPasskeys.Add(new OwnerPasskey
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = SingleRowIds.OwnerAccount,
+                CredentialId = [200],
+                PublicKey = [200],
+                Label = "trusted passkey",
+                CreatedUtc = Now,
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerPasskeyRepository(context).RemoveAsync(passkey.Id, Now, session, await ActingSession.VersionAsync(), CancellationToken.None)).ShouldBe(PasskeyRemoval.Removed);
         }
 
         await using var check = TestDatabase.CreateContext();

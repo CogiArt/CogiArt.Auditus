@@ -7,7 +7,8 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 /// <summary>
 /// Self-committing access to the second factor of the owner (login design §7.1): the authenticator columns of <c>owner_account</c> and
 /// the rows of <c>owner_recovery_code</c>. Every use of a code is a conditional update, so a code or a time step is never accepted twice,
-/// also not by two parallel requests.
+/// also not by two parallel requests. While the own door of the owner is closed nothing here is written and the writing methods return
+/// false.
 /// </summary>
 public interface IOwnerSecondFactorRepository
 {

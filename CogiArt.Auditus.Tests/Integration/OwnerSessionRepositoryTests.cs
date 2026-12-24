@@ -148,25 +148,24 @@ public class OwnerSessionRepositoryTests
         await ShouldOpenNothingAsync(read);
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task A_sign_in_that_read_before_a_passkey_was_removed_opens_no_session(bool keepOneTrusted)
+    [Test]
+    public async Task A_sign_in_that_read_before_a_passkey_was_removed_opens_no_session()
     {
         var removed = NewPasskey(1);
         await InsertPasskeysAsync(removed, NewPasskey(2));
         var read = await ReadVersionAsync();
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).RemoveAsync(removed.Id, Now, await ActingSession.SeedAsync(Now), read, keepOneTrusted, CancellationToken.None))
+            (await new OwnerPasskeyRepository(context).RemoveAsync(removed.Id, Now, await ActingSession.SeedAsync(Now), read, CancellationToken.None))
                 .ShouldBe(PasskeyRemoval.Removed);
         }
 
         await ShouldOpenNothingAsync(read);
     }
 
-    [TestCase(false, PasskeyRemoval.NotFound)]
-    [TestCase(true, PasskeyRemoval.LastWayIn)]
-    public async Task A_removal_that_removes_nothing_leaves_the_version(bool keepOneTrusted, PasskeyRemoval expected)
+    [TestCase(PasskeyRemoval.NotFound)]
+    [TestCase(PasskeyRemoval.LastWayIn)]
+    public async Task A_removal_that_removes_nothing_leaves_the_version(PasskeyRemoval expected)
     {
         var only = NewPasskey(1);
         await InsertPasskeysAsync(only);
@@ -174,7 +173,7 @@ public class OwnerSessionRepositoryTests
         await using (var context = TestDatabase.CreateContext())
         {
             var id = expected == PasskeyRemoval.NotFound ? Guid.NewGuid() : only.Id;
-            (await new OwnerPasskeyRepository(context).RemoveAsync(id, Now, await ActingSession.SeedAsync(Now), read, keepOneTrusted, CancellationToken.None))
+            (await new OwnerPasskeyRepository(context).RemoveAsync(id, Now, await ActingSession.SeedAsync(Now), read, CancellationToken.None))
                 .ShouldBe(expected);
         }
 

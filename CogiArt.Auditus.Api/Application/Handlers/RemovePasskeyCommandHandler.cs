@@ -62,7 +62,7 @@ public sealed class RemovePasskeyCommandHandler(
         }
 
         var removal = await passkeys.RemoveAsync(
-            request.Id, now, request.SessionId, owner.CredentialVersion, keepOneTrusted, cancellationToken);
+            request.Id, now, request.SessionId, owner.CredentialVersion, cancellationToken);
         if (removal != PasskeyRemoval.Removed)
         {
             return new PasskeyOutcome(removal switch

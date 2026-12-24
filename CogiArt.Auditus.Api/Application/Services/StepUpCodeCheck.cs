@@ -15,12 +15,14 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// and the code's time step is stored atomically, so a code is used once. A refusal is logged by kind and written to the sign-in log; a
 /// success clears the brake of the session.
 /// </summary>
+/// <param name="owners">The owner row</param>
 /// <param name="secondFactor">Checks the code</param>
 /// <param name="factors">Stores the accepted step</param>
 /// <param name="throttle">The persistent brake</param>
 /// <param name="events">Writes the sign-in log</param>
 /// <param name="logger">Logs the outcome kind only</param>
 public sealed class StepUpCodeCheck(
+    IOwnerAccountRepository owners,
     OwnerSecondFactor secondFactor,
     IOwnerSecondFactorRepository factors,
     IAuthThrottleRepository throttle,

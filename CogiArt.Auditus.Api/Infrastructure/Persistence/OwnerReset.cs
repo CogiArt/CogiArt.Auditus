@@ -25,6 +25,10 @@ public sealed class OwnerReset(AuditusDbContext context)
     /// <param name="cancellationToken">Cancels the query</param>
     public Task<bool> OwnerExistsAsync(CancellationToken cancellationToken) => context.OwnerAccounts.AnyAsync(cancellationToken);
 
+    /// <summary>Whether another app handles the sign-in of this installation; changes nothing.</summary>
+    /// <param name="cancellationToken">Cancels the queries</param>
+    public Task<bool> IsSignInElsewhereAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+
     /// <summary>Removes the owner, lifts every lock, disconnects every connected app and logs the reset, in one transaction; on request
     /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
     /// told and drops its copy. The codes are deleted by a statement of their own: it waits for an exchange that holds a code, so the
@@ -32,8 +36,8 @@ public sealed class OwnerReset(AuditusDbContext context)
     /// <param name="occurredUtc">The time of the reset for the sign-in log</param>
     /// <param name="clearRecipient">True to remove the bot and the paired chat of the notifications too</param>
     /// <param name="cancellationToken">Cancels the statements</param>
-    /// <returns>Whether an owner existed before</returns>
-    public async Task<bool> ResetAsync(DateTime occurredUtc, bool clearRecipient, CancellationToken cancellationToken)
+    /// <returns>What happened</returns>
+    public async Task<OwnerResetOutcome> ResetAsync(DateTime occurredUtc, bool clearRecipient, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Database
@@ -64,6 +68,6 @@ public sealed class OwnerReset(AuditusDbContext context)
             """,
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return existed;
+        return existed ? OwnerResetOutcome.Removed : OwnerResetOutcome.NoOwner;
     }
 }

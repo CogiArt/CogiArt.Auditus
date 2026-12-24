@@ -91,7 +91,7 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
             .ExecuteUpdateAsync(setters => setters.SetProperty(passkey => passkey.Label, label), cancellationToken) == 1;
 
     public async Task<PasskeyRemoval> RemoveAsync(
-        Guid id, DateTime removedUtc, Guid keptSessionId, long readCredentialVersion, bool keepOneTrusted, CancellationToken cancellationToken)
+        Guid id, DateTime removedUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         if (!await context.LockForActingSessionAsync(keptSessionId, readCredentialVersion, removedUtc, cancellationToken))
@@ -103,7 +103,7 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
-        if (keepOneTrusted)
+        if (!await context.OwnerAccounts.AnyAsync(owner => owner.TotpEnrolledUtc != null, cancellationToken))
         {
             var othersTrusted = await context.OwnerPasskeys.AnyAsync(
                 passkey => passkey.Id != id && (passkey.UntrustedUntilUtc == null || passkey.UntrustedUntilUtc <= removedUtc),

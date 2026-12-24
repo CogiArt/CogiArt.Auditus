@@ -172,6 +172,27 @@ public class AppLinkSourceApiTests
     }
 
     [Test]
+    public async Task While_the_own_door_is_closed_nothing_new_is_linked_but_links_keep_working_and_can_be_ended()
+    {
+        await AddProviderAsync();
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        var linked = new AppLinkSourceClient(BareClients());
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var shared = $"{ClientsPath}/{grant.LinkId}/shared-settings";
+        await ExecuteAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
+
+        (await _client.PostAsync(CodesPath, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Content);
+        (await _client.DeleteAsync(shared)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.PostAsync(shared, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await _client.DeleteAsync($"{ClientsPath}/{grant.LinkId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await ExecuteAsync("UPDATE owner_account SET own_door_mark = NULL");
+        (await CreateCodeAsync()).ShouldNotBeNullOrEmpty();
+    }
+
+    [Test]
     public async Task Without_a_session_no_code_is_created_and_no_client_is_listed()
     {
         using var anonymous = _factory.CreateGuardedClient(allowAutoRedirect: false);

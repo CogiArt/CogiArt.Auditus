@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Tests.Architecture;
 using CogiArt.Common.Api.AppLink.Source;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Integration;
@@ -51,6 +52,25 @@ public class OwnerResetRaceTests
     [Test]
     public Task The_script_reset_and_signing_out_everywhere_both_finish_with_a_waiting_code() =>
         AssertBothFinishAsync(context => context.Database.ExecuteSqlRawAsync(ScriptResetSql()));
+
+    [Test]
+    public async Task The_script_reset_refuses_a_marked_owner_and_changes_nothing()
+    {
+        await SeedOwnerAsync();
+        await SeedWaitingCodeAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
+        }
+
+        await using var resetting = TestDatabase.CreateContext();
+        await Should.ThrowAsync<PostgresException>(() => resetting.Database.ExecuteSqlRawAsync(ScriptResetSql()));
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
+        (await check.Set<AppLinkClient>().CountAsync()).ShouldBe(1);
+        (await check.SignInEvents.CountAsync()).ShouldBe(0);
+    }
 
     private static async Task AssertBothFinishAsync(Func<AuditusDbContext, Task> reset)
     {

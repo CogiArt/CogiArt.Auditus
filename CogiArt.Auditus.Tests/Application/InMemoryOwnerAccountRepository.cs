@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
 
 namespace CogiArt.Auditus.Tests.Application;
 
@@ -32,6 +33,14 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
 
     internal Action? BeforeRehash { get; set; }
 
+    internal Action? BeforeCredentialWrite { get; set; }
+
+    internal bool RefusesWrite()
+    {
+        BeforeCredentialWrite?.Invoke();
+        return Owner is not null && !OwnDoor.IsOpen(Owner);
+    }
+
     public Task<OwnerAccount?> FindAsync(CancellationToken cancellationToken) => Task.FromResult(Copy(Owner));
 
     public Task<bool> TryAddAsync(OwnerAccount owner, CancellationToken cancellationToken) => TryAddAsync(owner, [], null, cancellationToken);
@@ -58,7 +67,7 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
     public Task<bool> SavePasswordAsync(
         string passwordHash, DateTime changedUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
-        if (Owner is null)
+        if (RefusesWrite() || Owner is null)
         {
             return Task.FromResult(false);
         }
@@ -77,7 +86,7 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
     public Task<bool> SavePasswordHashAsync(string verifiedPasswordHash, string passwordHash, CancellationToken cancellationToken)
     {
         BeforeRehash?.Invoke();
-        if (Owner is null || Owner.PasswordHash != verifiedPasswordHash)
+        if (RefusesWrite() || Owner is null || Owner.PasswordHash != verifiedPasswordHash)
         {
             return Task.FromResult(false);
         }
@@ -94,6 +103,7 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
         CreatedUtc = owner.CreatedUtc,
         PasswordChangedUtc = owner.PasswordChangedUtc,
         CredentialVersion = owner.CredentialVersion,
+        OwnDoorMark = owner.OwnDoorMark,
         ProtectedTotpSecret = owner.ProtectedTotpSecret,
         TotpLastStep = owner.TotpLastStep,
         TotpEnrolledUtc = owner.TotpEnrolledUtc,

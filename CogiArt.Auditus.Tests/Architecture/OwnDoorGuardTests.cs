@@ -1,0 +1,155 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Text.RegularExpressions;
+using CogiArt.Auditus.Api.Domain.Services;
+using Shouldly;
+
+namespace CogiArt.Auditus.Tests.Architecture;
+
+/// <summary>
+/// No way checks a password, an authenticator code or a recovery code without asking <see cref="OwnDoor"/> first. One scan takes every
+/// source file that uses the password hasher or a code check: it must ask, and ask before its first check. A second test starts from the
+/// commands: every command that carries a password or a code has a handler that asks, unless it is on the list of secrets that are not
+/// the owner's sign-in. Comments and XML documentation are ignored. Not caught: a check that reaches the stored hash or secret without
+/// any of the named types, a second method of an asking file that does not ask itself, and the order of a check made through a field
+/// named other than <c>hasher</c>, <c>secondFactor</c> or <c>check</c>.
+/// </summary>
+[TestFixture]
+public partial class OwnDoorGuardTests
+{
+    private const string IndicatorLine = "RELEASE_COMMANDS=owner-mark";
+    private const string AppConf = "app.conf";
+    private const string CommandSuffix = "Command";
+
+    private static readonly string[] Primitives =
+    [
+        "IOwnerPasswordHasher.cs", "AspNetOwnerPasswordHasher.cs", "OwnerSecondFactor.cs", "StepUpCodeCheck.cs", "Program.cs",
+    ];
+
+    private static readonly HashSet<string> SecretProperties = new(StringComparer.Ordinal)
+    {
+        "Password", "CurrentPassword", "NewPassword", "TotpCode", "RecoveryCode", "CurrentCode", "Code", "SetupCode",
+    };
+
+    private static readonly Dictionary<string, string> OtherSecrets = new(StringComparer.Ordinal)
+    {
+        ["ChangeSourceAccountPasswordCommand"] = "the password of a mailbox",
+        ["SubmitTelegramCodeCommand"] = "the sign-in code of Telegram",
+        ["SubmitTelegramPasswordCommand"] = "the password of a Telegram account",
+    };
+
+    [GeneratedRegex(@"\b(IOwnerPasswordHasher|OwnerSecondFactor|StepUpCodeCheck)\b|\bPasswordHasher<|\bTotp\s*\.\s*Match\b")]
+    private static partial Regex CredentialType();
+
+    [GeneratedRegex(@"\b(hasher|secondFactor|check)\s*\.\s*\w+\s*\(|\bOwnerSecondFactor\s*\.\s*\w+\s*\(|\bTotp\s*\.\s*Match\s*\(")]
+    private static partial Regex CredentialCall();
+
+    [GeneratedRegex(@"\bOwnDoor\s*\.\s*(IsOpen|AllowsSetup)\s*\(")]
+    private static partial Regex Question();
+
+    [GeneratedRegex(@"/\*[\s\S]*?\*/|^[ \t]*//[^\r\n]*", RegexOptions.Multiline)]
+    private static partial Regex Comment();
+
+    [Test]
+    public void Every_file_that_checks_a_credential_asks_the_own_door_first()
+    {
+        var files = RepositoryPaths.ApiSourceFiles()
+            .Where(path => !Primitives.Contains(Path.GetFileName(path)))
+            .Where(path => CredentialType().IsMatch(Code(path)))
+            .ToList();
+
+        var offenders = files.Where(path => !AsksFirst(Code(path))).Select(RepositoryPaths.Relative).ToList();
+
+        files.ShouldNotBeEmpty();
+        offenders.ShouldBeEmpty(
+            "These files check a password or a code without asking OwnDoor first. Ask OwnDoor.IsOpen (or AllowsSetup for a setup step) "
+            + "before anything is counted, checked or stored.");
+    }
+
+    [Test]
+    public void Every_command_with_a_password_or_code_has_a_handler_that_asks_the_own_door()
+    {
+        var commands = typeof(OwnDoor).Assembly.GetTypes()
+            .Where(type => type.Name.EndsWith(CommandSuffix, StringComparison.Ordinal))
+            .Where(type => type.GetProperties().Any(property =>
+                property.PropertyType == typeof(string) && SecretProperties.Contains(property.Name)))
+            .Select(type => type.Name)
+            .ToList();
+        var handlers = RepositoryPaths.ApiSourceFiles().ToLookup(path => Path.GetFileName(path), StringComparer.Ordinal);
+
+        var offenders = commands
+            .Where(command => !OtherSecrets.ContainsKey(command))
+            .Where(command => !handlers[command + "Handler.cs"].Any(path => Question().IsMatch(Code(path))))
+            .ToList();
+
+        commands.ShouldContain("LoginOwnerCommand");
+        commands.ShouldContain("StepUpOwnerCommand");
+        offenders.ShouldBeEmpty(
+            "The handlers of these commands do not ask OwnDoor. If the secret is not the owner's sign-in, add the command with a reason "
+            + "to OtherSecrets in OwnDoorGuardTests.");
+    }
+
+    [Test]
+    public void The_sign_in_of_the_common_library_is_not_used() =>
+        RepositoryPaths.ApiSourceFiles()
+            .Where(path => Code(path).Contains("CogiArt.Common.Api.Auth", StringComparison.Ordinal))
+            .Select(RepositoryPaths.Relative)
+            .ShouldBeEmpty("A second sign-in would not ask OwnDoor.");
+
+    [Test]
+    public void The_passkey_ways_do_not_ask_the_own_door()
+    {
+        var asking = RepositoryPaths.ApiSourceFiles()
+            .Where(path => Path.GetFileName(path) is "CompletePasskeySignInCommandHandler.cs" or "PasskeyStepUpCommandHandler.cs")
+            .Where(path => Question().IsMatch(Code(path)))
+            .ToList();
+
+        asking.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void The_guard_reports_a_new_call_site_and_ignores_documentation()
+    {
+        AsksFirst("class A(IOwnerPasswordHasher hasher) { void B() => hasher.Verify(x, y); }").ShouldBeFalse();
+        AsksFirst("class A(IOwnerPasswordHasher hasher) { void B() { hasher.Verify(x, y); OwnDoor.IsOpen(o); } }").ShouldBeFalse();
+        AsksFirst("class A(IOwnerPasswordHasher hasher) { void B() { OwnDoor.IsOpen(o); hasher.Verify(x, y); } }").ShouldBeTrue();
+        AsksFirst(WithoutComments("/// OwnDoor.IsOpen(o)\nclass A { void B() => hasher.Verify(x, y); }")).ShouldBeFalse();
+    }
+
+    [Test]
+    public void The_release_names_the_mark_among_its_commands() =>
+        File.ReadAllLines(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", AppConf)).ShouldContain(IndicatorLine);
+
+    [TestCase("build-release.sh")]
+    [TestCase("windows/build-windows-bundle.ps1")]
+    public void The_delivered_build_carries_the_app_configuration(string script)
+    {
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", script));
+
+        text.ShouldContain(AppConf);
+        text.ShouldNotContain("own-door-mark");
+    }
+
+    [Test]
+    public void Every_source_of_link_codes_asks_the_own_door()
+    {
+        var sources = RepositoryPaths.ApiSourceFiles()
+            .Where(path => Regex.IsMatch(Code(path), @"class\s+\w+[\s\S]*?:\s*ISharedAiProviderReader\b"))
+            .ToList();
+
+        sources.ShouldNotBeEmpty();
+        sources.Where(path => !Code(path).Contains("OwnDoor.IsOpen(", StringComparison.Ordinal)).Select(RepositoryPaths.Relative)
+            .ShouldBeEmpty("A new link code gives another app access, so its source asks OwnDoor.");
+    }
+
+    private static bool AsksFirst(string code)
+    {
+        var question = Question().Match(code);
+        var call = CredentialCall().Match(code);
+        return question.Success && (!call.Success || question.Index < call.Index);
+    }
+
+    private static string Code(string path) => WithoutComments(File.ReadAllText(path));
+
+    private static string WithoutComments(string source) => Comment().Replace(source, string.Empty);
+}

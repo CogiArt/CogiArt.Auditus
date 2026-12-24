@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using Npgsql;
@@ -84,8 +85,8 @@ public static class OwnerResetCommandLine
             }
 
             var clearRecipient = IsClearRecipient(args);
-            var existed = await reset.ResetAsync(TimeProvider.System.GetUtcNow().UtcDateTime, clearRecipient, CancellationToken.None);
-            Console.WriteLine(existed ? "The owner was removed and every lock lifted." : "No owner existed; every lock was lifted.");
+            var outcome = await reset.ResetAsync(TimeProvider.System.GetUtcNow().UtcDateTime, clearRecipient, CancellationToken.None);
+            Console.WriteLine(outcome == OwnerResetOutcome.Removed ? "The owner was removed and every lock lifted." : "No owner existed; every lock was lifted.");
             Console.WriteLine(clearRecipient
                 ? "The notification recipient was removed; pair your own bot and chat again after the setup."
                 : $"The notification recipient was kept ({ClearRecipientSwitch} removes it).");

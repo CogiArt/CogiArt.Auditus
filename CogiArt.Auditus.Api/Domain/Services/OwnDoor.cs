@@ -1,0 +1,34 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
+using CogiArt.Auditus.Api.Domain.Models;
+
+namespace CogiArt.Auditus.Api.Domain.Services;
+
+/// <summary>
+/// The one place that answers whether the own door of the installation is open: the ways with password, authenticator code and recovery
+/// code, the changes to them and the first setup. Every one of them asks here before it checks or stores anything. The mark is read with
+/// the owner row: no value means open, any value (also an unknown one) means closed, and a row that cannot be read ends the request.
+/// A write of a credential carries <see cref="OpenRow"/> in the statement that writes or locks the owner row, so a mark set after the
+/// row was read still stops it. Passkeys are not part of the own door.
+/// </summary>
+public static class OwnDoor
+{
+    /// <summary>The one condition for an open door, for a query on the owner row.</summary>
+    public static readonly Expression<Func<OwnerAccount, bool>> OpenRow = owner => owner.OwnDoorMark == null;
+
+    private static readonly Func<OwnerAccount, bool> OpenRowInMemory = OpenRow.Compile();
+
+    /// <param name="owner">The stored owner row</param>
+    public static bool IsOpen(OwnerAccount owner) => OpenRowInMemory(owner);
+
+    /// <summary>Whether the authenticator app is a way in, so that the last trusted passkey may go: only with the app set up on a row
+    /// whose door is open.</summary>
+    /// <param name="owner">The stored owner row; null when none exists</param>
+    public static bool AppIsWayIn([NotNullWhen(true)] OwnerAccount? owner) => owner is not null && IsOpen(owner) && owner.HasTotp;
+
+    /// <summary>The first setup is possible only while there is no owner row, so never once a row carries the mark.</summary>
+    /// <param name="owner">The stored owner row; null when none exists</param>
+    public static bool AllowsSetup([NotNullWhen(false)] OwnerAccount? owner) => owner is null;
+}
