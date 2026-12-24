@@ -442,11 +442,43 @@ public class OwnerMoveTests
         (await UsedAsync()).ShouldContain((old, OwnerMoveEnd.Aborted));
     }
 
-    [TestCase(true, true)]
-    [TestCase(true, false)]
-    [TestCase(false, true)]
-    [TestCase(false, false)]
-    public async Task With_an_open_door_or_no_owner_an_unused_or_unreadable_number_takes_the_whole_way(bool ownerExists, bool readable)
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.MoveRunning)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    [TestCase(UnknownMark)]
+    public async Task A_marker_file_without_a_number_is_refused_until_a_fresh_number_stands_there(string? mark)
+    {
+        var stored = mark is null ? (Guid?)null : Guid.NewGuid();
+        await OwnerMoveMark.SetAsync(mark, stored);
+        var before = await ReadOwnerAsync();
+        var asked = false;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerMove(context).TakeBackAsync(
+                MoveMarker.Invalid, () => asked = true, Later, CancellationToken.None)).ShouldBe(OwnerMoveBack.MarkerUnreadable);
+        }
+
+        asked.ShouldBeFalse();
+        var after = await ReadOwnerAsync();
+        (after.OwnDoorMark, after.MoveNumber, after.CredentialVersion).ShouldBe((before.OwnDoorMark, before.MoveNumber, before.CredentialVersion));
+        (await UsedAsync()).ShouldBeEmpty();
+
+        var fresh = Guid.NewGuid();
+        (await TakeBackAsync(MoveMarker.Of(fresh))).ShouldBe(OwnerMoveBack.Done);
+        (await UsedAsync()).Select(used => used.Number).ShouldBe(new[] { stored, fresh }.OfType<Guid>(), ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task A_marker_file_without_a_number_is_refused_without_an_owner_too()
+    {
+        await TestDatabase.RemoveOwnerAsync();
+
+        (await TakeBackAsync(MoveMarker.Invalid)).ShouldBe(OwnerMoveBack.MarkerUnreadable);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task With_an_open_door_or_no_owner_an_unused_number_takes_the_whole_way(bool ownerExists)
     {
         if (!ownerExists)
         {
@@ -455,11 +487,11 @@ public class OwnerMoveTests
 
         var number = Guid.NewGuid();
 
-        (await TakeBackAsync(readable ? MoveMarker.Of(number) : MoveMarker.Invalid)).ShouldBe(OwnerMoveBack.Done);
+        (await TakeBackAsync(MoveMarker.Of(number))).ShouldBe(OwnerMoveBack.Done);
 
         await using var context = TestDatabase.CreateContext();
         (await context.OwnerAccounts.CountAsync()).ShouldBe(0);
-        (await context.OwnerMovesUsed.AnyAsync(used => used.Number == number)).ShouldBe(readable);
+        (await context.OwnerMovesUsed.AnyAsync(used => used.Number == number)).ShouldBeTrue();
     }
 
     [Test]

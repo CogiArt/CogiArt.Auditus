@@ -4,6 +4,8 @@ using System.Net;
 using System.Net.Http.Json;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +21,7 @@ namespace CogiArt.Auditus.Tests.Api;
 public class SignInAtHouseStartApiTests
 {
     private const string Password = "start-check-api-password-3c8b";
+    private const string NewPassword = "start-check-api-password-7e1f";
     private const string SetupPath = "/api/session/setup";
     private const string LoginPath = "/api/session/login";
 
@@ -79,6 +82,34 @@ public class SignInAtHouseStartApiTests
         using var again = Start();
         using var second = again.CreateGuardedClient();
         (await ActingSession.VersionAsync()).ShouldBe(version);
+    }
+
+    [Test]
+    public async Task An_older_database_taken_back_is_not_handed_over_while_the_file_is_still_there()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
+        {
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var number = Guid.NewGuid();
+        await File.WriteAllTextAsync(_marker, $"{number}\n");
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerMove(context).TakeBackAsync(MoveMarkerReader.Read(_marker), () => true, DateTime.UtcNow, CancellationToken.None))
+                .ShouldBe(OwnerMoveBack.Done);
+        }
+
+        using var factory = Start();
+        using var client = factory.CreateGuardedClient();
+        (await client.PostAsJsonAsync(SetupPath, new { password = NewPassword })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var restarted = Start();
+        using var again = restarted.CreateGuardedClient();
+        (await again.PostAsJsonAsync(LoginPath, new { password = NewPassword })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerAccounts.AsNoTracking().SingleAsync()).OwnDoorMark.ShouldBeNull();
     }
 
     private AuditusApiFactory Start() => new(services => services.AddScoped(
