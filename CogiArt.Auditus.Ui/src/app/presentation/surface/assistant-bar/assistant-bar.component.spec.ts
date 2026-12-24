@@ -184,6 +184,7 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('a page part that cannot be loaded', () => {
+    const ORIGIN = 'https://app.example.com';
     const assign = vi.fn();
     const missingPart = (): void =>
       TestBed.runInInjectionContext(() =>
@@ -198,7 +199,7 @@ describe('AssistantBarComponent', () => {
         providers: [
           {
             provide: KC_PAGE_LOADER,
-            useValue: { origin: location.origin, baseUri: `${location.origin}/`, assign, reachable: async () => true },
+            useValue: { origin: ORIGIN, baseUri: `${ORIGIN}/`, assign, reachable: async () => true },
           },
         ],
       });
@@ -226,7 +227,7 @@ describe('AssistantBarComponent', () => {
 
       missingPart();
 
-      await vi.waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(`${location.origin}/notes`));
+      await vi.waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(`${ORIGIN}/notes`));
       expect(notice()).toBeNull();
     });
   });
