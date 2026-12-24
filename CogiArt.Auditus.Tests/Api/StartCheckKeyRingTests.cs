@@ -1,7 +1,9 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Security.Cryptography;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Auditus.Api.Application.Constants;
+using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
@@ -15,7 +17,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// <summary>
 /// The key ring around a first start in the server mode (certificate, empty key ring) that the library's start check refuses for a reason
 /// outside the key ring (a resolved host filter that allows every host): what the refused start leaves in the folder, what
-/// <c>--check-key-ring</c> answers before and after it, the next start, and an exchange of the certificate in between.
+/// <c>--check-key-ring</c> answers before and after it, the next start, and an exchange of the certificate in between. And an established
+/// installation, with a value stored under its key, that is started once with a wrong certificate and then gets the old one back.
 /// </summary>
 [TestFixture]
 [NonParallelizable]
@@ -28,6 +31,7 @@ public class StartCheckKeyRingTests
     private const string KeyFilePattern = "key-*.xml";
     private const string EncryptedSecretElement = "<encryptedSecret";
     private const string PlainSecretElement = "<masterKey";
+    private const string StoredSecret = "stored mailbox password";
 
     private string _folder = null!;
     private string _keyRing = null!;
@@ -113,6 +117,32 @@ public class StartCheckKeyRingTests
         (await CheckAsync(exchanged)).ShouldBe((KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode));
     }
 
+    [Test]
+    public async Task An_established_server_reads_its_secrets_again_once_only_the_stray_key_is_moved_beside_the_ring()
+    {
+        var stored = StartAndProtect(_settings, StoredSecret);
+        var older = KeyFiles().ShouldHaveSingleItem();
+        var wrong = SettingsWithNewCertificate(Path.Combine(_folder, "wrong"));
+
+        Should.Throw<Exception>(() => StartAccepted(wrong)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
+        var stray = KeyFiles().Where(file => file != older).ToList().ShouldHaveSingleItem();
+
+        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.No, KeyRingCheckCommandLine.FailedExitCode));
+        Should.Throw<Exception>(() => StartAccepted(_settings)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
+        var further = KeyFiles().Where(file => file != older && file != stray).ToList().ShouldHaveSingleItem();
+
+        var aside = Directory.CreateDirectory(Path.Combine(_folder, "aside")).FullName;
+        File.Move(stray, Path.Combine(aside, Path.GetFileName(stray)));
+
+        StartAndUnprotect(_settings, stored).ShouldBe(StoredSecret);
+        KeyFiles().ShouldBe(new[] { older, further }.Order(StringComparer.Ordinal).ToList());
+        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode));
+
+        File.Move(older, Path.Combine(aside, Path.GetFileName(older)));
+
+        Should.Throw<CryptographicException>(() => StartAndUnprotect(_settings, stored));
+    }
+
     private static Dictionary<string, string?> SettingsWithNewCertificate(string folder) =>
         InternetModeApiTests.InternetSettings(Path.Combine(folder, SetupCodeRules.FileName), ProxyNetwork);
 
@@ -131,6 +161,20 @@ public class StartCheckKeyRingTests
     {
         using var factory = new AuditusApiFactory(keyRingPath: _keyRing, settings: settings);
         using var client = factory.CreateClient();
+    }
+
+    private string StartAndProtect(IReadOnlyDictionary<string, string?> settings, string plainText)
+    {
+        using var factory = new AuditusApiFactory(keyRingPath: _keyRing, settings: settings);
+        using var client = factory.CreateClient();
+        return factory.Services.GetRequiredService<ISecretProtector>().Protect(plainText);
+    }
+
+    private string StartAndUnprotect(IReadOnlyDictionary<string, string?> settings, string protectedText)
+    {
+        using var factory = new AuditusApiFactory(keyRingPath: _keyRing, settings: settings);
+        using var client = factory.CreateClient();
+        return factory.Services.GetRequiredService<ISecretProtector>().Unprotect(protectedText);
     }
 
     private async Task<(string Answer, int Code)> CheckAsync(IReadOnlyDictionary<string, string?> settings)
