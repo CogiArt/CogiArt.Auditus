@@ -158,9 +158,6 @@ either.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
 - A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
   refused: fix the cause and restart the services so the installed release writes its first key, or remove `/opt/auditus/current`.
-  If the certificate is exchanged after a refused first start has written a key, the check answers `no`; while Auditus has never
-  started successfully on this server, move every `key-*.xml` out of `/var/lib/auditus/keyring` into a folder beside it (delete
-  nothing) and restart `auditus-api`.
 
 Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
@@ -371,6 +368,18 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
 does not check the period), PKCS#12 with a random password, and writes path and password into `auditus.env`. It never replaces an
 existing certificate: a new one would leave every stored secret (mailbox passwords, provider keys, authenticator) unreadable.
 Auditus does not start in the internet mode without it, or with a key in the key ring folder that no certificate protects.
+
+**After a start with a wrong certificate.** Such a start is refused, but it can leave a key encrypted with the wrong certificate in
+`/var/lib/auditus/keyring`. What to do depends on whether Auditus ever started successfully on this server. In both cases delete
+nothing.
+
+- **Never started successfully** (nothing is stored yet): move every `key-*.xml` into a folder beside the ring and restart
+  `auditus-api`.
+- **Established server** (Auditus ran, stored values exist): put the old certificate and its password line back and move **only** the
+  key file written while the wrong certificate was configured (go by the file time) into a folder beside the ring, then restart
+  `auditus-api`. With the old certificate back the start stays refused until that file is moved; a start tried before that writes one
+  more key, under the old certificate, which stays where it is. **Never move the older key files: without them the stored mailbox
+  passwords and AI keys cannot be read any more.**
 
 ## Measuring speech
 
