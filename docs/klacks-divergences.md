@@ -615,6 +615,8 @@ exactly this path pass without `X-Auditus-Request`.
 - **Not switched on:** `AppLink.SignInOnlyEnabled`.
 - **No migration:** the tables of the areas `Mcp` and `AppLinkSource` are unchanged.
 - **Outbound HTTP:** one new type-only file in the guard list (`SignInLinkedServiceCollectionExtensions.cs`).
+- **One more hosted service of the library:** `KcInstanceSecretPublisher`. It writes only when the app maps the instance proof
+  (`MapCogiArtCommonInstanceProof`) and never in the server mode; Auditus does not map it, so there is no `GET api/instance/ping`.
 
 ### Server mode (2026-12-24, pin a104c33)
 
