@@ -56,8 +56,12 @@ a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends th
 session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. No release
 opens such a session yet, so the check refuses today.
 
-On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
-read, the API does not start. The file is
+On Linux the start also reads `/etc/auditus/sign-in-at-house`, one line with the number of a move, and brings the database to it. With an
+open own door, or while the move with this number runs, the start hands the sign-in over: password, authenticator and recovery codes are
+emptied, every session ends and the mark becomes `at-house` (a database restored from an older backup). A number in `owner_move_used`
+(aborted or taken back) is only reported. The API does not start when the file cannot be read or names no number while the own door is
+open or no owner exists, when it names a number and no owner exists, or when the hand-over fails. With a closed own door and a missing,
+damaged or other file it starts closed and logs a warning. The file is
 readable for the service and writable only by root. Windows has no such file yet. While it exists,
 `auditus-install-release` switches only to a release that lists `owner-mark`.
 

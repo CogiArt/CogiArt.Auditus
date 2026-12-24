@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
 
 namespace CogiArt.Auditus.Api.Application.Services;
 
@@ -24,16 +25,69 @@ public sealed class SignInAtHouseStartCheck(
     public const string UnreadableProblem =
         "The marker file that says whether another app handles the sign-in exists but cannot be read or names no move, and the stored data does not close the own sign-in. This version does not start: restore the file, or take the sign-in back on the server.";
 
-    /// <exception cref="InvalidOperationException">The marker file exists and the stored data does not agree with it</exception>
+    /// <exception cref="InvalidOperationException">The marker file exists and the own door would be open all the same</exception>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        if (MoveMarkerReader.Read(markerPath).State == MoveMarkerState.Absent
-            || (await move.ReadStateAsync(cancellationToken)).Phase != OwnerMovePhase.None)
+        if (markerPath is null)
         {
             return;
         }
 
-        logger.LogWarning("The marker file and the stored data do not agree at {Moment}", time.GetUtcNow());
-        throw new InvalidOperationException(NotHandedOverProblem);
+        var marker = MoveMarkerReader.Read(markerPath);
+        var state = await move.ReadStateAsync(cancellationToken);
+        switch (state.Phase)
+        {
+            case OwnerMovePhase.None:
+                await StartFromOpenDoorAsync(marker, cancellationToken);
+                break;
+            case OwnerMovePhase.Running when marker.Number is { } named && named == state.Number:
+                await HandOverAsync(named, cancellationToken);
+                break;
+            case OwnerMovePhase.Running:
+                logger.LogWarning(
+                    "The sign-in is being moved to another app and stays closed; the marker file is {MarkerState} and does not name this move",
+                    marker.State);
+                break;
+            case OwnerMovePhase.Moved when marker.Number != state.Number:
+                logger.LogWarning(
+                    "Another app handles the sign-in, but the marker file is {MarkerState} and does not name this move", marker.State);
+                break;
+            case OwnerMovePhase.Moved:
+                break;
+            default:
+                logger.LogWarning("The own sign-in is closed by a mark this version does not know; the marker file is {MarkerState}", marker.State);
+                break;
+        }
+    }
+
+    private async Task StartFromOpenDoorAsync(MoveMarker marker, CancellationToken cancellationToken)
+    {
+        if (marker.State == MoveMarkerState.Absent)
+        {
+            return;
+        }
+
+        if (marker.Number is not { } named)
+        {
+            throw new InvalidOperationException(UnreadableProblem);
+        }
+
+        if (await move.IsUsedAsync(named, cancellationToken))
+        {
+            logger.LogWarning("The marker file names a move that was ended or taken back; it is ignored and can be deleted");
+            return;
+        }
+
+        await HandOverAsync(named, cancellationToken);
+    }
+
+    private async Task HandOverAsync(Guid number, CancellationToken cancellationToken)
+    {
+        if (!await move.CatchUpAsync(number, time.GetUtcNow().UtcDateTime, cancellationToken))
+        {
+            throw new InvalidOperationException(NotHandedOverProblem);
+        }
+
+        logger.LogWarning("The marker file names a move the stored data did not know as done; the sign-in was handed over now");
     }
 }
