@@ -314,6 +314,8 @@ eigenen Server hinter einem Reverse Proxy (HTTPS) gibt es den Internet-Modus. Es
   angemeldetes `gh`. Caddy erreicht Auditus über einen Unix-Socket, deshalb gibt es dort kein `TrustedProxyNetwork`. Alle Schritte,
   Sicherungen und das Zurückrollen stehen in [`docs/deployment.md`](docs/deployment.md). Ein älterer Server braucht nach einem
   Update von `deploy/` einmal `bash deploy/server-setup.sh <host>`; das Skript überschreibt kein Geheimnis.
+  **Achtung:** Es hält aber Docker und containerd an und schaltet sie ab, erneuert Units und Pakete und überschreibt die ganze
+  Caddyfile. Sichere die Caddyfile vorher und trage eigene Änderungen danach wieder ein.
 - **Docker (für Firmen):** Auditus und Caddy in Containern hinter einem eigenen Proxy-Netz, mit der Konfiguration unten.
 
 Der Internet-Modus ist noch nicht für die Öffentlichkeit freigegeben:

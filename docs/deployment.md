@@ -104,6 +104,8 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
    set up already, not running (`systemctl status auditus-api`), or needs a restart (after `auditus-reset-owner`).
    **Servers prepared before 2026-12-06:** run `bash deploy/server-setup.sh <host>` once more (it never overwrites a secret); it
    installs `auditus-setup-link` and the `auditus-install-release` that calls it.
+   **Warning:** `server-setup.sh` stops and disables Docker and containerd, renews units and packages and
+   overwrites the whole Caddyfile: back the Caddyfile up first and enter your own changes again afterwards.
    A restart of Auditus before the setup (a reboot, another deploy) **keeps** the code: the start reuses the code still in the file
    (and sets the file back to 0600), so the link from the installation stays valid until the setup is done, for at most **7 days**
    (`SetupCodeRules.MaxAgeDays`). The age counts from the file's last write time, which Auditus sets when it writes a new code and
@@ -178,6 +180,8 @@ the pre-deploy dump for that (see "Restore").
   helper.
   **Servers whose `auditus-install-release` is older than 2026-12-07** do not write the Signal lines (the helper stays off):
   run `bash deploy/server-setup.sh <host>` once more, as for the setup link.
+  **Warning:** `server-setup.sh` stops and disables Docker and containerd, renews units and packages and
+  overwrites the whole Caddyfile: back the Caddyfile up first and enter your own changes again afterwards.
   The pin also names `sums-sha256` (the SHA-256 of `SHA256SUMS` of that release); `deploy.ps1` and `build-release.sh` ignore it,
   Auditus uses it for «Hilfsprogramm einspielen». The server sets `Helpers__Signal__Path`, so the command is not offered there; the
   server stays on the pinned helper of its release.
