@@ -6,6 +6,7 @@
  * All names come from the repo files written by rename.ps1 (rename-stamp.json, legacy-names.json) and the copies placed by the tool
  * (frozen.json, concept-words.json); no product name is written into this spec.
  * Scanned files: directory recursion from the repo root (no git); skipped: rename/**, folders containing .git, symbolic links, build and test output folders, *.log, binary (NUL in the first 8 KB), files over 5 MB, lock files, build folders.
+ * Also skipped: CogiArt.Auditus.Api/wwwroot/, generated and git-ignored UI build output (minification hides the allowed concept identifiers); its sources are still scanned.
  * Keep semantics follow the rename tool: paths (glob, / separators, ** any depth) keep whole files; paths + lineRegex keep matching lines;
  * paths + tokenRegex mask matching spans; without paths the regex applies to all files.
  * @param REPO_ROOT - Folder containing .git, found by walking up from this spec
@@ -47,7 +48,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_REPORTED_LINES = 100;
 const MAX_LINE_EXCERPT = 140;
 const SKIPPED_FOLDERS = ['.git', 'node_modules', 'bin', 'obj', 'dist', 'target', '.angular', 'testresults', 'artifacts', 'coverage', '.vs'];
-const IGNORED_PATH_PREFIXES: string[] = [];
+const IGNORED_PATH_PREFIXES: string[] = ['CogiArt.Auditus.Api/wwwroot/'];
 const IGNORED_FILE_SUFFIXES = ['.log'];
 const SKIPPED_FILE_NAMES = ['package-lock.json', 'pnpm-lock.yaml', 'cargo.lock'];
 const QUOTE_CHARACTERS = ['"', "'", '`'];
