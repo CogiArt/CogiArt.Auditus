@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using Shouldly;
@@ -18,6 +19,25 @@ public class OwnDoorTests
     [TestCase(" ")]
     public void Any_stored_value_closes_the_door(string mark) =>
         OwnDoor.IsOpen(new OwnerAccount { OwnDoorMark = mark }).ShouldBeFalse();
+
+    [TestCase(null, true, true)]
+    [TestCase(OwnDoorMarks.MoveRunning, false, false)]
+    [TestCase(OwnDoorMarks.AtHouse, false, true)]
+    [TestCase("a value this version does not know", false, true)]
+    public void A_running_move_opens_no_session_and_every_other_mark_only_one_of_a_passkey(string? mark, bool byPassword, bool byPasskey)
+    {
+        var owner = new OwnerAccount { OwnDoorMark = mark };
+
+        OwnDoor.AllowsNewSession(owner, byPasskey: false).ShouldBe(byPassword);
+        OwnDoor.AllowsNewSession(owner, byPasskey: true).ShouldBe(byPasskey);
+    }
+
+    [TestCase(null, false)]
+    [TestCase(OwnDoorMarks.MoveRunning, true)]
+    [TestCase(OwnDoorMarks.AtHouse, false)]
+    [TestCase("Move-Running", false)]
+    public void Only_the_mark_of_a_running_move_says_that_one_runs(string? mark, bool moving) =>
+        OwnDoor.IsMoving(new OwnerAccount { OwnDoorMark = mark }).ShouldBe(moving);
 
     [Test]
     public void The_app_is_a_way_in_only_with_the_app_set_up_and_an_open_door()

@@ -851,6 +851,35 @@ public class PasskeyApiTests
         (await check.OwnerPasskeys.CountAsync()).ShouldBe(1);
     }
 
+    [Test]
+    public async Task While_a_move_runs_no_passkey_signs_in_and_none_is_added_or_removed()
+    {
+        var factory = await InternetFactoryAsync();
+        using var passkey = await RegisterAsync(factory);
+        using var phone = PublicClient(factory);
+        (await PasskeySignInAsync(phone, passkey)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var id = JsonDocument.Parse(await phone.GetStringAsync(PasskeysPath)).RootElement.EnumerateArray().Single().GetProperty("id").GetGuid();
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, Guid.NewGuid());
+        await using var check = TestDatabase.CreateContext();
+        var signCount = (await check.OwnerPasskeys.AsNoTracking().SingleAsync()).SignCount;
+        var sessions = await check.OwnerSessions.CountAsync();
+        var throttles = await check.AuthThrottles.CountAsync();
+        var events = await check.SignInEvents.CountAsync();
+
+        using var tablet = PublicClient(factory);
+        (await PasskeySignInAsync(tablet, passkey)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await phone.PostAsync(RegistrationOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await phone.DeleteAsync($"{PasskeysPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        (await check.OwnerPasskeys.AsNoTracking().SingleAsync()).SignCount.ShouldBe(signCount);
+        (await check.OwnerSessions.CountAsync()).ShouldBe(sessions);
+        (await check.AuthThrottles.CountAsync()).ShouldBe(throttles);
+        (await check.SignInEvents.CountAsync()).ShouldBe(events);
+
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, Guid.NewGuid());
+        (await PasskeySignInAsync(tablet, passkey)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
     private async Task<AuditusApiFactory> InternetFactoryAsync()
     {
         using (var local = new AuditusApiFactory())

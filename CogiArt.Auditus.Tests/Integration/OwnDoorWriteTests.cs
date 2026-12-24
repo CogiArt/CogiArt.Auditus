@@ -232,6 +232,73 @@ public class OwnDoorWriteTests
         (await context.OwnerSessions.CountAsync()).ShouldBe(added ? before + 1 : before);
     }
 
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task A_move_that_began_after_the_row_was_read_opens_no_passkey_session(string mark, bool added)
+    {
+        var read = await ActingSession.VersionAsync();
+        await OwnerMoveMark.SetAsync(mark, Guid.NewGuid());
+        await using var context = TestDatabase.CreateContext();
+        var before = await context.OwnerSessions.CountAsync();
+        var session = new OwnerSession
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = SingleRowIds.OwnerAccount,
+            TokenHash = OwnerSessionTokens.New().Hash,
+            AuthMethod = OwnerAuthMethod.Passkey,
+            CreatedUtc = Later,
+            LastSeenUtc = Later,
+            AuthenticatedUtc = Later,
+            IdleExpiresUtc = Later.AddHours(OwnerSessionDefaults.IdleHours),
+            AbsoluteExpiresUtc = Later.AddDays(OwnerSessionDefaults.AbsoluteDays),
+        };
+
+        (await new OwnerSessionRepository(context).AddAsync(session, read, OwnerSessionDefaults.MaxActive, null, CancellationToken.None))
+            .ShouldBe(added);
+
+        (await context.OwnerSessions.CountAsync()).ShouldBe(added ? before + 1 : before);
+    }
+
+    [TestCase(OwnDoorMarks.MoveRunning, PasskeyRemoval.MoveRunning)]
+    [TestCase(OwnDoorMarks.AtHouse, PasskeyRemoval.Removed)]
+    public async Task A_running_move_removes_no_passkey(string mark, PasskeyRemoval expected)
+    {
+        var id = await AddPasskeyAsync();
+        await AddPasskeyAsync(2);
+        await OwnerMoveMark.SetAsync(mark, Guid.NewGuid());
+        var before = await StateAsync();
+
+        (await RemovePasskeyAsync(id, await ActingSession.VersionAsync())).ShouldBe(expected);
+
+        if (expected == PasskeyRemoval.MoveRunning)
+        {
+            await ShouldStillHaveAsync(id);
+            await ShouldBeUnchangedAsync(before);
+        }
+    }
+
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task A_running_move_adds_no_passkey(string mark, bool added)
+    {
+        await OwnerMoveMark.SetAsync(mark, Guid.NewGuid());
+        await using var context = TestDatabase.CreateContext();
+        var passkey = new OwnerPasskey
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = SingleRowIds.OwnerAccount,
+            CredentialId = [3],
+            PublicKey = [3],
+            Label = "test passkey",
+            CreatedUtc = Later,
+        };
+
+        (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, _sessionId, CancellationToken.None))
+            .ShouldBe(added);
+
+        (await context.OwnerPasskeys.CountAsync()).ShouldBe(added ? 1 : 0);
+    }
+
     [TestCase(false, false)]
     [TestCase(true, true)]
     public async Task A_closed_door_renews_a_session_only_for_a_passkey(bool byPasskey, bool renewed)

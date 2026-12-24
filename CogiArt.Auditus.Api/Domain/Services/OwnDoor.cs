@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 
@@ -37,6 +38,15 @@ public static class OwnDoor
     /// whose door is open.</summary>
     /// <param name="owner">The stored owner row; null when none exists</param>
     public static bool AppIsWayIn([NotNullWhen(true)] OwnerAccount? owner) => owner is not null && IsOpen(owner) && owner.HasTotp;
+
+    /// <summary>Whether the sign-in is being moved to another app right now (<see cref="OwnDoorMarks.MoveRunning"/>).</summary>
+    /// <param name="owner">The stored owner row</param>
+    public static bool IsMoving(OwnerAccount owner) => false;
+
+    /// <summary>Whether a new session may be opened on this row.</summary>
+    /// <param name="owner">The stored owner row</param>
+    /// <param name="byPasskey">Whether a passkey proved the sign-in</param>
+    public static bool AllowsNewSession(OwnerAccount owner, bool byPasskey) => byPasskey || IsOpen(owner);
 
     /// <summary>The first setup is possible only while there is no owner row, so never once a row carries the mark.</summary>
     /// <param name="owner">The stored owner row; null when none exists</param>

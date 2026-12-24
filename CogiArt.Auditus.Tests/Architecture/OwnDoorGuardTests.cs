@@ -96,6 +96,17 @@ public partial class OwnDoorGuardTests
             .Select(RepositoryPaths.Relative)
             .ShouldBeEmpty("A second sign-in would not ask OwnDoor.");
 
+    [TestCase("CompletePasskeySignInCommandHandler.cs", "check.CheckAsync(")]
+    [TestCase("StartPasskeyRegistrationCommandHandler.cs", "starter.StartRegistration(")]
+    [TestCase("RemovePasskeyCommandHandler.cs", "gate.PassOrAnnounceAsync(")]
+    public void A_passkey_way_asks_first_whether_a_move_runs(string file, string firstStep)
+    {
+        var code = Code(RepositoryPaths.ApiSourceFiles().Single(path => Path.GetFileName(path) == file));
+
+        code.ShouldContain("OwnDoor.IsMoving(");
+        code.IndexOf("OwnDoor.IsMoving(", StringComparison.Ordinal).ShouldBeLessThan(code.IndexOf(firstStep, StringComparison.Ordinal));
+    }
+
     [Test]
     public void The_passkey_ways_do_not_ask_the_own_door()
     {
