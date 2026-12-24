@@ -431,6 +431,7 @@ TelegramLogSink.Install(app.Services.GetRequiredService<ILoggerFactory>().Create
 
 if (!EF.IsDesignTime)
 {
+    await app.Services.RunAuditusHostingStartCheckAsync(CancellationToken.None);
     await using var startupScope = app.Services.CreateAsyncScope();
     await startupScope.ServiceProvider.GetRequiredService<AuditusDbContext>().Database.MigrateAsync();
     app.Services.GetRequiredService<MicrosoftSignInOverride>().Set(

@@ -25,6 +25,7 @@ using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Api.Presentation.Security;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
@@ -96,6 +97,16 @@ public static class CogiArtCommonSetup
             (options, speech) => AuditusSpeechAddresses.Apply(speech.Value, options.Speech));
         return services;
     }
+
+    /// <summary>
+    /// Runs the library's start check ahead of the database steps of <c>Program</c> (migration, seeding, <c>OwnerStartup</c>), so a
+    /// start it refuses leaves the database as it was. The host runs the same check again when it starts and logs its warnings then.
+    /// </summary>
+    /// <param name="services">The built application's services</param>
+    /// <param name="cancellationToken">Cancels the check</param>
+    public static Task RunAuditusHostingStartCheckAsync(this IServiceProvider services, CancellationToken cancellationToken) =>
+        ActivatorUtilities.CreateInstance<KcHostingStartCheckService>(services, NullLoggerFactory.Instance)
+            .StartingAsync(cancellationToken);
 
     private static AuditusHostingProfile HostingProfileOf(IConfiguration configuration, bool isDevelopment) =>
         AuditusHostingProfile.From(

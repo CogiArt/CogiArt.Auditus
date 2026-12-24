@@ -637,6 +637,8 @@ Auditus has no known-proxy list of its own and registers no startup filter for t
   `Cache-Control: no-store`), before Auditus' own 403 for a foreign origin. A request from an extension that carries a session cookie
   and a cookie-signed write without `Origin` or `Sec-Fetch-Site: same-origin` are 403 on the native server too. The start check is
   wider (see `docs/api.md`, "Deployment mode").
+- **Order at start:** `Program` also runs the library's start check (`StartingAsync`) before the migration and the other database
+  steps, so a start that this check refuses leaves the database unchanged. The host runs it again and logs its warnings.
 - **Not passed:** `DataPaths` (the helpers' data folder); `UnixSocketPath` stays empty, the socket comes from `Urls`.
 - **Switching back:** no migration, settings, unit and Caddyfile unchanged, so the previous release is expected to start as before;
   `deploy/tests/rollback-probe.sh` proves it (run it before the switch).

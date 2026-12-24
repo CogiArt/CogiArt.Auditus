@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Die Startprüfung läuft vor der Datenbank
+
+- Für dich: Lehnt die Prüfung der Bibliothek vor dem Start eine Einstellung ab, startet Auditus nicht und fasst die Datenbank nicht an.
+  Der Grund steht wie bisher im Protokoll (`journalctl -u auditus-api`).
+- Dodi: nein, für die Bedienung ändert sich nichts.
+- Technical: `Program` runs the library's `KcHostingStartCheckService.StartingAsync` before the migration, the seeding and
+  `OwnerStartup`; the host runs it again at its start and logs the warnings. The other start checks (bound listeners and socket file
+  mode, the host's other start services, the owner check in `OwnerStartup`) run where they ran before. No migration.
+
 ### 2026-12-24: Vor dem Umschalten prüft die neue Version den Schlüsselbund
 
 - Für dich: Beim Ausliefern fragt der Server die neue Version zuerst, ob sie den Schlüsselbund benutzen kann. Wenn nicht, bleibt die
