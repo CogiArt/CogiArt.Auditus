@@ -83,7 +83,9 @@ public class OwnerAccountRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerAccountRepository(context).SavePasswordAsync(SecondHash, Changed, Guid.NewGuid(), CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerAccountRepository(context).SavePasswordAsync(
+                SecondHash, Changed, await ActingSession.SeedAsync(Changed), await ActingSession.VersionAsync(), CancellationToken.None))
+                .ShouldBeTrue();
         }
 
         var stored = await ReadAsync();
@@ -113,7 +115,9 @@ public class OwnerAccountRepositoryTests
         await SeedAsync();
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerAccountRepository(context).SavePasswordAsync(SecondHash, Changed, Guid.NewGuid(), CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerAccountRepository(context).SavePasswordAsync(
+                SecondHash, Changed, await ActingSession.SeedAsync(Changed), await ActingSession.VersionAsync(), CancellationToken.None))
+                .ShouldBeTrue();
         }
 
         await using (var context = TestDatabase.CreateContext())
@@ -131,7 +135,7 @@ public class OwnerAccountRepositoryTests
         await using var context = TestDatabase.CreateContext();
         var repository = new OwnerAccountRepository(context);
 
-        (await repository.SavePasswordAsync(SecondHash, Changed, Guid.NewGuid(), CancellationToken.None)).ShouldBeFalse();
+        (await repository.SavePasswordAsync(SecondHash, Changed, Guid.NewGuid(), 0, CancellationToken.None)).ShouldBeFalse();
         (await repository.SavePasswordHashAsync(FirstHash, SecondHash, CancellationToken.None)).ShouldBeFalse();
     }
 

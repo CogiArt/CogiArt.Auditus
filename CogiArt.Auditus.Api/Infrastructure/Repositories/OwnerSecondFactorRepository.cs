@@ -12,7 +12,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the second factor of the owner. Accepting a step and using a recovery code are single conditional updates; enabling, disabling
 /// and replacing run in one transaction that updates the owner row first, so they hold its row lock (the same lock a new session takes)
-/// until the commit. Enabling and disabling raise the credential version of the owner; new recovery codes leave it as it is.
+/// until the commit. Enabling, disabling and new recovery codes are written only for an active acting session and the read version
+/// (<see cref="ActingSessionLock"/>) and raise the credential version of the owner; new recovery codes end no session.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwnerSecondFactorRepository
@@ -30,9 +31,15 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
         DateTime enrolledUtc,
         IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
         Guid keptSessionId,
+        long readCredentialVersion,
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(keptSessionId, readCredentialVersion, enrolledUtc, cancellationToken))
+        {
+            return false;
+        }
+
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(
@@ -56,9 +63,15 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
         return true;
     }
 
-    public async Task<bool> DisableTotpAsync(DateTime disabledUtc, Guid keptSessionId, CancellationToken cancellationToken)
+    public async Task<bool> DisableTotpAsync(
+        DateTime disabledUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(keptSessionId, readCredentialVersion, disabledUtc, cancellationToken))
+        {
+            return false;
+        }
+
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount && owner.TotpEnrolledUtc != null)
             .ExecuteUpdateAsync(
@@ -80,12 +93,22 @@ public sealed class OwnerSecondFactorRepository(AuditusDbContext context) : IOwn
     }
 
     public async Task<bool> ReplaceRecoveryCodesAsync(
-        IReadOnlyList<OwnerRecoveryCode> recoveryCodes, bool requireTotp, CancellationToken cancellationToken)
+        IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
+        bool requireTotp,
+        Guid actingSessionId,
+        long readCredentialVersion,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(actingSessionId, readCredentialVersion, nowUtc, cancellationToken))
+        {
+            return false;
+        }
+
         var locked = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount && (!requireTotp || owner.TotpEnrolledUtc != null))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.TotpEnrolledUtc, owner => owner.TotpEnrolledUtc), cancellationToken);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         if (locked != 1)
         {
             return false;

@@ -13,7 +13,8 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <see cref="Domain.Constants.RecoveryRestrictionDefaults.WaitHours"/> hours have passed. The caller checks its own input first, so a
 /// refused request announces nothing. A new announcement is written to the sign-in log with the outcome
 /// <see cref="SignInEventOutcome.Announced"/>, which raises its own security alert; asking again while it waits changes nothing. A
-/// released announcement is used once. A session that is not restricted passes at once. A session that ended while its request was on
+/// released announcement is used once, right before the write: when the write is then refused (the acting session ended or the
+/// credential version moved), the change has to be announced again. A session that is not restricted passes at once. A session that ended while its request was on
 /// its way (a cancel revoked it) gets the same answer, but nothing is written; its next request is signed out.
 /// </summary>
 /// <param name="pending">The announcements</param>

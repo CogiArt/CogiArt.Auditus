@@ -15,8 +15,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// (<see cref="OwnerSessionCheckConstraints.OwnerRowLockSql"/>), so two requests announce once and an owner removed by a reset gets
 /// none, and that checks the asking session is still active, so a request that was on its way while a cancel committed writes nothing; the unique index of kind and target backs that. A use deletes the released row in one conditional statement. The cancel
 /// takes the same owner row lock and then deletes every row, the passkeys still in their wait and revokes the restricted sessions in one
-/// transaction, so an announcement or a passkey registration that runs at the same time cannot outlast it. A cancel that deletes a passkey
-/// also raises the credential version of the owner, so a sign-in that read the owner row before opens no session. A reminder marks its stage
+/// transaction, so an announcement or a passkey registration that runs at the same time cannot outlast it. A cancel the owner asks for
+/// always raises the credential version of the owner; a cancel by a sign-in raises it only when it ended an announcement, a waiting
+/// passkey or a restricted session, so one that ends nothing leaves a sign-in that is under way as it is. A reminder marks its stage
 /// with a conditional update (the change still waits) and writes its row of the sign-in log in the same transaction: the update holds
 /// the row lock, so a cancel either ran before (no row, no reminder) or waits until the reminder is committed. A cancel by a sign-in
 /// first writes what it cancels as notices of the new session (<see cref="SignInCancelNotice"/>), inside the same transaction, and
@@ -112,7 +113,8 @@ public sealed class PendingSecurityChangeRepository(AuditusDbContext context) : 
             .ThenBy(change => change.Id)
             .ToListAsync(cancellationToken);
 
-    public async Task<int> CancelAllAsync(DateTime nowUtc, Guid? noticeSessionId, CancellationToken cancellationToken)
+    public async Task<int> CancelAllAsync(
+        DateTime nowUtc, Guid? noticeSessionId, bool askedByOwner, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Database
@@ -130,7 +132,11 @@ public sealed class PendingSecurityChangeRepository(AuditusDbContext context) : 
         var passkeys = await context.OwnerPasskeys
             .Where(passkey => passkey.UntrustedUntilUtc != null && passkey.UntrustedUntilUtc > nowUtc)
             .ExecuteDeleteAsync(cancellationToken);
-        if (passkeys > 0)
+        var sessions = await context.OwnerSessions
+            .Where(OwnerSession.ActiveAt(nowUtc))
+            .Where(session => session.RecoveryRestricted)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
+        if (askedByOwner || changes + passkeys + sessions > 0)
         {
             await context.OwnerAccounts
                 .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
@@ -138,10 +144,6 @@ public sealed class PendingSecurityChangeRepository(AuditusDbContext context) : 
                     setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         }
 
-        var sessions = await context.OwnerSessions
-            .Where(OwnerSession.ActiveAt(nowUtc))
-            .Where(session => session.RecoveryRestricted)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return changes + passkeys + sessions;
     }

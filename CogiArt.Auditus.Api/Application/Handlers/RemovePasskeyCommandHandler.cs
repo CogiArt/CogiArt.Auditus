@@ -18,7 +18,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// <see cref="SignInEventKind.PasskeyRemoved"/>. From a restricted session (recovery way) the removal of a known passkey is announced and
 /// done only once released (<see cref="RecoveryRestrictionGate"/>).
 /// </summary>
-/// <param name="owners">Reads whether the owner has the authenticator</param>
+/// <param name="owners">Reads the owner row: whether it has the authenticator, and its credential version</param>
 /// <param name="passkeys">Removes the passkey and revokes the other sessions</param>
 /// <param name="time">The moment of the removal</param>
 /// <param name="events">Writes the sign-in log</param>
@@ -34,6 +34,12 @@ public sealed class RemovePasskeyCommandHandler(
 {
     public async Task<PasskeyOutcome> Handle(RemovePasskeyCommand request, CancellationToken cancellationToken)
     {
+        var owner = await owners.FindAsync(cancellationToken);
+        if (owner is null)
+        {
+            return new PasskeyOutcome(PasskeyResult.SessionEnded);
+        }
+
         var stored = await passkeys.ListAsync(cancellationToken);
         if (!stored.Any(passkey => passkey.Id == request.Id))
         {
@@ -41,7 +47,7 @@ public sealed class RemovePasskeyCommandHandler(
         }
 
         var now = time.GetUtcNow().UtcDateTime;
-        var keepOneTrusted = (await owners.FindAsync(cancellationToken))?.HasTotp != true;
+        var keepOneTrusted = !owner.HasTotp;
         if (keepOneTrusted && !stored.Any(passkey => passkey.Id != request.Id && passkey.IsTrustedAt(now)))
         {
             logger.LogWarning("Passkey removal refused: it is the last way in besides the password");
@@ -55,10 +61,16 @@ public sealed class RemovePasskeyCommandHandler(
             return new PasskeyOutcome(PasskeyResult.Announced, EffectiveUtc: effectiveUtc);
         }
 
-        var removal = await passkeys.RemoveAsync(request.Id, now, request.SessionId, keepOneTrusted, cancellationToken);
+        var removal = await passkeys.RemoveAsync(
+            request.Id, now, request.SessionId, owner.CredentialVersion, keepOneTrusted, cancellationToken);
         if (removal != PasskeyRemoval.Removed)
         {
-            return new PasskeyOutcome(removal == PasskeyRemoval.LastWayIn ? PasskeyResult.LastWayIn : PasskeyResult.NotFound);
+            return new PasskeyOutcome(removal switch
+            {
+                PasskeyRemoval.LastWayIn => PasskeyResult.LastWayIn,
+                PasskeyRemoval.SessionEnded => PasskeyResult.SessionEnded,
+                _ => PasskeyResult.NotFound,
+            });
         }
 
         logger.LogInformation("Passkey removed");

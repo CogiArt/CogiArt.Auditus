@@ -12,7 +12,7 @@ public interface IOwnerSessionRepository
 {
     /// <summary>
     /// Adds the session in one transaction that locks the owner row: only while the stored credential version is still
-    /// <paramref name="verifiedCredentialVersion"/> (a password change, an authenticator switched on or off, a removed passkey or a sign
+    /// <paramref name="verifiedCredentialVersion"/> (a password change, an authenticator switched on or off, new recovery codes, a removed passkey or a sign
     /// out everywhere that committed meanwhile wins and nothing is added), and when
     /// <paramref name="maxActive"/> sessions would be exceeded, the longest unused ones are revoked first (a restricted session only
     /// ever revokes restricted ones). The session the sign-in replaces

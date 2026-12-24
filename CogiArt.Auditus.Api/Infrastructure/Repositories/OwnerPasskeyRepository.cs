@@ -15,8 +15,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// removed the owner adds nothing; the registering session must still be active (a cancel of the recovery way that committed while the
 /// request was on its way revoked it), and a known credential id is refused before the insert (and by the unique index). A passkey still
 /// in its wait gets its waiting row in the same transaction. The use of a passkey is
-/// one conditional update on its counter. A removal runs in one transaction that first raises the credential version of the owner (which
-/// locks the owner row), then deletes the row and revokes every other active session; a removal that deletes nothing is rolled back.
+/// one conditional update on its counter. A removal runs in one transaction that first locks the owner row and checks the acting session and the read version
+/// (<see cref="ActingSessionLock"/>), then raises the credential version, deletes the row and revokes every other active session; a
+/// removal that deletes nothing is rolled back.
 /// For an owner without the authenticator it keeps the last trusted passkey, and the row lock keeps two parallel removals from leaving
 /// the internet mode without a second way in.
 /// </summary>
@@ -89,9 +90,14 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
             .ExecuteUpdateAsync(setters => setters.SetProperty(passkey => passkey.Label, label), cancellationToken) == 1;
 
     public async Task<PasskeyRemoval> RemoveAsync(
-        Guid id, DateTime removedUtc, Guid keptSessionId, bool keepOneTrusted, CancellationToken cancellationToken)
+        Guid id, DateTime removedUtc, Guid keptSessionId, long readCredentialVersion, bool keepOneTrusted, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(keptSessionId, readCredentialVersion, removedUtc, cancellationToken))
+        {
+            return PasskeyRemoval.SessionEnded;
+        }
+
         await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(

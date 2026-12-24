@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// Stores the single owner row. The fixed primary key turns a second insert into a unique violation, which is reported as false. A
 /// password change updates the row, raising its credential version (which holds its row lock until the commit), and revokes every other
 /// session in one transaction, so a sign-in that locks the row to add its session either comes first and is revoked, or sees the new
-/// number. A re-hash of the same password leaves the number as it is.
+/// number. It is written only for an active acting session and the read version (<see cref="ActingSessionLock"/>). A re-hash of the same password leaves the number as it is.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAccountRepository
@@ -67,9 +67,14 @@ public sealed class OwnerAccountRepository(AuditusDbContext context) : IOwnerAcc
     }
 
     public async Task<bool> SavePasswordAsync(
-        string passwordHash, DateTime changedUtc, Guid keptSessionId, CancellationToken cancellationToken)
+        string passwordHash, DateTime changedUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(keptSessionId, readCredentialVersion, changedUtc, cancellationToken))
+        {
+            return false;
+        }
+
         var changed = await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(

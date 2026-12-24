@@ -556,7 +556,8 @@ public class OwnerSessionHandlerTests
     public async Task A_sign_in_that_loses_the_race_against_a_password_change_opens_no_session_and_answers_wrong_password()
     {
         await SetupAsync();
-        _sessions.BeforeAdd = () => _repository.SavePasswordAsync(_hasher.Hash(NewPassword), _clock.UtcNow, Guid.Empty, CancellationToken.None);
+        _sessions.BeforeAdd = () => _repository.SavePasswordAsync(
+            _hasher.Hash(NewPassword), _clock.UtcNow, Guid.Empty, _repository.Owner!.CredentialVersion, CancellationToken.None);
 
         var outcome = await LoginAsync(Password);
 
@@ -699,7 +700,8 @@ public class OwnerSessionHandlerTests
 
     private async Task EnableTotpAsync()
     {
-        (await _factors.EnableTotpAsync(_protector.Protect(TestTotpSecret), 0, _time.GetUtcNow().UtcDateTime, [], Guid.Empty, CancellationToken.None))
+        (await _factors.EnableTotpAsync(_protector.Protect(TestTotpSecret), 0, _time.GetUtcNow().UtcDateTime, [],
+                Guid.Empty, _repository.Owner!.CredentialVersion, CancellationToken.None))
             .ShouldBeTrue();
     }
 

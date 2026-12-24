@@ -801,6 +801,21 @@ public class PasskeyApiTests
     }
 
     [Test]
+    public async Task A_passkey_removal_next_to_signing_out_everywhere_writes_nothing()
+    {
+        var factory = await InternetFactoryAsync();
+        using var passkey = await RegisterAsync(factory);
+        using var owner = await SignInWithCodeAsync(factory);
+        var id = JsonDocument.Parse(await owner.GetStringAsync(PasskeysPath)).RootElement.EnumerateArray().Single().GetProperty("id").GetGuid();
+
+        var response = await SignOutEverywhereRace.RunAsync(_time.GetUtcNow().UtcDateTime, () => owner.DeleteAsync($"{PasskeysPath}/{id}"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
     public async Task The_local_mode_has_no_passkey_route()
     {
         using var factory = new AuditusApiFactory();

@@ -5,6 +5,18 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Zugangsdaten ändern und Wiederherstellungsweg abbrechen
+
+- Für dich: Passwort, Authenticator-App, Wiederherstellungscodes und Passkeys änderst du aus einer laufenden Sitzung. Ist sie inzwischen beendet, wird
+  nichts gespeichert und du meldest dich neu an. Nach neuen Wiederherstellungscodes beginnt eine Anmeldung, die gerade läuft, von
+  vorn; angemeldete Geräte bleiben angemeldet. Brichst du den Wiederherstellungsweg selbst ab, meldest du Anmeldungen, die
+  gerade laufen, neu an.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: these writes check the acting session and the credential version under the owner row lock; a cancel the owner asks
+  for always raises the version, and so do new recovery codes, which end no session. No migration.
+
+## Deployed up to 2026-12-24 (1b3ab228)
+
 ### 2026-12-24: Vorlesen ausschalten mit Wiederherstellungscode, klarere Meldungen nach Ablehnung und Abbruch
 
 - Für dich: Auch in einer Sitzung mit Wiederherstellungscode kannst du vorgelesene Antworten ausschalten; zum Einschalten brauchst du

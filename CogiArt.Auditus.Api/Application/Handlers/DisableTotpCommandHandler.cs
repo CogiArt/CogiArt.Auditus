@@ -62,9 +62,9 @@ public sealed class DisableTotpCommandHandler(
             return new SecondFactorOutcome(SecondFactorResult.Announced, EffectiveUtc: effectiveUtc);
         }
 
-        if (!await factors.DisableTotpAsync(now, request.SessionId, cancellationToken))
+        if (!await factors.DisableTotpAsync(now, request.SessionId, owner.CredentialVersion, cancellationToken))
         {
-            return new SecondFactorOutcome(SecondFactorResult.NotPossible);
+            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
         logger.LogInformation("Authenticator removed, other sessions ended");

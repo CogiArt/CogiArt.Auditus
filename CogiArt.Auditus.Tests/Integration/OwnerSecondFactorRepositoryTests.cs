@@ -108,7 +108,8 @@ public class OwnerSecondFactorRepositoryTests
         await using (var context = TestDatabase.CreateContext())
         {
             (await new OwnerSecondFactorRepository(context).EnableTotpAsync(
-                "protected-secret", 2, Now, [NewCode("second-set")], kept, CancellationToken.None)).ShouldBeTrue();
+                "protected-secret", 2, Now, [NewCode("second-set")], kept, await ActingSession.VersionAsync(), CancellationToken.None))
+                .ShouldBeTrue();
         }
 
         await using (var context = TestDatabase.CreateContext())
@@ -116,7 +117,8 @@ public class OwnerSecondFactorRepositoryTests
             (await context.OwnerSessions.SingleAsync(row => row.Id == kept)).RevokedUtc.ShouldBeNull();
             (await context.OwnerSessions.SingleAsync(row => row.Id == other)).RevokedUtc.ShouldBe(Now);
             (await context.OwnerRecoveryCodes.Select(row => row.CodeHash).ToListAsync()).ShouldBe(["second-set"]);
-            (await new OwnerSecondFactorRepository(context).DisableTotpAsync(Now, kept, CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerSecondFactorRepository(context).DisableTotpAsync(Now, kept, await ActingSession.VersionAsync(), CancellationToken.None))
+                .ShouldBeTrue();
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -124,7 +126,8 @@ public class OwnerSecondFactorRepositoryTests
         owner.HasTotp.ShouldBeFalse();
         owner.TotpLastStep.ShouldBeNull();
         (await check.OwnerRecoveryCodes.CountAsync()).ShouldBe(0);
-        (await new OwnerSecondFactorRepository(check).ReplaceRecoveryCodesAsync([NewCode("x")], true, CancellationToken.None)).ShouldBeFalse();
+        (await new OwnerSecondFactorRepository(check).ReplaceRecoveryCodesAsync(
+            [NewCode("x")], true, kept, await ActingSession.VersionAsync(), Now, CancellationToken.None)).ShouldBeFalse();
     }
 
     [Test]
@@ -155,7 +158,8 @@ public class OwnerSecondFactorRepositoryTests
     private static async Task EnableAsync(long step, IReadOnlyList<OwnerRecoveryCode> codes)
     {
         await using var context = TestDatabase.CreateContext();
-        (await new OwnerSecondFactorRepository(context).EnableTotpAsync("protected-secret", step, Now, codes, Guid.Empty, CancellationToken.None))
+        (await new OwnerSecondFactorRepository(context).EnableTotpAsync("protected-secret", step, Now, codes, await ActingSession.SeedAsync(Now),
+            await ActingSession.VersionAsync(), CancellationToken.None))
             .ShouldBeTrue();
     }
 

@@ -68,7 +68,7 @@ public sealed class ChangeOwnerPasswordCommandHandler(
         }
 
         if (!await repository.SavePasswordAsync(
-                hasher.Hash(request.NewPassword), clock.UtcNow, request.CurrentSessionId, cancellationToken))
+                hasher.Hash(request.NewPassword), clock.UtcNow, request.CurrentSessionId, owner.CredentialVersion, cancellationToken))
         {
             return new ChangeOwnerPasswordOutcome(ChangeOwnerPasswordResult.SetupRequired, null);
         }

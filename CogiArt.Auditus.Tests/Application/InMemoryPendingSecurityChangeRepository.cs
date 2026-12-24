@@ -87,7 +87,7 @@ internal sealed class InMemoryPendingSecurityChangeRepository(
         return true;
     }
 
-    public Task<int> CancelAllAsync(DateTime nowUtc, Guid? noticeSessionId, CancellationToken cancellationToken)
+    public Task<int> CancelAllAsync(DateTime nowUtc, Guid? noticeSessionId, bool askedByOwner, CancellationToken cancellationToken)
     {
         var open = PendingSecurityChange.OpenAt(nowUtc).Compile();
         var changes = Rows.Count(row => open(row) && row.Kind != SignInEventKind.PasskeyAdded);

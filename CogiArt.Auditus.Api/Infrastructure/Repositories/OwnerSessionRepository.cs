@@ -11,7 +11,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the server-side owner sessions. A new session is added in one transaction that first locks the owner row
 /// (<see cref="OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql"/>) and re-reads the credential version: every change that ends
-/// sign-ins raises that number under the same row lock and revokes sessions in the same transaction, so a sign-in that read the earlier
+/// sign-ins raises that number under the same row lock and revokes the sessions it ends in the same transaction (new recovery codes end none), so a sign-in that read the earlier
 /// number either commits before the change (and is revoked by it) or sees the new number and adds nothing. The session of the cookie a sign-in came with is revoked first in
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)

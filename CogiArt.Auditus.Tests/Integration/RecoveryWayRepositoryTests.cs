@@ -88,7 +88,7 @@ public class RecoveryWayRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).RemoveAsync(passkey.Id, Now, session, false, CancellationToken.None)).ShouldBe(PasskeyRemoval.Removed);
+            (await new OwnerPasskeyRepository(context).RemoveAsync(passkey.Id, Now, session, await ActingSession.VersionAsync(), false, CancellationToken.None)).ShouldBe(PasskeyRemoval.Removed);
         }
 
         await using var check = TestDatabase.CreateContext();

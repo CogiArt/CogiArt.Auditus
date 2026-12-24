@@ -52,9 +52,10 @@ public interface IOwnerPasskeyRepository
     /// <param name="id">The passkey</param>
     /// <param name="removedUtc">The moment, also the revocation time of the other sessions</param>
     /// <param name="keptSessionId">The session that asked for the removal; it stays</param>
+    /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
     /// <param name="keepOneTrusted">True for an owner without the authenticator: the removal is refused, under the lock of the owner row,
     /// when no other passkey trusted at <paramref name="removedUtc"/> would be left</param>
     /// <returns>Nothing is revoked unless <see cref="PasskeyRemoval.Removed"/></returns>
     Task<PasskeyRemoval> RemoveAsync(
-        Guid id, DateTime removedUtc, Guid keptSessionId, bool keepOneTrusted, CancellationToken cancellationToken);
+        Guid id, DateTime removedUtc, Guid keptSessionId, long readCredentialVersion, bool keepOneTrusted, CancellationToken cancellationToken);
 }

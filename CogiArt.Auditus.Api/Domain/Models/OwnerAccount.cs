@@ -12,7 +12,7 @@ namespace CogiArt.Auditus.Api.Domain.Models;
 /// ring, never the secret itself; <see cref="TotpLastStep"/> is the last time step a code was accepted for (a code is never accepted
 /// twice); <see cref="TotpEnrolledUtc"/> is set when a code confirmed the set-up. Only a confirmed authenticator counts
 /// (<see cref="HasTotp"/>): the three columns are written and cleared together.
-/// <see cref="CredentialVersion"/> counts the changes that end sign-ins (password change, authenticator switched on or off, passkey
+/// <see cref="CredentialVersion"/> counts the changes after which a running sign-in starts over (password change, new recovery codes, authenticator switched on or off, passkey
 /// removed, also by a cancel of the recovery way, sign out everywhere), from a random start the database draws for each row: a sign-in opens a session only while the number it read with this row is still stored.
 /// </summary>
 public class OwnerAccount

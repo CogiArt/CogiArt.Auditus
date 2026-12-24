@@ -730,6 +730,7 @@ public class SecondFactorHandlerTests
 
     private Task<SecondFactorOutcome> ConfirmAsync(Guid sessionId, string code, bool restricted = false) =>
         new ConfirmTotpEnrolmentCommandHandler(
+                _owners,
                 _pending,
                 NewSecondFactor(),
                 _factors,

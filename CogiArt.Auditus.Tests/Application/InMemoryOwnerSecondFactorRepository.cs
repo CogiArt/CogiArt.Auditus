@@ -33,6 +33,7 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         DateTime enrolledUtc,
         IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
         Guid keptSessionId,
+        long readCredentialVersion,
         CancellationToken cancellationToken)
     {
         if (owners.Owner is not { } owner)
@@ -55,7 +56,8 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
         return Task.FromResult(true);
     }
 
-    public Task<bool> DisableTotpAsync(DateTime disabledUtc, Guid keptSessionId, CancellationToken cancellationToken)
+    public Task<bool> DisableTotpAsync(
+        DateTime disabledUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         if (owners.Owner is not { TotpEnrolledUtc: not null } owner)
         {
@@ -72,13 +74,19 @@ internal sealed class InMemoryOwnerSecondFactorRepository(InMemoryOwnerAccountRe
     }
 
     public Task<bool> ReplaceRecoveryCodesAsync(
-        IReadOnlyList<OwnerRecoveryCode> recoveryCodes, bool requireTotp, CancellationToken cancellationToken)
+        IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
+        bool requireTotp,
+        Guid actingSessionId,
+        long readCredentialVersion,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
         if (owners.Owner is null || (requireTotp && owners.Owner.TotpEnrolledUtc is null))
         {
             return Task.FromResult(false);
         }
 
+        owners.Owner.CredentialVersion++;
         owners.RecoveryCodes.Clear();
         owners.RecoveryCodes.AddRange(recoveryCodes);
         return Task.FromResult(true);

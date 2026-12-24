@@ -357,8 +357,12 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.keyring.tar.age | tar -xf - -C /var/lib/auditus
   chown -R auditus:auditus /var/lib/auditus/keyring
   shred -u /root/identity.txt /root/restore.dump
+  runuser -u postgres -- psql -d auditus -c "UPDATE owner_session SET revoked_utc = now() WHERE revoked_utc IS NULL;"
   systemctl start auditus-api
   ```
+  A restore brings back the access data as it was at the time of the backup: password, authenticator app, passkeys, recovery
+  codes and sessions. The `psql` line ends all sessions before the service starts. After the start, sign in and check the password
+  and the passkeys, and change what is out of date.
   The stored secrets of a restored database open only with the key ring of the same backup and the certificate (on a new server from
   the password manager: `/etc/auditus/keyring-certificate.pfx` and its password line in `auditus.env`).
 

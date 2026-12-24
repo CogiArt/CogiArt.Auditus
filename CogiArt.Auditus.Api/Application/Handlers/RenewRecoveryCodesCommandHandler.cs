@@ -72,9 +72,10 @@ public sealed class RenewRecoveryCodesCommandHandler(
         }
 
         var codes = secondFactor.NewRecoveryCodes(now);
-        if (!await factors.ReplaceRecoveryCodesAsync(codes.Rows, !deployment.Value.IsInternet, cancellationToken))
+        if (!await factors.ReplaceRecoveryCodesAsync(
+                codes.Rows, !deployment.Value.IsInternet, request.SessionId, owner.CredentialVersion, now, cancellationToken))
         {
-            return new SecondFactorOutcome(SecondFactorResult.NotPossible);
+            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }
 
         logger.LogInformation("Recovery codes renewed");

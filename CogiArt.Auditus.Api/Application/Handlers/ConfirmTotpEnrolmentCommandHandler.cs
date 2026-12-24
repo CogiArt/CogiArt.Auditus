@@ -16,6 +16,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// ends after the limit. The new recovery codes are in the answer, the only time they are shown. In a restricted session the released
 /// announcement is only looked at before the set-up is taken, and used up after it, so a wrong or expired set-up never wastes it.
 /// </summary>
+/// <param name="repository">Reads the owner row</param>
 /// <param name="pending">The waiting set-ups</param>
 /// <param name="secondFactor">Checks the code, protects the secret, makes the recovery codes</param>
 /// <param name="factors">Stores the authenticator</param>
@@ -24,6 +25,7 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// <param name="gate">Announces the change instead when the session is restricted to the recovery way</param>
 /// <param name="logger">Logs the outcome kind only</param>
 public sealed class ConfirmTotpEnrolmentCommandHandler(
+    IOwnerAccountRepository repository,
     IPendingTotpEnrolmentStore pending,
     OwnerSecondFactor secondFactor,
     IOwnerSecondFactorRepository factors,
@@ -34,6 +36,12 @@ public sealed class ConfirmTotpEnrolmentCommandHandler(
 {
     public async Task<SecondFactorOutcome> Handle(ConfirmTotpEnrolmentCommand request, CancellationToken cancellationToken)
     {
+        var owner = await repository.FindAsync(cancellationToken);
+        if (owner is null)
+        {
+            return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
+        }
+
         var key = PendingTotpEnrolmentKeys.ForSession(request.SessionId);
         var now = time.GetUtcNow().UtcDateTime;
         var enrolment = pending.ReserveAttempt(key, now);
@@ -69,7 +77,8 @@ public sealed class ConfirmTotpEnrolmentCommandHandler(
 
         var codes = secondFactor.NewRecoveryCodes(now);
         if (!await factors.EnableTotpAsync(
-                secondFactor.Protect(enrolment.Base32Secret), step.Value, now, codes.Rows, request.SessionId, cancellationToken))
+                secondFactor.Protect(enrolment.Base32Secret), step.Value, now, codes.Rows, request.SessionId, owner.CredentialVersion,
+                cancellationToken))
         {
             return new SecondFactorOutcome(SecondFactorResult.SetupRequired);
         }

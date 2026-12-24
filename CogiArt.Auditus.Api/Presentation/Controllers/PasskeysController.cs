@@ -174,6 +174,8 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
                 return ValidationProblem(ModelState);
             case PasskeyResult.NotFound:
                 return NotFound();
+            case PasskeyResult.SessionEnded:
+                return Unauthorized();
             case PasskeyResult.Announced:
                 return AnnouncedChange.Answer(outcome.EffectiveUtc!.Value);
             default:

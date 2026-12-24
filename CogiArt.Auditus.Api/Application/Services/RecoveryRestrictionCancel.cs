@@ -35,7 +35,9 @@ public sealed class RecoveryRestrictionCancel(
         bool alwaysLogged = false,
         bool leavesNotice = true)
     {
-        var ended = await pending.CancelAllAsync(time.GetUtcNow().UtcDateTime, leavesNotice ? sessionId : null, cancellationToken);
+        var askedByOwner = sessionId is null || !leavesNotice;
+        var ended = await pending.CancelAllAsync(
+            time.GetUtcNow().UtcDateTime, leavesNotice ? sessionId : null, askedByOwner, cancellationToken);
         if (ended > 0 || alwaysLogged)
         {
             logger.LogWarning("Recovery way cancelled ({Count} rows)", ended);

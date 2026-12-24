@@ -55,7 +55,8 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
         return Task.FromResult(true);
     }
 
-    public Task<bool> SavePasswordAsync(string passwordHash, DateTime changedUtc, Guid keptSessionId, CancellationToken cancellationToken)
+    public Task<bool> SavePasswordAsync(
+        string passwordHash, DateTime changedUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         if (Owner is null)
         {

@@ -29,13 +29,15 @@ public interface IOwnerSecondFactorRepository
     /// <param name="keptSessionId">The session that made the change and stays signed in; its sign-in method becomes
     /// <see cref="Domain.Enums.OwnerAuthMethod.PasswordTotp"/>, so the exemption of a recovery-code session ends with the new
     /// authenticator</param>
-    /// <returns>False, and nothing written, when no owner exists</returns>
+    /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
+    /// <returns>False, and nothing written, when no owner exists, the version moved or the acting session is not active</returns>
     Task<bool> EnableTotpAsync(
         string protectedSecret,
         long confirmedStep,
         DateTime enrolledUtc,
         IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
         Guid keptSessionId,
+        long readCredentialVersion,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -43,16 +45,27 @@ public interface IOwnerSecondFactorRepository
     /// </summary>
     /// <param name="disabledUtc">The moment, also the revocation time of the other sessions</param>
     /// <param name="keptSessionId">The session that made the change and stays signed in</param>
-    /// <returns>False, and nothing written, when no authenticator is set up</returns>
-    Task<bool> DisableTotpAsync(DateTime disabledUtc, Guid keptSessionId, CancellationToken cancellationToken);
+    /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
+    /// <returns>False, and nothing written, when no authenticator is set up, the version moved or the acting session is not active</returns>
+    Task<bool> DisableTotpAsync(DateTime disabledUtc, Guid keptSessionId, long readCredentialVersion, CancellationToken cancellationToken);
 
     /// <summary>Replaces every recovery code with a new set, in one transaction under the lock of the owner row, while the owner exists
     /// and, when <paramref name="requireTotp"/>, an authenticator is set up.</summary>
     /// <param name="recoveryCodes">The new recovery codes (hashes only)</param>
     /// <param name="requireTotp">True in the local mode, where the codes stand in for the authenticator only; false in the internet mode,
     /// where the owner may have a passkey instead</param>
-    /// <returns>False, and nothing written, when no owner exists or the authenticator required is not set up</returns>
-    Task<bool> ReplaceRecoveryCodesAsync(IReadOnlyList<OwnerRecoveryCode> recoveryCodes, bool requireTotp, CancellationToken cancellationToken);
+    /// <param name="actingSessionId">The session that asked for the new codes</param>
+    /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
+    /// <param name="nowUtc">The moment of the change</param>
+    /// <returns>False, and nothing written, when no owner exists, the authenticator required is not set up, the version moved or the acting
+    /// session is not active</returns>
+    Task<bool> ReplaceRecoveryCodesAsync(
+        IReadOnlyList<OwnerRecoveryCode> recoveryCodes,
+        bool requireTotp,
+        Guid actingSessionId,
+        long readCredentialVersion,
+        DateTime nowUtc,
+        CancellationToken cancellationToken);
 
     /// <summary>The recovery codes that were not used yet.</summary>
     Task<IReadOnlyList<OwnerRecoveryCode>> ListUnusedRecoveryCodesAsync(CancellationToken cancellationToken);

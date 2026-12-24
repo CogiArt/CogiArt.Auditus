@@ -57,13 +57,14 @@ public interface IPendingSecurityChangeRepository
 
     /// <summary>
     /// Cancels the recovery way in one transaction: deletes every announcement, deletes the passkeys still in their wait and revokes every
-    /// active restricted session. When it
-    /// deletes at least one passkey it also raises the credential version of the owner in that transaction. With <paramref name="noticeSessionId"/> it also writes, in the same transaction, one notice per open
+    /// active restricted session. When the owner asked for the cancel, or it ended one of these, it also raises the credential version of
+    /// the owner in that transaction. With <paramref name="noticeSessionId"/> it also writes, in the same transaction, one notice per open
     /// announcement, waiting passkey and signed-out restricted session for that session (F47: the sign-in that cancelled shows what it
     /// cancelled until the owner confirms it).
     /// </summary>
     /// <param name="nowUtc">The moment, also the revocation time</param>
     /// <param name="noticeSessionId">The session that gets the notices; null for none</param>
+    /// <param name="askedByOwner">True when the owner asked for the cancel; false for the cancel a sign-in does</param>
     /// <returns>How many rows were deleted or revoked</returns>
-    Task<int> CancelAllAsync(DateTime nowUtc, Guid? noticeSessionId, CancellationToken cancellationToken);
+    Task<int> CancelAllAsync(DateTime nowUtc, Guid? noticeSessionId, bool askedByOwner, CancellationToken cancellationToken);
 }
