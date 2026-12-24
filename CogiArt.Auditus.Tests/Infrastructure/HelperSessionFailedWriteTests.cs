@@ -23,6 +23,7 @@ public class HelperSessionFailedWriteTests
     private HelperGatedProcess _process = null!;
     private HelperSession _session = null!;
     private ManualTimeProvider _clock = null!;
+    private RecordingSessionObserver _observer = null!;
 
     [SetUp]
     public async Task SetUp()
@@ -30,11 +31,12 @@ public class HelperSessionFailedWriteTests
         _fake = new FakeHelper();
         _process = new HelperGatedProcess(_fake.Process);
         _clock = new ManualTimeProvider(new DateTimeOffset(2026, 11, 28, 8, 0, 0, TimeSpan.Zero));
+        _observer = new RecordingSessionObserver();
         _session = new HelperSession(
             _process,
             new HelperSessionStart(
                 Guid.NewGuid(), HelperNetwork.WhatsApp, "/data/store.db", LinkedDeviceTestData.TestKey, LinkedDeviceTestData.TestKey, true),
-            new RecordingIntakeHandler(), new RecordingSessionObserver(),
+            new RecordingIntakeHandler(), _observer,
             _clock,
             new CapturingLogger<HelperSession>(new LogCapture()));
         (await _session.OpenAsync(CancellationToken.None)).ShouldBeNull();
@@ -89,14 +91,24 @@ public class HelperSessionFailedWriteTests
     }
 
     [Test]
-    public async Task An_unlink_answer_counts_when_the_helper_ends_right_after_it()
+    public async Task An_unlink_answer_that_arrives_before_the_timed_out_request_goes_on_counts()
     {
         _fake.ExitOnUnlink = false;
-        var unlinking = _session.UnlinkAsync(CancellationToken.None);
+        _fake.Respond = _ => [];
+        var context = new CollectingSynchronizationContext();
+        var unlinking = context.Enter(() => _session.UnlinkAsync(CancellationToken.None));
         await _fake.WaitForTypeAsync("unlink");
-        _fake.Exit();
+        context.HasPending.ShouldBeFalse();
+        await CollectingSynchronizationContext.WaitUntilAsync(
+            () => context.HasPending,
+            () => _clock.Advance(TimeSpan.FromSeconds(LinkedDeviceDefaults.UnlinkTimeoutSeconds)));
 
-        (await unlinking.WaitAsync(WaitLimit)).ShouldBe(true);
+        await _fake.SendAsync("{\"t\":\"unlinked\",\"confirmed\":true}");
+        await _fake.SendAsync(FakeHelper.IdleState);
+        await CollectingSynchronizationContext.WaitUntilAsync(() => _observer.Events.OfType<HelperStateReport>().Count() == 2, () => { });
+        await CollectingSynchronizationContext.WaitUntilAsync(() => unlinking.IsCompleted, context.RunPending);
+
+        (await unlinking).ShouldBe(true);
     }
 
     [Test]

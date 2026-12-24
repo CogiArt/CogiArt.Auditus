@@ -80,12 +80,13 @@ public class HelperSessionTests
         var fake = new FakeHelper { Respond = _ => [] };
         await using var session = Session(fake, HelperNetwork.WhatsApp);
 
-        var opening = session.OpenAsync(CancellationToken.None);
-        await fake.WaitForTypeAsync("start");
-        await Task.Delay(100);
+        var context = new CollectingSynchronizationContext();
+        var opening = context.Enter(() => session.OpenAsync(CancellationToken.None));
+        await CollectingSynchronizationContext.WaitUntilAsync(() => fake.ReceivedTypes.Contains("start"), context.RunPending);
         fake.CloseStdout();
+        await CollectingSynchronizationContext.WaitUntilAsync(() => opening.IsCompleted, context.RunPending);
 
-        (await opening.WaitAsync(TimeSpan.FromSeconds(10)))!.ShouldBe(new HelperSessionEnd(HelperSessionEndKind.Exited, null));
+        (await opening)!.ShouldBe(new HelperSessionEnd(HelperSessionEndKind.Exited, null));
         fake.Process.Disposed.ShouldBeTrue();
     }
 
