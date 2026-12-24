@@ -5,14 +5,22 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Zurücksetzen beendet auch die Browser-Erweiterungen
+
+- Für dich: Wer auf dem Server die Anmeldung zurücksetzt, trennt damit auch gekoppelte Browser-Erweiterungen und einen wartenden
+  Kopplungscode; koppele danach neu. Ein Zugang für KI-Werkzeuge oder ein Kopplungscode, der während eines Zurücksetzens entsteht, gilt nicht.
+- Dodi: ja, die Wissenstexte zur Anmeldung und zur Browser-Erweiterung nennen das.
+- Technical: with `own_door_mark = at-house` the reset ends every access and keeps the owner row; with every other value it refuses
+  (before: every value refused). A reset takes the MCP token table lock before the owner row lock. An access token and a pairing
+  code are stored or handed out only while the asking session still counts. No migration.
+
 ### 2026-12-24: Auditus kann die Anmeldung mit Passwort gesperrt halten
 
 - Für dich: nichts ändert sich. Die Sperre ist nirgends eingeschaltet.
 - Dodi: nein, für dich ändert sich an der Bedienung nichts.
 - Technical: new column `owner_account.own_door_mark` (nullable). While it has a value, every way with password, authenticator code or
-  recovery code and every new link code is refused. The release ships `deploy/app.conf` with `RELEASE_COMMANDS=owner-mark`.
+  recovery code, every reset and every new link code is refused. The release ships `deploy/app.conf` with `RELEASE_COMMANDS=owner-mark`.
   On Linux the API does not start when `/etc/auditus/sign-in-at-house` exists without the mark. Migration `OwnerOwnDoorMark`.
-  With `own_door_mark = at-house` the reset ends every access and keeps the owner row; with every other value it refuses.
   Ending a session and every change of the access data now delete a waiting link code; connected apps stay.
   `auditus-reset-owner --confirm` takes the shared lock of `auditus-install-release`, `auditus-restore` and `auditus-backup`; copy
   the four scripts to the server again (`docs/deployment.md`, "One server script at a time").
