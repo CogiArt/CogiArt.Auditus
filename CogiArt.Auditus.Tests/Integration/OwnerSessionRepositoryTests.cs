@@ -16,7 +16,9 @@ namespace CogiArt.Auditus.Tests.Integration;
 /// version adds nothing once a change that ends sign-ins holds the owner row and commits, or after it committed (password change,
 /// authenticator switched on or off, passkey removed, also by a cancel of the recovery way, sign out everywhere), while a re-hash and new recovery codes let it through, the sweep deletes only rows that ended before the cut-off, the
 /// database refuses unknown device names and a hash that is not lower-case hex, and removing the owner removes its sessions. A session
-/// restricted to the recovery way evicts only restricted sessions and is refused when every place is taken by an unrestricted one.
+/// restricted to the recovery way evicts only restricted sessions and is refused when every place is taken by an unrestricted one. A
+/// derived session (opened by a sign-in at another app) has its own way in: it evicts only derived sessions, never an own one, needs no
+/// open own door and ends with the credential version like any other.
 /// </summary>
 [TestFixture]
 public class OwnerSessionRepositoryTests
@@ -410,6 +412,114 @@ public class OwnerSessionRepositoryTests
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerSessions.CountAsync()).ShouldBe(2);
         (await check.OwnerSessions.CountAsync(session => session.RevokedUtc != null)).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task A_derived_session_evicts_only_the_longest_unused_derived_one()
+    {
+        const int maxActive = 4;
+        var own = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-4));
+        var older = NewDerivedSession(Now.AddMinutes(-3));
+        var newer = NewDerivedSession(Now.AddMinutes(-2));
+        var otherOwn = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-1));
+        await InsertAsync(own, older, newer, otherOwn);
+
+        (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), maxActive)).ShouldBeTrue();
+
+        (await RevokedAsync()).ShouldBe([older.Id]);
+    }
+
+    [Test]
+    public async Task A_derived_session_is_refused_when_own_sessions_take_every_place()
+    {
+        const int maxActive = 2;
+        await InsertAsync(
+            NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2)), NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-1)));
+
+        (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), maxActive)).ShouldBeFalse();
+
+        (await RevokedAsync()).ShouldBeEmpty();
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync()).ShouldBe(maxActive);
+    }
+
+    [Test]
+    public async Task A_restricted_derived_session_evicts_only_restricted_derived_ones()
+    {
+        const int maxActive = 3;
+        var derived = NewDerivedSession(Now.AddMinutes(-3));
+        var ownRestricted = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2));
+        ownRestricted.RecoveryRestricted = true;
+        var derivedRestricted = NewDerivedSession(Now.AddMinutes(-1), restricted: true);
+        await InsertAsync(derived, ownRestricted, derivedRestricted);
+
+        (await AddDerivedAsync(NewDerivedSession(Now, restricted: true), await ReadVersionAsync(), maxActive)).ShouldBeTrue();
+        (await RevokedAsync()).ShouldBe([derivedRestricted.Id]);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync(session => session.RevokedUtc == null && session.RecoveryRestricted)).ShouldBe(2);
+    }
+
+    [Test]
+    public async Task A_derived_session_opens_while_the_own_door_is_closed()
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, "closed"));
+        }
+
+        (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive)).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task A_derived_sign_in_that_read_before_signing_out_everywhere_opens_no_session()
+    {
+        var read = await ReadVersionAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerSessionRepository(context).RevokeAllAsync(Now, CancellationToken.None);
+        }
+
+        (await AddDerivedAsync(NewDerivedSession(Now), read, OwnerSessionDefaults.MaxActive)).ShouldBeFalse();
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task Neither_way_of_opening_takes_a_session_of_the_other()
+    {
+        var version = await ReadVersionAsync();
+        await using var context = TestDatabase.CreateContext();
+        var repository = new OwnerSessionRepository(context);
+
+        await Should.ThrowAsync<ArgumentException>(() =>
+            repository.AddAsync(NewDerivedSession(Now), version, OwnerSessionDefaults.MaxActive, null, CancellationToken.None));
+        await Should.ThrowAsync<ArgumentException>(() =>
+            repository.AddDerivedAsync(NewSession(OwnerSessionTokens.New().Hash, Now), version, OwnerSessionDefaults.MaxActive, CancellationToken.None));
+
+        (await context.OwnerSessions.CountAsync()).ShouldBe(0);
+    }
+
+    private static OwnerSession NewDerivedSession(DateTime created, bool restricted = false)
+    {
+        var session = NewSession(OwnerSessionTokens.New().Hash, created);
+        session.AuthMethod = OwnerAuthMethod.House;
+        session.AuthenticatedUtc = OwnerSession.NeverProvenUtc;
+        session.RecoveryRestricted = restricted;
+        return session;
+    }
+
+    private static async Task<bool> AddDerivedAsync(OwnerSession session, long readVersion, int maxActive)
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await new OwnerSessionRepository(context).AddDerivedAsync(session, readVersion, maxActive, CancellationToken.None);
+    }
+
+    private static async Task<List<Guid>> RevokedAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await context.OwnerSessions.Where(session => session.RevokedUtc != null).Select(session => session.Id).ToListAsync();
     }
 
     private static OwnerSession NewSession(string tokenHash, DateTime created) => new()

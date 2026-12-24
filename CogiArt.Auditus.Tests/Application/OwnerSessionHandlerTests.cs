@@ -749,7 +749,9 @@ public class OwnerSessionHandlerTests
                 new RecoveryRestrictionGate(
                     new InMemoryPendingSecurityChangeRepository(_sessions), _time, NewRecorder(), new CapturingLogger<RecoveryRestrictionGate>(_logs)),
                 new CapturingLogger<ChangeOwnerPasswordCommandHandler>(_logs))
-            .Handle(new ChangeOwnerPasswordCommand(current, next, currentSession ?? Guid.Empty, Device, false), CancellationToken.None);
+            .Handle(
+                new ChangeOwnerPasswordCommand(current, next, currentSession ?? Guid.Empty, OwnerAuthMethod.Password, Device, false),
+                CancellationToken.None);
 
     [Test]
     public async Task A_closed_own_door_checks_no_password_at_sign_in_or_password_change()

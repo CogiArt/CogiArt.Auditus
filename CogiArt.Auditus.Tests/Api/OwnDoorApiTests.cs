@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Controllers;
@@ -24,7 +25,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// <summary>
 /// Every writing route of the session, over HTTP in the internet mode, while the own door is closed: each one refuses a request that
 /// would otherwise be right, and nothing is counted, checked or stored. The routes are read from the application, so a new one fails
-/// this test until it is listed here with its refusal or among those that ask for no password or code.
+/// this test until it is listed here with its refusal or among those that ask for no password or code. With the door open, a derived
+/// session gets the same refusals from the routes for the own credentials and from the step-up with password, even while it is fresh.
 /// </summary>
 [TestFixture]
 public class OwnDoorApiTests
@@ -38,6 +40,12 @@ public class OwnDoorApiTests
     private const string LoginPath = "api/session/login";
 
     private static readonly DateTimeOffset Start = new(2026, 12, 24, 8, 0, 0, TimeSpan.Zero);
+
+    private static readonly string[] OwnCredentialRoutes =
+    [
+        "POST api/session/password", "POST api/session/totp/enrolment", "POST api/session/totp", "POST api/session/totp/disable",
+        "POST api/session/recovery-codes", "POST api/session/step-up",
+    ];
 
     private static readonly string[] AskNoPasswordOrCode =
     [
@@ -84,12 +92,7 @@ public class OwnDoorApiTests
     [Test]
     public async Task Every_writing_session_route_refuses_and_changes_nothing()
     {
-        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
-        client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
-        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
-        (await client.PostAsJsonAsync(LoginPath, new { password = Password, totpCode = CurrentCode() })).StatusCode
-            .ShouldBe(HttpStatusCode.NoContent);
-        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        using var client = await SignInAsync();
         await using (var context = TestDatabase.CreateContext())
         {
             await context.Database.ExecuteSqlRawAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
@@ -107,6 +110,40 @@ public class OwnDoorApiTests
         }
 
         (await StateAsync()).ShouldBe(before);
+    }
+
+    [Test]
+    public async Task A_derived_session_is_refused_by_every_route_for_the_own_credentials_and_changes_nothing()
+    {
+        using var client = await SignInAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.AuthMethod, OwnerAuthMethod.House));
+        }
+
+        var refusals = Refusals(CurrentCode());
+        var before = await StateAsync();
+
+        foreach (var route in OwnCredentialRoutes)
+        {
+            var (body, expected) = refusals[route];
+            var response = await client.PostAsJsonAsync(route.Split(' ')[1], body);
+
+            response.StatusCode.ShouldBe(expected, route);
+        }
+
+        (await StateAsync()).ShouldBe(before);
+    }
+
+    private async Task<HttpClient> SignInAsync()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+        client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        (await client.PostAsJsonAsync(LoginPath, new { password = Password, totpCode = CurrentCode() })).StatusCode
+            .ShouldBe(HttpStatusCode.NoContent);
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        return client;
     }
 
     private static Dictionary<string, (object Body, HttpStatusCode Status)> Refusals(string code) => new()

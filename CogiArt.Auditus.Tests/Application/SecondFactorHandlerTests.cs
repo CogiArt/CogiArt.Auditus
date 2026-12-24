@@ -731,7 +731,8 @@ public class SecondFactorHandlerTests
                 new StartTotpEnrolmentCommand(sessionId, sessionAuthMethod, currentCode, Device, IsRestricted(sessionAuthMethod)),
                 CancellationToken.None);
 
-    private Task<SecondFactorOutcome> ConfirmAsync(Guid sessionId, string code, bool restricted = false) =>
+    private Task<SecondFactorOutcome> ConfirmAsync(
+        Guid sessionId, string code, bool restricted = false, OwnerAuthMethod sessionAuthMethod = OwnerAuthMethod.Password) =>
         new ConfirmTotpEnrolmentCommandHandler(
                 _owners,
                 _pending,
@@ -741,9 +742,10 @@ public class SecondFactorHandlerTests
                 NewRecorder(),
                 NewGate(),
                 new CapturingLogger<ConfirmTotpEnrolmentCommandHandler>(_logs))
-            .Handle(new ConfirmTotpEnrolmentCommand(code, sessionId, Device, restricted), CancellationToken.None);
+            .Handle(new ConfirmTotpEnrolmentCommand(code, sessionId, sessionAuthMethod, Device, restricted), CancellationToken.None);
 
-    private Task<SecondFactorOutcome> StepUpAsync(Guid sessionId, string password, string? code) =>
+    private Task<SecondFactorOutcome> StepUpAsync(
+        Guid sessionId, string password, string? code, OwnerAuthMethod sessionAuthMethod = OwnerAuthMethod.Password) =>
         new StepUpOwnerCommandHandler(
                 _owners,
                 _hasher,
@@ -753,9 +755,10 @@ public class SecondFactorHandlerTests
                 Deployment(),
                 NewRecorder(),
                 new CapturingLogger<StepUpOwnerCommandHandler>(_logs))
-            .Handle(new StepUpOwnerCommand(password, code, sessionId, Device), CancellationToken.None);
+            .Handle(new StepUpOwnerCommand(password, code, sessionId, sessionAuthMethod, Device), CancellationToken.None);
 
-    private Task<SecondFactorOutcome> DisableAsync(Guid sessionId, string code) =>
+    private Task<SecondFactorOutcome> DisableAsync(
+        Guid sessionId, string code, OwnerAuthMethod sessionAuthMethod = OwnerAuthMethod.Password) =>
         new DisableTotpCommandHandler(
                 _owners,
                 NewCheck(),
@@ -765,7 +768,7 @@ public class SecondFactorHandlerTests
                 NewRecorder(),
                 NewGate(),
                 new CapturingLogger<DisableTotpCommandHandler>(_logs))
-            .Handle(new DisableTotpCommand(code, sessionId, Device, false), CancellationToken.None);
+            .Handle(new DisableTotpCommand(code, sessionId, sessionAuthMethod, Device, false), CancellationToken.None);
 
     [Test]
     public async Task A_closed_own_door_refuses_every_sign_in_and_proof_before_anything_is_counted()
@@ -789,6 +792,39 @@ public class SecondFactorHandlerTests
         _events.Rows.Count.ShouldBe(eventCount);
         _throttle.Rows.ShouldBeEmpty();
         (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Count.ShouldBe(codes.Count);
+    }
+
+    [Test]
+    public async Task A_derived_session_changes_no_credential_and_proves_no_password_before_anything_is_counted()
+    {
+        await EnrolAsync();
+        var session = AddSession();
+        var waiting = (await StartEnrolmentAsync(session.Id, CurrentCode())).Enrolment.ShouldNotBeNull();
+        _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
+        session.AuthMethod = OwnerAuthMethod.House;
+        var authenticated = session.AuthenticatedUtc;
+        var owner = _owners.Owner!;
+        var stored = (owner.PasswordHash, owner.ProtectedTotpSecret, owner.CredentialVersion);
+        var hashes = (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Select(code => code.CodeHash).ToList();
+        var counted = _throttle.Reservations.Count;
+        var logged = _events.Rows.Count;
+        var code = CurrentCode();
+
+        (await ChangePasswordAsync(session.Id, session.AuthMethod)).Result.ShouldBe(ChangeOwnerPasswordResult.WrongPassword);
+        (await StartEnrolmentAsync(session.Id, code, session.AuthMethod)).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await ConfirmAsync(session.Id, CodeAt(waiting.Base32Secret, _time.GetUtcNow().UtcDateTime), sessionAuthMethod: session.AuthMethod))
+            .Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await DisableAsync(session.Id, code, session.AuthMethod)).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await RenewAsync(session.Id, code, session.AuthMethod)).Result.ShouldBe(SecondFactorResult.NotPossible);
+        (await StepUpAsync(session.Id, Password, code, session.AuthMethod)).Result.ShouldBe(SecondFactorResult.NotPossible);
+
+        (owner.PasswordHash, owner.ProtectedTotpSecret, owner.CredentialVersion).ShouldBe(stored);
+        (await _factors.ListUnusedRecoveryCodesAsync(CancellationToken.None)).Select(row => row.CodeHash).ShouldBe(hashes);
+        session.AuthMethod.ShouldBe(OwnerAuthMethod.House);
+        session.AuthenticatedUtc.ShouldBe(authenticated);
+        _throttle.Reservations.Count.ShouldBe(counted);
+        _events.Rows.Count.ShouldBe(logged);
+        (await StepUpAsync(AddSession().Id, Password, code)).Result.ShouldBe(SecondFactorResult.Done);
     }
 
     [Test]
@@ -876,7 +912,7 @@ public class SecondFactorHandlerTests
         var disabled = await new DisableTotpCommandHandler(
                 _owners, NewCheck(), refusing, _time, Deployment(), NewRecorder(), NewGate(),
                 new CapturingLogger<DisableTotpCommandHandler>(_logs))
-            .Handle(new DisableTotpCommand(CurrentCode(), session.Id, Device, false), CancellationToken.None);
+            .Handle(new DisableTotpCommand(CurrentCode(), session.Id, session.AuthMethod, Device, false), CancellationToken.None);
         _owners.Owner!.OwnDoorMark = null;
         _time.Advance(TimeSpan.FromSeconds(TotpDefaults.StepSeconds));
         var renewed = await new RenewRecoveryCodesCommandHandler(
@@ -922,7 +958,8 @@ public class SecondFactorHandlerTests
         session.AuthenticatedUtc.ShouldBe(authenticated);
     }
 
-    private Task<ChangeOwnerPasswordOutcome> ChangePasswordAsync(Guid sessionId) =>
+    private Task<ChangeOwnerPasswordOutcome> ChangePasswordAsync(
+        Guid sessionId, OwnerAuthMethod sessionAuthMethod = OwnerAuthMethod.Password) =>
         new ChangeOwnerPasswordCommandHandler(
                 _owners,
                 _hasher,
@@ -932,7 +969,8 @@ public class SecondFactorHandlerTests
                 NewGate(),
                 new CapturingLogger<ChangeOwnerPasswordCommandHandler>(_logs))
             .Handle(
-                new ChangeOwnerPasswordCommand(Password, "second-owner-password-4d2e", sessionId, Device, false), CancellationToken.None);
+                new ChangeOwnerPasswordCommand(Password, "second-owner-password-4d2e", sessionId, sessionAuthMethod, Device, false),
+                CancellationToken.None);
 
     private Task<SecondFactorOutcome> CancelWithCodeAsync(string code) =>
         new CancelPendingChangesWithCodeCommandHandler(

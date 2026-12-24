@@ -41,13 +41,25 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
             return false;
         }
 
+        return Store(session, maxActive, replacedSessionId);
+    }
+
+    public Task<bool> AddDerivedAsync(
+        OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken) =>
+        Task.FromResult(StoredCredentialVersion() == verifiedCredentialVersion && Store(session, maxActive, null));
+
+    private bool Store(OwnerSession session, int maxActive, Guid? replacedSessionId)
+    {
         var active = Rows
             .Where(row => row.Id != replacedSessionId && row.IsActiveAt(session.CreatedUtc))
             .OrderBy(row => row.LastSeenUtc)
             .ThenBy(row => row.CreatedUtc)
             .ToList();
         var surplus = active.Count - (maxActive - 1);
-        var evictable = session.RecoveryRestricted ? active.Where(row => row.RecoveryRestricted).ToList() : active;
+        var evictable = active
+            .Where(row => !session.RecoveryRestricted || row.RecoveryRestricted)
+            .Where(row => session.AuthMethod != OwnerAuthMethod.House || row.AuthMethod == OwnerAuthMethod.House)
+            .ToList();
         if (surplus > 0 && evictable.Count < surplus)
         {
             return false;

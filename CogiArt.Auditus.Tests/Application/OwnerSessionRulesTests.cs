@@ -20,7 +20,8 @@ namespace CogiArt.Auditus.Tests.Application;
 /// <summary>
 /// The rules of the server-side sessions with a clock the test moves: the validation (unknown, revoked, idle and absolute end, an old
 /// cookie without a session id), the throttled write of the last use, the freshness of fifteen minutes and its authorization handler,
-/// and the handlers of the device list, the sign-out of one device and of every device.
+/// and the handlers of the device list, the sign-out of one device and of every device. A derived session is never fresh by its sign-in,
+/// ends no later than the moment given and keeps the recovery restriction it was opened with.
 /// </summary>
 [TestFixture]
 public class OwnerSessionRulesTests
@@ -211,6 +212,77 @@ public class OwnerSessionRulesTests
         _events.Rows.ShouldAllBe(row => row.Outcome == SignInEventOutcome.Succeeded && row.Ip == Device.Ip
             && row.DevicePlatform == Device.Platform && row.DeviceBrowser == Device.Browser);
     }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_derived_session_is_valid_and_never_fresh_by_its_sign_in(bool restricted)
+    {
+        var id = Guid.NewGuid();
+
+        var opened = (await OpenDerivedAsync(id, Start.UtcDateTime.AddDays(1), restricted)).ShouldNotBeNull();
+
+        opened.Id.ShouldBe(id);
+        var session = (await ValidateAsync(opened.PlainToken)).ShouldNotBeNull();
+        session.AuthMethod.ShouldBe(OwnerAuthMethod.House);
+        session.PasskeyVerifiedUtc.ShouldBeNull();
+        session.RecoveryRestricted.ShouldBe(restricted);
+        var context = new DefaultHttpContext();
+        context.Features.Set(new OwnerSessionFeature(session));
+        (await AuthorizeFreshAsync(context)).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_derived_session_ends_at_the_moment_given_whatever_the_use()
+    {
+        var end = Start.AddHours(2);
+        var opened = (await OpenDerivedAsync(Guid.NewGuid(), end.UtcDateTime)).ShouldNotBeNull();
+        var row = _sessions.Rows.Single();
+        row.AbsoluteExpiresUtc.ShouldBe(end.UtcDateTime);
+        row.IdleExpiresUtc.ShouldBe(end.UtcDateTime);
+
+        _time.Advance(TimeSpan.FromHours(2) - TimeSpan.FromTicks(1));
+        (await ValidateAsync(opened.PlainToken)).ShouldNotBeNull();
+        _time.Advance(TimeSpan.FromTicks(1));
+
+        (await ValidateAsync(opened.PlainToken)).ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_later_end_never_lengthens_a_derived_session_beyond_an_own_one()
+    {
+        await OpenDerivedAsync(Guid.NewGuid(), Start.UtcDateTime.AddDays(OwnerSessionDefaults.AbsoluteDays + 1));
+
+        var row = _sessions.Rows.Single();
+        row.AbsoluteExpiresUtc.ShouldBe(Start.UtcDateTime.AddDays(OwnerSessionDefaults.AbsoluteDays));
+        row.IdleExpiresUtc.ShouldBe(Start.UtcDateTime.AddHours(OwnerSessionDefaults.IdleHours));
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public async Task An_end_that_has_passed_opens_no_derived_session(int minutes)
+    {
+        (await OpenDerivedAsync(Guid.NewGuid(), Start.UtcDateTime.AddMinutes(minutes))).ShouldBeNull();
+
+        _sessions.Rows.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task A_derived_session_finds_no_place_among_ten_own_ones_and_ends_none()
+    {
+        for (var index = 0; index < OwnerSessionDefaults.MaxActive; index++)
+        {
+            await OpenAsync();
+        }
+
+        (await OpenDerivedAsync(Guid.NewGuid(), Start.UtcDateTime.AddDays(1))).ShouldBeNull();
+
+        _sessions.Rows.Count.ShouldBe(OwnerSessionDefaults.MaxActive);
+        _sessions.Rows.ShouldAllBe(row => row.RevokedUtc == null);
+    }
+
+    private Task<OpenedOwnerSession?> OpenDerivedAsync(Guid id, DateTime endsAtLatestUtc, bool restricted = false) =>
+        new DerivedOwnerSessionIssuer(_sessions, _time)
+            .OpenAsync(id, CredentialVersion, endsAtLatestUtc, Device, restricted, CancellationToken.None);
 
     private async Task<string> OpenAsync() =>
         (await new OwnerSessionIssuer(_sessions, _time).OpenAsync(CredentialVersion, OwnerAuthMethod.Password, Device, null, false, CancellationToken.None))!
