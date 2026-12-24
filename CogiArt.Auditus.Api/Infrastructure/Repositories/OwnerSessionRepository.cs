@@ -20,8 +20,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
-/// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> raises the credential version and revokes in
-/// one transaction, owner row first.
+/// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> locks the owner row, raises the credential
+/// version and revokes in one transaction.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSessionRepository
@@ -150,6 +150,9 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
     public async Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
+            .ToListAsync(cancellationToken);
         await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(

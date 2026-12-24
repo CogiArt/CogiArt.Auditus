@@ -14,8 +14,9 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// Around creating an access token, which the library stores without looking at the session again: the credential version is read
 /// before, and after the token is stored the asking session and the version are read again from the database. When the session ended
 /// or the version moved in between, exactly that token is deleted and not answered: 401 for an ended session, else
-/// <see cref="AccessDataMovedException"/>. No lock is needed: the token row refers to the owner row, so it is stored before a reset
-/// takes that row's lock, and the reset deletes it, or after the reset committed, and then this second read sees it.
+/// <see cref="AccessDataMovedException"/>. No lock is needed here: the token row refers to the owner row, and every change of the access
+/// data locks that row FOR UPDATE before it writes. A token stored while such a change is open therefore waits for its commit, so this
+/// second read sees it; a token stored earlier is like every other token the change finds, and a reset deletes it.
 /// </summary>
 public sealed class McpTokenSessionRecheckFilter : IEndpointFilter
 {
