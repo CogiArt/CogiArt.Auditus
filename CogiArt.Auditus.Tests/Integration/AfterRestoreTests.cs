@@ -221,7 +221,7 @@ public class AfterRestoreTests
                 });
             context.VaultDevices.Add(new VaultDevice
             {
-                Id = Guid.NewGuid(), Name = "restore test", TokenHash = new string('d', 64), Origin = "chrome-extension://restore-test",
+                Id = Guid.NewGuid(), Name = "restore test", TokenHash = new string('d', 64), Origin = "chrome-extension://" + new string('a', 32),
                 CreatedUtc = Now,
             });
             await context.SaveChangesAsync();
