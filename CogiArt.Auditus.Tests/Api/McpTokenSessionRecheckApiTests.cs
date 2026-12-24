@@ -2,6 +2,7 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
@@ -93,7 +94,10 @@ public class McpTokenSessionRecheckApiTests
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1));
         };
 
-        await ShouldBeRefusedAsync(HttpStatusCode.Conflict);
+        var response = await ShouldBeRefusedAsync(HttpStatusCode.Conflict);
+
+        var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        problem.GetProperty(ProblemCodes.Member).GetString().ShouldBe(ProblemCodes.AccessDataMoved);
     }
 
     [Test]
@@ -105,13 +109,14 @@ public class McpTokenSessionRecheckApiTests
         (await CountAsync()).ShouldBe(1);
     }
 
-    private async Task ShouldBeRefusedAsync(HttpStatusCode status)
+    private async Task<HttpResponseMessage> ShouldBeRefusedAsync(HttpStatusCode status)
     {
         var response = await _owner.PostAsJsonAsync(TokensPath, new { label = "laptop" });
 
         response.StatusCode.ShouldBe(status);
         (await response.Content.ReadAsStringAsync()).ShouldNotContain("\"token\":");
         (await CountAsync()).ShouldBe(0);
+        return response;
     }
 
     private static async Task<int> CountAsync()
