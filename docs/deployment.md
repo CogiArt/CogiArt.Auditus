@@ -160,8 +160,8 @@ either.
 
 - The script installed on the server, `/usr/local/sbin/auditus-install-release`, must be replaced before the first delivery of a release
   with the check, otherwise nothing is asked: copy `deploy/install-release.sh` to the server (for example to `/root/`) and run
-  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there. Compared with commit `ae96630a` it is the
-  only file under `deploy/` that is put on the server by hand: `deploy.ps1` takes `build-release.sh` to the build runner itself, and
+  `install -m 0755 /root/install-release.sh /usr/local/sbin/auditus-install-release` there. Compared with commit `ae96630a` it is,
+  with `auditus-reset-owner` (see "One server script at a time"), what is put on the server by hand from `deploy/`: `deploy.ps1` takes `build-release.sh` to the build runner itself, and
   `deploy/tests/` never goes to the server.
 - The Docker company server (`company-server/`) has no key ring check before it switches.
 - A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
