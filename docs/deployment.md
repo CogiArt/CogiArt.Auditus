@@ -348,7 +348,8 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   $trigger = New-ScheduledTaskTrigger -Daily -At 09:00
   Register-ScheduledTask -TaskName 'Auditus backup fetch' -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
   ```
-- While a restore is not finished (`/etc/auditus/restore-pending`), `auditus-backup` fails and neither writes nor removes a backup.
+- While a restore is not finished (`/etc/auditus/restore-pending`) or another server script holds the lock `/run/kc/auditus.lock`
+  (`auditus-backup`, `auditus-install-release`, `auditus-restore`), `auditus-backup` fails and neither writes nor removes a backup.
 - Restore by hand (on the server, as root, with the private key brought from the password manager into `/root/identity.txt`). Prefer
   `auditus-restore` below; these are its steps. Nothing is overwritten: the backup goes into a new database and a new key ring folder,
   which then take the place of the present ones.
@@ -398,7 +399,7 @@ It holds the lock of the Auditus server scripts for its whole run and refuses wh
 
 1. While the API keeps running, the dump goes into a new database `auditus_new_<time>` and the key ring into
    `/var/lib/auditus/keyring.new-<time>`. It first checks the free disk space for both. A failure here changes nothing.
-2. It backs up the present state (`auditus-backup pre-deploy`; not after an unfinished run, and a failure is only reported),
+2. It backs up the present state (`auditus-backup pre-deploy`, which removes no older backup here; not after an unfinished run, and a failure is only reported),
    writes `/etc/auditus/restore-pending` to disk, stops the API, renames both databases in one transaction and moves both key ring
    folders. The present ones become `auditus_before_<time>` and `keyring.before-<time>`.
 3. As the service user, in the unit `auditus-restore-command.service`, it asks the release `--check-key-ring` and runs `--after-restore --confirm`: the start check of a start (the
