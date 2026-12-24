@@ -370,15 +370,16 @@ existing certificate: a new one would leave every stored secret (mailbox passwor
 Auditus does not start in the internet mode without it, or with a key in the key ring folder that no certificate protects.
 
 **After a start with a wrong certificate.** Such a start is refused, but it can leave a key encrypted with the wrong certificate in
-`/var/lib/auditus/keyring`. What to do depends on whether Auditus ever started successfully on this server. In both cases delete
-nothing.
+`/var/lib/auditus/keyring`, and the unit keeps restarting a refused service (`Restart=on-failure`). First
+`systemctl stop auditus-api`. What to do then depends on whether Auditus ever started successfully on this server. In both cases
+delete nothing.
 
-- **Never started successfully** (nothing is stored yet): move every `key-*.xml` into a folder beside the ring and restart
-  `auditus-api`.
-- **Established server** (Auditus ran, stored values exist): put the old certificate and its password line back and move **only** the
-  key file written while the wrong certificate was configured (go by the file time) into a folder beside the ring, then restart
-  `auditus-api`. With the old certificate back the start stays refused until that file is moved; a start tried before that writes one
-  more key, under the old certificate, which stays where it is. **Never move the older key files: without them the stored mailbox
+- **Never started successfully** (nothing is stored yet): move every `key-*.xml` into a folder beside the ring, then
+  `systemctl start auditus-api`.
+- **Established server** (Auditus ran, stored values exist): put the old certificate and its password line back, move **all** key
+  files written while the wrong certificate was configured (go by the file times), and only those, into a folder beside the ring,
+  then `systemctl start auditus-api`. A start with the old certificate while such a file is still in the ring is refused and writes
+  one more key under the old certificate, which stays where it is. **Never move the older key files: without them the stored mailbox
   passwords and AI keys cannot be read any more.**
 
 ## Measuring speech
