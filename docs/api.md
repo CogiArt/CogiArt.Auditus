@@ -39,7 +39,8 @@ settings of a link cannot be switched on (the list says `locked`); existing link
 scripts reset nothing. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
-read, the API does not start. Windows has no such file yet.
+read, the API does not start. The file is
+readable for the service and writable only by root. Windows has no such file yet.
 
 | Method | Route | Request | Responses |
 |---|---|---|---|
