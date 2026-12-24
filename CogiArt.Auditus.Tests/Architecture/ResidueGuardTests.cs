@@ -14,6 +14,7 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// </summary>
 /// <remarks>
 /// Scanned files: directory recursion from the repo root (no git); skipped: rename/**, folders containing .git, symbolic links, build and test output folders, *.log, binary (NUL in the first 8 KB), files over 5 MB, lock files.
+/// Also skipped: CogiArt.Auditus.Api/wwwroot/, generated and git-ignored UI build output (minification hides the allowed concept identifiers); its sources are still scanned.
 /// Semantics follow the rename tool: paths (glob, / separators, ** any depth) keep whole files; paths + lineRegex keep matching lines; paths + tokenRegex mask matching spans; without paths the regex applies to all files.
 /// </remarks>
 [TestFixture]
@@ -31,7 +32,7 @@ public class ResidueGuardTests
     private const int MaxLineExcerpt = 140;
 
     private static readonly string[] SkippedFolders = [".git", "node_modules", "bin", "obj", "dist", "target", ".angular", "TestResults", "artifacts", "coverage", ".vs"];
-    private static readonly string[] IgnoredPathPrefixes = [];
+    private static readonly string[] IgnoredPathPrefixes = ["CogiArt.Auditus.Api/wwwroot/"];
     private static readonly string[] IgnoredFileSuffixes = [".log"];
     private static readonly string[] SkippedFileNames = ["package-lock.json", "pnpm-lock.yaml", "Cargo.lock"];
 
