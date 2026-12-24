@@ -1,0 +1,161 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+# The full test suite of Auditus: the .NET tests on Windows and on Linux, each against a real PostgreSQL, and the tests, lint and
+# build of the web UI. The Windows job also builds and tests the plugin kit. A run that executed no test is red; skipped tests are
+# listed in the job summary. The browser extension and the helper programs have their own workflows. It reads no secret.
+# The tests build and run the whole solution (CogiArt.Auditus.slnx) in the default Debug configuration.
+name: auditus-tests
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**', 'ci/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: auditus-tests-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  NG_CLI_ANALYTICS: 'false'
+jobs:
+  dotnet-windows:
+    name: dotnet (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # Throw-away account of the PostgreSQL that is preinstalled on the runner image, not a secret
+      AUDITUS_TEST_DB: Host=localhost;Port=5432;Database=auditus_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Service containers do not run on Windows runners; the image ships a stopped, disabled PostgreSQL service instead
+      - name: start the PostgreSQL of the runner image and create auditus_test
+        shell: pwsh
+        run: |
+          $service = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          if (-not $service) { throw 'The runner image has no PostgreSQL service.' }
+          Set-Service -Name $service.Name -StartupType Manual
+          Start-Service -Name $service.Name
+          $env:PGPASSWORD = 'root'
+          $psql = Join-Path $env:PGBIN 'psql.exe'
+          & $psql -h localhost -U postgres -d postgres -Atc 'select version()'
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL does not answer.' }
+          & $psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE auditus_test'
+          if ($LASTEXITCODE -ne 0) { throw 'The database auditus_test could not be created.' }
+      - name: build
+        run: dotnet build CogiArt.Auditus.slnx
+      - name: test
+        run: >-
+          dotnet test CogiArt.Auditus.slnx --no-build
+          --logger "trx;LogFileName=auditus-tests.trx" --results-directory "${{ runner.temp }}/test-results"
+          --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+      - name: count the tests and list the skipped ones
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./.github/scripts/report-dotnet-tests.ps1 -ResultsDirectory "${{ runner.temp }}/test-results"
+      - name: plugin kit - npm ci, type check and build of the template and both reference plugins
+        if: ${{ !cancelled() }}
+        working-directory: CogiArt.Auditus.PluginKit
+        run: npm run build-all
+      - name: plugin kit - node tests
+        if: ${{ !cancelled() }}
+        working-directory: CogiArt.Auditus.PluginKit
+        shell: bash
+        run: |
+          npm test 2>&1 | tee "$RUNNER_TEMP/plugin-kit-tests.log"
+          grep -qE ' tests [1-9][0-9]*' "$RUNNER_TEMP/plugin-kit-tests.log" || { echo 'No plugin kit test was executed.'; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: auditus-test-results-windows
+          path: ${{ runner.temp }}/test-results
+          if-no-files-found: warn
+          retention-days: 14
+  dotnet-linux:
+    name: dotnet (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        # The image of company-server/images.lock
+        image: postgres:19-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
+        env:
+          POSTGRES_USER: postgres
+          # Throw-away database of this run, not a secret
+          POSTGRES_PASSWORD: admin
+          POSTGRES_DB: auditus_test
+        # 5434 is the port of the test fixture's default connection string
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d auditus_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      AUDITUS_TEST_DB: Host=localhost;Port=5434;Database=auditus_test;Username=postgres;Password=admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: build
+        run: dotnet build CogiArt.Auditus.slnx
+      - name: test
+        run: >-
+          dotnet test CogiArt.Auditus.slnx --no-build
+          --logger "trx;LogFileName=auditus-tests.trx" --results-directory "${{ runner.temp }}/test-results"
+          --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+      - name: count the tests and list the skipped ones
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./.github/scripts/report-dotnet-tests.ps1 -ResultsDirectory "${{ runner.temp }}/test-results"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: auditus-test-results-linux
+          path: ${{ runner.temp }}/test-results
+          if-no-files-found: warn
+          retention-days: 14
+  ui:
+    name: ui (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: CogiArt.Auditus.Ui
+    steps:
+      # The UI compiles the CogiArt.Common sources of the submodule
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: install
+        run: npm ci --no-audit --no-fund
+      - name: tests
+        run: npm test -- --reporters=verbose --reporters=json --output-file="$RUNNER_TEMP/ui-tests.json"
+      - name: count the tests and list the skipped ones
+        if: ${{ !cancelled() }}
+        run: node ../.github/scripts/report-ui-tests.mjs "$RUNNER_TEMP/ui-tests.json"
+      - name: lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: build
+        if: ${{ !cancelled() }}
+        run: npm run build
