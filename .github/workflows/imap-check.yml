@@ -1,0 +1,60 @@
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+# Reads invented mails from a throw-away mail server through the real IMAP path, with certificate checks fully on. By hand only.
+name: imap-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: imap-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  imap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.24@sha256:35e905948140421ac0f2eb620a4c387d3d9de12d20e6654f14917dbd2851e0df
+        env:
+          POSTGRES_USER: postgres
+          # Throw-away database of this run, not a secret
+          POSTGRES_PASSWORD: admin
+          POSTGRES_DB: auditus_imap_check
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+      CRL_PORT: '5293'
+      CRL_URL: http://127.0.0.1:5293/ca.crl
+      DATABASE: Host=127.0.0.1;Port=5434;Database=auditus_imap_check;Username=postgres;Password=admin
+      PGURL: postgresql://postgres:admin@127.0.0.1:5434/auditus_imap_check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: build Auditus
+        run: dotnet build CogiArt.Auditus.Api -c Release -o "$RUNNER_TEMP/auditus" --verbosity quiet
+      - name: install the mail server
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dovecot-imapd > /dev/null
+          dovecot --version
+      - name: read invented mails over IMAP
+        run: |
+          export MAIL_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MAIL_PASSWORD"
+          bash scripts/imap-check/setup.sh "$RUNNER_TEMP/imap"
+          node scripts/imap-check/imap-check.mjs "$RUNNER_TEMP/imap" "$RUNNER_TEMP/auditus/CogiArt.Auditus.Api.dll" "$PWD/CogiArt.Auditus.Api"
