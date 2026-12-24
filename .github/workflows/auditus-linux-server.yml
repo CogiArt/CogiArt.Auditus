@@ -14,7 +14,7 @@ on:
         default: 'ae96630a35e0211761b375f134022edbfadb0bd1'
         type: string
   push:
-    branches: [main, feat/server-hosting-mode]
+    branches: [main]
     paths:
       - 'CogiArt.Auditus.Api/**'
       - 'CogiArt.Auditus.Tests/**'
