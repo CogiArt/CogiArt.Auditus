@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Stops the
+# service, restores database and key ring of one backup, asks the installed release whether it can use that key ring and runs its
+# command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
+# backup brings back. Before anything is restored it writes /etc/auditus/restore-pending: while that file exists auditus-api.service
+# does not start, also after a reboot, and it is removed only after the command succeeded. What comes out of the backup is handled
+# as the user auditus, never as root or as the PostgreSQL superuser. The identity file is the private key of the backups,
+# brought from the password manager; it is shredded after a successful restore.
+#
+# Usage (as root): auditus-restore <dump.age> <keyring.tar.age> <identity file>
+
+set -euo pipefail
+umask 077
+
+[[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+[[ $# -eq 3 ]] || { echo "Usage: auditus-restore <dump.age> <keyring.tar.age> <identity file>" >&2; exit 2; }
+readonly dump="$1" keyring="$2" identity="$3"
+for file in "$dump" "$keyring" "$identity"; do
+  [[ -f "$file" ]] || { echo "No such file: $file" >&2; exit 2; }
+done
+
+readonly current="/opt/auditus/current"
+readonly marker="/etc/auditus/restore-pending"
+grep -q '^after-restore ' "$current/RELEASE" \
+  || { echo "The installed release has no --after-restore; install a newer release first. Nothing was changed." >&2; exit 1; }
+
+systemctl cat auditus-api.service | grep -Fx "ConditionPathExists=!$marker" >/dev/null \
+  || { echo "The installed auditus-api.service does not know $marker; install deploy/systemd/auditus-api.service and run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
+
+work="$(mktemp -d /root/auditus-restore.XXXXXX)"
+stopped=0
+finish() {
+  [[ -f "$work/restore.dump" ]] && shred -u "$work/restore.dump"
+  rm -rf "$work"
+  if (( stopped )); then
+    echo "The restore did not finish: auditus-api stays stopped and $marker keeps it from starting. Fix the cause and run this again; shred '$identity' when done." >&2
+  fi
+}
+trap finish EXIT
+
+# Both files are decrypted before anything is changed.
+age --decrypt --identity "$identity" "$dump" > "$work/restore.dump"
+age --decrypt --identity "$identity" "$keyring" > "$work/keyring.tar"
+
+: > "$marker"
+stopped=1
+systemctl stop auditus-api
+runuser -u auditus -- pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname=auditus < "$work/restore.dump"
+runuser -u auditus -- rm -rf /var/lib/auditus/keyring
+runuser -u auditus -- tar -xf - -C /var/lib/auditus keyring < "$work/keyring.tar"
+
+# The same user, groups, settings and socket folder as auditus-api.service, so the start check of the command sees what a start sees.
+as_service() {
+  systemd-run --quiet --wait --pipe --collect \
+    --uid=auditus --gid=auditus-proxy \
+    --property=SupplementaryGroups=auditus \
+    --property=UMask=0077 \
+    --property=RuntimeDirectory=auditus \
+    --property=RuntimeDirectoryMode=0750 \
+    --property=EnvironmentFile=/etc/auditus/auditus.env \
+    --property=EnvironmentFile="$current/release.env" \
+    --property=WorkingDirectory="$current/api" \
+    --setenv=ASPNETCORE_ENVIRONMENT=Production \
+    --setenv=HOME=/var/lib/auditus \
+    --setenv=Urls=http://unix:/run/auditus/api.sock \
+    --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@"
+}
+
+answer="$(as_service --check-key-ring)" || true
+[[ "$answer" == "yes" ]] \
+  || { echo "The key ring check answered '$answer' instead of 'yes': wrong certificate or wrong key ring archive." >&2; exit 1; }
+as_service --after-restore --confirm
+rm -f "$marker"
+logger -t auditus-restore -p user.warning "Restore finished; the access the backup brought back was ended."
+
+stopped=0
+systemctl start auditus-api
+shred -u "$identity"
+echo "Restored. Sign in, then change the password if it changed since the backup and generate new recovery codes."

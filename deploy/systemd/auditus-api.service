@@ -10,6 +10,8 @@
 
 [Unit]
 Description=CogiArt Auditus API
+# Written by auditus-restore; while it exists the API does not start (docs/deployment.md, "Backups and restore").
+ConditionPathExists=!/etc/auditus/restore-pending
 Wants=network-online.target postgresql.service auditus-stt.service
 After=network-online.target postgresql.service auditus-stt.service
 

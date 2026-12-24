@@ -106,4 +106,15 @@ install_release "$second" empty 0
   && [[ -L "$root/opt/auditus/current" && ! -e "$root/opt/auditus/current" ]] \
   || fail "an empty key ring beside a current link that leads nowhere installs nothing"
 
+fresh_server restore-pending
+install_release "$first" empty 0
+: > "$root/etc/auditus/restore-pending"
+install_release "$second" yes 0
+[[ $status -ne 0 && "$output" == *"A restore is not finished"* ]] && current_is "$first" \
+  && [[ ! -e "$root/opt/auditus/releases/$second" ]] || fail "nothing is installed while a restore is not finished"
+status=0
+output="$(PATH="$work/stubs:$PATH" HEALTH_EXIT=0 bash "$root/install-release.sh" --rollback 2>&1)" || status=$?
+[[ $status -ne 0 && "$output" == *"A restore is not finished"* ]] && current_is "$first" \
+  || fail "no rollback while a restore is not finished"
+
 echo "ok: install-release.sh"

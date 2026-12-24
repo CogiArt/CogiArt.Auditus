@@ -33,6 +33,10 @@ readonly default_setup_code_file="/var/lib/auditus/setup-code.txt"
 readonly setup_link="/usr/local/sbin/auditus-setup-link"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+if [[ -e /etc/auditus/restore-pending ]]; then
+  echo "A restore is not finished (/etc/auditus/restore-pending); run auditus-restore again first. Nothing was changed." >&2
+  exit 1
+fi
 public_host="$(sed -n 's|^Auditus__Deployment__PublicOrigin=https://||p' /etc/auditus/auditus.env | cut -d/ -f1 | cut -d: -f1)"
 [[ -n "$public_host" ]] || { echo "No public origin in /etc/auditus/auditus.env." >&2; exit 1; }
 setup_code_file="$(sed -n 's|^Auditus__Deployment__SetupCodePath=||p' /etc/auditus/auditus.env | tail -n1 | tr -d '\r')"

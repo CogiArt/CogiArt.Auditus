@@ -46,6 +46,7 @@ using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Api.Presentation.Middleware;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Presentation.Vault;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -64,8 +65,14 @@ if (AiKeyCommandLine.IsRequested(args))
     return await AiKeyCommandLine.RunAsync(args, Console.In, Console.Out, Console.Error);
 }
 
+if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConfirmed(args))
+{
+    return await AfterRestoreCommandLine.ListAsync(args, Console.Out, Console.Error);
+}
+
+var hostArguments = AfterRestoreCommandLine.ConfigurationArguments(args);
 var builder = WebApplication.CreateBuilder(
-    WindowsServiceHosting.CreateOptions(args, WindowsServiceHosting.IsWindowsService(), AppContext.BaseDirectory));
+    WindowsServiceHosting.CreateOptions(hostArguments, WindowsServiceHosting.IsWindowsService(), AppContext.BaseDirectory));
 builder.Services.AddWindowsService();
 builder.Configuration.AddAuditusSecretFiles();
 WindowsServicePathCheck.ThrowIfRelative(
@@ -86,6 +93,12 @@ builder.Services.AddAuditusDatabase(builder.Configuration);
 builder.Services.AddAuditusHealth();
 
 builder.Services.AddAuditusDataProtection(builder.Configuration);
+if (AfterRestoreCommandLine.IsRequested(args))
+{
+    builder.Services.Configure<KeyManagementOptions>(keys => keys.AutoGenerateKeys = false);
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+}
+
 builder.Services.AddAuditusSession();
 builder.Services.AddAuditusSessionRateLimiter();
 builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
@@ -426,6 +439,14 @@ builder.Services.AddHostedService<AuditusPollingService>();
 var app = builder.Build();
 
 app.LogAuditusDeploymentWarnings();
+if (AfterRestoreCommandLine.IsConfirmed(args))
+{
+    await using (app)
+    {
+        return await AfterRestoreCommandLine.ConfirmAsync(app.Services, Console.Out, Console.Error);
+    }
+}
+
 app.UseAuditusUnixSocketFileMode();
 TelegramLogSink.Install(app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(TelegramLogSink.CategoryName));
 

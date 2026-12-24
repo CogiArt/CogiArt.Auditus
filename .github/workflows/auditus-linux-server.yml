@@ -52,6 +52,8 @@ jobs:
           sudo -u postgres createdb auditus_test
       - name: install script without a server
         run: bash deploy/tests/install-release-test.sh
+      - name: restore script without a server
+        run: bash deploy/tests/auditus-restore-test.sh
       - name: server tests (nothing skipped)
         run: |
           set -o pipefail

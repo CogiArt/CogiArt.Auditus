@@ -352,10 +352,9 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   ```
   systemctl stop auditus-api
   age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.dump.age > /root/restore.dump
-  runuser -u postgres -- pg_restore --clean --if-exists --no-owner --role=auditus --dbname=auditus /root/restore.dump
-  rm -rf /var/lib/auditus/keyring
-  age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.keyring.tar.age | tar -xf - -C /var/lib/auditus
-  chown -R auditus:auditus /var/lib/auditus/keyring
+  runuser -u auditus -- pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname=auditus < /root/restore.dump
+  runuser -u auditus -- rm -rf /var/lib/auditus/keyring
+  age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.keyring.tar.age | runuser -u auditus -- tar -xf - -C /var/lib/auditus keyring
   shred -u /root/identity.txt /root/restore.dump
   runuser -u postgres -- psql -d auditus -c "UPDATE owner_session SET revoked_utc = now() WHERE revoked_utc IS NULL;"
   systemctl start auditus-api
@@ -365,6 +364,27 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   and the passkeys, and change what is out of date.
   The stored secrets of a restored database open only with the key ring of the same backup and the certificate (on a new server from
   the password manager: `/etc/auditus/keyring-certificate.pfx` and its password line in `auditus.env`).
+
+### Restore with one command
+
+`auditus-restore <dump.age> <keyring.tar.age> <identity file>` (as root) does the steps above and ends what a backup brings back. It
+is installed by `server-setup.sh`; on an existing server copy `deploy/auditus-restore` there once and run
+`install -m 0755 auditus-restore /usr/local/sbin/auditus-restore`. It needs a release whose `RELEASE` holds the line
+`after-restore`. It starts the service only when every step succeeded.
+
+Before anything is restored it writes `/etc/auditus/restore-pending`. While that file exists `auditus-api.service` does not start
+(`ConditionPathExists`), also after a reboot, and `auditus-install-release` installs nothing. The script removes it after the command
+succeeded; do not remove it by hand. Units do not come with a release: on an existing server copy `deploy/systemd/auditus-api.service`
+to `/etc/systemd/system/`, run `systemctl daemon-reload`, and install the new `deploy/install-release.sh` as
+`/usr/local/sbin/auditus-install-release` (or run `server-setup.sh` again). The script refuses to start while the installed unit
+lacks the line.
+
+It runs `CogiArt.Auditus.Api --after-restore --confirm` as the service user: the start check of a start (the key ring gets no new
+key), the migration, then in one transaction every sign-in, token of an AI tool, connected app and browser extension device ends,
+waiting link and pairing codes, announced changes and passkeys that were still in their wait are deleted, and the credential
+version is raised. Password, authenticator app, the other passkeys and the recovery codes stay; change what is out of date and
+generate new recovery codes, because used ones may be valid again. `--after-restore` without `--confirm` only lists what would end
+and changes nothing. A database with a migration the release does not know is refused.
 
 ## Certificate of the key ring
 
