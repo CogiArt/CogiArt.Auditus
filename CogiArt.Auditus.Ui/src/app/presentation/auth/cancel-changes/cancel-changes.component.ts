@@ -25,7 +25,7 @@ import {
 } from '../../../application/session/session-error-keys.constants';
 import { statusOf } from '../../../application/shared/http-status.helper';
 import { lockedWaitMinutes } from '../../../application/shared/lock-wait.helper';
-import { LOGIN_URL } from '../../../domain/constants/app-paths.constants';
+import { AppPaths, LOGIN_URL, RETURN_URL_PARAMETER } from '../../../domain/constants/app-paths.constants';
 import { errorKeyFor } from '../../../domain/helpers/error-key.helper';
 import { CodeInputComponent } from '../../shared/code-input/code-input.component';
 
@@ -43,6 +43,7 @@ export class CancelChangesComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loginPath = LOGIN_URL;
+  protected readonly afterCancelParams = { [RETURN_URL_PARAMETER]: `/${AppPaths.PROFILE}` };
   protected readonly code = signal('');
   protected readonly busy = signal(false);
   protected readonly messageKey = signal<string | null>(null);

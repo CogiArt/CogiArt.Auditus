@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Nach dem Abbrechen steht da, was als Nächstes zu tun ist
+
+- Für dich: Die Seite zum Abbrechen hat danach einen Knopf zur Anmeldung, die ins Profil führt; die Meldung im Programm nennt
+  Passwort und neue Wiederherstellungscodes.
+- Dodi: nein, der Wissenstext zum Wiederherstellungsweg nennt beides schon.
+- Technical: UI only. No migration.
+
 ### 2026-12-24: "Überall abmelden" sagt, was bestehen bleibt
 
 - Für dich: Die Rückfrage nennt jetzt, dass Zugänge für KI-Werkzeuge, die Browser-Erweiterung, den Bot und verbundene Apps bleiben

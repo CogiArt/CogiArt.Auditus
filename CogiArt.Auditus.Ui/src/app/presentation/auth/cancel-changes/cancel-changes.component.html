@@ -32,6 +32,12 @@
       </button>
     </form>
 
+    @if (done()) {
+      <a id="cancel-changes-to-profile" class="btn btn-primary" [routerLink]="loginPath" [queryParams]="afterCancelParams">
+        {{ "login.cancel-pending.to-profile" | translate }}
+      </a>
+    }
+
     <p class="back-hint">
       <a id="cancel-changes-login-link" [routerLink]="loginPath">{{ "login.cancel-pending.back" | translate }}</a>
     </p>

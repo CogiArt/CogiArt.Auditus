@@ -76,6 +76,7 @@ describe('CancelChangesComponent', () => {
     await render();
 
     expect(message()).toBe(translate.instant('login.cancel-pending.done'));
+    expect(host.querySelector('#cancel-changes-to-profile')?.getAttribute('href')).toBe('/login?returnUrl=%2Fprofile');
   });
 
   it('asks for a code without sending anything', async () => {
