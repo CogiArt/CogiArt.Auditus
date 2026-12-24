@@ -10,7 +10,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Für dich: Auch in einer Sitzung mit Wiederherstellungscode kannst du vorgelesene Antworten ausschalten; zum Einschalten brauchst du
   die normale Anmeldung. Lehnt Auditus eine solche Änderung ab, zeigen die Felder für Abruf-Plan und Überblick wieder den
   gespeicherten Wert, und der Zuschneide-Dialog des Profilbilds schliesst. Brichst du die Bestätigung der Anmeldung ab, heisst es
-  «Abgebrochen, nichts geändert».
+  «Abgebrochen, nichts geändert». Die Abmeldefrage nennt neben dem Passwort den Code der Authenticator-App, wenn eine eingerichtet
+  ist. Kann ein Teil der Oberfläche nach einem Update nicht geladen werden, lädt Auditus die Seite neu oder bietet es an.
 - Dodi: ja, die Wissenstexte zum Wiederherstellungsweg und zu den Aktionen nennen das Ausschalten.
 - Technical: `PUT api/speech/voice/spoken-replies` needs an unrestricted session only to switch spoken replies on; the assistant
   follows the same rule on confirm and undo. The setup script of the supervised run asks for the password again when a change needs a

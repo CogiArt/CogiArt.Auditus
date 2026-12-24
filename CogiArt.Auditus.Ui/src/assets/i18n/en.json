@@ -972,6 +972,7 @@
   "header.sign-out": "Sign out",
   "header.sign-out-failed": "Signing out did not work. You may still be signed in; please try again.",
   "header.sign-out-question": "This ends your sign-in in this browser. Other devices stay signed in; you sign them out under \"Profile\". Afterwards you sign in again with your password.",
+  "header.sign-out-question-totp": "This ends your sign-in in this browser. Other devices stay signed in; you sign them out under \"Profile\". Afterwards you sign in again with your password and the code from your authenticator app.",
   "imprint.contact-address": "Klacks Software\nHeribert Gasparoli\nKirchstrasse 52\nCH-3097 Liebefeld\nSwitzerland",
   "imprint.contact-reach": "Phone: +41 79 102 14 02\nEmail: marketing@klacks-software.ch\nWebsite: https://klacks-software.ch",
   "imprint.contact-title": "Contact address",

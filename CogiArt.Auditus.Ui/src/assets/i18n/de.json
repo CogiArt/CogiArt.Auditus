@@ -972,6 +972,7 @@
   "header.sign-out": "Abmelden",
   "header.sign-out-failed": "Das Abmelden hat nicht geklappt. Du bist vielleicht noch angemeldet; versuch es bitte noch einmal.",
   "header.sign-out-question": "Damit endet deine Anmeldung in diesem Browser. Andere Geräte bleiben angemeldet; sie meldest du unter «Profil» ab. Danach meldest du dich mit deinem Passwort wieder an.",
+  "header.sign-out-question-totp": "Damit endet deine Anmeldung in diesem Browser. Andere Geräte bleiben angemeldet; sie meldest du unter «Profil» ab. Danach meldest du dich mit deinem Passwort und dem Code aus der Authenticator-App wieder an.",
   "imprint.contact-address": "Klacks Software\nHeribert Gasparoli\nKirchstrasse 52\nCH-3097 Liebefeld\nSchweiz",
   "imprint.contact-reach": "Telefon: +41 79 102 14 02\nE-Mail: marketing@klacks-software.ch\nWebsite: https://klacks-software.ch",
   "imprint.contact-title": "Kontaktadresse",

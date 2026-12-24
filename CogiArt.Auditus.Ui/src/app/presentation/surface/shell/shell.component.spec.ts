@@ -503,6 +503,7 @@ describe('ShellComponent', () => {
 
   describe('sign out', () => {
     const LOGOUT = '/api/session/logout';
+    const SECOND_FACTOR = '/api/session/second-factor';
 
     const answer = (result: Promise<unknown>) => {
       const configureDialog = vi.fn();
@@ -521,8 +522,12 @@ describe('ShellComponent', () => {
 
     const button = (host: HTMLElement) => host.querySelector('.kc-frame-sign-out') as HTMLButtonElement;
 
-    const ask = async (host: HTMLElement, openSpy: ReturnType<typeof answer>['openSpy']): Promise<void> => {
+    const answerSecondFactor = (totpEnabled: boolean): void =>
+      TestBed.inject(HttpTestingController).expectOne(SECOND_FACTOR).flush({ totpEnabled });
+
+    const ask = async (host: HTMLElement, openSpy: ReturnType<typeof answer>['openSpy'], totpEnabled = false): Promise<void> => {
       button(host).click();
+      answerSecondFactor(totpEnabled);
       await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
       await settled();
     };
@@ -557,6 +562,17 @@ describe('ShellComponent', () => {
       expect(navigateByUrl).toHaveBeenCalledWith('/login');
     });
 
+    it('names the code besides the password when the authenticator app is set up', async () => {
+      const host = await create();
+      const { openSpy, configureDialog } = answer(Promise.reject(new Error('dismissed')));
+
+      await ask(host, openSpy, true);
+
+      expect(configureDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ message: TestBed.inject(TranslateService).instant('header.sign-out-question-totp') }),
+      );
+    });
+
     it('does nothing when the question is cancelled', async () => {
       const host = await create();
       const { openSpy } = answer(Promise.reject(new Error('dismissed')));
@@ -588,7 +604,9 @@ describe('ShellComponent', () => {
       const { openSpy } = answer(Promise.resolve(true));
 
       button(host).click();
+      const factor = TestBed.inject(HttpTestingController).expectOne(SECOND_FACTOR);
       shown?.destroy();
+      expect(factor.cancelled).toBe(true);
       await import('../../shared/confirm-dialog/confirm-dialog.component');
       await new Promise((resolve) => setTimeout(resolve));
 

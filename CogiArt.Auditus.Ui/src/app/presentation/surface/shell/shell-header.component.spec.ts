@@ -119,6 +119,7 @@ describe('ShellComponent header', () => {
     await create('/notes');
 
     (host.querySelector('.kc-frame-sign-out') as HTMLButtonElement).click();
+    TestBed.inject(HttpTestingController).expectOne('/api/session/second-factor').flush({ totpEnabled: false });
     await vi.waitFor(() => expect(modalIsOpen()).toBe(true));
     await renderAll(fixture);
 
