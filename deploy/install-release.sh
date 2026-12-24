@@ -15,7 +15,8 @@
 # says so. While the first setup is open (the setup code file exists), the end of a
 # successful install shows the setup link (auditus-setup-link); with AUDITUS_HIDE_SETUP_LINK=1 (deploy.ps1 -HideSetupLink) it only
 # names the command. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses
-# at once and changes nothing. A release from before the unix socket does not start with the settings
+# at once and changes nothing. While /etc/auditus/sign-in-at-house exists it switches (also with --rollback) only to a release whose
+# deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
 # It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses.
@@ -34,6 +35,8 @@ readonly stt_health="http://127.0.0.1:5095/health"
 readonly health_attempts=60
 readonly default_setup_code_file="/var/lib/auditus/setup-code.txt"
 readonly setup_link="/usr/local/sbin/auditus-setup-link"
+readonly sign_in_marker="/etc/auditus/sign-in-at-house"
+readonly sign_in_word="owner-mark"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 
@@ -96,11 +99,27 @@ restart_services() {
   systemctl restart auditus-api
 }
 
+# While the marker file exists (a dead link counts), only a release whose deploy/app.conf lists the word may be switched to.
+knows_sign_in_marker() {
+  [[ -e "$sign_in_marker" || -L "$sign_in_marker" ]] || return 0
+  local word
+  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$1/deploy/app.conf" 2>/dev/null); do
+    [[ "$word" != "$sign_in_word" ]] || return 0
+  done
+  return 1
+}
+
+refuse_unmarked() {
+  echo "Another app handles the sign-in of this server ($sign_in_marker exists) and $(basename "$1") does not know that ($sign_in_word is not in RELEASE_COMMANDS of its deploy/app.conf); nothing was switched, the running version stays. Use a newer version. Do not delete the file." >&2
+  exit 1
+}
+
 previous="$(readlink -e "$current" 2>/dev/null || true)"
 
 if [[ "${1:-}" == "--rollback" ]]; then
   target="$(for folder in $(ls -1dt "$releases"/auditus-*); do if [[ "$folder" != "$previous" && -f "$folder/release.env" ]]; then echo "$folder"; break; fi; done)"
   [[ -n "$target" ]] || { echo "No other release to roll back to." >&2; exit 1; }
+  knows_sign_in_marker "$target" || refuse_unmarked "$target"
   switch_to "$target"
   restart_services
   healthy || { echo "Rolled back to $(basename "$target"), but the health check fails." >&2; exit 1; }
@@ -124,6 +143,7 @@ fi
 tar -xzf "$archive" -C "$releases" --no-same-owner
 chown -R root:root "$target"
 chmod -R go-w "$target"
+knows_sign_in_marker "$target" || refuse_unmarked "$target"
 helper_sha="$(awk '/^auditus-wa-sha256 /{print $2}' "$target/RELEASE")"
 [[ "$(sha256sum "$target/helpers/auditus-wa" | cut -d' ' -f1)" == "$helper_sha" ]] || { echo "Helper hash differs from RELEASE." >&2; exit 1; }
 sm_sha="$(awk '/^auditus-sm-sha256 /{print $2}' "$target/RELEASE")"

@@ -17,6 +17,7 @@ trap 'rm -rf -- "$work"' EXIT
 
 readonly first="auditus-20000101-000000-aaaaaaaaaa"
 readonly second="auditus-20000102-000000-bbbbbbbbbb"
+readonly third="auditus-20000103-000000-cccccccccc"
 
 mkdir "$work/stubs"
 stub() {
@@ -47,18 +48,29 @@ fresh_server() {
     "$script" > "$root/install-release.sh"
 }
 
-# install <release name> <answer of the key ring check> <exit code of the health check>; sets status and output
+# install <release name> <answer of the key ring check> <exit code of the health check>; sets status and output. When app_conf is set, the
+# release carries it as deploy/app.conf.
+app_conf=""
 install_release() {
   local build="$work/build"
   rm -rf -- "$build"
   mkdir -p "$build/$1/helpers" "$build/$1/api"
   echo "helper" > "$build/$1/helpers/auditus-wa"
+  if [[ -n "$app_conf" ]]; then
+    mkdir -p "$build/$1/deploy"
+    printf '%b' "$app_conf" > "$build/$1/deploy/app.conf"
+  fi
   printf 'auditus-wa-sha256 %s\nkeyring-check 1\n' "$(sha256sum "$build/$1/helpers/auditus-wa" | cut -d' ' -f1)" > "$build/$1/RELEASE"
   tar -czf "$root/upload/$1.tar.gz" -C "$build" "$1"
   ( cd "$root/upload" && sha256sum "$1.tar.gz" > "$1.tar.gz.sha256" )
   status=0
   output="$(PATH="$work/stubs:$PATH" KEY_RING_ANSWER="$2" HEALTH_EXIT="$3" \
     env -u KC_LOCK_HELD bash "$root/install-release.sh" "$root/upload/$1.tar.gz" 2>&1)" || status=$?
+}
+
+roll_back() {
+  status=0
+  output="$(PATH="$work/stubs:$PATH" HEALTH_EXIT=0 bash "$root/install-release.sh" --rollback 2>&1)" || status=$?
 }
 
 fail() {
@@ -118,5 +130,43 @@ status=0
 output="$(PATH="$work/stubs:$PATH" HEALTH_EXIT=0 bash "$root/install-release.sh" --rollback 2>&1)" || status=$?
 [[ $status -ne 0 && "$output" == *"A restore is not finished"* ]] && current_is "$first" \
   || fail "no rollback while a restore is not finished"
+# While the marker file exists only a release that knows it is switched to.
+# not_switched <release that stays current> <case>
+not_switched() {
+  [[ $status -ne 0 && "$output" == *"Do not delete the file"* ]] && current_is "$1" || fail "$2"
+}
+
+fresh_server marker
+install_release "$first" empty 0
+app_conf='RELEASE_COMMANDS=owner-mark\n'
+install_release "$second" yes 0
+[[ $status -eq 0 ]] && current_is "$second" || fail "without the marker file a release installs as before"
+touch -d '2000-01-02' "$root/opt/auditus/releases/$first"
+
+: > "$root/etc/auditus/sign-in-at-house"
+roll_back
+not_switched "$second" "a rollback to a release without the word changes nothing"
+[[ -d "$root/opt/auditus/releases/$first" ]] || fail "a refused rollback keeps the other release"
+
+app_conf='RELEASE_COMMANDS=owner-marked other\n'
+install_release "$third" yes 0
+not_switched "$second" "an install of a release without the word changes nothing"
+[[ ! -e "$root/opt/auditus/releases/$third" ]] || fail "a refused install removes the unpacked folder"
+
+app_conf='RELEASE_COMMANDS=other owner-mark\r\n'
+install_release "$third" yes 0
+[[ $status -eq 0 ]] && current_is "$third" || fail "a release that lists the word (CRLF) installs"
+
+touch -d '2000-01-01' "$root/opt/auditus/releases/$first"
+touch -d '2000-01-02' "$root/opt/auditus/releases/$second"
+roll_back
+[[ $status -eq 0 ]] && current_is "$second" || fail "a rollback to a release that lists the word works"
+
+fresh_server dead-marker
+app_conf=""
+ln -s "$root/gone" "$root/etc/auditus/sign-in-at-house"
+install_release "$first" empty 0
+[[ $status -ne 0 && "$output" == *"Do not delete the file"* && ! -e "$root/opt/auditus/releases/$first" \
+  && ! -e "$root/opt/auditus/current" ]] || fail "a marker file that is a dead link counts"
 
 echo "ok: install-release.sh"

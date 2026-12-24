@@ -40,7 +40,8 @@ scripts reset nothing. A build that knows the mark lists `owner-mark` in `RELEAS
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is
-readable for the service and writable only by root. Windows has no such file yet.
+readable for the service and writable only by root. Windows has no such file yet. While it exists,
+`auditus-install-release` switches only to a release that lists `owner-mark`.
 
 | Method | Route | Request | Responses |
 |---|---|---|---|

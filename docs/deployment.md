@@ -167,7 +167,9 @@ either.
 - A first installation that failed its health check stays installed. If it never wrote a key, the next delivery answers `empty` and is
   refused: fix the cause and restart the services so the installed release writes its first key, or remove `/opt/auditus/current`.
 
-Rollback by hand: `auditus-install-release --rollback` (the newest other release). A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
+Rollback by hand: `auditus-install-release --rollback` (the newest other release). While `/etc/auditus/sign-in-at-house` exists,
+`auditus-install-release` switches (install and rollback) only to a release whose `deploy/app.conf` lists `owner-mark`; do not delete
+the file. A release from before the unix socket (2026-12-05) does not start with the later settings, and a later one not with the earlier: switching across that change
 needs the unit `/etc/systemd/system/auditus-api.service`, `/etc/auditus/auditus.env` (with `TrustedProxyNetwork=127.0.0.1/32`, which only a release from before the unix socket needs; every
 current release refuses to start with it), the
 Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restored first (`systemctl daemon-reload`, `systemctl restart
