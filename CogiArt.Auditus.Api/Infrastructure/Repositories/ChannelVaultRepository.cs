@@ -71,7 +71,15 @@ public sealed class ChannelVaultRepository(AuditusDbContext context) : IChannelV
         string codeHash, DateTime expiresUtc, DateTime nowUtc, Guid sessionId, long readCredentialVersion,
         CancellationToken cancellationToken)
     {
+        await EnsureAsync(nowUtc, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await context.LockForActingSessionAsync(sessionId, readCredentialVersion, nowUtc, cancellationToken))
+        {
+            return false;
+        }
+
         await SetPairingCodeAsync(codeHash, expiresUtc, nowUtc, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
