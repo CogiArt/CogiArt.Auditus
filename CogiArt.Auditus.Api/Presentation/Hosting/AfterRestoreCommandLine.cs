@@ -25,7 +25,7 @@ public static class AfterRestoreCommandLine
     private const string NotInThisDatabase = "not in this database yet";
 
     private const string KeptNotice =
-        "These stay as they were in the backup. Check them after the start: change the password if it was changed since the backup, remove the authenticator and passkeys you no longer have, and generate new recovery codes, because codes already used may be valid again. Also check the notification recipient, the AI providers and their addresses, and the accounts.";
+        "These stay as they were in the backup. Check them after the start: change the password if it was changed since the backup, remove the authenticator and passkeys you no longer have, and generate new recovery codes, because codes already used may be valid again. Also check the notification recipient, the AI providers and their addresses, and the accounts. A passkey that was still waiting when the backup was made is removed, also one you confirmed after that; add it again if it is yours.";
 
     /// <summary>True only when the first argument is exactly <see cref="AfterRestoreSwitch"/>.</summary>
     /// <param name="args">The command line arguments</param>

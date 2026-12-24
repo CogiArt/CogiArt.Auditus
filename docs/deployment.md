@@ -348,43 +348,141 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   $trigger = New-ScheduledTaskTrigger -Daily -At 09:00
   Register-ScheduledTask -TaskName 'Auditus backup fetch' -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
   ```
-- Restore (on the server, as root, with the private key brought from the password manager into a temporary file):
+- Restore by hand (on the server, as root, with the private key brought from the password manager into `/root/identity.txt`). Prefer
+  `auditus-restore` below; these are its steps. Nothing is overwritten: the backup goes into a new database and a new key ring folder,
+  which then take the place of the present ones.
   ```
+  cd /root
+  umask 077
+  t=$(date -u +%Y%m%d%H%M%S)
+  age --decrypt --identity identity.txt /srv/auditus/backups/<name>.dump.age > restore.dump
+  age --decrypt --identity identity.txt /srv/auditus/backups/<name>.keyring.tar.age > keyring.tar
+  runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE auditus_new_$t OWNER auditus ENCODING 'UTF8' TEMPLATE template0" -c "REVOKE CONNECT ON DATABASE auditus_new_$t FROM PUBLIC"
+  runuser -u auditus -- pg_restore --no-owner --no-privileges --exit-on-error --dbname=auditus_new_$t < restore.dump
+  runuser -u auditus -- mkdir -m 0700 /var/lib/auditus/keyring.new-$t
+  runuser -u auditus -- tar -xf - -C /var/lib/auditus/keyring.new-$t --strip-components=1 keyring < keyring.tar
   systemctl stop auditus-api
-  age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.dump.age > /root/restore.dump
-  runuser -u auditus -- pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname=auditus < /root/restore.dump
-  runuser -u auditus -- rm -rf /var/lib/auditus/keyring
-  age --decrypt --identity /root/identity.txt /srv/auditus/backups/<name>.keyring.tar.age | runuser -u auditus -- tar -xf - -C /var/lib/auditus keyring
-  shred -u /root/identity.txt /root/restore.dump
+  runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "BEGIN; ALTER DATABASE auditus RENAME TO auditus_before_$t; ALTER DATABASE auditus_new_$t RENAME TO auditus; COMMIT;"
+  runuser -u auditus -- mv -T /var/lib/auditus/keyring /var/lib/auditus/keyring.before-$t
+  runuser -u auditus -- mv -T /var/lib/auditus/keyring.new-$t /var/lib/auditus/keyring
   runuser -u postgres -- psql -d auditus -c "UPDATE owner_session SET revoked_utc = now() WHERE revoked_utc IS NULL;"
+  shred -u identity.txt restore.dump keyring.tar
   systemctl start auditus-api
   ```
   A restore brings back the access data as it was at the time of the backup: password, authenticator app, passkeys, recovery
-  codes and sessions. The `psql` line ends all sessions before the service starts. After the start, sign in and check the password
-  and the passkeys, and change what is out of date.
+  codes and sessions. The `UPDATE` line ends all sessions before the service starts; tokens of AI tools, connected apps and extension
+  devices are only ended by `auditus-restore`. After the start, sign in, check the password and the passkeys, change what is out of
+  date, and delete `auditus_before_<time>` and `keyring.before-<time>` only after that.
   The stored secrets of a restored database open only with the key ring of the same backup and the certificate (on a new server from
   the password manager: `/etc/auditus/keyring-certificate.pfx` and its password line in `auditus.env`).
 
 ### Restore with one command
 
-`auditus-restore <dump.age> <keyring.tar.age> <identity file>` (as root) does the steps above and ends what a backup brings back. It
-is installed by `server-setup.sh`; on an existing server copy `deploy/auditus-restore` there once and run
-`install -m 0755 auditus-restore /usr/local/sbin/auditus-restore`. It needs a release whose `RELEASE` holds the line
-`after-restore`. It starts the service only when every step succeeded.
+`auditus-restore <dump.age> <keyring.tar.age> <identity file>` (as root) restores one backup and ends what it brings back. It is
+installed by `server-setup.sh`; on an existing server see "Delivering the restore command to a running server". It needs a release
+whose `RELEASE` holds the line `after-restore`.
 
-Before anything is restored it writes `/etc/auditus/restore-pending`. While that file exists `auditus-api.service` does not start
-(`ConditionPathExists`), also after a reboot, and `auditus-install-release` installs nothing. The script removes it after the command
-succeeded; do not remove it by hand. Units do not come with a release: on an existing server copy `deploy/systemd/auditus-api.service`
-to `/etc/systemd/system/`, run `systemctl daemon-reload`, and install the new `deploy/install-release.sh` as
-`/usr/local/sbin/auditus-install-release` (or run `server-setup.sh` again). The script refuses to start while the installed unit
-lacks the line.
+1. While the API keeps running, the dump goes into a new database `auditus_new_<time>` and the key ring into
+   `/var/lib/auditus/keyring.new-<time>`. It first checks the free disk space for both. A failure here changes nothing.
+2. It writes `/etc/auditus/restore-pending`, stops the API, renames both databases in one transaction and moves both key ring
+   folders. The present ones become `auditus_before_<time>` and `keyring.before-<time>`.
+3. As the service user it asks the release `--check-key-ring` and runs `--after-restore --confirm`: the start check of a start (the
+   key ring gets no new key), the migration, then in one transaction every sign-in, token of an AI tool, connected app and browser
+   extension device ends, waiting link and pairing codes, announced changes and passkeys that were still in their wait are deleted
+   (a passkey confirmed shortly before may be among them), and the credential version is raised.
+4. When both succeed it removes the marker and starts the API. When one fails it swaps both back, removes the marker and starts the
+   API as before; the restored copy stays as `auditus_failed_<time>` and `keyring.failed-<time>`.
 
-It runs `CogiArt.Auditus.Api --after-restore --confirm` as the service user: the start check of a start (the key ring gets no new
-key), the migration, then in one transaction every sign-in, token of an AI tool, connected app and browser extension device ends,
-waiting link and pairing codes, announced changes and passkeys that were still in their wait are deleted, and the credential
-version is raised. Password, authenticator app, the other passkeys and the recovery codes stay; change what is out of date and
-generate new recovery codes, because used ones may be valid again. `--after-restore` without `--confirm` only lists what would end
-and changes nothing. A database with a migration the release does not know is refused.
+A backup made by a newer release is refused in step 3 and swapped back; install that release, then run the command again.
+
+It deletes no old database and no old key ring. At the end it lists them; delete them by hand only after you checked that Auditus
+works (`runuser -u postgres -- dropdb <name>`, `rm -rf /var/lib/auditus/<folder>`).
+
+While the marker exists `auditus-api.service` does not start (`ConditionPathExists`), also after a reboot, and
+`auditus-install-release` installs nothing. **When a run was interrupted** (power loss, a killed session), run the command again with
+the same backup. When such a second run fails too, the marker stays and the API stays stopped, because what was there before that run
+may be a restored state whose sign-ins were not ended. **When the swap back fails**, the marker stays as well. The way out by hand,
+if no backup restores: take the state from before the first run (the oldest `auditus_before_<time>` of these runs and its
+`keyring.before-<time>`), rename and move them back to `auditus` and `keyring` (the statements of "Restore by hand" in the other
+direction), run the `UPDATE owner_session` line, remove the marker, start `auditus-api`.
+
+`--after-restore` without `--confirm` only lists what would end and changes nothing. Password, authenticator app, the other passkeys
+and the recovery codes stay; change what is out of date and generate new recovery codes, because used ones may be valid again.
+
+### Delivering the restore command to a running server
+
+For a server set up before the restore command. Units and scripts do not come with a release. `<commit>` is the commit to deliver,
+`<server>` the server. The workflow `auditus-linux-server` must be green for `<commit>` first.
+
+On the PC, in the Auditus repository (checked out at `<commit>`):
+
+```
+ssh root@<server> "mkdir -p /root/after-restore /root/before-after-restore"
+scp deploy/systemd/auditus-api.service deploy/install-release.sh deploy/auditus-restore root@<server>:/root/after-restore/
+```
+
+On the server, as root, line by line. Keep today's files first:
+
+```
+cp -p /etc/systemd/system/auditus-api.service /usr/local/sbin/auditus-install-release /root/before-after-restore/
+ls /root/before-after-restore
+```
+Expected: `auditus-api.service  auditus-install-release`.
+
+Unit:
+
+```
+install -m 0644 /root/after-restore/auditus-api.service /etc/systemd/system/auditus-api.service
+systemctl daemon-reload
+grep -c '^ConditionPathExists=!/etc/auditus/restore-pending$' /etc/systemd/system/auditus-api.service
+systemctl is-active auditus-api
+```
+Expected: `1`, then `active`.
+
+`auditus-install-release`:
+
+```
+install -m 0755 /root/after-restore/install-release.sh /usr/local/sbin/auditus-install-release
+grep -c 'restore-pending' /usr/local/sbin/auditus-install-release
+```
+Expected: `2`.
+
+`auditus-restore`:
+
+```
+install -m 0755 /root/after-restore/auditus-restore /usr/local/sbin/auditus-restore
+/usr/local/sbin/auditus-restore; echo $?
+```
+Expected: `Usage: auditus-restore <dump.age> <keyring.tar.age> <identity file>`, then `2`.
+
+The package, on the PC: `pwsh deploy/deploy.ps1 -Ref <commit> -HideSetupLink`. Expected last lines: `Installed auditus-<date>-<time>-<commit>.`
+and `Release archive: …`. Then on the server:
+
+```
+grep '^after-restore ' /opt/auditus/current/RELEASE
+systemctl is-active auditus-api
+test ! -e /etc/auditus/restore-pending && echo no-marker
+```
+Expected: `after-restore 1`, `active`, `no-marker`.
+
+**Way back.** The old unit and the old `auditus-install-release` do not know the marker, so first:
+
+```
+test ! -e /etc/auditus/restore-pending && echo no-marker
+```
+Without `no-marker`, stop here and finish the restore. Otherwise, the release first (a database migration is not rolled back), then
+the files:
+
+```
+auditus-install-release --rollback
+install -m 0644 /root/before-after-restore/auditus-api.service /etc/systemd/system/auditus-api.service
+install -m 0755 /root/before-after-restore/auditus-install-release /usr/local/sbin/auditus-install-release
+rm /usr/local/sbin/auditus-restore
+systemctl daemon-reload
+systemctl restart auditus-api
+systemctl is-active auditus-api
+```
+Expected: `Rolled back to auditus-<date>-<time>-<commit>.` and `active`.
 
 ## Certificate of the key ring
 

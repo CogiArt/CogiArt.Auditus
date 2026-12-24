@@ -31,11 +31,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2026-12-24: Nach einer Rücksicherung beendet ein Befehl die zurückgebrachten Zugänge
 
 - Für dich: Spielst du eine Sicherung zurück, erledigt `auditus-restore` alle Schritte. Danach sind alle Anmeldungen, Zugänge für
-  KI-Werkzeuge, verbundene Apps und Browser-Erweiterungen beendet. Erzeuge nach der Anmeldung neue Wiederherstellungscodes.
+  KI-Werkzeuge, verbundene Apps und Browser-Erweiterungen beendet. Erzeuge nach der Anmeldung neue Wiederherstellungscodes. Ein
+  Passkey, der beim Sichern noch in der Wartezeit war, wird entfernt. Die alte Datenbank und der alte Schlüsselbund bleiben
+  liegen, bis du sie von Hand löschst; scheitert die Rücksicherung, läuft der Stand von vorher weiter.
 - Dodi: nein, das ist eine Sache der Installation.
 - Technical: command `--after-restore` (`--confirm` to run), script `deploy/auditus-restore`, line `after-restore` in `RELEASE`. No
   migration. On an existing server install the new unit `auditus-api.service` (then `systemctl daemon-reload`), the new
-  `install-release.sh` and `auditus-restore` once, or run `server-setup.sh` again (`docs/deployment.md`).
+  `install-release.sh` and `auditus-restore` once (`docs/deployment.md`, "Delivering the restore command to a running server").
 
 ### 2026-12-24: Zugangsdaten ändern und Wiederherstellungsweg abbrechen
 
