@@ -192,8 +192,12 @@ public class HelperSessionInterruptionTests
         var (fake, session) = await OpenAsync();
         fake.Process.BreakableStdin.Break();
 
-        await session.StatusAsync(CancellationToken.None);
+        var status = session.StatusAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_clock, status, TimeSpan.FromSeconds(1), 30);
 
+        (await status).ShouldBeNull();
+        var grace = TimeSpan.FromSeconds(LinkedDeviceDefaults.TerminateGraceSeconds);
+        elapsed.ShouldBeInRange(grace, grace + TimeSpan.FromSeconds(3));
         (await session.Completion.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(new HelperSessionEnd(HelperSessionEndKind.Exited, HelperFaultCodes.StdinBroken));
         fake.Process.Disposed.ShouldBeTrue();
     }
