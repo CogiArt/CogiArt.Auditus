@@ -932,6 +932,7 @@
   "discourse-add.submit": "Connect",
   "discourse-add.title": "Connect a Discourse forum",
   "discourse-add.title-renew": "Connect again: \"{{name}}\"",
+  "errors.access-data-moved": "Your sign-in details changed in the meantime, so nothing was saved. Try again; if a code from the authenticator app is asked for, enter the next one.",
   "errors.generic": "That did not work. Please try again.",
   "errors.step-up-cancelled": "Cancelled, nothing changed.",
   "errors.unreachable": "Auditus does not answer. Is the program still running?",

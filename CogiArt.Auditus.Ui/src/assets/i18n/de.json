@@ -932,6 +932,7 @@
   "discourse-add.submit": "Verbinden",
   "discourse-add.title": "Discourse-Forum verbinden",
   "discourse-add.title-renew": "Neu verbinden: «{{name}}»",
+  "errors.access-data-moved": "Deine Anmeldedaten wurden inzwischen geändert, darum wurde nichts gespeichert. Versuche es noch einmal; wird ein Code aus der Authenticator-App verlangt, gib den nächsten ein.",
   "errors.generic": "Das hat nicht geklappt. Versuch es bitte noch einmal.",
   "errors.step-up-cancelled": "Abgebrochen, nichts geändert.",
   "errors.unreachable": "Auditus antwortet nicht. Läuft das Programm noch?",

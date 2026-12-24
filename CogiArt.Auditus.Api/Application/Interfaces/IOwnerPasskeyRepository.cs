@@ -28,8 +28,10 @@ public interface IOwnerPasskeyRepository
     /// <param name="maxPasskeys">How many passkeys the owner may keep, the new one included</param>
     /// <param name="sessionId">The registering session</param>
     /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
-    /// <returns>False, and nothing is written, when the owner is gone, the session ended, the version moved, the id is known or the limit is reached</returns>
-    Task<bool> AddAsync(
+    /// <returns><see cref="PasskeyResult.Done"/>; else nothing is written: <see cref="PasskeyResult.SessionEnded"/> when the owner is gone or
+    /// the session ended, <see cref="PasskeyResult.LimitReached"/> when the id is known or the limit is reached</returns>
+    /// <exception cref="Domain.Exceptions.AccessDataMovedException">The session counts, but the version moved</exception>
+    Task<PasskeyResult> AddAsync(
         OwnerPasskey passkey, int maxPasskeys, Guid sessionId, long readCredentialVersion, CancellationToken cancellationToken);
 
     /// <summary>Writes the new signature counter and the last use, only while the stored counter is still

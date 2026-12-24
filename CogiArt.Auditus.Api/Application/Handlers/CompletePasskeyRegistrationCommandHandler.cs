@@ -68,9 +68,11 @@ public sealed class CompletePasskeyRegistrationCommandHandler(
             CreatedUtc = now,
             UntrustedUntilUtc = request.RecoveryRestricted ? now.AddHours(RecoveryRestrictionDefaults.WaitHours) : null,
         };
-        if (!await passkeys.AddAsync(passkey, PasskeyDefaults.MaxPasskeys, request.SessionId, owner.CredentialVersion, cancellationToken))
+        var added = await passkeys.AddAsync(passkey, PasskeyDefaults.MaxPasskeys, request.SessionId, owner.CredentialVersion, cancellationToken);
+        if (added != PasskeyResult.Done)
         {
-            return await RefuseAsync(request, "the passkey is known, the limit is reached, the session ended or the access data changed", PasskeyResult.LimitReached);
+            var reason = added == PasskeyResult.SessionEnded ? "the session ended" : "the passkey is known or the limit is reached";
+            return await RefuseAsync(request, reason, added);
         }
 
         logger.LogInformation("Passkey added");

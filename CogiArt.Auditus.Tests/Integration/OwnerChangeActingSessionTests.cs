@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -75,7 +76,7 @@ public class OwnerChangeActingSessionTests
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1));
         }
 
-        (await ApplyAsync(change, acting, read)).ShouldBeFalse();
+        await Should.ThrowAsync<AccessDataMovedException>(() => ApplyAsync(change, acting, read));
 
         await ShouldBeUnchangedAsync(change, read + 1);
     }

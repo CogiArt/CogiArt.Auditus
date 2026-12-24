@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -49,8 +50,8 @@ public class RecoveryWayRepositoryTests
 
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, session, read, CancellationToken.None))
-                .ShouldBeFalse();
+            await Should.ThrowAsync<AccessDataMovedException>(() =>
+                new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, session, read, CancellationToken.None));
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -67,7 +68,7 @@ public class RecoveryWayRepositoryTests
             (await new PendingSecurityChangeRepository(context).AnnounceAsync(
                 SignInEventKind.RecoveryCodesRenewed, Guid.Empty, ended, Now, CancellationToken.None)).ShouldBeNull();
             (await new OwnerPasskeyRepository(context).AddAsync(NewPasskey(), PasskeyDefaults.MaxPasskeys, ended, await ActingSession.VersionAsync(), CancellationToken.None))
-                .ShouldBeFalse();
+                .ShouldBe(PasskeyResult.SessionEnded);
         }
 
         await using var check = TestDatabase.CreateContext();
@@ -83,7 +84,7 @@ public class RecoveryWayRepositoryTests
         passkey.UntrustedUntilUtc = Now.AddHours(RecoveryRestrictionDefaults.WaitHours);
         await using (var context = TestDatabase.CreateContext())
         {
-            (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, session, await ActingSession.VersionAsync(), CancellationToken.None)).ShouldBeTrue();
+            (await new OwnerPasskeyRepository(context).AddAsync(passkey, PasskeyDefaults.MaxPasskeys, session, await ActingSession.VersionAsync(), CancellationToken.None)).ShouldBe(PasskeyResult.Done);
         }
 
         PendingSecurityChange waiting;

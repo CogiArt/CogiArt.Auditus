@@ -33,15 +33,19 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
     public Task<OwnerPasskey?> FindByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken) =>
         context.OwnerPasskeys.AsNoTracking().FirstOrDefaultAsync(passkey => passkey.CredentialId == credentialId, cancellationToken);
 
-    public async Task<bool> AddAsync(
+    public async Task<PasskeyResult> AddAsync(
         OwnerPasskey passkey, int maxPasskeys, Guid sessionId, long readCredentialVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await context.LockForActingSessionAsync(sessionId, readCredentialVersion, passkey.CreatedUtc, cancellationToken)
-            || await context.OwnerPasskeys.CountAsync(cancellationToken) >= maxPasskeys
+        if (!await context.LockForActingSessionAsync(sessionId, readCredentialVersion, passkey.CreatedUtc, cancellationToken))
+        {
+            return PasskeyResult.SessionEnded;
+        }
+
+        if (await context.OwnerPasskeys.CountAsync(cancellationToken) >= maxPasskeys
             || await context.OwnerPasskeys.AnyAsync(known => known.CredentialId == passkey.CredentialId, cancellationToken))
         {
-            return false;
+            return PasskeyResult.LimitReached;
         }
 
         context.OwnerPasskeys.Add(passkey);
@@ -68,7 +72,7 @@ public sealed class OwnerPasskeyRepository(AuditusDbContext context) : IOwnerPas
             context.Entry(waiting).State = EntityState.Detached;
         }
 
-        return true;
+        return PasskeyResult.Done;
     }
 
     public async Task<bool> RecordUseAsync(

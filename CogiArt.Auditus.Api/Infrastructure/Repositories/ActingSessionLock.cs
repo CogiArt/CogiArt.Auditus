@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -18,15 +19,20 @@ internal static class ActingSessionLock
     /// <param name="readCredentialVersion">The credential version of the owner row the request read</param>
     /// <param name="nowUtc">The moment of the change</param>
     /// <param name="cancellationToken">Cancels the statements</param>
-    /// <returns>False when the owner is gone, the version moved or the session is not active; the caller then writes nothing</returns>
+    /// <returns>False when the owner is gone or the session is not active; the caller then writes nothing</returns>
+    /// <exception cref="AccessDataMovedException">The session is active, but the credential version moved</exception>
     public static async Task<bool> LockForActingSessionAsync(
         this AuditusDbContext context, Guid sessionId, long readCredentialVersion, DateTime nowUtc, CancellationToken cancellationToken)
     {
         var storedVersions = await context.Database
             .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
-        return storedVersions.Count == 1
-            && storedVersions[0] == readCredentialVersion
-            && await context.OwnerSessions.Where(OwnerSession.ActiveAt(nowUtc)).AnyAsync(session => session.Id == sessionId, cancellationToken);
+        if (storedVersions.Count != 1
+            || !await context.OwnerSessions.Where(OwnerSession.ActiveAt(nowUtc)).AnyAsync(session => session.Id == sessionId, cancellationToken))
+        {
+            return false;
+        }
+
+        return storedVersions[0] == readCredentialVersion ? true : throw new AccessDataMovedException();
     }
 }

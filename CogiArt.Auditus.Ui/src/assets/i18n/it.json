@@ -932,6 +932,7 @@
   "discourse-add.submit": "Collega",
   "discourse-add.title": "Collega un forum Discourse",
   "discourse-add.title-renew": "Collega di nuovo: «{{name}}»",
+  "errors.access-data-moved": "I tuoi dati di accesso sono cambiati nel frattempo, quindi non è stato salvato nulla. Riprova; se viene richiesto un codice dell'app di autenticazione, inserisci il successivo.",
   "errors.generic": "Non ha funzionato. Riprova.",
   "errors.step-up-cancelled": "Annullato, nulla è cambiato.",
   "errors.unreachable": "Auditus non risponde. Il programma è ancora in funzione?",

@@ -38,4 +38,13 @@ describe('statusOf', () => {
     expect(errorKeyFor(status, {})).not.toBe(UNREACHABLE_ERROR_KEY);
     expect(errorKeyFor(status, {})).toBe('');
   });
+
+  it('tells the 409 for access data that changed meanwhile from the 409 a route documents', () => {
+    const moved = statusOf(new HttpErrorResponse({ status: 409, error: { code: 'access-data-moved' } }));
+    const other = statusOf(new HttpErrorResponse({ status: 409 }));
+
+    expect(moved).toBe(HttpStatus.ACCESS_DATA_MOVED);
+    expect(errorKeyFor(moved, { 409: 'passkey.error.limit' })).toBe('errors.access-data-moved');
+    expect(other).toBe(409);
+  });
 });

@@ -5,6 +5,11 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-24: Klare Meldung, wenn sich die Anmeldedaten unterdessen geändert haben
+
+- Für dich: Ändern sich deine Anmeldedaten, während du selbst etwas daran änderst, bleibst du angemeldet und liest, dass nichts
+  gespeichert wurde und du es noch einmal versuchen sollst.
+
 ### 2026-12-24: Nach dem Abbrechen steht da, was als Nächstes zu tun ist
 
 - Für dich: Die Seite zum Abbrechen hat danach einen Knopf zur Anmeldung, die ins Profil führt; die Meldung im Programm nennt

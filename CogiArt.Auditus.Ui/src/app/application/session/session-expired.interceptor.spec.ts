@@ -8,6 +8,7 @@ import { provideRouter, Router, Routes } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Subject } from 'rxjs';
 import { SessionState } from '../../domain/models/session/session-state.type';
+import { totpCodeErrorKey } from '../../presentation/shared/step-up-dialog/totp-code-error.helper';
 import { sessionExpiredInterceptor } from './session-expired.interceptor';
 import { SessionService } from './session.service';
 
@@ -162,5 +163,20 @@ describe('sessionExpiredInterceptor', () => {
     send('GET', '/api/notes', 401);
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('signs nobody out on the 409 for access data that changed meanwhile, and shows that text instead of the one of the route', () => {
+    setUp('/profile');
+    const errors: unknown[] = [];
+    client.post('/api/session/totp/disable', {}).subscribe({ error: (error: unknown) => errors.push(error) });
+
+    http
+      .expectOne({ method: 'POST', url: '/api/session/totp/disable' })
+      .flush({ status: 409, code: 'access-data-moved' }, { status: 409, statusText: 'Conflict' });
+
+    expect(markSignedOut).not.toHaveBeenCalled();
+    expect(dismissAll).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(totpCodeErrorKey(errors[0]).key).toBe('errors.access-data-moved');
   });
 });

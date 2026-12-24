@@ -5,7 +5,7 @@
  * "not reachable" text for status 0, else the generic text (also for 403, 413 and any status nobody expects). A request the
  * recovery-way interceptor already answered with its toast (HANDLED_ON_RECOVERY_WAY) gets the empty key: not null, so no caller
  * takes it for a success, and empty, so no error text shows a second message. A cancelled confirmation dialog (STEP_UP_CANCELLED) gets the text that
- * says so.
+ * says so. A change the API refused because the access data moved meanwhile (ACCESS_DATA_MOVED) gets its own text on every route.
  * @param status - HTTP status, 0 when the API was not reachable
  * @param keys - Documented status codes of the call and their i18n keys
  */
@@ -15,9 +15,11 @@ export const GENERIC_ERROR_KEY = 'errors.generic';
 export const UNREACHABLE_ERROR_KEY = 'errors.unreachable';
 export const RECOVERY_WAY_HANDLED_KEY = '';
 export const STEP_UP_CANCELLED_KEY = 'errors.step-up-cancelled';
+export const ACCESS_DATA_MOVED_KEY = 'errors.access-data-moved';
 
 export function errorKeyFor(status: number, keys: Readonly<Partial<Record<number, string>>>): string {
   if (status === HttpStatus.HANDLED_ON_RECOVERY_WAY) return RECOVERY_WAY_HANDLED_KEY;
   if (status === HttpStatus.STEP_UP_CANCELLED) return STEP_UP_CANCELLED_KEY;
+  if (status === HttpStatus.ACCESS_DATA_MOVED) return ACCESS_DATA_MOVED_KEY;
   return keys[status] ?? (status === HttpStatus.UNREACHABLE ? UNREACHABLE_ERROR_KEY : GENERIC_ERROR_KEY);
 }

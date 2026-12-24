@@ -6,6 +6,7 @@ using System.Text.Json;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public class CredentialChangeSignOutRaceApiTests
 {
     private const string SetupPath = "/api/session/setup";
     private const string PasswordPath = "/api/session/password";
+    private const string DevicesPath = "/api/session/devices";
     private const string EnrolmentPath = "/api/session/totp/enrolment";
     private const string ConfirmPath = "/api/session/totp";
     private const string DisablePath = "/api/session/totp/disable";
@@ -115,6 +117,32 @@ public class CredentialChangeSignOutRaceApiTests
     {
         await using var context = TestDatabase.CreateContext();
         return await context.OwnerRecoveryCodes.Select(code => code.CodeHash).OrderBy(hash => hash).ToListAsync();
+    }
+
+    [Test]
+    public async Task A_password_change_next_to_another_change_of_the_access_data_is_answered_as_a_conflict_and_keeps_the_session()
+    {
+        var before = await ReadOwnerAsync();
+
+        var response = await SignOutEverywhereRace.RunHeldAsync(
+            MoveCredentialVersionAsync,
+            () => _owner.PostAsync(PasswordPath, JsonContent.Create(new { currentPassword = Password, newPassword = NewPassword })));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        problem.GetProperty(ProblemCodes.Member).GetString().ShouldBe(ProblemCodes.AccessDataMoved);
+        var after = await ReadOwnerAsync();
+        after.PasswordHash.ShouldBe(before.PasswordHash);
+        after.CredentialVersion.ShouldBe(before.CredentialVersion + 1);
+        (await _owner.GetAsync(DevicesPath)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static async Task MoveCredentialVersionAsync(AuditusDbContext context)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.OwnerAccounts.ExecuteUpdateAsync(
+            setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1));
+        await transaction.CommitAsync();
     }
 
     private Task<HttpResponseMessage> RaceAsync(Func<Task<HttpResponseMessage>> request) =>

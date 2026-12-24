@@ -932,6 +932,7 @@
   "discourse-add.submit": "Connecter",
   "discourse-add.title": "Connecter un forum Discourse",
   "discourse-add.title-renew": "Reconnecter : « {{name}} »",
+  "errors.access-data-moved": "Tes données de connexion ont changé entre-temps, rien n'a donc été enregistré. Réessaie ; si un code de l'application d'authentification est demandé, saisis le suivant.",
   "errors.generic": "Cela n'a pas fonctionné. Veuillez réessayer.",
   "errors.step-up-cancelled": "Annulé, rien n'a changé.",
   "errors.unreachable": "Auditus ne répond pas. Le programme tourne-t-il encore ?",
