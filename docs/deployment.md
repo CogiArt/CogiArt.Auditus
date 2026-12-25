@@ -418,6 +418,18 @@ files are back: the new ones need `run-command.sh`).
 
 ### 2. Release, started once
 
+**Before the installation, and again before the way back** (also before the move): `c31ba4e0` does not limit the access of other apps.
+While a token issued for another app, or a connection or pairing code of root on this server, is valid, neither `--rollback` nor the
+automatic switch back after a failed health check goes to it; after a failed check the new release then stays installed. Count both:
+
+```
+sudo -u postgres psql -d auditus -tAc "SELECT (SELECT count(*) FROM mcp_access_token WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now()), (SELECT count(*) FROM app_link_client WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now())))"
+```
+
+Expected: `0|0`. Otherwise revoke the tokens of the first number in Auditus (no command does it) and end the connections of the second
+at a terminal with `auditus-owner --disconnect-all-apps` (it needs an installed release that lists `pairing`, so `c31ba4e0` itself does
+not run it). The connection of step 4 counts in neither: Auditus keeps it in `app_link_source`.
+
 On the PC: `pwsh deploy/deploy.ps1 -Ref <commit> -HideSetupLink -ServerHost root@<server> -ServerKey <key>`. The installation starts the
 service, which brings the database up to date. On the server:
 
@@ -429,16 +441,7 @@ auditus-owner --move-state
 
 Expected: `active`; `RELEASE_COMMANDS=owner-mark pairing emergency-link owner-handover`; `state=none`.
 
-**Before the way back**, also before the move: `c31ba4e0` does not limit the access of other apps, so `--rollback` refuses while a token
-issued for another app or a connection paired by root on this server is valid. Count both:
-
-```
-sudo -u postgres psql -d auditus -tAc "SELECT (SELECT count(*) FROM mcp_access_token WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now()), (SELECT count(*) FROM app_link_client WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now())))"
-```
-
-Expected: `0|0`. Otherwise revoke the tokens of the first number in Auditus (no command does it) and end the connections of the second
-at a terminal with `auditus-owner --disconnect-all-apps`. The connection of step 4 counts in neither: Auditus keeps it in
-`app_link_source`.
+**Before the way back**, also before the move, count the access of other apps again, as before the installation.
 Way back: `auditus-install-release --rollback`, then the way back of step 1.
 
 ### 3. The name of the house leads to this machine, for Auditus alone
