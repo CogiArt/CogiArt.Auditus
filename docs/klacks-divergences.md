@@ -733,3 +733,14 @@ The commit is on the library's `main`.
   own), which Auditus does not use; the removal of an app's own password after the first sign-in at another app and its texts
   (`Auth` is off).
 - **No migration, no new route, nothing to switch on.**
+
+### Pin 8c2d87003b77fac8dd5c645392e0b98bbe6fd62d: switcher, pages that load a new version, settings lead to the house (2026-12-25)
+
+The commit is the head of the library's branch `feat/app-switcher`, not yet on its `main`.
+
+- **Switcher between the apps of the shared sign-in** in the head of the shared frame (see "Adoption of the switcher" below).
+- **Gear and picture lead to the other app's house** in a plain browser under the shared sign-in, and the row of sections above an app's
+  pages is gone in the client. Auditus used that row only through the frame.
+- **A page that stays open loads a new version by itself.** It waits for what the page shows; Auditus says what else it holds (below).
+- **Not used:** the overview blocks, the server scripts and the changes of the library's own sessions.
+- **No migration.** No switch is turned on; `AutoInstallModels` stays off.
