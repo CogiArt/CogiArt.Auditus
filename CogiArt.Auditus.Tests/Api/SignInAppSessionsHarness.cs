@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
+using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using Microsoft.AspNetCore.Http;
@@ -45,6 +46,24 @@ internal sealed class SignInAppSessionsHarness(
     public int SessionLimit => OwnerSessionDefaults.MaxActive;
 
     public bool HasOwnDoor => hasOwnDoor;
+
+    public bool TakesProofOfHouse => true;
+
+    public async Task<bool> IsConfirmedByPasskeyAsync(Guid sessionId) => (await ReadAsync(sessionId)).PasskeyVerifiedUtc is not null;
+
+    // The cookie check puts the session on a request only while it is active; this stands in for it.
+    public async Task<HttpContext> RequestWithAsync(Guid sessionId)
+    {
+        var request = NewRequest();
+        var row = await ReadAsync(sessionId);
+        if (row.IsActiveAt(DateTime.UtcNow))
+        {
+            request.Features.Set(new OwnerSessionFeature(new ValidatedOwnerSession(
+                row.Id, row.AuthenticatedUtc, row.AuthMethod, row.PasskeyVerifiedUtc, row.RecoveryRestricted)));
+        }
+
+        return request;
+    }
 
     public HttpContext NewRequest() => new DefaultHttpContext();
 

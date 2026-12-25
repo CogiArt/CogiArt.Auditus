@@ -752,6 +752,35 @@ public class PasskeyApiTests
     }
 
     [Test]
+    public async Task A_restricted_session_from_the_other_app_is_never_confirmed_by_a_passkey()
+    {
+        var factory = await InternetFactoryAsync();
+        using var passkey = await RegisterAsync(factory);
+        await using (var cleanup = TestDatabase.CreateContext())
+        {
+            await cleanup.OwnerSessions.ExecuteDeleteAsync();
+        }
+
+        using var client = await SignInWithCodeAsync(factory);
+        Guid sessionId;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerSessions.ExecuteUpdateAsync(setters => setters
+                .SetProperty(session => session.AuthMethod, OwnerAuthMethod.House)
+                .SetProperty(session => session.RecoveryRestricted, true));
+            sessionId = await context.OwnerSessions.Select(session => session.Id).SingleAsync();
+        }
+
+        await HouseSignInRows.SeedAsync(sessionId, _time.GetUtcNow().UtcDateTime);
+        _time.Advance(TimeSpan.FromMinutes(OwnerSessionDefaults.FreshMinutes + 1));
+
+        var options = await client.PostAsync(StepUpOptionsPath, null);
+        options.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.PostAsync(StepUpPath, JsonContent.Create(new { credential = passkey.Assert(await options.Content.ReadAsStringAsync(), PublicOrigin, PublicHost) })))
+            .StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Test]
     public async Task A_known_passkey_is_not_registered_twice_and_twenty_is_the_limit()
     {
         var factory = await InternetFactoryAsync();

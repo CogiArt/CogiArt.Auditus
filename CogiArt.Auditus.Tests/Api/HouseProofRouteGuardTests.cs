@@ -1,0 +1,103 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.Auth;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace CogiArt.Auditus.Tests.Api;
+
+/// <summary>
+/// Every route that asks for a fresh sign-in, or that the library marks as needing the owner's proof at the other app, either takes the
+/// proof step of Auditus or stands on a list with the reason why it does not. A new route is found by itself. An exempt prefix also
+/// covers routes added under it later.
+/// </summary>
+[TestFixture]
+[NonParallelizable]
+public class HouseProofRouteGuardTests
+{
+    private static readonly string[] StepRoutes =
+    [
+        "POST api/llm/providers",
+        "PUT api/llm/providers/{providerId}",
+        "PUT api/speech/settings",
+        "POST api/speech/settings/cloud-consent",
+    ];
+
+    private static readonly Dictionary<string, string> ExemptRoutes = new(StringComparer.Ordinal)
+    {
+        ["DELETE api/llm/providers/{providerId}"] = "removing stays free",
+        ["PUT api/llm/models/{modelId}/default"] = "chooses among providers that are switched on already",
+    };
+
+    private static readonly Dictionary<string, string> ExemptPrefixes = new(StringComparer.Ordinal)
+    {
+        ["api/session/"] = "the owner's own ways in: a derived session changes no own credential",
+        ["api/vault"] = "the browser extension, inbound",
+        ["api/channel-plugins"] = "plugins of the installation, not one of the steps",
+        ["api/private-destinations"] = "destinations in the own network",
+        ["api/owner-notifications"] = "messages to the owner",
+        ["api/microsoft-sign-in/"] = "the app registration of a mail account",
+        ["api/mcp-access"] = "inbound access",
+        ["api/mcp/"] = "inbound access",
+        ["api/app-link/"] = "apps that pull from this one",
+        ["api/source-accounts/"] = "removing a mailbox",
+    };
+
+    private AuditusApiFactory _factory = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        await TestDatabase.ResetAsync();
+        _factory = new AuditusApiFactory();
+    }
+
+    [TearDown]
+    public void TearDown() => _factory.Dispose();
+
+    [Test]
+    public void Every_route_that_asks_for_a_proof_takes_the_step_or_says_why_not()
+    {
+        var offenders = Routes()
+            .Where(route => AsksForProof(route.Endpoint) && !TakesStep(route.Endpoint))
+            .Where(route => !ExemptRoutes.ContainsKey(route.Name)
+                && !ExemptPrefixes.Keys.Any(prefix => route.Path.StartsWith(prefix, StringComparison.Ordinal)))
+            .Select(route => route.Name)
+            .ToList();
+
+        offenders.ShouldBeEmpty(
+            "These routes ask for a fresh proof and take no step for a session of the other app. Add [HouseProof] (or the step of the "
+            + "speech endpoints), or list the route here with the reason.");
+    }
+
+    [Test]
+    public void The_step_is_taken_by_exactly_the_routes_that_send_something_new_out() =>
+        Routes().Where(route => TakesStep(route.Endpoint)).Select(route => route.Name)
+            .ShouldBe(StepRoutes, ignoreOrder: true);
+
+    [Test]
+    public void The_list_of_exempt_routes_names_no_route_that_is_gone() =>
+        ExemptRoutes.Keys.Except(Routes().Select(route => route.Name)).ShouldBeEmpty();
+
+    private IEnumerable<(string Name, string Path, RouteEndpoint Endpoint)> Routes() =>
+        _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
+                .Select(method =>
+                {
+                    var path = endpoint.RoutePattern.RawText!.TrimStart('/');
+                    return ($"{method} {path}", path, endpoint);
+                }));
+
+    private static bool TakesStep(Endpoint endpoint) => endpoint.Metadata.GetMetadata<IHouseProofStep>() is not null;
+
+    private static bool AsksForProof(Endpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<KcProvenAtHouseMetadata>() is not null
+        || endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data =>
+            data.Policy is FreshSignInRequirement.PolicyName or FreshSignInRequirement.PasskeyPolicyName
+                or UnrestrictedSessionRequirement.PolicyName);
+}

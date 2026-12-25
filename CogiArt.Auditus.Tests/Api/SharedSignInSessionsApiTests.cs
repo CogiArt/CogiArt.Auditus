@@ -3,7 +3,10 @@
 using System.Net;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Api.Presentation.Security;
+using Microsoft.AspNetCore.Http;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
@@ -130,6 +133,24 @@ public class SharedSignInSessionsApiTests
         await OwnerMoveMark.SetAsync(mark);
 
         await WithSessionsAsync(async sessions => (await sessions.OwnerComesFromHouseAsync(CancellationToken.None)).ShouldBe(expected));
+    }
+
+    // The library checks this for derived sessions only; an own session opened with a recovery code must say it too.
+    [Test]
+    public async Task An_own_session_restricted_to_the_recovery_way_is_never_confirmed_by_the_other_app()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RecoveryRestricted, true));
+        var row = await context.OwnerSessions.AsNoTracking().SingleAsync();
+        var request = new DefaultHttpContext();
+        request.Features.Set(new OwnerSessionFeature(new ValidatedOwnerSession(
+            row.Id, row.AuthenticatedUtc, row.AuthMethod, row.PasskeyVerifiedUtc, row.RecoveryRestricted)));
+
+        await WithSessionsAsync(async sessions =>
+        {
+            (await sessions.CurrentSessionAsync(request, CancellationToken.None)).ShouldBe(new SignInAppSession(row.Id, true));
+            (await sessions.ConfirmAtSourceAsync(row.Id, DateTime.UtcNow)).ShouldBeFalse();
+        });
     }
 
     private async Task WithSessionsAsync(Func<ISignInAppSessions, Task> action)
