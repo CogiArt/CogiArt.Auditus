@@ -127,7 +127,9 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
 4. `install -m 0755 /root/backup.sh /usr/local/sbin/auditus-backup`
 5. `install -m 0755 /root/auditus-restore /usr/local/sbin/auditus-restore`; on a server without `auditus-restore` follow "Delivering the
    restore command to a running server", because it also needs its unit.
-6. Only then deliver the release, as follows.
+6. `install -m 0755 /root/auditus-owner /usr/local/sbin/auditus-owner` and
+   `install -m 0755 /root/auditus-house-hosts /usr/local/sbin/auditus-house-hosts`.
+7. Only then deliver the release, as follows.
 
 From the development PC (PowerShell 7), in the Auditus repository:
 
@@ -350,6 +352,9 @@ Off again: remove the line and restart `auditus-api`. The Docker layout (`compan
 
 ## Pairing with the app that handles the sign-in
 
+On a server these commands and those of the emergency link are called as `auditus-owner <command>`; the order for handing the sign-in
+over is in "Handing the sign-in to another app".
+
 Root's commands of the program (`RELEASE_COMMANDS` names them as `pairing`): `--pair-offer <app> --return-origin <origin>` and
 `--withdraw-pairing <id>` on the side that handles the sign-in; `--link-to-house` (the pairing code on standard input),
 `--disconnect-all-apps` and `--forget-same-server` (after a copy of the database moved to another server) on the side that hands it
@@ -365,6 +370,150 @@ an older release and after a restore). The link is valid for ten minutes and one
 takes no place of the other sessions and ends after four hours or with the next own sign-in. Creating and using it is written to the
 sign-in log and reported like any security event. Before the sign-in is handed over the command creates nothing. Its session is for everyday work: it adds no account, model or device and
 changes no key, address or recipient; that works again after the normal sign-in.
+
+## Handing the sign-in to another app: a server set up with `c31ba4e0`
+
+The complete order for a server that runs `c31ba4e0`, on which the app that is to handle the sign-in (`<house>`, its name as `APP` in
+its `app.conf`) is installed by the server scripts of CogiArt.Common. All commands on the server run as root, in one shell, line by
+line. `<commit>` is the release to deliver, `<server>` the server.
+
+**Before you start.**
+
+- Auditus has an owner with an authenticator app (the internet mode refuses the move without one), no announced change, no waiting
+  passkey and no open session of a recovery code.
+- The house has started once, has **no account**, its release lists `pairing` and `owner-handover`
+  (`grep '^RELEASE_COMMANDS=' /opt/<house>/current/deploy/app.conf`; a release without the word would start a second server instead of
+  running the command), and its `app.conf` lets this server reach its link routes (`SAME_SERVER_PATHS`, see the README of the server
+  scripts).
+- `grep '^hosts:' /etc/nsswitch.conf` shows `files` as the first source.
+
+### 1. Scripts
+
+On the PC, in the Auditus repository checked out at `<commit>`:
+
+```
+ssh root@<server> "mkdir -p /root/hand-over /root/before-hand-over"
+scp deploy/run-command.sh deploy/install-release.sh deploy/auditus-reset-owner deploy/auditus-restore deploy/auditus-owner deploy/auditus-house-hosts root@<server>:/root/hand-over/
+```
+
+On the server:
+
+```
+cp -p /usr/local/sbin/auditus-install-release /usr/local/sbin/auditus-reset-owner /usr/local/sbin/auditus-restore /root/before-hand-over/
+install -D -m 0755 /root/hand-over/run-command.sh /usr/local/lib/auditus/run-command.sh
+install -m 0755 /root/hand-over/install-release.sh /usr/local/sbin/auditus-install-release
+install -m 0755 /root/hand-over/auditus-reset-owner /usr/local/sbin/auditus-reset-owner
+install -m 0755 /root/hand-over/auditus-restore /usr/local/sbin/auditus-restore
+install -m 0755 /root/hand-over/auditus-owner /usr/local/sbin/auditus-owner
+install -m 0755 /root/hand-over/auditus-house-hosts /usr/local/sbin/auditus-house-hosts
+auditus-owner --move-state; echo $?
+```
+
+Expected: `The installed release does not know these commands ...`, then `1` (the old release is still installed).
+Way back: `install -m 0755 /root/before-hand-over/<file> /usr/local/sbin/<file>` for the three copies, then
+`rm /usr/local/sbin/auditus-owner /usr/local/sbin/auditus-house-hosts /usr/local/lib/auditus/run-command.sh` (only after the three old
+files are back: the new ones need `run-command.sh`).
+
+### 2. Release, started once
+
+On the PC: `pwsh deploy/deploy.ps1 -Ref <commit> -HideSetupLink -ServerHost root@<server> -ServerKey <key>`. The installation starts the
+service, which brings the database up to date. On the server:
+
+```
+systemctl is-active auditus-api
+grep '^RELEASE_COMMANDS=' /opt/auditus/current/deploy/app.conf
+auditus-owner --move-state
+```
+
+Expected: `active`; `RELEASE_COMMANDS=owner-mark pairing emergency-link owner-handover`; `state=none`.
+Way back: `auditus-install-release --rollback` (before the move it needs no extra step, also after step 4: the connection is kept in
+`app_link_source`, which the script does not count), then the way back of step 1.
+
+### 3. The name of the house leads to this machine, for Auditus alone
+
+```
+house=<house>
+house_host="$(cat /etc/$house/host)"
+host="$(sed -n 's|^Auditus__Deployment__PublicOrigin=https://||p' /etc/auditus/auditus.env | tr -d '\r' | cut -d/ -f1)"
+auditus-house-hosts "$house_host"
+cat /etc/auditus/hosts
+nsenter -t "$(systemctl show -p MainPID --value auditus-api)" -m cat /etc/hosts
+```
+
+Expected: `<house host> leads to this machine for Auditus now.`, then twice the same three lines (two for `localhost`, one for the
+house). The script writes `/etc/auditus/hosts` (root, 0644) and the drop-in `/etc/systemd/system/auditus-api.service.d/house.conf`
+(`BindReadOnlyPaths=/etc/auditus/hosts:/etc/hosts`), then restarts the service; `/etc/hosts` stays as it is. With the drop-in and
+without the file the service does not start. `auditus-owner` binds the same file for its commands. The certificate of the house is
+checked as for any other server, and only the calls to the house may lead to this machine.
+Way back: `auditus-house-hosts --remove` (drop-in first, restart, then the file).
+
+### 4. Pairing
+
+```
+set -o pipefail
+$house-owner --pair-offer auditus --return-origin "https://$host" | auditus-owner --link-to-house; echo $?
+auditus-owner --move-state --ask-house
+```
+
+Expected: `link-to-house=done`, `0`; then `state=none`, `house-link=paired`, `house-answer=holds`. `auditus` is the name Auditus gives
+itself to the house; the house refuses the code under another one. The code goes through the pipe only.
+Way back: `auditus-owner --forget-same-server`, and `$house-owner --disconnect-all-apps` (this ends **every** app paired with the house).
+
+### 5. The move
+
+```
+printf 'APP=auditus\nHOUSE_APP=%s\n' "$house" > /etc/auditus/move-sign-in.conf
+chmod 0644 /etc/auditus/move-sign-in.conf
+bash /usr/local/lib/kc-server/$house/move-sign-in.sh /etc/auditus/move-sign-in.conf --check
+bash /usr/local/lib/kc-server/$house/move-sign-in.sh /etc/auditus/move-sign-in.conf
+auditus-owner --move-state
+```
+
+Expected: `Ready: auditus can hand its sign-in to <house>. Nothing was changed.`; the run ends with
+`The owner of auditus signs in at <house>.`; then `state=moved` and `handover=<number>`.
+
+**When the run is cut off** (lost session, a failed command): run the same call again; it asks both apps where they stand and finishes
+or undoes the move. While a move runs Auditus takes no sign-in. Once `/etc/auditus/sign-in-at-house` exists the move is decided, and
+`systemctl restart auditus-api` completes it too. Never delete that file by hand. Way back: step 6.
+
+**After the move** do not roll back to `c31ba4e0`: it knows the mark, so the script would switch to it, but it has none of the
+commands above. Install a newer release instead.
+
+### 6. Taking the sign-in back
+
+At a terminal:
+
+```
+auditus-backup pre-deploy
+auditus-owner --move-back
+auditus-owner --move-back --confirm
+systemctl restart auditus-api
+auditus-setup-link
+```
+
+The call without `--confirm` only says what is lost (exit code 2). The confirmed one removes the owner of Auditus and ends with
+`moved-back=done`; the old password never counts again. Set up a new password and an authenticator app with the link.
+There is no undo: to hand the sign-in over again, move again (step 7).
+
+### 7. A second move
+
+The house must have no account, so reset the owner there first:
+
+```
+$house-owner --reset-owner --confirm
+systemctl restart $house
+$house-owner --owner-import --check
+auditus-owner --move-state --ask-house
+```
+
+Expected: `account=none`; then `house-link=paired` and `house-answer=holds`. With another answer repeat step 4; when it says that Auditus is
+connected already, run `auditus-owner --forget-same-server` first. Then step 5 again.
+Way back: before step 5 nothing has changed in Auditus; the house's earlier account is in the backup the move made of it.
+
+### 8. Emergency link
+
+When the house does not answer, at a terminal: `auditus-owner --emergency-link`. It prints a link that works once, for ten minutes,
+into a restricted session. Way back: `auditus-owner --emergency-link revoke-all` (ends every open link and the session of a used one).
 
 ## Resetting every way in
 
