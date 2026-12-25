@@ -6,7 +6,8 @@
  * It stays because it is the only way back for an owner with the authenticator app but without a passkey while a stranger keeps the
  * password way locked: a current code of the app cancels every change a session signed in with a recovery code announced, removes the
  * passkeys still in their wait and signs out those sessions. It opens no session. The field is emptied when the request is sent; every
- * answer is shown by its status code only (done, wrong or used code, no authenticator, locked with the wait time).
+ * answer is shown by its status code only (done, wrong or used code, no authenticator, locked with the wait time). Once the sign-in
+ * was handed over to another app the API refuses this way, so the page only says so.
  * @param code - The code typed into the field
  * @param busy - The cancel is being sent
  * @param messageKey - i18n key of the last answer; null before the first one
@@ -23,6 +24,7 @@ import {
   CODE_MISSING_KEY,
   LOCKED_WITH_WAIT_KEY,
 } from '../../../application/session/session-error-keys.constants';
+import { SessionService } from '../../../application/session/session.service';
 import { statusOf } from '../../../application/shared/http-status.helper';
 import { lockedWaitMinutes } from '../../../application/shared/lock-wait.helper';
 import { AppPaths, LOGIN_URL, RETURN_URL_PARAMETER } from '../../../domain/constants/app-paths.constants';
@@ -42,6 +44,7 @@ export class CancelChangesComponent {
   private readonly service = inject(PendingChangesService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly atHouse = inject(SessionService).signInAtHouse;
   protected readonly loginPath = LOGIN_URL;
   protected readonly afterCancelParams = { [RETURN_URL_PARAMETER]: `/${AppPaths.PROFILE}` };
   protected readonly code = signal('');

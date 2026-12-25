@@ -23,6 +23,9 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// offers passkeys only then</param>
 /// <param name="SetupCodeSource">Where the owner gets the setup code from while the setup is open and needs it (the server command in the
 /// internet mode, the Start menu in the local mode of the Windows installation); null otherwise</param>
+/// <param name="SignInAtHouse">True once the sign-in was handed over to another app: the sign-in page leads there and offers no
+/// password</param>
+/// <param name="DerivedSession">True only for a signed-in session that came from a sign-in at another app</param>
 public sealed record SessionStateResponse(
     SessionState State,
     int PasswordMinLength,
@@ -32,4 +35,6 @@ public sealed record SessionStateResponse(
     bool SetupCodeRequired,
     bool SecondFactorRequired,
     bool PasskeysEnabled,
-    SetupCodeSource? SetupCodeSource);
+    SetupCodeSource? SetupCodeSource,
+    bool SignInAtHouse,
+    bool DerivedSession);

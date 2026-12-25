@@ -47,6 +47,19 @@ describe('freshSignInInterceptor', () => {
     expect(done).toBe(true);
   });
 
+  it('only tells that the other app did not answer and never sends the request again, whatever the dialog answers', () => {
+    setUp(true);
+    let failure: unknown;
+    client.post('/api/speech/settings/cloud-consent', {}).subscribe({ error: (error: unknown) => (failure = error) });
+
+    http
+      .expectOne('/api/speech/settings/cloud-consent')
+      .flush(null, { ...stale, headers: { 'X-Auditus-Fresh-Sign-In': 'house-unreachable' } });
+
+    expect(confirm).toHaveBeenCalledWith(false, true);
+    expect(failure).toBeInstanceOf(StepUpCancelledError);
+  });
+
   it('does not send a request with a one-time code again after the step-up, but asks its dialog for the next code', () => {
     setUp(true);
     let failure: unknown;

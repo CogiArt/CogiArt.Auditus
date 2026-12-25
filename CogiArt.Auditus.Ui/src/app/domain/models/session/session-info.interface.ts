@@ -11,7 +11,8 @@ import { SetupCodeSource } from './setup-code-source.type';
  * an older API).
  * secondFactorRequired is true while not signed in when the sign-in needs an authenticator code or a recovery code (the owner has an
  * authenticator, or the internet mode); missing in the answer of an older API. passkeysEnabled is true in the internet mode, the
- * only mode with passkeys; missing in the answer of an older API.
+ * only mode with passkeys; missing in the answer of an older API. signInAtHouse is true once the sign-in was handed over to another
+ * app; derivedSession is true for a signed-in session that came from a sign-in there.
  */
 export interface SessionInfo {
   readonly state: SessionState;
@@ -23,4 +24,6 @@ export interface SessionInfo {
   readonly secondFactorRequired?: boolean;
   readonly passkeysEnabled?: boolean;
   readonly setupCodeSource?: SetupCodeSource | null;
+  readonly signInAtHouse?: boolean;
+  readonly derivedSession?: boolean;
 }

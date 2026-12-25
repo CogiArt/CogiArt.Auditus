@@ -17,6 +17,8 @@
  * @param setupCodeSource - Where the setup code comes from (the server's setup link or the Windows Start menu); null when none is needed
  * @param secondFactorRequired - True when the sign-in needs an authenticator code or a recovery code with the password
  * @param passkeysEnabled - True when the API offers passkeys (internet mode only)
+ * @param signInAtHouse - True once the sign-in was handed over to another app; the own password ways are closed then
+ * @param derivedSession - True when this session came from a sign-in at another app
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
@@ -48,6 +50,8 @@ export class SessionService {
   readonly setupCodeSource = signal<SetupCodeSource | null>(null);
   readonly secondFactorRequired = signal(false);
   readonly passkeysEnabled = signal(false);
+  readonly signInAtHouse = signal(false);
+  readonly derivedSession = signal(false);
 
   refresh(): Observable<SessionState | null> {
     return this.api.getSession().pipe(
@@ -110,6 +114,7 @@ export class SessionService {
 
   markSignedOut(): void {
     this.state.set('SignedOut');
+    this.derivedSession.set(false);
     this.setProfilePicture(false, 0);
     this.profilePictureInfoKnown.set(false);
   }
@@ -146,6 +151,8 @@ export class SessionService {
     this.setupCodeSource.set(info.setupCodeSource ?? null);
     this.secondFactorRequired.set(info.secondFactorRequired ?? false);
     this.passkeysEnabled.set(info.passkeysEnabled ?? false);
+    this.signInAtHouse.set(info.signInAtHouse ?? false);
+    this.derivedSession.set(info.derivedSession ?? false);
     this.acceptProfilePicture(info);
   }
 }

@@ -1,0 +1,14 @@
+.container-header {
+  margin: 0;
+}
+
+.custom-container {
+  margin-top: var(--cardInset);
+  margin-inline-start: var(--cardInset);
+  margin-inline-end: var(--cardInset);
+}
+
+.house-hint {
+  font-size: var(--fontSizeLabel);
+  color: var(--colorLabel);
+}

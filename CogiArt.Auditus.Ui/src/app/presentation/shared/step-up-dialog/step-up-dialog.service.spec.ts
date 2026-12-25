@@ -11,10 +11,11 @@ import { StepUpDialogService } from './step-up-dialog.service';
 describe('StepUpDialogService', () => {
   const openWith = (result: () => Promise<unknown>) => {
     const passkeyOnly = { set: vi.fn() };
+    const houseUnreachable = { set: vi.fn() };
     const open = vi.spyOn(TestBed.inject(NgbModal), 'open').mockImplementation(
       () =>
         ({
-          componentInstance: { passkeyOnly },
+          componentInstance: { passkeyOnly, houseUnreachable },
           result: result(),
           dismiss: vi.fn(),
         }) as unknown as NgbModalRef,

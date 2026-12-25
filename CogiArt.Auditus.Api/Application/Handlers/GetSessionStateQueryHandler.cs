@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using Microsoft.Extensions.Options;
@@ -47,6 +48,8 @@ public sealed class GetSessionStateQueryHandler(
             state == SessionState.SetupRequired && setupCode.IsRequired,
             state != SessionState.SignedIn && (deployment.Value.IsInternet || owner?.HasTotp == true),
             deployment.Value.IsInternet,
-            state == SessionState.SetupRequired ? setupCode.Source : null);
+            state == SessionState.SetupRequired ? setupCode.Source : null,
+            owner?.OwnDoorMark == OwnDoorMarks.AtHouse,
+            state == SessionState.SignedIn && request.IsDerivedSession);
     }
 }

@@ -9,4 +9,5 @@ namespace CogiArt.Auditus.Api.Application.Queries;
 /// Asks for the session state of the sign-in page.
 /// </summary>
 /// <param name="IsAuthenticated">True when the request carries a session cookie that passed validation</param>
-public sealed record GetSessionStateQuery(bool IsAuthenticated) : IRequest<SessionStateResponse>;
+/// <param name="IsDerivedSession">True when that session came from a sign-in at another app</param>
+public sealed record GetSessionStateQuery(bool IsAuthenticated, bool IsDerivedSession = false) : IRequest<SessionStateResponse>;

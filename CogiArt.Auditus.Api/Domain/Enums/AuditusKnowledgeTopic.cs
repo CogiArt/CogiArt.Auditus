@@ -67,4 +67,5 @@ public enum AuditusKnowledgeTopic
     WindowsInstallation,
     AssistantBar,
     ConnectedApps,
+    SignInThroughAnotherApp,
 }

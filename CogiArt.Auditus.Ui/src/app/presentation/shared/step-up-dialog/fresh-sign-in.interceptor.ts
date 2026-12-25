@@ -7,20 +7,26 @@
  * carries a one-time code (ONE_TIME_CODE_ROUTES) is not repeated, because the step-up used that time step: it fails with
  * StepUpConfirmedError and its dialog asks for the next code. A cancelled dialog passes the 403 on as StepUpCancelledError. Every other 403 (request
  * guard, origin check) is passed on untouched. The mark FRESH_PASSKEY_REQUIRED (lifting the locks) opens the dialog with the passkey
- * only, because no other confirmation is accepted there.
+ * only, because no other confirmation is accepted there. The mark HOUSE_UNREACHABLE opens the dialog only to say so; the request is
+ * never sent again and fails with StepUpCancelledError.
  */
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { StepUpCancelledError } from '../../../application/shared/step-up-cancelled.error';
 import { ONE_TIME_CODE_ROUTES } from '../../../domain/constants/api-routes.constants';
-import { FRESH_PASSKEY_REQUIRED, FRESH_SIGN_IN_HEADER, FRESH_SIGN_IN_REQUIRED } from '../../../domain/constants/fresh-sign-in.constants';
+import {
+  FRESH_PASSKEY_REQUIRED,
+  FRESH_SIGN_IN_HEADER,
+  FRESH_SIGN_IN_REQUIRED,
+  HOUSE_UNREACHABLE,
+} from '../../../domain/constants/fresh-sign-in.constants';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
 import { pathWithoutQuery } from '../../../domain/helpers/api-url.helper';
 import { StepUpConfirmedError } from './step-up-confirmed.error';
 import { StepUpDialogService } from './step-up-dialog.service';
 
-const FRESH_MARKS: readonly (string | null)[] = [FRESH_SIGN_IN_REQUIRED, FRESH_PASSKEY_REQUIRED];
+const FRESH_MARKS: readonly (string | null)[] = [FRESH_SIGN_IN_REQUIRED, FRESH_PASSKEY_REQUIRED, HOUSE_UNREACHABLE];
 
 const freshMarkOf = (error: unknown): string | null => {
   if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatus.FORBIDDEN) return null;
@@ -37,6 +43,11 @@ export const freshSignInInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       const mark = freshMarkOf(error);
       if (mark === null) return throwError(() => error);
+      if (mark === HOUSE_UNREACHABLE) {
+        return stepUp
+          .confirm(false, true)
+          .pipe(switchMap(() => throwError(() => new StepUpCancelledError(error as HttpErrorResponse))));
+      }
       return stepUp.confirm(mark === FRESH_PASSKEY_REQUIRED).pipe(
         switchMap((confirmed) => {
           if (!confirmed) return throwError(() => new StepUpCancelledError(error as HttpErrorResponse));

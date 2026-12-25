@@ -21,7 +21,7 @@ describe('LoginComponent', () => {
 
   let passkeyGet: ReturnType<typeof vi.fn>;
 
-  const create = async (returnUrl?: string, passkeysEnabled = false): Promise<void> => {
+  const create = async (returnUrl?: string, passkeysEnabled = false, atHouse = false): Promise<void> => {
     passkeyGet = vi.fn();
     TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -38,9 +38,11 @@ describe('LoginComponent', () => {
     http = TestBed.inject(HttpTestingController);
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     TestBed.inject(SessionService).passkeysEnabled.set(passkeysEnabled);
+    TestBed.inject(SessionService).signInAtHouse.set(atHouse);
     fixture = TestBed.createComponent(LoginComponent);
     if (returnUrl !== undefined) fixture.componentRef.setInput('returnUrl', returnUrl);
     fixture.detectChanges();
+    if (atHouse) http.expectOne({ method: 'GET', url: '/api/app-link/sign-in/source' }).flush({ name: 'House', returnOrigin: null });
     await fixture.whenStable();
     host = fixture.nativeElement as HTMLElement;
   };
@@ -74,6 +76,13 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
   };
+
+  it('has no password field after the hand-over, only the way to the other app', async () => {
+    await create(undefined, false, true);
+
+    expect(host.querySelector('#login-password')).toBeNull();
+    expect(host.querySelector('#kc-house-sign-in')).not.toBeNull();
+  });
 
   it('links to the licence page, which is open without a session', async () => {
     await create();

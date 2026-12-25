@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Anmeldeseite, Bestätigung und Profil für die gemeinsame Anmeldung
+
+- Für dich: nichts ändert sich, solange die Anmeldung nicht an eine andere App übergeben ist. Danach führt die Anmeldeseite dorthin, und
+  Passwort und App-Code änderst du dort.
+- Dodi: ja, der Wissenstext zur Anmeldung beschreibt das.
+- Technical: `GET /api/session` has `signInAtHouse` and `derivedSession`. The step-up dialog confirms a derived session at the other app
+  and handles `house-unreachable`. No migration.
+
 ### 2026-12-25: Neuer Nachweis vor Schritten, die etwas nach aussen geben
 
 - Für dich: nichts ändert sich, solange keine gemeinsame Anmeldung verbunden ist.

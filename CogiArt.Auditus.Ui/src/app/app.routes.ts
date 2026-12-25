@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { auditusUnsavedInputGuard } from './application/shell/unsaved-input.guard';
 import { Router, Routes } from '@angular/router';
 import { KcHouseReturnComponent } from '@cogiart/common/house-return';
+import { sessionStateResolver } from './application/session/session-state.resolver';
 import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { signedOutGuard } from './application/session/signed-out.guard';
@@ -34,6 +35,7 @@ export const routes: Routes = [
   },
   {
     path: AppPaths.CANCEL_CHANGES,
+    resolve: { session: sessionStateResolver },
     loadComponent: () => import('./presentation/auth/cancel-changes/cancel-changes.component').then((m) => m.CancelChangesComponent),
   },
   {

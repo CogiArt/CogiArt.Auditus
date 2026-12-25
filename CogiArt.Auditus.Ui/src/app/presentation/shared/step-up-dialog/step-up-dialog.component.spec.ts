@@ -18,7 +18,7 @@ describe('StepUpDialogComponent', () => {
   let http: HttpTestingController;
   let activeModal: { close: ReturnType<typeof vi.fn>; dismiss: ReturnType<typeof vi.fn> };
 
-  const create = async (totpEnabled: boolean, passkeyCount = 0, passkeyOnly = false, passkeysEnabled = false): Promise<void> => {
+  const create = async (totpEnabled: boolean, passkeyCount = 0, passkeyOnly = false, passkeysEnabled = false, atHouse = false, derived = false): Promise<void> => {
     activeModal = { close: vi.fn(), dismiss: vi.fn() };
     TestBed.configureTestingModule({
       imports: [StepUpDialogComponent],
@@ -33,6 +33,8 @@ describe('StepUpDialogComponent', () => {
     TestBed.inject(TranslateService).use('en');
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(SessionService).passkeysEnabled.set(passkeysEnabled);
+    TestBed.inject(SessionService).signInAtHouse.set(atHouse);
+    TestBed.inject(SessionService).derivedSession.set(derived);
     fixture = TestBed.createComponent(StepUpDialogComponent);
     fixture.componentInstance.passkeyOnly.set(passkeyOnly);
     fixture.detectChanges();
@@ -40,6 +42,7 @@ describe('StepUpDialogComponent', () => {
       .expectOne({ method: 'GET', url: '/api/session/second-factor' })
       .flush({ totpEnabled, totpEnrolledUtc: null, recoveryCodesLeft: 0, canDisable: true, replaceNeedsCurrentCode: true, passkeyCount });
     fixture.detectChanges();
+    if (derived) http.expectOne({ method: 'GET', url: '/api/app-link/sign-in/source' }).flush({ name: 'House', returnOrigin: null });
     await fixture.whenStable();
     host = fixture.nativeElement as HTMLElement;
   };
@@ -62,6 +65,23 @@ describe('StepUpDialogComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
   };
+
+  it('has no password way once the sign-in was handed over to another app', async () => {
+    await create(true, 1, false, true, true);
+
+    expect(host.querySelector('#step-up-password')).toBeNull();
+    expect(host.querySelector('#step-up-submit')).toBeNull();
+    expect(host.querySelector('#step-up-passkey')).not.toBeNull();
+  });
+
+  it('confirms a session from another app there and closes with true', async () => {
+    await create(true, 0, false, true, false, true);
+
+    expect(host.querySelector('#step-up-password')).toBeNull();
+    (host.querySelector('#kc-house-proof-continue') as HTMLButtonElement).click();
+
+    expect(activeModal.close).toHaveBeenCalledWith(true);
+  });
 
   it('asks for the password and the app code, sends both and closes with true', async () => {
     await create(true);

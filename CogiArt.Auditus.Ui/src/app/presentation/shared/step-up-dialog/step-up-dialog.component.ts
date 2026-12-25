@@ -11,10 +11,14 @@
  * the passkey is the only way, and without a passkey the dialog says so. An owner of the internet mode without the authenticator app
  * (the setup chose a passkey) has no password way here (the internet mode never accepts the password alone), so the passkey is the
  * only way for him too.
+ * A session that came from a sign-in at another app is confirmed there (kc-house-proof of the library) or by passkey; it has no
+ * password way. After the hand-over an own session has none either: the passkey is its only way. With houseUnreachable the dialog
+ * only says that the other app did not answer.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
+import { KcHouseProofComponent } from '@cogiart/common/house-return';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -41,7 +45,7 @@ import { UsernameHintComponent } from '../username-hint/username-hint.component'
 @Component({
   selector: 'app-step-up-dialog',
   hostDirectives: [KcRefuseHeldKeyDirective],
-  imports: [TranslateModule, PasswordInputComponent, CodeInputComponent, UsernameHintComponent],
+  imports: [TranslateModule, PasswordInputComponent, CodeInputComponent, UsernameHintComponent, KcHouseProofComponent],
   templateUrl: './step-up-dialog.component.html',
   styleUrl: './step-up-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +56,7 @@ export class StepUpDialogComponent implements OnInit {
   private readonly passkeys = inject(PasskeyService);
   private readonly passwordField = viewChild(PasswordInputComponent);
   private readonly passkeysEnabled = inject(SessionService).passkeysEnabled;
+  private readonly derivedSession = inject(SessionService).derivedSession;
 
   readonly activeModal = inject(NgbActiveModal);
   readonly maxLength = inject(SessionService).passwordMaxLength;
@@ -65,13 +70,19 @@ export class StepUpDialogComponent implements OnInit {
   readonly passkeyCount = signal(0);
   readonly passkeyOffered = computed(() => this.passkeyCount() > 0 && this.passkeys.supported());
   readonly withoutApp = signal(false);
-  readonly passwordWay = computed(() => !this.passkeyOnly() && !this.withoutApp());
+  readonly houseUnreachable = signal(false);
+  readonly atHouse = inject(SessionService).signInAtHouse;
+  readonly houseProof = computed(() => this.derivedSession() && !this.passkeyOnly() && !this.houseUnreachable());
+  readonly passwordWay = computed(
+    () => !this.passkeyOnly() && !this.withoutApp() && !this.derivedSession() && !this.atHouse() && !this.houseUnreachable(),
+  );
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearFields());
   }
 
   ngOnInit(): void {
+    if (this.houseUnreachable()) return;
     this.secondFactor
       .status()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -137,6 +148,10 @@ export class StepUpDialogComponent implements OnInit {
           else this.showKey(passkeyErrorKey(error, PASSKEY_STEP_UP_ERROR_KEYS));
         },
       });
+  }
+
+  confirmedAtHouse(): void {
+    this.activeModal.close(true);
   }
 
   cancel(): void {

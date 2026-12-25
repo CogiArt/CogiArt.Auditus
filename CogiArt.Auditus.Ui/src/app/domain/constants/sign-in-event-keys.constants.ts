@@ -41,6 +41,7 @@ export const SIGN_IN_EVENT_METHOD_KEYS: Readonly<Record<string, string>> = {
   PasswordTotp: 'profile.sign-ins.method.totp',
   PasswordRecoveryCode: 'profile.sign-ins.method.recovery-code',
   Passkey: 'profile.sign-ins.method.passkey',
+  House: 'profile.sign-ins.method.house',
 };
 
 export const SIGN_IN_EVENT_KIND_FALLBACK_KEY = 'profile.sign-ins.kind.unknown';

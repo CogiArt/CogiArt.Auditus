@@ -12,11 +12,15 @@
  * refusal is shown on the same page; it is offered in the code step too, with a line for an owner without the authenticator app (the
  * setup chose a passkey), whose password is then forgotten. The page offers no cancel of announced changes (owner decision 2026-12-11):
  * a normal sign-in cancels them anyway, a signed-in session shows them in a banner, and the cancel with an app code has its own page,
- * linked from the security alerts.
+ * linked from the security alerts. Once the sign-in was handed over to another app, the page has no password: a button leads to
+ * that app (kc-house-sign-in of the library), and the passkey stays. Inside the client shell that button does nothing, so the page says
+ * instead that the client signs in, or that it must be updated.
  * @param returnUrl - Query parameter: the page to open after sign-in (accepted only inside the app)
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { KcShellBridgeService, KcShellHostService } from '@cogiart/common/core';
+import { KcHouseSignInComponent } from '@cogiart/common/house-return';
 import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import {
@@ -49,7 +53,7 @@ const RECOVERY: CodeInputKind = 'recovery';
 
 @Component({
   selector: 'app-login',
-  imports: [TranslateModule, RouterLink, PasswordInputComponent, CodeInputComponent, UsernameHintComponent],
+  imports: [TranslateModule, RouterLink, PasswordInputComponent, CodeInputComponent, UsernameHintComponent, KcHouseSignInComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +79,9 @@ export class LoginComponent implements OnDestroy {
   readonly errorKey = signal<string | null>(null);
   readonly errorParams = signal<Record<string, number>>({});
   readonly unreachable = this.session.checkFailed;
+  readonly atHouse = this.session.signInAtHouse;
+  readonly hosted = inject(KcShellHostService).isHosted();
+  readonly passesSignIn = inject(KcShellBridgeService).passesSignIn();
   readonly maxLength = this.session.passwordMaxLength;
   readonly passkeyOffered = computed(() => this.session.passkeysEnabled() && this.passkeys.supported());
 

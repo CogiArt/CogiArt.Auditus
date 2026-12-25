@@ -65,7 +65,10 @@ public sealed class SessionController(
     [AllowAnonymous]
     [HttpGet]
     public Task<SessionStateResponse> GetState(CancellationToken cancellationToken) =>
-        mediator.Send(new GetSessionStateQuery(User.Identity?.IsAuthenticated == true), cancellationToken);
+        mediator.Send(
+            new GetSessionStateQuery(
+                User.Identity?.IsAuthenticated == true, OwnerSessionFeature.Of(HttpContext)?.AuthMethod == OwnerAuthMethod.House),
+            cancellationToken);
 
     [AllowAnonymous]
     [HttpPost("setup")]

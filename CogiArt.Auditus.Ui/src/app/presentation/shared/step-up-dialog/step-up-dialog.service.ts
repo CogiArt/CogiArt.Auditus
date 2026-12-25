@@ -8,6 +8,7 @@
  * openGuardedDialog (no close while its request runs, always once the session has ended); it belongs to no page, so it is not
  * dismissed when a page ends. passkeyOnly opens it with the passkey as the only way (a refusal that only a passkey can answer); a
  * refusal that arrives while a dialog is open shares that dialog, and a second refusal after the wrong kind of confirmation is passed on.
+ * houseUnreachable opens it only to say that the app which handles the sign-in did not answer; that answer is always "not confirmed".
  */
 import { inject, Injectable, Injector } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -22,7 +23,7 @@ export class StepUpDialogService {
   private readonly injector = inject(Injector);
   private pending: Observable<boolean> | null = null;
 
-  confirm(passkeyOnly = false): Observable<boolean> {
+  confirm(passkeyOnly = false, houseUnreachable = false): Observable<boolean> {
     if (this.pending === null) {
       const answer = import('./step-up-dialog.component')
         .then(
@@ -32,7 +33,10 @@ export class StepUpDialogService {
               titleId: TITLE_ID,
               staticBackdrop: true,
               dismissWhenOwnerEnds: false,
-              configure: (dialog) => dialog.passkeyOnly.set(passkeyOnly),
+              configure: (dialog) => {
+                dialog.passkeyOnly.set(passkeyOnly);
+                dialog.houseUnreachable.set(houseUnreachable);
+              },
             }).result,
         )
         .then(
