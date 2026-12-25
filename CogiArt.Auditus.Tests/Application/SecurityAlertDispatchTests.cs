@@ -82,6 +82,8 @@ public class SecurityAlertDispatchTests
         yield return new TestCaseData(SignInEventKind.PasskeyAdded, SignInEventOutcome.Succeeded, OwnerAuthMethod.Passkey);
         yield return new TestCaseData(SignInEventKind.PasskeyRemoved, SignInEventOutcome.Succeeded, null);
         yield return new TestCaseData(SignInEventKind.LocksLifted, SignInEventOutcome.Succeeded, OwnerAuthMethod.Passkey);
+        yield return new TestCaseData(SignInEventKind.EmergencyLinkCreated, SignInEventOutcome.Succeeded, OwnerAuthMethod.EmergencyLink);
+        yield return new TestCaseData(SignInEventKind.SignIn, SignInEventOutcome.Succeeded, OwnerAuthMethod.EmergencyLink);
         yield return new TestCaseData(SignInEventKind.PasswordPathLocked, SignInEventOutcome.Failed, OwnerAuthMethod.Password);
         yield return new TestCaseData(SignInEventKind.RecoveryPathLocked, SignInEventOutcome.Failed, OwnerAuthMethod.PasswordRecoveryCode);
     }
@@ -252,6 +254,14 @@ public class SecurityAlertDispatchTests
     [Test]
     public void A_connected_app_is_never_folded_into_a_summary() =>
         SecurityAlertTriggers.IsRecoveryWay(SignInEventKind.AppConnected, SignInEventOutcome.Succeeded, null).ShouldBeTrue();
+
+    [TestCase(SignInEventKind.EmergencyLinkCreated, OwnerAuthMethod.EmergencyLink)]
+    [TestCase(SignInEventKind.SignIn, OwnerAuthMethod.EmergencyLink)]
+    [TestCase(SignInEventKind.SignInHandedOver, null)]
+    [TestCase(SignInEventKind.SignInHandedOverAtStart, null)]
+    [TestCase(SignInEventKind.SignInTakenBack, null)]
+    public void An_emergency_link_and_a_moved_sign_in_are_never_folded_into_a_summary(SignInEventKind kind, OwnerAuthMethod? method) =>
+        SecurityAlertTriggers.IsRecoveryWay(kind, SignInEventOutcome.Succeeded, method).ShouldBeTrue();
 
     [Test]
     public async Task An_alert_at_night_goes_at_once_and_leaves_the_schedule_of_the_other_notifications_alone()

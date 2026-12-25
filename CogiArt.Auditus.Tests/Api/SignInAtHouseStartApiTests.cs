@@ -128,6 +128,16 @@ public class SignInAtHouseStartApiTests
         await using var check = TestDatabase.CreateContext();
         var opened = await check.OwnerSessions.AsNoTracking().SingleAsync(row => row.RevokedUtc == null);
         (opened.AuthMethod, opened.RecoveryRestricted).ShouldBe((OwnerAuthMethod.EmergencyLink, true));
+        var logged = await check.SignInEvents.AsNoTracking()
+            .Where(row => row.Method == OwnerAuthMethod.EmergencyLink)
+            .Select(row => new { row.Kind, row.Outcome })
+            .ToListAsync();
+        logged.ShouldBe(
+            [
+                new { Kind = SignInEventKind.EmergencyLinkCreated, Outcome = SignInEventOutcome.Succeeded },
+                new { Kind = SignInEventKind.SignIn, Outcome = SignInEventOutcome.Succeeded },
+            ],
+            ignoreOrder: true);
     }
 
     [Test]
