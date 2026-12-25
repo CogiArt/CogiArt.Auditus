@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
@@ -15,6 +16,7 @@ internal sealed class InMemoryOwnerAccountRepository : IOwnerAccountRepository
         this.sessions = sessions;
         sessions.StoredCredentialVersion = () => Owner?.CredentialVersion;
         sessions.StoredDoorOpen = () => Owner is not null && OwnDoor.IsOpen(Owner);
+        sessions.StoredHandedOver = () => Owner?.OwnDoorMark == OwnDoorMarks.AtHouse;
         sessions.RaiseCredentialVersion = () =>
         {
             if (Owner is not null)

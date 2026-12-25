@@ -52,6 +52,7 @@ public class SignInAppSessionsContractTests
         await TestDatabase.EndSessionsAsync();
         await using var scope = _factory.Services.CreateAsyncScope();
         var harness = new SignInAppSessionsHarness(_factory, scope, _marker, asksForTheOwnDoor);
+        await harness.SetHouseMarksAsync(setting: false, row: true);
 
         await Should.NotThrowAsync(() => SignInAppSessionsContract.CheckAsync(harness, DateTime.UtcNow));
     }
@@ -65,6 +66,7 @@ public class SignInAppSessionsContractTests
         await owner.StoreOwnerAsync();
         await using var scope = _factory.Services.CreateAsyncScope();
         var harness = new SignInAppSessionsHarness(_factory, scope, _marker, hasOwnDoor: true, owner);
+        await harness.SetHouseMarksAsync(setting: false, row: true);
 
         await Should.NotThrowAsync(() => SignInAppSessionsContract.CheckAsync(harness, DateTime.UtcNow));
     }

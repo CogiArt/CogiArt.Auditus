@@ -421,6 +421,7 @@ public class OwnerSessionRepositoryTests
     [Test]
     public async Task A_derived_session_evicts_only_the_longest_unused_derived_one()
     {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         const int maxActive = 4;
         var own = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-4));
         var older = NewDerivedSession(Now.AddMinutes(-3));
@@ -436,6 +437,7 @@ public class OwnerSessionRepositoryTests
     [Test]
     public async Task A_derived_session_is_refused_when_own_sessions_take_every_place()
     {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         const int maxActive = 2;
         await InsertAsync(
             NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2)), NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-1)));
@@ -450,6 +452,7 @@ public class OwnerSessionRepositoryTests
     [Test]
     public async Task A_restricted_derived_session_evicts_only_restricted_derived_ones()
     {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         const int maxActive = 3;
         var derived = NewDerivedSession(Now.AddMinutes(-3));
         var ownRestricted = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2));
@@ -464,20 +467,43 @@ public class OwnerSessionRepositoryTests
         (await check.OwnerSessions.CountAsync(session => session.RevokedUtc == null && session.RecoveryRestricted)).ShouldBe(2);
     }
 
-    [Test]
-    public async Task A_derived_session_opens_while_the_own_door_is_closed()
+    [TestCase(null, false)]
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase("a value this version does not know", false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task A_derived_session_opens_only_once_the_sign_in_was_handed_over(string? mark, bool opens)
     {
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, "closed"));
-        }
+        await OwnerMoveMark.SetAsync(mark);
 
-        (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive)).ShouldBeTrue();
+        (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive)).ShouldBe(opens);
+        (await AddDerivedAsync(NewDerivedSession(Now, restricted: true), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive))
+            .ShouldBe(opens);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync()).ShouldBe(opens ? 2 : 0);
+    }
+
+    [TestCase(null, false)]
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase("a value this version does not know", false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task The_session_of_an_emergency_link_opens_only_once_the_sign_in_was_handed_over(string? mark, bool opens)
+    {
+        await OwnerMoveMark.SetAsync(mark);
+        var session = NewDerivedSession(Now, restricted: true);
+        session.AuthMethod = OwnerAuthMethod.EmergencyLink;
+
+        await using var context = TestDatabase.CreateContext();
+        (await new OwnerSessionRepository(context).AddEmergencyAsync(session, await ReadVersionAsync(), CancellationToken.None))
+            .ShouldBe(opens);
+
+        (await context.OwnerSessions.CountAsync()).ShouldBe(opens ? 1 : 0);
     }
 
     [Test]
     public async Task Signing_out_everywhere_ends_derived_sessions_and_the_emergency_links_without_a_sign_off()
     {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         var version = await ReadVersionAsync();
         var derived = NewDerivedSession(Now);
         (await AddDerivedAsync(derived, version, OwnerSessionDefaults.MaxActive)).ShouldBeTrue();
@@ -498,6 +524,7 @@ public class OwnerSessionRepositoryTests
     [Test]
     public async Task A_derived_sign_in_that_read_before_signing_out_everywhere_opens_no_session()
     {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         var read = await ReadVersionAsync();
         await using (var context = TestDatabase.CreateContext())
         {

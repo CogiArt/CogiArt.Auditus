@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using Shouldly;
@@ -28,8 +29,29 @@ public class OwnDoorTests
     {
         var owner = new OwnerAccount { OwnDoorMark = mark };
 
-        OwnDoor.AllowsNewSession(owner, byPasskey: false).ShouldBe(byPassword);
-        OwnDoor.AllowsNewSession(owner, byPasskey: true).ShouldBe(byPasskey);
+        OwnDoor.AllowsNewSession(owner, OwnerAuthMethod.Password).ShouldBe(byPassword);
+        OwnDoor.AllowsNewSession(owner, OwnerAuthMethod.Passkey).ShouldBe(byPasskey);
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public void A_session_from_outside_is_never_opened_or_let_change_access_here(string? mark)
+    {
+        var owner = new OwnerAccount { OwnDoorMark = mark };
+
+        foreach (var method in new[] { OwnerAuthMethod.House, OwnerAuthMethod.EmergencyLink })
+        {
+            OwnDoor.AllowsNewSession(owner, method).ShouldBeFalse();
+            OwnDoor.IsOpen(owner, method).ShouldBeFalse();
+        }
+    }
+
+    [Test]
+    public void Only_the_at_house_mark_says_that_the_sign_in_was_handed_over()
+    {
+        OwnDoor.IsHandedOver(new OwnerAccount { OwnDoorMark = OwnDoorMarks.AtHouse }).ShouldBeTrue();
+        OwnDoor.IsHandedOver(new OwnerAccount()).ShouldBeFalse();
+        OwnDoor.IsHandedOver(new OwnerAccount { OwnDoorMark = OwnDoorMarks.MoveRunning }).ShouldBeFalse();
     }
 
     [TestCase(null, false)]

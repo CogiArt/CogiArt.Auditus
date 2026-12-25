@@ -70,7 +70,16 @@ internal sealed class SignInAppSessionsHarness(
 
     public HttpContext NewRequest() => new DefaultHttpContext();
 
+    // An own session opens only with an open door, so the mark is lifted for that moment and put back.
     public async Task<Guid> OpenOwnAsync()
+    {
+        await StoreMarkAsync(false);
+        var opened = await OpenOwnUnderOpenDoorAsync();
+        await StoreMarkAsync(_row);
+        return opened;
+    }
+
+    private async Task<Guid> OpenOwnUnderOpenDoorAsync()
     {
         await using var own = factory.Services.CreateAsyncScope();
         var owner = await own.ServiceProvider.GetRequiredService<IOwnerAccountRepository>().FindAsync(CancellationToken.None);

@@ -39,7 +39,11 @@ public class OwnerSessionRulesTests
     [SetUp]
     public void SetUp()
     {
-        _sessions = new InMemoryOwnerSessionRepository { StoredCredentialVersion = () => CredentialVersion };
+        _sessions = new InMemoryOwnerSessionRepository
+        {
+            StoredCredentialVersion = () => CredentialVersion,
+            StoredHandedOver = () => true,
+        };
         _time = new AdjustableTimeProvider(Start);
         _logs = new LogCapture();
         _events = new InMemorySignInEventRepository();

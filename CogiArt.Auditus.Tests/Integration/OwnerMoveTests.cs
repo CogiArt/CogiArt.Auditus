@@ -55,6 +55,36 @@ public class OwnerMoveTests
     }
 
     [Test]
+    public async Task A_move_does_not_begin_while_an_emergency_link_is_open()
+    {
+        await EmergencyLinkSeed.SeedAsync(Later.AddMinutes(-1));
+
+        await ShouldRefuseAsync(Ready, OwnerMoveRefusal.EmergencyLinkOpen);
+    }
+
+    [Test]
+    public async Task The_hand_over_ends_open_emergency_links()
+    {
+        var number = await BeginNumberAsync();
+        await EmergencyLinkSeed.SeedAsync(Later.AddMinutes(-1));
+
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.Done);
+
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Later);
+    }
+
+    [Test]
+    public async Task The_catch_up_at_the_start_ends_open_emergency_links()
+    {
+        var number = await BeginNumberAsync();
+        await EmergencyLinkSeed.SeedAsync(Later.AddMinutes(-1));
+
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.Done);
+
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Later);
+    }
+
+    [Test]
     public async Task The_state_names_the_phase_and_the_number()
     {
         var number = Guid.NewGuid();

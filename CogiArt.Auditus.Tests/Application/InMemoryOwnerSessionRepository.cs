@@ -21,6 +21,8 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 
     internal Func<bool> StoredDoorOpen { get; set; } = () => true;
 
+    internal Func<bool> StoredHandedOver { get; set; } = () => false;
+
     internal Func<Task>? BeforeAdd { get; set; }
 
     internal Action? BeforeRenew { get; set; }
@@ -46,11 +48,12 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
 
     public Task<bool> AddDerivedAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken) =>
-        Task.FromResult(StoredCredentialVersion() == verifiedCredentialVersion && Store(session, maxActive, null));
+        Task.FromResult(
+            StoredCredentialVersion() == verifiedCredentialVersion && StoredHandedOver() && Store(session, maxActive, null));
 
     public Task<bool> AddEmergencyAsync(OwnerSession session, long verifiedCredentialVersion, CancellationToken cancellationToken)
     {
-        if (StoredCredentialVersion() != verifiedCredentialVersion)
+        if (StoredCredentialVersion() != verifiedCredentialVersion || !StoredHandedOver())
         {
             return Task.FromResult(false);
         }
