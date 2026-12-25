@@ -259,7 +259,7 @@ public sealed class UnrestrictedRouteGuardTests
         var routes = WriteRouteScan.Routes.ToDictionary(route => route.Key, StringComparer.Ordinal);
 
         RefusedToEmergencySessionsOnly
-            .Where(key => !routes[key].RefusesEmergencyLink && AllowList[key] is not (AnnounceGate or NoEmergencyLink))
+            .Where(key => !routes[key].RefusesEmergencyLink && !routes[key].NeedsFreshSignIn && AllowList[key] != NoEmergencyLink)
             .ShouldBeEmpty();
     }
 

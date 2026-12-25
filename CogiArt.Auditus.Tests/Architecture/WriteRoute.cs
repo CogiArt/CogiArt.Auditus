@@ -10,7 +10,9 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// <param name="Anonymous">True when the action allows anonymous requests</param>
 /// <param name="Unrestricted">True when one of its policies needs an unrestricted session</param>
 /// <param name="RefusesEmergencyLink">True when the route itself refuses the session of an emergency link</param>
-public sealed record WriteRoute(string Method, string Template, bool Anonymous, bool Unrestricted, bool RefusesEmergencyLink)
+/// <param name="NeedsFreshSignIn">True when one of its policies needs a fresh sign-in, which the session of an emergency link
+/// never has</param>
+public sealed record WriteRoute(string Method, string Template, bool Anonymous, bool Unrestricted, bool RefusesEmergencyLink, bool NeedsFreshSignIn)
 {
     public string Key => $"{Method} {Template}";
 

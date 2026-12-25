@@ -20,6 +20,7 @@ public class EmergencyLinkRequestApiTests
 {
     private const string NotesPath = "/api/notes";
     private const string AccountsPath = "/api/source-accounts";
+    private const string PasskeyOptionsPath = "/api/session/passkeys/options";
 
     private AuditusApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -52,7 +53,7 @@ public class EmergencyLinkRequestApiTests
     }
 
     [Test]
-    public async Task A_redeemed_link_reads_notes_adds_no_account_and_ends()
+    public async Task A_redeemed_link_reads_notes_adds_no_account_and_no_passkey_and_ends()
     {
         var value = RandomNumberGenerator.GetBytes(SignInProtocol.ValueBytes);
         await SeedLinkAsync(value);
@@ -62,6 +63,7 @@ public class EmergencyLinkRequestApiTests
 
         (await _client.GetAsync(NotesPath)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _client.PostAsJsonAsync(AccountsPath, new { })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await _client.PostAsync(PasskeyOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         await using (var context = TestDatabase.CreateContext())
         {

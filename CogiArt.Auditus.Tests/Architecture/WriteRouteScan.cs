@@ -56,13 +56,14 @@ public static partial class WriteRouteScan
                     .OfType<string>()
                     .ToList();
                 var unrestricted = IsUnrestricted(policies, policyNames);
+                var freshSignIn = Requires<FreshSignInRequirement>(policies, policyNames);
                 var refusesEmergencyLink = action.GetCustomAttribute<RefusedToEmergencyLinkAttribute>() is not null;
                 foreach (var http in action.GetCustomAttributes<HttpMethodAttribute>())
                 {
                     var template = string.IsNullOrEmpty(http.Template) ? prefix : $"{prefix}/{http.Template}";
                     routes.AddRange(http.HttpMethods
                         .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted, refusesEmergencyLink)));
+                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted, refusesEmergencyLink, freshSignIn)));
                 }
             }
         }
@@ -84,19 +85,24 @@ public static partial class WriteRouteScan
         foreach (var endpoint in ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>())
         {
             var anonymous = endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
-            var unrestricted = IsUnrestricted(policies, endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).OfType<string>());
+            var policyNames = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(data => data.Policy).OfType<string>().ToList();
+            var unrestricted = IsUnrestricted(policies, policyNames);
+            var freshSignIn = Requires<FreshSignInRequirement>(policies, policyNames);
             var template = endpoint.RoutePattern.RawText?.TrimStart('/') ?? string.Empty;
             routes.AddRange((endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, EmergencyLinkRouteFilter.Closes(endpoint))));
+                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, EmergencyLinkRouteFilter.Closes(endpoint), freshSignIn)));
         }
 
         return routes;
     }
 
     private static bool IsUnrestricted(IAuthorizationPolicyProvider policies, IEnumerable<string> policyNames) =>
-        policyNames.Any(name =>
-            policies.GetPolicyAsync(name).GetAwaiter().GetResult()!.Requirements.OfType<UnrestrictedSessionRequirement>().Any());
+        Requires<UnrestrictedSessionRequirement>(policies, policyNames);
+
+    private static bool Requires<TRequirement>(IAuthorizationPolicyProvider policies, IEnumerable<string> policyNames)
+        where TRequirement : IAuthorizationRequirement =>
+        policyNames.Any(name => policies.GetPolicyAsync(name).GetAwaiter().GetResult()!.Requirements.OfType<TRequirement>().Any());
 
     [GeneratedRegex(@"\{[^}]+\}")]
     private static partial Regex RouteParameter();
