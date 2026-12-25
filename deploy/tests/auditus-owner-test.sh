@@ -346,4 +346,16 @@ done
 [[ "$(grep -o 'release_word="[a-z-]*"' "$script" | sed 's/.*="//; s/"$//' | sort -u | paste -sd ' ')" == "emergency-link owner-handover pairing" ]] \
   || fail "the script knows a release word this test does not"
 
+# Every call of auditus-owner that install-release.sh makes or tells root to make is one this script passes on.
+calls="$(grep -oE '(auditus-owner|"\$move_command")( --[a-z-]+)+' "$(dirname "$script")/install-release.sh" | sed -E 's/^[^ ]+ //' | sort -u)"
+for expected in --move-state --disconnect-all-apps "--move-back --confirm"; do
+  grep -qxF -- "$expected" <<< "$calls" || fail "the calls of install-release.sh are not found ($expected)"
+done
+while IFS= read -r call; do
+  server
+  # shellcheck disable=SC2086
+  run $call
+  [[ -e "$CALL" ]] || fail "install-release.sh names '$call', which auditus-owner does not pass on"
+done <<< "$calls"
+
 echo "ok: auditus-owner"
