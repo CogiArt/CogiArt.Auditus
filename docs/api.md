@@ -41,19 +41,21 @@ settings of a link cannot be switched on (the list says `locked`); existing link
 scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
 changes, locks, app connections and paired browser extensions end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
-**Sessions of an emergency link.** `auth_method` 5 (`EmergencyLink`) is the session of a link root created with `--emergency-link` (`POST /api/app-link/sign-in/once` of the library): restricted, never fresh, outside the limit of sessions, at most four hours, ended by the next own sign-in. It is refused wherever a restricted session is, on the library's routes it is closed to, and on the model sync. It also adds no account and no model: the routes that connect, link or authorise an account, add a model, search for providers (a web search sends a stored key) or look up mail server settings for an address answer it 403; reading, marking done, the assistant, testing a stored account and fetching stay open. `GET /api/session` answers `signedInVia: "EmergencyLink"` for it (otherwise null). The sign-in log has the kind 28 (`EmergencyLinkCreated`); the use is a `SignIn` with that method.
+**Sessions of an emergency link.** `auth_method` 5 (`EmergencyLink`) is the session of a link root created with `--emergency-link` (`POST /api/app-link/sign-in/once` of the library): restricted, never fresh, outside the limit of sessions, at most four hours, ended by the next own sign-in and by the hand-over. Like a derived session it opens only while the mark is
+`at-house`; a link that is refused there is not used up. It is refused wherever a restricted session is, on the library's routes it is closed to, and on the model sync. It also adds no account and no model: the routes that connect, link or authorise an account, add a model, search for providers (a web search sends a stored key) or look up mail server settings for an address answer it 403; reading, marking done, the assistant, testing a stored account and fetching stay open. `GET /api/session` answers `signedInVia: "EmergencyLink"` for it (otherwise null). The sign-in log has the kind 28 (`EmergencyLinkCreated`); the use is a `SignIn` with that method.
 
 **Derived sessions.** `owner_session.auth_method` 4 (`House`) is a session that comes from a sign-in at the app that handles the sign-in of
 this installation. The routes under `api/app-link/sign-in/` of the library open it (`start`, `finish`; anonymous, with the usual request
 header); an installation in a local network does not have them, and without a connection to such an app they open nothing. It is not fresh by its sign-in, ends no later than the session it comes from, keeps the recovery
-restriction of that session, opens also while the own door is closed, and when all 10 places are taken it ends the longest unused derived
+restriction of that session, opens only once the sign-in was handed over (the mark is `at-house`, read under the owner row lock; with
+no mark, with `move-running` and with any value this build does not know no such session is opened, and `start` answers 409
+`not-linked`), and when all 10 places are taken it ends the longest unused derived
 session, never an own one (a restricted one only a restricted derived one); without such a session it is not opened. To such a session
 `password` answers 422 and `step-up`, `totp/enrolment`, `totp`, `totp/disable` and `recovery-codes` answer 409, like a closed own door;
 nothing is counted or checked. Every request of every session asks the library whether that sign-in still holds; a derived session without
 a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends the own sessions opened before it, at most once in 24 hours
 (`SignOutEverywhere` with the method `House`); again within that time they stay open (`OwnSessionsKept`). Both are alerts.
-`logout` also takes the sign-out of a derived session to that app; "Sign out everywhere" in Auditus does not. While the mark is
-`move-running`, derived sessions can still be opened, although no own session is; the hand-over ends them with all others.
+`logout` also takes the sign-out of a derived session to that app; "Sign out everywhere" in Auditus does not.
 
 **Proof at the other app.** A derived session becomes fresh by a proof at that app (`POST /api/app-link/sign-in/fresh/start` and `…/finish` of the library) or by
 a passkey step-up here; a restricted one by neither (the passkey step-up answers it 422). Directly before a step that sends something new
@@ -65,12 +67,13 @@ fresh: 403 + `X-Auditus-Fresh-Sign-In: required`. Then the other app is asked at
 is never asked about.
 
 **Handing the sign-in over.** The mark `at-house` may be written only after `SignInHandOverCheck` answered `Ready`: this release opens a
-session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. No release
-opens such a session yet, so the check refuses today. `auditus-owner --move-begin` and `--move-commit` ask it before they change anything
+session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. A move does
+not begin while an emergency link is still open (exit code 7). `auditus-owner --move-begin` and `--move-commit` ask the check before they change anything
 (exit code 7). A refused commit leaves `move-running`, and the other app holds the account already: remove the cause and repeat it, or run
-`auditus-owner --move-back --confirm`. A restart completes the move too, once this release opens a session with an emergency link.
+`auditus-owner --move-back --confirm`. A restart completes the move too.
 Beginning and handing over raise `credential_version` and end every session in one transaction, also those a passkey signed in; MCP
-tokens, paired browser extensions, connected apps and emergency links stay. While the move runs no passkey confirms a session
+tokens, paired browser extensions and connected apps stay. The hand-over, also the one caught up at the start, ends open emergency links
+and their sessions in the same transaction.
 (`step-up/passkey` 409). `--move-back --confirm` removes the owner with its MCP tokens, ends the emergency links and the connection to
 the other app with every session that came from it, so nobody signs in through that app any more; the app is not told: end the
 connection there by hand, and pair anew before another move. Extensions and connected apps stay. Each

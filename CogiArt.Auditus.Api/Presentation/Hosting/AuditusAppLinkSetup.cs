@@ -68,7 +68,11 @@ public static class AuditusAppLinkSetup
     public static IEndpointRouteBuilder MapAuditusSharedSignIn(this IEndpointRouteBuilder endpoints)
     {
         var hosting = endpoints.ServiceProvider.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Hosting;
-        return hosting.AllowLanAccess ? endpoints : endpoints.MapCogiArtCommonSignInOnly(KcEndpointKindPolicies.Apply);
+        return hosting.AllowLanAccess ? endpoints : endpoints.MapCogiArtCommonSignInOnly((endpoint, kind) =>
+        {
+            KcEndpointKindPolicies.Apply(endpoint, kind);
+            endpoint.AddEndpointFilter<SignInStartAfterHandOverFilter>();
+        });
     }
 
     private static void Configure(RouteHandlerBuilder endpoint, KcEndpointKind kind)

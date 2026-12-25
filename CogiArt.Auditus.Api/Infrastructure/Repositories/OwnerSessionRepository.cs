@@ -22,8 +22,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// the same transaction. Over the limit, the longest unused sessions are revoked in the
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out.
-/// A derived session (<see cref="OwnerAuthMethod.House"/>) comes in through <see cref="AddDerivedAsync"/> only, without the own door, and
-/// only ever pushes out derived ones. The session of an emergency link (<see cref="OwnerAuthMethod.EmergencyLink"/>) comes in through
+/// A derived session (<see cref="OwnerAuthMethod.House"/>) comes in through <see cref="AddDerivedAsync"/> only and
+/// only ever pushes out derived ones; it and the session of an emergency link open only once the sign-in was handed over
+/// (<see cref="OwnDoor.HandedOverRow"/>), read under the same lock. The session of an emergency link (<see cref="OwnerAuthMethod.EmergencyLink"/>) comes in through
 /// <see cref="AddEmergencyAsync"/> only, takes no place of the limit, is never pushed out, never renewed and ended early only by
 /// <see cref="RevokeEmergencyAsync"/>, by its id or with every session; a new own session ends every emergency link and its session.
 /// A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
@@ -48,7 +49,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         }
 
         var owner = await context.OwnerAccounts.AsNoTracking().SingleAsync(row => row.Id == session.OwnerId, cancellationToken);
-        if (!OwnDoor.AllowsNewSession(owner, session.AuthMethod == OwnerAuthMethod.Passkey))
+        if (!OwnDoor.AllowsNewSession(owner, session.AuthMethod))
         {
             return false;
         }
@@ -84,7 +85,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await LockOwnerAtVersionAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken))
+        if (!await LockHandedOverOwnerAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken))
         {
             return false;
         }
@@ -112,7 +113,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        if (!await LockOwnerAtVersionAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken)
+        if (!await LockHandedOverOwnerAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken)
             || !await MakeRoomAsync(session, maxActive, cancellationToken))
         {
             return false;
@@ -254,6 +255,11 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .ToListAsync(cancellationToken);
         return storedVersions.Count == 1 && storedVersions[0] == verifiedCredentialVersion;
     }
+
+    // Read after the row lock: the steps that move the sign-in take the same lock, so none slips between this answer and the insert.
+    private async Task<bool> LockHandedOverOwnerAsync(int ownerId, long verifiedCredentialVersion, CancellationToken cancellationToken) =>
+        await LockOwnerAtVersionAsync(ownerId, verifiedCredentialVersion, cancellationToken)
+        && await context.OwnerAccounts.Where(OwnDoor.HandedOverRow).AnyAsync(owner => owner.Id == ownerId, cancellationToken);
 
     private async Task<bool> MakeRoomAsync(OwnerSession session, int maxActive, CancellationToken cancellationToken)
     {

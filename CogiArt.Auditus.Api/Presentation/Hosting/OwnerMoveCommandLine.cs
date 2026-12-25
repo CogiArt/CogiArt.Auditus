@@ -232,6 +232,7 @@ public static class OwnerMoveCommandLine
         OwnerMoveRefusal.AuthenticatorMissing => "Refused: no authenticator app is set up; set one up in the settings first.",
         OwnerMoveRefusal.NoEmergencyLink => NoEmergencyLinkReason,
         OwnerMoveRefusal.NotConnected => NotConfirmedReason,
+        OwnerMoveRefusal.EmergencyLinkOpen => "Refused: an emergency link is still open; end it with auditus-owner --emergency-link revoke-all first.",
         OwnerMoveRefusal.MarkerPresent => "Refused: the marker file of an earlier move still exists.",
         _ => "Refused.",
     };

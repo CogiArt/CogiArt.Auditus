@@ -25,7 +25,16 @@ public static class OwnDoor
     /// <summary>The one condition for an open door, for a query on the owner row.</summary>
     public static readonly Expression<Func<OwnerAccount, bool>> OpenRow = owner => owner.OwnDoorMark == null;
 
+    /// <summary>The one condition for a sign-in that was handed over, for a query on the owner row. Only this value lets a session in
+    /// that came from the other app or from an emergency link.</summary>
+    public static readonly Expression<Func<OwnerAccount, bool>> HandedOverRow = owner => owner.OwnDoorMark == OwnDoorMarks.AtHouse;
+
     private static readonly Func<OwnerAccount, bool> OpenRowInMemory = OpenRow.Compile();
+
+    private static readonly Func<OwnerAccount, bool> HandedOverRowInMemory = HandedOverRow.Compile();
+
+    /// <param name="owner">The stored owner row</param>
+    public static bool IsHandedOver(OwnerAccount owner) => HandedOverRowInMemory(owner);
 
     /// <param name="owner">The stored owner row</param>
     public static bool IsOpen(OwnerAccount owner) => OpenRowInMemory(owner);
@@ -45,12 +54,17 @@ public static class OwnDoor
     /// <param name="owner">The stored owner row</param>
     public static bool IsMoving(OwnerAccount owner) => owner.OwnDoorMark == OwnDoorMarks.MoveRunning;
 
-    /// <summary>Whether a new session may be opened on this row: on an open door every way, on a closed one only a passkey, and
-    /// none while a move runs.</summary>
+    /// <summary>Whether a new own session may be opened on this row: on an open door every own way, on a closed one only a passkey, and
+    /// none while a move runs. A session from the other app or from an emergency link is never an own one
+    /// (<see cref="IsHandedOver"/>).</summary>
     /// <param name="owner">The stored owner row</param>
-    /// <param name="byPasskey">Whether a passkey proved the sign-in</param>
-    public static bool AllowsNewSession(OwnerAccount owner, bool byPasskey) =>
-        IsOpen(owner) || (byPasskey && !IsMoving(owner));
+    /// <param name="method">How the sign-in was proved</param>
+    public static bool AllowsNewSession(OwnerAccount owner, OwnerAuthMethod method) => method switch
+    {
+        OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink => false,
+        OwnerAuthMethod.Passkey => IsOpen(owner) || !IsMoving(owner),
+        _ => IsOpen(owner),
+    };
 
     /// <summary>The first setup is possible only while there is no owner row, so never once a row carries the mark.</summary>
     /// <param name="owner">The stored owner row; null when none exists</param>

@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
 using CogiArt.Common.Api.Mcp;
 using Microsoft.EntityFrameworkCore;
 
@@ -230,6 +231,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
                 .SetProperty(row => row.CredentialVersion, row => row.CredentialVersion + 1),
             cancellationToken);
         await context.OwnerRecoveryCodes.ExecuteDeleteAsync(cancellationToken);
+        await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);
         await context.OwnerSessions
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
@@ -259,6 +261,12 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         if (conditions.MarkerPresent)
         {
             return OwnerMoveRefusal.MarkerPresent;
+        }
+
+        if (await context.Set<EmergencyLink>().AnyAsync(
+            link => link.InvalidatedUtc == null && link.UsedUtc == null && link.ExpiresUtc > nowUtc, cancellationToken))
+        {
+            return OwnerMoveRefusal.EmergencyLinkOpen;
         }
 
         if (await context.PendingSecurityChanges.AnyAsync(PendingSecurityChange.OpenAt(nowUtc), cancellationToken))
