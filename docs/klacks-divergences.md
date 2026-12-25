@@ -572,8 +572,9 @@ connected app is an alert that is not folded into a summary.
 ### Shared sign-in: Auditus takes the sign-in and keeps its own sessions (2026-12-25)
 
 Auditus switches on `AppLink.SignInOnlyEnabled` and implements `ISignInAppSessions` over `owner_session`
-(`AuditusSignInAppSessions`): the owner's stamp is `credential_version`, a derived session has the method `House`. It takes no proof of
-the owner from the other app and gives no emergency link. The switch is on in every installation, because the library requires switch and
+(`AuditusSignInAppSessions`): the owner's stamp is `credential_version`, a derived session has the method `House`. It takes a proof of the
+owner from the other app and gives no emergency link. Auditus reads its own sessions, so the library's own check of routes marked
+`ProvenAtHouse` does not see them: the step is taken by `AuditusHouseProofGate` (`docs/api.md`, "Proof at the other app"). The switch is on in every installation, because the library requires switch and
 tables to agree; an installation in a local network maps no route. "Sign out everywhere" at the other app leaves `credential_version`
 as it is: that number belongs to the credentials here, and a sign-in that is under way stays valid.
 

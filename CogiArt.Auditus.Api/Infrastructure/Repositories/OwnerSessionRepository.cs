@@ -161,6 +161,13 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         return renewed == 1;
     }
 
+    public async Task<bool> ConfirmByHouseAsync(Guid id, DateTime authenticatedUtc, CancellationToken cancellationToken) =>
+        await context.OwnerSessions
+            .Where(OwnerSession.ActiveAt(authenticatedUtc))
+            .Where(session => session.Id == id && !session.RecoveryRestricted)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(session => session.AuthenticatedUtc, authenticatedUtc), cancellationToken) == 1;
+
     public async Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);

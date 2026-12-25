@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Neuer Nachweis vor Schritten, die etwas nach aussen geben
+
+- Für dich: nichts ändert sich, solange keine gemeinsame Anmeldung verbunden ist.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: a derived session proves itself anew before it switches on an AI provider, a cloud speech model, the AI correction or agrees to
+  a cloud service or creates a token for AI tools (`docs/api.md`, "Proof at the other app"). New header value `house-unreachable`. A restricted derived session is not
+  confirmed by a passkey. No migration.
+
 ### 2026-12-25: Vorbereitung für Sitzungen aus einer gemeinsamen Anmeldung
 
 - Für dich: nichts ändert sich. Eine solche Sitzung gibt es erst, wenn Auditus mit einer App verbunden ist, die die Anmeldung übernimmt;

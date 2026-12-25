@@ -33,6 +33,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
+    [HouseProof]
     [HttpPost("providers")]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> CreateProvider([FromBody] LlmProviderCreateInput input, CancellationToken cancellationToken)
@@ -58,6 +59,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
+    [HouseProof]
     [HttpPut("providers/{providerId}")]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> UpdateProvider(

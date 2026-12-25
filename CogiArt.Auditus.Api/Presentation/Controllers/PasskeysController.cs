@@ -79,7 +79,8 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
         {
             var outcome = await mediator.Send(
                 new PasskeyStepUpCommand(
-                    TakeCeremonyId(), input.Credential, session.Id, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted),
+                    TakeCeremonyId(), input.Credential, session.Id, SignInDeviceReader.Read(HttpContext), session.RecoveryRestricted,
+                    session.AuthMethod),
                 cancellationToken);
             return outcome.Result == PasskeyResult.Done ? NoContent() : Refusal(outcome);
         });

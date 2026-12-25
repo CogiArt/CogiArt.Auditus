@@ -129,6 +129,17 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
         return ended.Count;
     }
 
+    public Task<bool> ConfirmByHouseAsync(Guid id, DateTime authenticatedUtc, CancellationToken cancellationToken)
+    {
+        var row = Rows.SingleOrDefault(candidate => candidate.Id == id && candidate.IsActiveAt(authenticatedUtc) && !candidate.RecoveryRestricted);
+        if (row is not null)
+        {
+            row.AuthenticatedUtc = authenticatedUtc;
+        }
+
+        return Task.FromResult(row is not null);
+    }
+
     public Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
     {
         BeforeRenew?.Invoke();

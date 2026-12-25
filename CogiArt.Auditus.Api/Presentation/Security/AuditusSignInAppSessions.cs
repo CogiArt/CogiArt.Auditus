@@ -12,8 +12,9 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 
 /// <summary>
 /// Auditus' own sessions for the shared sign-in of the library. A derived session is an owner session with the method
-/// <see cref="OwnerAuthMethod.House"/>, every other method makes an own one; the owner's stamp is the credential version. Auditus takes
-/// no proof of the owner from the other app and gives no emergency link, so those members keep the refusing defaults of the interface.
+/// <see cref="OwnerAuthMethod.House"/>, every other method makes an own one; the owner's stamp is the credential version. A proof of the
+/// owner given at the other app renews the freshness of an unrestricted session. Auditus gives no emergency link, so those members keep
+/// the refusing defaults of the interface.
 /// Calls without a request come from the library's background work, so their rows of the sign-in log name no device.
 /// </summary>
 /// <param name="owners">The owner row with the credential version and the mark of the own door</param>
@@ -38,6 +39,14 @@ public sealed class AuditusSignInAppSessions(
         (await owners.FindAsync(cancellationToken))?.CredentialVersion.ToString(CultureInfo.InvariantCulture);
 
     public Task<bool> HasSessionAsync(HttpContext http) => Task.FromResult(OwnerSessionFeature.Of(http) is not null);
+
+    public Task<SignInAppSession?> CurrentSessionAsync(HttpContext http, CancellationToken cancellationToken) =>
+        Task.FromResult(OwnerSessionFeature.Of(http) is { } session
+            ? new SignInAppSession(session.Id, session.RecoveryRestricted)
+            : null);
+
+    public Task<bool> ConfirmAtSourceAsync(Guid sessionId, DateTime confirmedUtc) =>
+        sessions.ConfirmByHouseAsync(sessionId, confirmedUtc, CancellationToken.None);
 
     public Task<string?> AddDerivedAsync(HttpContext http, Guid sessionId, DateTime endsAtLatestUtc, string ownerStamp) =>
         OpenAsync(http, sessionId, endsAtLatestUtc, ownerStamp, restricted: false);

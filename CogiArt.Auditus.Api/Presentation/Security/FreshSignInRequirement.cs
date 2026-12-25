@@ -24,6 +24,9 @@ public sealed class FreshSignInRequirement(bool passkeyOnly = false) : IAuthoriz
     public const string ResponseHeaderValue = "required";
     public const string PasskeyHeaderValue = "passkey";
 
+    /// <summary>The value when the step is confirmed at the other app and that app does not answer (<see cref="AuditusHouseProofGate"/>).</summary>
+    public const string HouseUnreachableHeaderValue = "house-unreachable";
+
     public bool PasskeyOnly { get; } = passkeyOnly;
 
     /// <summary>The value of <see cref="ResponseHeaderName"/> when this requirement fails.</summary>

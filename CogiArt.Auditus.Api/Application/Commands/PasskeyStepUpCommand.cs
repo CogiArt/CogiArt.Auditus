@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Commands;
@@ -16,8 +17,10 @@ namespace CogiArt.Auditus.Api.Application.Commands;
 /// <param name="device">The device and address of the request, for the sign-in log</param>
 /// <param name="recoveryRestricted">Whether the session is restricted to the recovery way; only such a session may step up with a
 /// passkey still in its wait</param>
+/// <param name="sessionAuthMethod">How the session was opened; a restricted derived session is never confirmed</param>
 public sealed class PasskeyStepUpCommand(
-    string? ceremonyId, JsonElement assertion, Guid sessionId, SignInDevice device, bool recoveryRestricted)
+    string? ceremonyId, JsonElement assertion, Guid sessionId, SignInDevice device, bool recoveryRestricted,
+    OwnerAuthMethod sessionAuthMethod)
     : IRequest<PasskeyOutcome>
 {
     public string? CeremonyId { get; } = ceremonyId;
@@ -29,4 +32,6 @@ public sealed class PasskeyStepUpCommand(
     public SignInDevice Device { get; } = device;
 
     public bool RecoveryRestricted { get; } = recoveryRestricted;
+
+    public OwnerAuthMethod SessionAuthMethod { get; } = sessionAuthMethod;
 }

@@ -53,6 +53,15 @@ a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends th
 `logout` also takes the sign-out of a derived session to that app; "Sign out everywhere" in Auditus does not. While the mark is
 `move-running`, derived sessions can still be opened, although no own session is; the hand-over ends them with all others.
 
+**Proof at the other app.** A derived session becomes fresh by a proof at that app (`POST /api/app-link/sign-in/fresh/start` and `…/finish` of the library) or by
+a passkey step-up here; a restricted one by neither (the passkey step-up answers it 422). Directly before a step that sends something new
+out of the installation, a derived session is checked (`AuditusHouseProofGate`): `POST /api/llm/providers` and
+`PUT /api/llm/providers/{providerId}` unless the provider stays off, `POST /api/speech/settings/cloud-consent`, `POST /api/mcp/tokens`, and
+`PUT /api/speech/settings` when it names a cloud model that is not in use or a host, or switches the AI correction on. Restricted: 403 + `X-Auditus-Restricted: recovery`. Not
+fresh: 403 + `X-Auditus-Fresh-Sign-In: required`. Then the other app is asked at that moment: ended there, 401; no answer, 403 +
+`X-Auditus-Fresh-Sign-In: house-unreachable` and nothing changes. Withdrawing, switching off and removing ask nothing, and an own session
+is never asked about.
+
 **Handing the sign-in over.** The mark `at-house` may be written only after `SignInHandOverCheck` answered `Ready`: this release opens a
 session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. No release
 opens such a session yet, so the check refuses today. `auditus-owner --move-begin` and `--move-commit` ask it before they change anything

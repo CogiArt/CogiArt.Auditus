@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.Auth;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -22,6 +23,7 @@ public class HouseProofRouteGuardTests
     private static readonly string[] StepRoutes =
     [
         "POST api/llm/providers",
+        "POST api/mcp/tokens",
         "PUT api/llm/providers/{providerId}",
         "PUT api/speech/settings",
         "POST api/speech/settings/cloud-consent",
@@ -42,7 +44,7 @@ public class HouseProofRouteGuardTests
         ["api/owner-notifications"] = "messages to the owner",
         ["api/microsoft-sign-in/"] = "the app registration of a mail account",
         ["api/mcp-access"] = "inbound access",
-        ["api/mcp/"] = "inbound access",
+        ["api/mcp/"] = "revoking and reading; creating a token takes the step",
         ["api/app-link/"] = "apps that pull from this one",
         ["api/source-accounts/"] = "removing a mailbox",
     };

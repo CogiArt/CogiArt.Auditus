@@ -69,6 +69,15 @@ public interface IOwnerSessionRepository
     /// <returns>False when no such active session exists, or the own door is closed and no passkey proved the step-up</returns>
     Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The owner proved password and code at the other app for this one session: one conditional update of <c>authenticated_utc</c> of an
+    /// active session that is not restricted to the recovery way; never its id, its end or its passkey proof. The own door is not asked.
+    /// </summary>
+    /// <param name="id">The session</param>
+    /// <param name="authenticatedUtc">The moment of the proof</param>
+    /// <returns>False when no such active, unrestricted session exists</returns>
+    Task<bool> ConfirmByHouseAsync(Guid id, DateTime authenticatedUtc, CancellationToken cancellationToken);
+
     /// <summary>The sessions active at <paramref name="nowUtc"/>, the most recently used first.</summary>
     /// <param name="nowUtc">The moment the expiry is checked against</param>
     Task<IReadOnlyList<OwnerSession>> ListActiveAsync(DateTime nowUtc, CancellationToken cancellationToken);

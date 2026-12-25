@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Speech;
 using Microsoft.AspNetCore.Authorization;
 
 namespace CogiArt.Auditus.Api.Presentation.Security;
@@ -10,7 +11,8 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// Auditus' session rules for the speech endpoints of the CogiArt.Common library: the rules of their kind
 /// (<see cref="KcEndpointKindPolicies"/>) and, for a PUT of <see cref="RecoveryRefusedSettings"/>, an unrestricted session on top, or
 /// <see cref="SwitchingOffOnlyFilter"/> where a restricted session may switch the setting off. The library lets a recovery session use
-/// these routes; the app's own policy and filter on the endpoint are checked independently of that.
+/// these routes; the app's own policy and filter on the endpoint are checked independently of that. The PUT of the speech settings takes
+/// the proof step (<see cref="SpeechHouseProofFilter"/>).
 /// </summary>
 public static class SpeechEndpointPolicies
 {
@@ -19,10 +21,20 @@ public static class SpeechEndpointPolicies
         KcEndpointKindPolicies.Apply(endpoint, kind);
         endpoint.Add(builder =>
         {
-            if (builder is not RouteEndpointBuilder route
-                || !route.Metadata.OfType<IHttpMethodMetadata>().Any(metadata => metadata.HttpMethods.Contains(HttpMethods.Put)))
+            if (builder is not RouteEndpointBuilder route)
             {
                 return;
+            }
+
+            if (!route.Metadata.OfType<IHttpMethodMetadata>().Any(metadata => metadata.HttpMethods.Contains(HttpMethods.Put)))
+            {
+                return;
+            }
+
+            if (string.Equals(route.RoutePattern.RawText?.TrimStart('/'), SpeechRoutes.Settings, StringComparison.Ordinal))
+            {
+                route.Metadata.Add(new HouseProofStepMetadata());
+                route.FilterFactories.Add((_, next) => context => SpeechHouseProofFilter.SettingsAsync(context, next));
             }
 
             if (RecoveryRefusedSettings.RefusesPut(route.RoutePattern.RawText))

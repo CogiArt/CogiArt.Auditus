@@ -39,6 +39,13 @@ public partial class OwnDoorGuardTests
         ["SubmitTelegramPasswordCommand"] = "the password of a Telegram account",
     };
 
+    // Files that name a type of the library's Auth namespaces which signs nobody in.
+    private static readonly Dictionary<string, string> TypesOfTheLibraryWithoutASignIn = new(StringComparer.Ordinal)
+    {
+        ["AuditusHouseProofGate.cs"] = "using CogiArt.Common.Api.Auth.Sessions;",
+        ["KcEndpointKindPolicies.cs"] = "using CogiArt.Common.Api.Auth;",
+    };
+
     [GeneratedRegex(@"\b(IOwnerPasswordHasher|OwnerSecondFactor|StepUpCodeCheck)\b|\bPasswordHasher<|\bTotp\s*\.\s*Match\b")]
     private static partial Regex CredentialType();
 
@@ -93,9 +100,15 @@ public partial class OwnDoorGuardTests
     [Test]
     public void The_sign_in_of_the_common_library_is_not_used() =>
         RepositoryPaths.ApiSourceFiles()
-            .Where(path => Code(path).Contains("CogiArt.Common.Api.Auth", StringComparison.Ordinal))
+            .Where(path => WithoutAllowedUsing(path).Contains("CogiArt.Common.Api.Auth", StringComparison.Ordinal))
             .Select(RepositoryPaths.Relative)
             .ShouldBeEmpty("A second sign-in would not ask OwnDoor.");
+
+    // Only the one directive named here is taken out; any other use of the namespace in the same file is still reported.
+    private static string WithoutAllowedUsing(string path) =>
+        TypesOfTheLibraryWithoutASignIn.TryGetValue(Path.GetFileName(path), out var directive)
+            ? Code(path).Replace(directive, string.Empty, StringComparison.Ordinal)
+            : Code(path);
 
     [TestCase("CompletePasskeySignInCommandHandler.cs", "check.CheckAsync(")]
     [TestCase("PasskeyStepUpCommandHandler.cs", "check.CheckAsync(")]

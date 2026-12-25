@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Core;
 
 namespace CogiArt.Auditus.Api.Presentation.Security;
@@ -11,11 +12,22 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// is checked by the request guard, as on every route of this API; <see cref="KcEndpointKind.SecretWrite"/> needs an unrestricted session with a fresh sign-in
 /// (<see cref="UnrestrictedSessionRequirement.PolicyName"/>), <see cref="KcEndpointKind.Destructive"/> an unrestricted session
 /// (<see cref="UnrestrictedSessionRequirement.SessionPolicyName"/>). A kind this version does not know gets the strictest policy.
+/// A route the library marks as needing the owner's proof at the other app also takes the proof step
+/// (<see cref="HouseProofEndpointFilter"/>): the library's own check of that mark reads its own sessions and does nothing here.
 /// </summary>
 public static class KcEndpointKindPolicies
 {
     public static void Apply(IEndpointConventionBuilder endpoint, KcEndpointKind kind)
     {
+        endpoint.Add(builder =>
+        {
+            if (builder.Metadata.OfType<KcProvenAtHouseMetadata>().Any())
+            {
+                builder.Metadata.Add(new HouseProofStepMetadata());
+                builder.FilterFactories.Add((_, next) => context => HouseProofEndpointFilter.InvokeAsync(context, next));
+            }
+        });
+
         switch (kind)
         {
             case KcEndpointKind.Read:
