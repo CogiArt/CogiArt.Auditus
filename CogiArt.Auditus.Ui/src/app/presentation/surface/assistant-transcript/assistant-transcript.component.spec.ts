@@ -99,20 +99,35 @@ describe('AssistantTranscriptComponent', () => {
     expect(Array.from(host.querySelectorAll('.line-role')).map((element) => textOf(element))).toEqual(['You', 'Assistant']);
   });
 
+  it('never changes what an answer says: stars, signs, comparison, list numbers and file names stay', async () => {
+    await open();
+    const answers = ['5*3*2 = 30', '- 250.00 CHF\n+ 100.00 CHF', '> 100 CHF', '3. drei\n7. sieben\n9. neun', 'file[1](v2).txt'];
+    turns.messages.set(answers.map((content, index) => ({ key: `${index}`, role: 'Assistant' as const, createdUtc: LINE_UTC, content })));
+    await settle(fixture);
+
+    const [product, amounts, comparison, numbered, file] = Array.from(host.querySelectorAll('.line-text'));
+    expect(product.textContent).toBe('5*3*2 = 30');
+    expect(Array.from(amounts.querySelectorAll('li, p')).map((element) => element.textContent)).toEqual(['- 250.00 CHF', '+ 100.00 CHF']);
+    expect(comparison.textContent).toBe('> 100 CHF');
+    expect(Array.from(numbered.querySelectorAll('li')).map((element) => element.textContent)).toEqual(['3. drei', '7. sieben', '9. neun']);
+    expect(file.textContent).toBe('file[1](v2).txt');
+    expect(host.querySelector('.transcript-body em, .transcript-body a')).toBeNull();
+  });
+
   it('shows the Markdown of an answer formatted, and the line of the owner exactly as typed', async () => {
     await open();
     turns.messages.set([
       { key: '1', role: 'User', createdUtc: LINE_UTC, content: '**Was** macht Auditus?\n- eins' },
-      { key: '2', role: 'Assistant', createdUtc: LINE_UTC, content: '**Auditus macht** Notizen:\n\n- aus Mails\n- aus [Chats](javascript:alert(1))' },
+      { key: '2', role: 'Assistant', createdUtc: LINE_UTC, content: '**Auditus macht** Notizen:\n\n- aus Mails\n- aus [Chats](javascript:alert(x))' },
     ]);
     await settle(fixture);
 
     const [own, answer] = Array.from(host.querySelectorAll('.line-text'));
     expect(own.textContent).toBe('**Was** macht Auditus?\n- eins');
     expect(own.children).toHaveLength(0);
-    expect(answer.textContent).toBe('Auditus macht Notizen:aus Mailsaus Chats');
+    expect(answer.textContent).toBe('Auditus macht Notizen:aus Mailsaus Chats (javascript:alert(x))');
     expect(Array.from(answer.querySelectorAll('strong')).map((element) => element.textContent)).toEqual(['Auditus macht']);
-    expect(Array.from(answer.querySelectorAll('ul > li')).map((element) => element.textContent)).toEqual(['aus Mails', 'aus Chats']);
+    expect(Array.from(answer.querySelectorAll('ul > li')).map((element) => element.textContent)).toEqual(['aus Mails', 'aus Chats (javascript:alert(x))']);
     expect(host.querySelector('.transcript-body a, .transcript-body [href]')).toBeNull();
   });
 
