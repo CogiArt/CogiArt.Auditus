@@ -6,6 +6,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
+import { SessionService } from '../../../application/session/session.service';
 import { OwnerNotificationOverview } from '../../../domain/models/owner-notifications/owner-notification-overview.interface';
 import { PendingSecurityChanges } from '../../../domain/models/session/pending-security-changes.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
@@ -74,6 +75,24 @@ describe('AnnouncedChangesBannerComponent', () => {
 
     expect(success).toHaveBeenCalledTimes(1);
     expect(host.querySelector('#announced-changes-banner')).toBeNull();
+  });
+
+  it('names the password of the other app once the sign-in was handed over, and no recovery codes', async () => {
+    await create({ recoveryRestricted: false, changes: [CHANGE] });
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+    const success = vi.spyOn(TestBed.inject(ToastService), 'showSuccess');
+    await settle(fixture);
+
+    const hint = textOf(host.querySelector('#announced-changes-banner-hint'));
+    expect(hint).toContain('in the app you sign in through');
+    expect(hint).not.toContain('recovery codes');
+
+    (host.querySelector('#announced-changes-banner-cancel') as HTMLButtonElement).click();
+    http.expectOne({ method: 'DELETE', url: URL }).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne({ method: 'GET', url: URL }).flush({ recoveryRestricted: false, changes: [] });
+    await settle(fixture);
+
+    expect(success.mock.calls[0][0]).toContain('in the app you sign in through');
   });
 
   it('says so when the cancel fails and keeps the list', async () => {

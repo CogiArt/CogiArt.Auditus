@@ -44,7 +44,7 @@ public class SecurityAlertTemplatesTests
     public void Once_the_sign_in_was_handed_over_every_advice_that_names_the_password_says_where_it_is_changed()
     {
         string[] words = ["Passwort", "password", "mot de passe", "Password"];
-        SignInEventKind[] elsewhereAlready = [SignInEventKind.OwnSessionsKept];
+        SignInEventKind[] elsewhereAlready = [SignInEventKind.OwnSessionsKept, SignInEventKind.PendingChangesCancelled];
         foreach (var (language, set) in SecurityAlertTemplateTexts.ByLanguage)
         {
             foreach (var kind in SecurityAlertTriggers.AlertWhenSucceeded.Except(elsewhereAlready))
@@ -66,6 +66,31 @@ public class SecurityAlertTemplatesTests
                 OwnerNotificationTemplates.RenderSecurity(facts with { HandedOver = false }, language).Value
                     .ShouldNotContain(set.HandedOverNote, customMessage: $"{language} {kind}");
             }
+        }
+    }
+
+    [Test]
+    public void Once_the_sign_in_was_handed_over_no_alert_sends_the_owner_to_the_page_that_asks_for_an_app_code()
+    {
+        const string Address = "https://auditus.example.org";
+        foreach (var (language, set) in SecurityAlertTemplateTexts.ByLanguage)
+        {
+            var announced = new SecurityAlertFacts(
+                SignInEventKind.PasskeyRemoved, null, DevicePlatform.Windows, DeviceBrowser.Edge, null, new TimeOnly(8, 0),
+                new DateTime(2026, 12, 27, 8, 0, 0), HandedOver: true);
+
+            foreach (var facts in new[] { announced, announced with { Reminder = true } })
+            {
+                var text = OwnerNotificationTemplates.RenderSecurity(facts, language, Address).Value;
+
+                text.ShouldEndWith(set.HandedOverCancelAdvice, customMessage: language);
+                text.ShouldNotContain(Address, customMessage: language);
+            }
+
+            var cancelled = new SecurityAlertFacts(
+                SignInEventKind.PendingChangesCancelled, null, DevicePlatform.Windows, DeviceBrowser.Edge, null, new TimeOnly(8, 0),
+                HandedOver: true);
+            OwnerNotificationTemplates.RenderSecurity(cancelled, language).Value.ShouldEndWith(set.HandedOverCancelledAdvice);
         }
     }
 

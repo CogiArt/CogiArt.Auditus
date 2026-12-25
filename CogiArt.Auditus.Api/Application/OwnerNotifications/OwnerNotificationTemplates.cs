@@ -22,7 +22,8 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// without a zone, so a stored string can never reach the text as it is) and the time on the installation's wall clock, and one fixed
 /// line of advice (a lock of the password way and one of the recovery-code way, which needs the right password, have their own). The summary of the events past the limit is one fixed line with their count.
 /// An announced change and a reminder end with the link to the page that cancels without a sign-in (with a code of the authenticator
-/// app), built from Auditus' own validated address only; without such an address that line is left out.
+/// app), built from Auditus' own validated address only; without such an address that line is left out. Once the sign-in was handed
+/// over, that code no longer exists here: the advice names the ways that still cancel and no link follows.
 /// </summary>
 public static class OwnerNotificationTemplates
 {
@@ -90,8 +91,15 @@ public static class OwnerNotificationTemplates
         if (facts.AnnouncedEffectiveLocal is { } effective)
         {
             var when = effective.ToString(SecurityAlertRules.EffectiveFormat, CultureInfo.InvariantCulture);
-            List<string> lines = [first, string.Format(CultureInfo.InvariantCulture, set.AnnouncedEffective, when), set.AnnouncedAdvice];
-            return Text(WithCancelLink(lines, set, linkBaseUrl));
+            var effectiveLine = string.Format(CultureInfo.InvariantCulture, set.AnnouncedEffective, when);
+            return facts.HandedOver
+                ? Text([first, effectiveLine, set.HandedOverCancelAdvice])
+                : Text(WithCancelLink([first, effectiveLine, set.AnnouncedAdvice], set, linkBaseUrl));
+        }
+
+        if (facts.HandedOver && facts.Kind == SignInEventKind.PendingChangesCancelled)
+        {
+            return Text([first, set.HandedOverCancelledAdvice]);
         }
 
         List<string> advised = [first, Advice(set, facts)];
@@ -112,9 +120,9 @@ public static class OwnerNotificationTemplates
         [
             set.ReminderPrefix + title + SecurityAlertTemplateTexts.SentenceEnd,
             string.Format(CultureInfo.InvariantCulture, effective, when),
-            set.ReminderAdvice,
+            facts.HandedOver ? set.HandedOverCancelAdvice : set.ReminderAdvice,
         ];
-        return Text(WithCancelLink(lines, set, linkBaseUrl));
+        return Text(facts.HandedOver ? lines : WithCancelLink(lines, set, linkBaseUrl));
     }
 
     private static List<string> WithCancelLink(List<string> lines, SecurityAlertTemplateSet set, string? linkBaseUrl)

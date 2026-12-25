@@ -3,6 +3,8 @@
 using System.Net;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Presentation.Security;
@@ -27,6 +29,7 @@ public class SharedSignInSessionsApiTests
 {
     private const string SignedInPath = "/api/session/pending-changes";
     private const string LogoutPath = "/api/session/logout";
+    private const string PasskeysPath = "/api/session/passkeys";
     private static readonly TimeSpan HouseWait = TimeSpan.FromSeconds(30);
 
     private AuditusApiFactory _factory = null!;
@@ -131,6 +134,85 @@ public class SharedSignInSessionsApiTests
         await Should.ThrowAsync<OperationCanceledException>(() => signOut);
         (await IsRevokedAsync()).ShouldBeTrue();
     }
+
+    [Test]
+    public async Task After_the_hand_over_a_confirmed_session_from_the_other_app_cancels_the_announcement_and_the_waiting_passkey()
+    {
+        var (sessionId, trusted) = await HandedOverWithOpenRecoveryWayAsync();
+        await HouseSignInRows.SeedAsync(sessionId, DateTime.UtcNow);
+
+        var unconfirmed = await _client.DeleteAsync(SignedInPath);
+        unconfirmed.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        unconfirmed.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeTrue();
+        await WithSessionsAsync(async sessions => (await sessions.ConfirmAtSourceAsync(sessionId, DateTime.UtcNow)).ShouldBeTrue());
+
+        (await _client.DeleteAsync(SignedInPath)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await using var context = TestDatabase.CreateContext();
+        (await context.PendingSecurityChanges.AnyAsync(PendingSecurityChange.OpenAt(DateTime.UtcNow))).ShouldBeFalse();
+        (await context.OwnerPasskeys.Select(passkey => passkey.Id).ToListAsync()).ShouldBe([trusted]);
+    }
+
+    [Test]
+    public async Task After_the_hand_over_a_restricted_session_from_the_other_app_cancels_removes_and_adds_nothing()
+    {
+        var (sessionId, trusted) = await HandedOverWithOpenRecoveryWayAsync();
+        await HouseSignInRows.SeedAsync(sessionId, DateTime.UtcNow);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RecoveryRestricted, true));
+        }
+
+        // Directly after the session opened (never confirmed), and again after the confirmation at the other app, where the recovery code
+        // was used: it is not taken for a restricted session.
+        await RecoveryWayIsRefusedAsync(trusted);
+        await WithSessionsAsync(async sessions => (await sessions.ConfirmAtSourceAsync(sessionId, DateTime.UtcNow)).ShouldBeFalse());
+        await RecoveryWayIsRefusedAsync(trusted);
+
+        await using var after = TestDatabase.CreateContext();
+        (await after.PendingSecurityChanges.CountAsync(PendingSecurityChange.OpenAt(DateTime.UtcNow))).ShouldBeGreaterThan(0);
+        (await after.OwnerPasskeys.CountAsync()).ShouldBe(2);
+    }
+
+    private async Task RecoveryWayIsRefusedAsync(Guid trusted)
+    {
+        ShouldBeRefusedFor(await _client.DeleteAsync(SignedInPath), UnrestrictedSessionRequirement.ResponseHeaderName);
+        // Passkeys are open to a restricted session in principle (announced, waiting); here only the confirmation is missing for good.
+        ShouldBeRefusedFor(await _client.DeleteAsync($"{PasskeysPath}/{trusted}"), FreshSignInRequirement.ResponseHeaderName);
+        ShouldBeRefusedFor(await _client.PostAsync($"{PasskeysPath}/options", null), FreshSignInRequirement.ResponseHeaderName);
+    }
+
+    private static void ShouldBeRefusedFor(HttpResponseMessage answer, string mark)
+    {
+        answer.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        answer.Headers.Contains(mark).ShouldBeTrue(mark);
+    }
+
+    /// <summary>A handed over installation with a session from the other app that never confirmed itself, a trusted passkey whose
+    /// removal is announced and a passkey still in its wait.</summary>
+    private async Task<(Guid SessionId, Guid TrustedPasskeyId)> HandedOverWithOpenRecoveryWayAsync()
+    {
+        var sessionId = await MakeDerivedAsync();
+        var now = DateTime.UtcNow;
+        var trusted = Passkey(1, null);
+        await using var context = TestDatabase.CreateContext();
+        await context.OwnerSessions.ExecuteUpdateAsync(
+            setters => setters.SetProperty(session => session.AuthenticatedUtc, OwnerSession.NeverProvenUtc));
+        await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters
+            .SetProperty(owner => owner.OwnDoorMark, OwnDoorMarks.AtHouse)
+            .SetProperty(owner => owner.MoveNumber, Guid.NewGuid()));
+        context.OwnerPasskeys.AddRange(trusted, Passkey(2, now.AddHours(RecoveryRestrictionDefaults.WaitHours)));
+        await context.SaveChangesAsync();
+        await new PendingSecurityChangeRepository(context)
+            .AnnounceAsync(SignInEventKind.PasskeyRemoved, trusted.Id, sessionId, now, CancellationToken.None);
+        return (sessionId, trusted.Id);
+    }
+
+    private static OwnerPasskey Passkey(byte credential, DateTime? untrustedUntilUtc) => new()
+    {
+        Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, CredentialId = [credential], PublicKey = [credential],
+        Label = "test passkey", CreatedUtc = DateTime.UtcNow, UntrustedUntilUtc = untrustedUntilUtc,
+    };
 
     private async Task UseHouseAsync(HttpMessageHandler house)
     {

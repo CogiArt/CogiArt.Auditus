@@ -17,6 +17,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
 import { LanguageService } from '@cogiart/common/language';
+import { SessionService } from '../../../application/session/session.service';
 import { SessionKindStateService } from '../../../application/session/session-kind-state.service';
 import { EMERGENCY_LINK_RESTRICTED_KEY } from '../../../domain/constants/recovery-restriction.constants';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
@@ -28,6 +29,7 @@ import { ExplainButtonComponent } from '../../shared/explain-button/explain-butt
 import { ToastService } from '../../toast/toast.service';
 
 const CANCELLED_KEY = 'profile.pending-changes.cancelled';
+const CANCELLED_AT_HOUSE_KEY = 'profile.pending-changes.cancelled-at-house';
 
 @Component({
   selector: 'app-announced-changes-banner',
@@ -44,6 +46,10 @@ export class AnnouncedChangesBannerComponent implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService).language;
 
+  private readonly signInAtHouse = inject(SessionService).signInAtHouse;
+  protected readonly hintKey = computed(() =>
+    this.signInAtHouse() ? 'profile.pending-changes.banner-hint-at-house' : 'profile.pending-changes.banner-hint',
+  );
   protected readonly changes = this.pending.changes;
   protected readonly restricted = this.pending.restricted;
   private readonly kind = inject(SessionKindStateService);
@@ -89,7 +95,7 @@ export class AnnouncedChangesBannerComponent implements OnDestroy {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.toast.showSuccess(this.translate.instant(CANCELLED_KEY)),
+        next: () => this.toast.showSuccess(this.translate.instant(this.signInAtHouse() ? CANCELLED_AT_HOUSE_KEY : CANCELLED_KEY)),
         error: (error: unknown) => {
           if (!(error instanceof RecoveryWayHandledError)) this.cancelFailed.set(true);
         },

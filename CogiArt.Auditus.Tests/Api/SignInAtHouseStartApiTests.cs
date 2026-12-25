@@ -1,8 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -124,7 +126,28 @@ public class SignInAtHouseStartApiTests
 
         var session = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
         session.GetProperty("signedInVia").GetString().ShouldBe(nameof(OwnerAuthMethod.EmergencyLink));
-        (await client.PostAsync(PasskeyOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var cancel = await client.DeleteAsync("/api/session/pending-changes");
+        cancel.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        cancel.Headers.Contains(UnrestrictedSessionRequirement.ResponseHeaderName).ShouldBeTrue();
+        // Passkeys are refused for the missing confirmation, which an emergency session never gets.
+        foreach (var refused in new[]
+        {
+            await client.PostAsync(PasskeyOptionsPath, null),
+            await client.DeleteAsync($"/api/session/passkeys/{Guid.NewGuid()}"),
+        })
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            refused.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeTrue();
+        }
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await using var context = TestDatabase.CreateContext();
+            var emergency = await context.OwnerSessions.AsNoTracking().SingleAsync(row => row.RevokedUtc == null);
+            var sessions = scope.ServiceProvider.GetRequiredService<ISignInAppSessions>();
+            (await sessions.ConfirmAtSourceAsync(emergency.Id, DateTime.UtcNow)).ShouldBeFalse();
+        }
+
         await using var check = TestDatabase.CreateContext();
         var opened = await check.OwnerSessions.AsNoTracking().SingleAsync(row => row.RevokedUtc == null);
         (opened.AuthMethod, opened.RecoveryRestricted).ShouldBe((OwnerAuthMethod.EmergencyLink, true));

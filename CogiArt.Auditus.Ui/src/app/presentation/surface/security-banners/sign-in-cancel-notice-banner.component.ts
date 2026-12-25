@@ -18,6 +18,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { LanguageService } from '@cogiart/common/language';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
+import { SessionService } from '../../../application/session/session.service';
 import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';
 import { cancelNoticeKindKey, cancelNoticeTimeKey } from '../../../domain/helpers/pending-change-keys.helper';
@@ -35,6 +36,7 @@ export class SignInCancelNoticeBannerComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService).language;
 
+  protected readonly signInAtHouse = inject(SessionService).signInAtHouse;
   protected readonly notices = this.pending.cancelledAtSignIn;
   protected readonly shown = computed(() => this.notices().length > 0);
   protected readonly profilePath = `/${AppPaths.PROFILE}`;

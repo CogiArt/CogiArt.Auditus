@@ -127,7 +127,9 @@ public static class SecurityAlertTemplateTexts
                 ReminderAdvice: "Nicht du? Brich es jetzt ab: melde dich mit einem früheren Passkey oder mit Passwort und App-Code an, oder öffne die Seite «Angekündigte Änderungen abbrechen» und gib einen App-Code ein.",
                 CancelLink: "Ohne Anmeldung abbrechen, nur mit einem App-Code (trau diesem Link nur in einer Nachricht deines eigenen Auditus-Bots, prüfe die Adresse; die Seite fragt nie nach dem Passwort): {0}",
                 Summary: "Auditus: {0} weitere Sicherheitsereignisse. Details unter «Profil», «Sicherheit: Anmeldungen».",
-                HandedOverNote: "Das Passwort änderst du in der App, über die du dich anmeldest, nicht in Auditus."),
+                HandedOverNote: "Das Passwort änderst du in der App, über die du dich anmeldest, nicht in Auditus.",
+                HandedOverCancelAdvice: "Nicht du? Brich es ab: Melde dich mit einem früheren Passkey an, das bricht alles ab, oder melde dich über die andere App an und wähle in Auditus «Das war ich nicht, alle abbrechen».",
+                HandedOverCancelledAdvice: "Nicht du? Dann konnte jemand anderes abbrechen: mit einem Passkey oder nach der Anmeldung über die andere App. Prüfe unter «Profil» die Passkeys und ändere dein Passwort in der App, über die du dich anmeldest."),
             [OwnerNotificationLanguages.En] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -213,7 +215,9 @@ public static class SecurityAlertTemplateTexts
                 ReminderAdvice: "Not you? Cancel it now: sign in with an earlier passkey or with your password and an app code, or open the page \"Cancel announced changes\" and enter an app code.",
                 CancelLink: "Cancel without signing in, with an app code only (trust this link only in a message of your own Auditus bot, check the address; the page never asks for the password): {0}",
                 Summary: "Auditus: {0} more security events. Details in \"Profile\", \"Security: sign-ins\".",
-                HandedOverNote: "You change the password in the app you sign in through, not in Auditus."),
+                HandedOverNote: "You change the password in the app you sign in through, not in Auditus.",
+                HandedOverCancelAdvice: "Not you? Cancel it: sign in with an earlier passkey, which cancels everything, or sign in through the other app and choose \"That was not me, cancel all\" in Auditus.",
+                HandedOverCancelledAdvice: "Not you? Then somebody else could cancel: with a passkey, or after signing in through the other app. Check the passkeys under \"Profile\" and change your password in the app you sign in through."),
             [OwnerNotificationLanguages.Fr] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -299,7 +303,9 @@ public static class SecurityAlertTemplateTexts
                 ReminderAdvice: "Ce n'est pas vous ? Annulez maintenant : connectez-vous avec une ancienne clé d'accès ou avec le mot de passe et un code d'application, ou ouvrez la page « Annuler les modifications annoncées » et saisissez un code d'application.",
                 CancelLink: "Annuler sans vous connecter, avec un code d'application seulement (ne faites confiance à ce lien que dans un message de votre propre bot Auditus, vérifiez l'adresse ; la page ne demande jamais le mot de passe) : {0}",
                 Summary: "Auditus : {0} autres événements de sécurité. Détails dans « Profil », « Sécurité : connexions ».",
-                HandedOverNote: "Le mot de passe se change dans l'application par laquelle vous vous connectez, pas dans Auditus."),
+                HandedOverNote: "Le mot de passe se change dans l'application par laquelle vous vous connectez, pas dans Auditus.",
+                HandedOverCancelAdvice: "Ce n'est pas vous ? Annulez : connectez-vous avec une clé d'accès enregistrée auparavant, ce qui annule tout, ou connectez-vous par l'autre application et choisissez « Ce n'était pas moi, tout annuler » dans Auditus.",
+                HandedOverCancelledAdvice: "Ce n'est pas vous ? Alors quelqu'un d'autre a pu annuler : avec une clé d'accès, ou après s'être connecté par l'autre application. Vérifiez les clés d'accès sous « Profil » et changez votre mot de passe dans l'application par laquelle vous vous connectez."),
             [OwnerNotificationLanguages.It] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -385,6 +391,8 @@ public static class SecurityAlertTemplateTexts
                 ReminderAdvice: "Non sei tu? Annulla ora: accedi con una passkey precedente o con la password e un codice dell'app, oppure apri la pagina «Annulla le modifiche annunciate» e inserisci un codice dell'app.",
                 CancelLink: "Annulla senza accedere, solo con un codice dell'app (fidati di questo link solo in un messaggio del tuo bot Auditus, controlla l'indirizzo; la pagina non chiede mai la password): {0}",
                 Summary: "Auditus: altri {0} eventi di sicurezza. Dettagli in «Profilo», «Sicurezza: accessi».",
-                HandedOverNote: "La password si cambia nell'app tramite la quale accedi, non in Auditus."),
+                HandedOverNote: "La password si cambia nell'app tramite la quale accedi, non in Auditus.",
+                HandedOverCancelAdvice: "Non sei tu? Annulla: accedi con una passkey che avevi già, così viene annullato tutto, oppure accedi tramite l'altra app e scegli «Non sono stato io, annulla tutto» in Auditus.",
+                HandedOverCancelledAdvice: "Non sei tu? Allora qualcun altro ha potuto annullare: con una passkey, oppure dopo aver effettuato l'accesso tramite l'altra app. Controlla le passkey in «Profilo» e cambia la password nell'app tramite la quale accedi."),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

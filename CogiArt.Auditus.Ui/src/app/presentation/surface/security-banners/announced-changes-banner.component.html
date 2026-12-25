@@ -4,7 +4,7 @@
       {{ 'profile.pending-changes.banner-title' | translate }}<app-explain-button [topic]="'announced-changes'" />
     </h2>
     <p class="security-banner-text" id="announced-changes-banner-hint">
-      {{ (restricted() ? restrictedHintKey() : 'profile.pending-changes.banner-hint') | translate }}
+      {{ (restricted() ? restrictedHintKey() : hintKey()) | translate }}
     </p>
     <ul class="security-banner-list" id="announced-changes-banner-list">
       @for (change of changes(); track change.kind + (change.passkeyId ?? '')) {

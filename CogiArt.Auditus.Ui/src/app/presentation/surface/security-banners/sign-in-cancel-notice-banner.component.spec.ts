@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SessionService } from '../../../application/session/session.service';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
 import { PendingSecurityChanges } from '../../../domain/models/session/pending-security-changes.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
@@ -59,6 +60,17 @@ describe('SignInCancelNoticeBannerComponent', () => {
       'If these changes were not yours, somebody knows your password.',
     );
     expect(host.querySelector('#sign-in-cancel-notice-profile-link')?.getAttribute('href')).toBe('/profile');
+  });
+
+  it('sends the owner to the password of the other app once the sign-in was handed over', async () => {
+    await create({ recoveryRestricted: false, changes: [], cancelledAtSignIn: [SIGNED_OUT] });
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+    await settle(fixture);
+
+    const notice = textOf(host.querySelector('#sign-in-cancel-notice'));
+    expect(notice).toContain('in the app you sign in through');
+    expect(notice).not.toContain('recovery codes');
+    expect(notice).not.toContain('change the password, check');
   });
 
   it('stays until the owner confirms it, then the server forgets it and the notice hides', async () => {

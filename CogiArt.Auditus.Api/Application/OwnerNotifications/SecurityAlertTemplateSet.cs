@@ -29,6 +29,9 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <param name="Summary">The message that sums up the events past the limit, with their count</param>
 /// <param name="HandedOverNote">The line after an advice that names the password, once the sign-in was handed over: the password is
 /// changed in the app that handles the sign-in</param>
+/// <param name="HandedOverCancelAdvice">The last line of an announced change and of a reminder once the sign-in was handed over: the
+/// authenticator app is gone here, so it names the ways that still cancel and no link follows</param>
+/// <param name="HandedOverCancelledAdvice">The last line of a cancel once the sign-in was handed over</param>
 public sealed record SecurityAlertTemplateSet(
     IReadOnlyDictionary<SignInEventKind, string> Titles,
     string FallbackTitle,
@@ -47,7 +50,9 @@ public sealed record SecurityAlertTemplateSet(
     string ReminderAdvice,
     string CancelLink,
     string Summary,
-    string HandedOverNote)
+    string HandedOverNote,
+    string HandedOverCancelAdvice,
+    string HandedOverCancelledAdvice)
 {
     public override string ToString() => nameof(SecurityAlertTemplateSet);
 }
