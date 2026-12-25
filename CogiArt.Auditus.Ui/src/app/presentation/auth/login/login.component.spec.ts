@@ -84,6 +84,12 @@ describe('LoginComponent', () => {
     expect(host.querySelector('#kc-house-sign-in')).not.toBeNull();
   });
 
+  it('names the passkey as the way when all places are taken, once the sign-in is at the other app', async () => {
+    await create(undefined, true, true);
+
+    expect(host.querySelector('#login-house-full')?.textContent).toContain('10');
+  });
+
   it('links to the licence page, which is open without a session', async () => {
     await create();
 

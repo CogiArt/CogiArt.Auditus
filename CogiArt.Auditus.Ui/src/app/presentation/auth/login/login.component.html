@@ -28,6 +28,7 @@
           <button type="button" class="btn normal-btn mt-2" id="login-passkey" [disabled]="busy()" (click)="signInWithPasskey()">
             {{ 'login.passkey' | translate }}
           </button>
+          <p class="code-hint" id="login-house-full">{{ 'login.house-full' | translate }}</p>
         }
       </div>
     } @else {

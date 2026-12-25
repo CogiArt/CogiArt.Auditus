@@ -118,7 +118,7 @@ describe('ProfilePasskeysComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(textOf(host.querySelector('#profile-passkeys-error'))).toContain('no authenticator app is connected');
+    expect(textOf(host.querySelector('#profile-passkeys-error'))).toContain('no other way in');
   });
 
   it('lifts the locks after the confirmation', async () => {
