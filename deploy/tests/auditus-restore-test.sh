@@ -8,7 +8,7 @@
 # the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
 # an installed unit without the condition or not yet read by systemd, a rename that happens although psql reports an error, a
 # state that cannot be read, a signal to the script while the command runs (also with a command unit that does not end), a held
-# server lock and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
+# server lock, a command another script left behind and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -44,6 +44,7 @@ case "$1" in
   is-active) echo "$state"; [[ "$state" == active ]] && exit 0; exit 3 ;;
 esac
 echo "systemctl $*" >> "$ROOT/calls"
+[[ "$1 $2" != "stop kc-command-auditus-"* ]] || exit "${LEFTOVER_EXIT:-0}"
 if [[ "$1 $2" == "stop auditus-restore-command.service" ]]; then
   [[ -z "${STOP_FAILS:-}" ]] || exit 1
   echo inactive > "$ROOT/command-unit"
@@ -165,12 +166,12 @@ restore 0 0
 
 server load-fails
 restore 1 0
-[[ $status -ne 0 ]] && as_before && ! marker_exists && ! called "systemctl stop" \
+[[ $status -ne 0 ]] && as_before && ! marker_exists && ! called "systemctl stop auditus-api" \
   && [[ "$(grep -c . "$root/databases")" == 1 && "$(count_folders new)" == 0 ]] || fail "a dump that does not load changes nothing"
 
 server disk-full
 FREE_KB=1000 restore 0 0
-[[ $status -ne 0 && "$output" == *"Not enough free space"* ]] && as_before && ! marker_exists && ! called "systemctl stop" \
+[[ $status -ne 0 && "$output" == *"Not enough free space"* ]] && as_before && ! marker_exists && ! called "systemctl stop auditus-api" \
   && ! called "CREATE DATABASE" && ! called "pg_restore" || fail "without room nothing is created"
 
 server command-fails
@@ -219,6 +220,16 @@ line() { grep -n -m1 -- "$1" "$root/calls" | cut -d: -f1; }
   && $(line "sync .*marker=present") < $(line "systemctl stop auditus-api") && $(line "systemctl stop auditus-api") < $(line "^rename") )) \
   || fail "backup, marker on disk, stop of the API and rename in this order"
 [[ "$output" == *"passkeys and authenticator"* ]] || fail "the last line names passkeys and authenticator apps"
+
+server leftover-commands
+restore 0 0
+[[ $status -eq 0 && "$(head -n 1 "$root/calls")" == "systemctl stop kc-command-auditus-*.service" && -e "$root/lock-taken" ]] && restored \
+  || fail "commands an interrupted script left behind are stopped first, under the lock"
+
+server leftover-does-not-end
+LEFTOVER_EXIT=1 restore 0 0
+[[ $status -ne 0 && "$output" == *"could not be stopped; nothing was changed"* && "$(grep -c . "$root/calls")" == 1 ]] && as_before && ! marker_exists \
+  || fail "a leftover command that does not end stops the restore before it changes anything"
 
 server backup-fails
 BACKUP_EXIT=1 restore 0 0

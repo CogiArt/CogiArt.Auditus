@@ -6,8 +6,14 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Auditus.Tests.Api;
+using CogiArt.Auditus.Tests.Application;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
+using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Integration;
@@ -28,7 +34,7 @@ public class OwnerMoveTests
     private static readonly DateTime Now = new(2026, 12, 24, 8, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Later = Now.AddMinutes(5);
     private static readonly TimeSpan Blocked = TimeSpan.FromMilliseconds(500);
-    private static readonly OwnerMoveConditions Ready = new(AuthenticatorRequired: true, ConnectionStands: true, MarkerPresent: false);
+    private static readonly OwnerMoveConditions Ready = new(AuthenticatorRequired: true, MarkerPresent: false);
 
     private Guid _passwordSession;
     private Guid _passkeySession;
@@ -92,7 +98,7 @@ public class OwnerMoveTests
         var first = await BeginAsync(Ready);
         var version = await ActingSession.VersionAsync();
 
-        var second = await BeginAsync(new OwnerMoveConditions(AuthenticatorRequired: true, ConnectionStands: false, MarkerPresent: true));
+        var second = await BeginAsync(Ready with { MarkerPresent = true }, HandOverChecks.Of(emergencyLink: false));
 
         second.ShouldBe(first);
         (await ActingSession.VersionAsync()).ShouldBe(version);
@@ -120,8 +126,45 @@ public class OwnerMoveTests
         ShouldRefuseAsync(Ready with { MarkerPresent = true }, OwnerMoveRefusal.MarkerPresent);
 
     [Test]
-    public Task Without_a_standing_connection_no_move_begins() =>
-        ShouldRefuseAsync(Ready with { ConnectionStands = false }, OwnerMoveRefusal.NotConnected);
+    public Task Without_a_connection_the_other_app_confirms_no_move_begins() =>
+        ShouldRefuseAsync(Ready, OwnerMoveRefusal.NotConnected, HandOverChecks.Of(house: HandOverChecks.House(confirms: false)));
+
+    [Test]
+    public Task Without_an_emergency_link_no_move_begins() =>
+        ShouldRefuseAsync(Ready, OwnerMoveRefusal.NoEmergencyLink, HandOverChecks.Of(emergencyLink: false));
+
+    [Test]
+    public async Task Moving_ends_the_sessions_and_keeps_the_tokens_the_extensions_and_the_connected_apps()
+    {
+        await SeedConnectedAppAsync();
+        await SeedOtherAccessAsync();
+        var version = await ActingSession.VersionAsync();
+
+        var number = await BeginNumberAsync();
+        (await ActingSession.VersionAsync()).ShouldBe(version + 1);
+        await ShouldKeepOtherAccessAsync();
+
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.Done);
+        (await ActingSession.VersionAsync()).ShouldBe(version + 2);
+        await ShouldKeepOtherAccessAsync();
+        await using var context = TestDatabase.CreateContext();
+        (await context.OwnerSessions.CountAsync(session => session.RevokedUtc == null)).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task The_beginning_ends_a_session_that_came_from_another_app()
+    {
+        var derived = NewSession(OwnerAuthMethod.House, Now);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.OwnerSessions.Add(derived);
+            await context.SaveChangesAsync();
+        }
+
+        await BeginAsync(Ready);
+
+        (await RevokedAsync(derived.Id)).ShouldBe(Later);
+    }
 
     [TestCase(true)]
     [TestCase(false)]
@@ -219,7 +262,7 @@ public class OwnerMoveTests
         await SeedWaitingLinkCodeAsync();
         var version = await ActingSession.VersionAsync();
 
-        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBeTrue();
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.Done);
 
         await ShouldHaveMovedAsync(number, version + 1);
         await using var context = TestDatabase.CreateContext();
@@ -235,8 +278,8 @@ public class OwnerMoveTests
         await CommitAsync(number, MoveMarker.Of(number));
         var version = await ActingSession.VersionAsync();
 
-        (await CommitAsync(number, MoveMarker.Absent)).ShouldBeTrue();
-        (await CommitAsync(Guid.NewGuid(), MoveMarker.Of(number))).ShouldBeFalse();
+        (await CommitAsync(number, MoveMarker.Absent, HandOverChecks.Of(emergencyLink: false))).ShouldBe(OwnerMoveHandOver.Done);
+        (await CommitAsync(Guid.NewGuid(), MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.NotThisMove);
 
         (await ActingSession.VersionAsync()).ShouldBe(version);
     }
@@ -248,10 +291,10 @@ public class OwnerMoveTests
         var other = Guid.NewGuid();
         var version = await ActingSession.VersionAsync();
 
-        (await CommitAsync(number, MoveMarker.Absent)).ShouldBeFalse();
-        (await CommitAsync(number, MoveMarker.Invalid)).ShouldBeFalse();
-        (await CommitAsync(number, MoveMarker.Of(other))).ShouldBeFalse();
-        (await CommitAsync(other, MoveMarker.Of(other))).ShouldBeFalse();
+        (await CommitAsync(number, MoveMarker.Absent)).ShouldBe(OwnerMoveHandOver.NotThisMove);
+        (await CommitAsync(number, MoveMarker.Invalid)).ShouldBe(OwnerMoveHandOver.NotThisMove);
+        (await CommitAsync(number, MoveMarker.Of(other))).ShouldBe(OwnerMoveHandOver.NotThisMove);
+        (await CommitAsync(other, MoveMarker.Of(other))).ShouldBe(OwnerMoveHandOver.NotThisMove);
 
         var owner = await ReadOwnerAsync();
         (owner.PasswordHash, owner.OwnDoorMark, owner.CredentialVersion).ShouldBe((Hash, OwnDoorMarks.MoveRunning, version));
@@ -261,13 +304,30 @@ public class OwnerMoveTests
     public async Task Nothing_is_handed_over_from_an_open_door_or_with_a_used_number()
     {
         var number = Guid.NewGuid();
-        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBeFalse();
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.NotThisMove);
 
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
         await UseUpAsync(number, OwnerMoveEnd.Aborted);
-        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBeFalse();
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.NotThisMove);
 
         (await ReadOwnerAsync()).PasswordHash.ShouldBe(Hash);
+    }
+
+    [TestCase(false, true, OwnerMoveHandOver.NoEmergencyLink)]
+    [TestCase(true, false, OwnerMoveHandOver.HouseNotConfirmed)]
+    public async Task Without_both_ways_in_nothing_is_handed_over_and_the_move_goes_on(
+        bool emergencyLink, bool houseConfirms, OwnerMoveHandOver expected)
+    {
+        var number = await BeginNumberAsync();
+        var version = await ActingSession.VersionAsync();
+
+        (await CommitAsync(number, MoveMarker.Of(number), HandOverChecks.Of(emergencyLink, HandOverChecks.House(houseConfirms)))).ShouldBe(expected);
+
+        var owner = await ReadOwnerAsync();
+        (owner.PasswordHash, owner.OwnDoorMark, owner.MoveNumber, owner.CredentialVersion)
+            .ShouldBe((Hash, OwnDoorMarks.MoveRunning, (Guid?)number, version));
+        (await RevokedAsync(_passkeySession)).ShouldBeNull();
+        (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.Done);
     }
 
     [Test]
@@ -284,7 +344,8 @@ public class OwnerMoveTests
             await context.Database.ExecuteSqlRawAsync("SET lock_timeout = '200ms'");
 
             await Should.ThrowAsync<Exception>(
-                () => new OwnerMove(context).CommitAsync(number, MoveMarker.Of(number), Later, CancellationToken.None));
+                () => new OwnerMove(context).CommitAsync(
+                    number, MoveMarker.Of(number), HandOverChecks.Of(), Later, CancellationToken.None));
         }
 
         await transaction.RollbackAsync();
@@ -302,11 +363,36 @@ public class OwnerMoveTests
         await OwnerMoveMark.SetAsync(mark, mark is null ? null : number);
         var version = await ActingSession.VersionAsync();
 
-        (await CatchUpAsync(number)).ShouldBeTrue();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.Done);
         await ShouldHaveMovedAsync(number, version + 1);
 
-        (await CatchUpAsync(number)).ShouldBeTrue();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.Done);
         (await ActingSession.VersionAsync()).ShouldBe(version + 1);
+    }
+
+    [Test]
+    public async Task The_catch_up_never_asks_the_other_app()
+    {
+        var number = Guid.NewGuid();
+        var house = HandOverChecks.House(confirms: false);
+
+        (await CatchUpAsync(number, HandOverChecks.Of(house: house))).ShouldBe(OwnerMoveHandOver.Done);
+
+        house.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.MoveRunning)]
+    public async Task Without_an_emergency_link_the_catch_up_changes_nothing(string? mark)
+    {
+        var number = Guid.NewGuid();
+        await OwnerMoveMark.SetAsync(mark, mark is null ? null : number);
+        var version = await ActingSession.VersionAsync();
+
+        (await CatchUpAsync(number, HandOverChecks.Of(emergencyLink: false))).ShouldBe(OwnerMoveHandOver.NoEmergencyLink);
+
+        var owner = await ReadOwnerAsync();
+        (owner.OwnDoorMark, owner.PasswordHash, owner.CredentialVersion).ShouldBe((mark, Hash, version));
     }
 
     [Test]
@@ -314,15 +400,15 @@ public class OwnerMoveTests
     {
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, Guid.NewGuid());
-        (await CatchUpAsync(number)).ShouldBeFalse();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.NotThisMove);
         await OwnerMoveMark.SetAsync(UnknownMark, null);
-        (await CatchUpAsync(number)).ShouldBeFalse();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.NotThisMove);
         await OwnerMoveMark.SetAsync(null, null);
         await UseUpAsync(number, OwnerMoveEnd.MovedBack);
-        (await CatchUpAsync(number)).ShouldBeFalse();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.NotThisMove);
         (await ReadOwnerAsync()).PasswordHash.ShouldBe(Hash);
         await TestDatabase.RemoveOwnerAsync();
-        (await CatchUpAsync(Guid.NewGuid())).ShouldBeFalse();
+        (await CatchUpAsync(Guid.NewGuid())).ShouldBe(OwnerMoveHandOver.NotThisMove);
     }
 
     [Test]
@@ -343,7 +429,7 @@ public class OwnerMoveTests
         (await context.OwnerRecoveryCodes.CountAsync()).ShouldBe(1);
         (await StateAsync()).Phase.ShouldBe(OwnerMovePhase.None);
         (await AbortAsync(number)).ShouldBeTrue();
-        (await CatchUpAsync(number)).ShouldBeFalse();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.NotThisMove);
         (await BeginNumberAsync()).ShouldNotBe(number);
     }
 
@@ -403,6 +489,25 @@ public class OwnerMoveTests
     }
 
     [Test]
+    public async Task Taking_back_signs_derived_sessions_off_ends_emergency_links_and_keeps_the_connection_and_the_extensions()
+    {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, Guid.NewGuid());
+        await HouseSignInRows.SeedAsync(_passkeySession, Now);
+        await SeedOtherAccessAsync();
+        await EmergencyLinkSeed.SeedAsync(Now);
+
+        (await TakeBackAsync(MoveMarker.Absent)).ShouldBe(OwnerMoveBack.Done);
+
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<SignInDerivedSession>().CountAsync()).ShouldBe(0);
+        (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(1);
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Later);
+        (await context.Set<AppLinkSource>().CountAsync()).ShouldBe(1);
+        (await context.Set<McpAccessToken>().CountAsync()).ShouldBe(0);
+        (await context.VaultDevices.SingleAsync()).RevokedUtc.ShouldBeNull();
+    }
+
+    [Test]
     public async Task Taking_back_works_without_the_marker_file_and_with_an_unknown_mark()
     {
         await OwnerMoveMark.SetAsync(UnknownMark, null);
@@ -425,7 +530,7 @@ public class OwnerMoveTests
         (await TakeBackAsync(MoveMarker.Of(number))).ShouldBe(OwnerMoveBack.DoneBefore);
 
         (await ReadOwnerAsync()).PasswordHash.ShouldBe(Hash);
-        (await CatchUpAsync(number)).ShouldBeFalse();
+        (await CatchUpAsync(number)).ShouldBe(OwnerMoveHandOver.NotThisMove);
     }
 
     [Test]
@@ -520,24 +625,24 @@ public class OwnerMoveTests
         return await new OwnerMove(context).ReadStateAsync(CancellationToken.None);
     }
 
-    private static async Task<OwnerMoveBeginning> BeginAsync(OwnerMoveConditions conditions)
+    private static async Task<OwnerMoveBeginning> BeginAsync(OwnerMoveConditions conditions, SignInHandOverCheck? check = null)
     {
         await using var context = TestDatabase.CreateContext();
-        return await new OwnerMove(context).BeginAsync(conditions, Later, CancellationToken.None);
+        return await new OwnerMove(context).BeginAsync(conditions, check ?? HandOverChecks.Of(), Later, CancellationToken.None);
     }
 
     private static async Task<Guid> BeginNumberAsync() => (await BeginAsync(Ready)).Number!.Value;
 
-    private static async Task<bool> CommitAsync(Guid number, MoveMarker marker)
+    private static async Task<OwnerMoveHandOver> CommitAsync(Guid number, MoveMarker marker, SignInHandOverCheck? check = null)
     {
         await using var context = TestDatabase.CreateContext();
-        return await new OwnerMove(context).CommitAsync(number, marker, Later, CancellationToken.None);
+        return await new OwnerMove(context).CommitAsync(number, marker, check ?? HandOverChecks.Of(), Later, CancellationToken.None);
     }
 
-    private static async Task<bool> CatchUpAsync(Guid number)
+    private static async Task<OwnerMoveHandOver> CatchUpAsync(Guid number, SignInHandOverCheck? check = null)
     {
         await using var context = TestDatabase.CreateContext();
-        return await new OwnerMove(context).CatchUpAsync(number, Later, CancellationToken.None);
+        return await new OwnerMove(context).CatchUpAsync(number, check ?? HandOverChecks.Of(), Later, CancellationToken.None);
     }
 
     private static async Task<bool> AbortAsync(Guid number)
@@ -552,11 +657,12 @@ public class OwnerMoveTests
         return await new OwnerMove(context).TakeBackAsync(marker, () => setupCodeDeleted, Later, CancellationToken.None);
     }
 
-    private static async Task ShouldRefuseAsync(OwnerMoveConditions conditions, OwnerMoveRefusal refusal)
+    private static async Task ShouldRefuseAsync(
+        OwnerMoveConditions conditions, OwnerMoveRefusal refusal, SignInHandOverCheck? check = null)
     {
         var before = await ReadOwnerAsync();
 
-        (await BeginAsync(conditions)).ShouldBe(new OwnerMoveBeginning(null, refusal));
+        (await BeginAsync(conditions, check)).ShouldBe(new OwnerMoveBeginning(null, refusal));
 
         var after = await ReadOwnerAsync();
         (after.OwnDoorMark, after.MoveNumber, after.CredentialVersion).ShouldBe((before.OwnDoorMark, before.MoveNumber, before.CredentialVersion));
@@ -621,6 +727,30 @@ public class OwnerMoveTests
         AllowedSections = "ai-providers",
         CreatedUtc = Now,
     });
+
+    private static async Task SeedOtherAccessAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.Set<McpAccessToken>().Add(new McpAccessToken
+        {
+            Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, Label = "move test", TokenHash = new string('c', 64),
+            DisplaySuffix = "abcd", CreatedUtc = Now, ExpiresUtc = Now.AddDays(30),
+        });
+        context.VaultDevices.Add(new VaultDevice
+        {
+            Id = Guid.NewGuid(), Name = "move test", TokenHash = new string('d', 64), Origin = "chrome-extension://" + new string('a', 32),
+            CreatedUtc = Now,
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task ShouldKeepOtherAccessAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<McpAccessToken>().SingleAsync()).RevokedUtc.ShouldBeNull();
+        (await context.VaultDevices.SingleAsync()).RevokedUtc.ShouldBeNull();
+        (await context.Set<AppLinkClient>().SingleAsync()).State.ShouldBe(AppLinkClientState.Active);
+    }
 
     private static async Task SeedLinkAsync(AppLinkClient link)
     {

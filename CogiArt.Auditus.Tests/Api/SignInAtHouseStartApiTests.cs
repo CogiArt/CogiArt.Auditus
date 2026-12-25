@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Integration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,6 +86,27 @@ public class SignInAtHouseStartApiTests
     }
 
     [Test]
+    public async Task This_release_does_not_hand_an_older_database_over_and_does_not_open_it()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
+        {
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
+        using var factory = new AuditusApiFactory(services => services.AddScoped(
+            provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, _marker)));
+
+        Should.Throw<Exception>(() => factory.CreateClient()).ToString().ShouldContain(SignInAtHouseStartCheck.NoEmergencyLinkProblem);
+
+        await using var context = TestDatabase.CreateContext();
+        var owner = await context.OwnerAccounts.AsNoTracking().SingleAsync();
+        owner.OwnDoorMark.ShouldBeNull();
+        owner.PasswordHash.ShouldNotBeEmpty();
+    }
+
+    [Test]
     public async Task An_older_database_taken_back_is_not_handed_over_while_the_file_is_still_there()
     {
         using (var before = new AuditusApiFactory())
@@ -140,7 +162,7 @@ public class SignInAtHouseStartApiTests
     }
 
     private AuditusApiFactory Start() => new(services => services.AddScoped(
-        provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, _marker)));
+        provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, HandOverChecks.Of(), _marker)));
 
     private void ShouldNotStart(string problem)
     {

@@ -86,6 +86,7 @@ server
 ANSWER='state=running\nhandover='"$number"'\n' run --move-state --ask-house
 [[ $status -eq 0 && "$output" == "state=running"$'\n'"handover=$number" ]] || fail "the answer passes through"
 grep -q -- '^--unit=kc-command-auditus-' "$CALL" || fail "the unit has the name the shared scripts stop"
+grep -qx -- '--setenv=Urls=http://unix:/run/auditus/api.sock' "$CALL" || fail "the program sees the listener of the service"
 for property in Type=oneshot TimeoutStartSec=900 TimeoutStopSec=10; do
   grep -qx -- "--property=$property" "$CALL" || fail "the unit has $property"
 done

@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.RegularExpressions;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Services;
 using Shouldly;
 
@@ -108,14 +109,35 @@ public partial class OwnDoorGuardTests
     }
 
     [Test]
-    public void The_passkey_ways_do_not_ask_the_own_door()
+    public void The_passkey_ways_ask_only_whether_a_move_runs_and_never_whether_the_own_door_is_open()
     {
-        var asking = RepositoryPaths.ApiSourceFiles()
+        var ways = RepositoryPaths.ApiSourceFiles()
             .Where(path => Path.GetFileName(path) is "CompletePasskeySignInCommandHandler.cs" or "PasskeyStepUpCommandHandler.cs")
-            .Where(path => Question().IsMatch(Code(path)))
+            .Select(Code)
             .ToList();
 
-        asking.ShouldBeEmpty();
+        ways.Count.ShouldBe(2);
+        ways.ShouldAllBe(code => !Question().IsMatch(code));
+    }
+
+    [Test]
+    public void Every_store_of_a_passkey_or_its_session_asks_under_the_lock_whether_a_move_runs()
+    {
+        var passkeys = Code(RepositoryPaths.ApiSourceFiles().Single(path => Path.GetFileName(path) == "OwnerPasskeyRepository.cs"));
+        var sessions = Code(RepositoryPaths.ApiSourceFiles().Single(path => Path.GetFileName(path) == "OwnerSessionRepository.cs"));
+
+        passkeys.ShouldContain("OwnDoor.IsMoving(");
+        sessions.ShouldContain("OwnDoor.AllowsNewSession(");
+    }
+
+    [Test]
+    public void The_scripts_count_a_dead_link_as_a_marker_file_like_the_api()
+    {
+        var text = File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", "install-release.sh"));
+
+        text.ShouldContain($"readonly sign_in_marker=\"{SignInAtHouseMarker.FilePath}\"");
+        text.ShouldContain("[[ -e \"$sign_in_marker\" || -L \"$sign_in_marker\" ]]");
+        Regex.Matches(text, @"-e ""\$sign_in_marker""").Count.ShouldBe(1);
     }
 
     [Test]

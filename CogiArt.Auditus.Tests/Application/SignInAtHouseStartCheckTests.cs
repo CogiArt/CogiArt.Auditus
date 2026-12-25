@@ -37,7 +37,7 @@ public class SignInAtHouseStartCheckTests
         _move = Substitute.For<IOwnerMove>();
         _logs = new LogCapture();
         StateIs(OwnerMovePhase.None, null);
-        CatchUpAnswers(true);
+        CatchUpAnswers(OwnerMoveHandOver.Done);
     }
 
     [TearDown]
@@ -67,7 +67,7 @@ public class SignInAtHouseStartCheckTests
 
         await RunAsync();
 
-        await _move.Received(1).CatchUpAsync(Number, Now.UtcDateTime, Arg.Any<CancellationToken>());
+        await ShouldHandOverAsync();
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class SignInAtHouseStartCheckTests
 
         await RunAsync();
 
-        await _move.Received(1).CatchUpAsync(Number, Now.UtcDateTime, Arg.Any<CancellationToken>());
+        await ShouldHandOverAsync();
     }
 
     [TestCase(OwnerMovePhase.None)]
@@ -86,10 +86,34 @@ public class SignInAtHouseStartCheckTests
     public async Task A_hand_over_that_does_not_succeed_stops_the_start(OwnerMovePhase phase)
     {
         StateIs(phase, phase == OwnerMovePhase.Running ? Number : null);
-        CatchUpAnswers(false);
+        CatchUpAnswers(OwnerMoveHandOver.NotThisMove);
         await WriteAsync(Number);
 
         (await Should.ThrowAsync<InvalidOperationException>(() => RunAsync())).Message.ShouldBe(SignInAtHouseStartCheck.NotHandedOverProblem);
+    }
+
+    [Test]
+    public async Task Without_an_emergency_link_an_open_door_stops_the_start_and_names_the_way_back()
+    {
+        CatchUpAnswers(OwnerMoveHandOver.NoEmergencyLink);
+        await WriteAsync(Number);
+
+        var problem = (await Should.ThrowAsync<InvalidOperationException>(() => RunAsync())).Message;
+
+        problem.ShouldContain(SignInAtHouseStartCheck.NoEmergencyLinkProblem);
+        problem.ShouldContain("auditus-owner --move-back --confirm");
+    }
+
+    [Test]
+    public async Task Without_an_emergency_link_a_running_move_starts_closed_and_names_the_way_back()
+    {
+        StateIs(OwnerMovePhase.Running, Number);
+        CatchUpAnswers(OwnerMoveHandOver.NoEmergencyLink);
+        await WriteAsync(Number);
+
+        await RunAsync();
+
+        _logs.Messages.ShouldHaveSingleItem().ShouldContain("auditus-owner --move-back --confirm");
     }
 
     [Test]
@@ -145,17 +169,23 @@ public class SignInAtHouseStartCheckTests
     private void StateIs(OwnerMovePhase phase, Guid? number) =>
         _move.ReadStateAsync(Arg.Any<CancellationToken>()).Returns(new OwnerMoveState(phase, number));
 
-    private void CatchUpAnswers(bool done) =>
-        _move.CatchUpAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(done);
+    private void CatchUpAnswers(OwnerMoveHandOver outcome) =>
+        _move.CatchUpAsync(Arg.Any<Guid>(), Arg.Any<SignInHandOverCheck>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(outcome);
+
+    private Task ShouldHandOverAsync() =>
+        _move.Received(1).CatchUpAsync(Number, Arg.Any<SignInHandOverCheck>(), Now.UtcDateTime, Arg.Any<CancellationToken>());
 
     private Task ShouldNotHandOverAsync() =>
-        _move.DidNotReceive().CatchUpAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+        _move.DidNotReceive().CatchUpAsync(
+            Arg.Any<Guid>(), Arg.Any<SignInHandOverCheck>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
 
     private Task WriteAsync(Guid number) => File.WriteAllTextAsync(_marker, $"{number}\n");
 
     private Task RunAsync() => RunAsync(_marker);
 
     private Task RunAsync(string? path) =>
-        new SignInAtHouseStartCheck(_move, new AdjustableTimeProvider(Now), new CapturingLogger<SignInAtHouseStartCheck>(_logs), path)
+        new SignInAtHouseStartCheck(
+                _move, HandOverChecks.Of(), new AdjustableTimeProvider(Now), new CapturingLogger<SignInAtHouseStartCheck>(_logs), path)
             .RunAsync(CancellationToken.None);
 }

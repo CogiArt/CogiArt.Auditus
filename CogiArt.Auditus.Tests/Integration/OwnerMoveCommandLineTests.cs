@@ -7,6 +7,8 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Tests.Api;
+using CogiArt.Common.Api.AppLink.Linked;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -112,6 +114,21 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
+    public async Task A_connection_whose_secrets_do_not_open_is_named_and_asks_nobody()
+    {
+        await HouseSignInRows.SeedAsync(Guid.NewGuid(), DateTime.UtcNow);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Set<AppLinkSource>().ExecuteUpdateAsync(
+                setters => setters.SetProperty(source => source.SameServerLinkId, source => source.LinkId));
+        }
+
+        (await RunAsync("--move-state", Ask)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
+
+        Lines().ShouldBe(["state=none", "house-link=paired", "house-answer=none"]);
+    }
+
+    [Test]
     public async Task An_unknown_mark_has_no_state_word()
     {
         await OwnerMoveMark.SetAsync(UnknownMark, null);
@@ -122,12 +139,12 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
-    public async Task Without_a_connection_no_move_begins()
+    public async Task This_release_opens_no_session_with_an_emergency_link_so_no_move_begins()
     {
-        (await RunAsync("--move-begin")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
+        (await RunAsync("--move-begin")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode, _error);
 
         _output.ShouldBeEmpty();
-        _error.ShouldNotBeEmpty();
+        _error.ShouldContain("emergency link");
         (await ReadMarkAsync()).ShouldBeNull();
     }
 
@@ -143,21 +160,33 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
-    public async Task The_commit_needs_the_file_and_says_its_word()
+    public async Task A_refused_commit_leaves_the_move_running_and_names_both_ways_on()
     {
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
-        (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode);
+        (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode, _error);
         _output.ShouldBeEmpty();
+        _error.ShouldContain("marker file");
 
         await File.WriteAllTextAsync(_marker, $"{number}\n");
-        for (var call = 0; call < 2; call++)
-        {
-            (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
-            Lines().ShouldBe(["move-commit=done"]);
-        }
+        (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode, _error);
 
-        (await ReadMarkAsync()).ShouldBe(OwnDoorMarks.AtHouse);
+        _output.ShouldBeEmpty();
+        _error.ShouldContain("emergency link");
+        _error.ShouldContain($"auditus-owner --move-commit {number}");
+        _error.ShouldContain($"auditus-owner --move-abort {number}");
+        (await ReadMarkAsync()).ShouldBe(OwnDoorMarks.MoveRunning);
+    }
+
+    [Test]
+    public async Task A_commit_that_is_done_says_its_word_again()
+    {
+        var number = Guid.NewGuid();
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, number);
+
+        (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
+
+        Lines().ShouldBe(["move-commit=done"]);
     }
 
     [Test]
