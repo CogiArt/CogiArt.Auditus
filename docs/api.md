@@ -41,6 +41,8 @@ settings of a link cannot be switched on (the list says `locked`); existing link
 scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
 changes, locks, app connections and paired browser extensions end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
+**Sessions of an emergency link.** `auth_method` 5 (`EmergencyLink`) is the session of a link root created with `--emergency-link` (`POST /api/app-link/sign-in/once` of the library): restricted, never fresh, outside the limit of sessions, at most four hours, ended by the next own sign-in. It is refused wherever a restricted session is, on the library's routes it is closed to, and on the model sync. `GET /api/session` answers `signedInVia: "EmergencyLink"` for it (otherwise null). The sign-in log has the kind 28 (`EmergencyLinkCreated`); the use is a `SignIn` with that method.
+
 **Derived sessions.** `owner_session.auth_method` 4 (`House`) is a session that comes from a sign-in at the app that handles the sign-in of
 this installation. The routes under `api/app-link/sign-in/` of the library open it (`start`, `finish`; anonymous, with the usual request
 header); an installation in a local network does not have them, and without a connection to such an app they open nothing. It is not fresh by its sign-in, ends no later than the session it comes from, keeps the recovery
