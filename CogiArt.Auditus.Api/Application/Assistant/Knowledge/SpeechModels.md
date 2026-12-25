@@ -14,6 +14,6 @@ Parakeet and Supertonic come from the sherpa-onnx project (converted from the or
 
 Licences: the models are not part of Auditus and come with their own licences. Parakeet TDT 0.6B v3 is by NVIDIA under CC-BY-4.0. Ribbon 1 is by OpenWhispr under AGPL-3.0. Supertonic 3 is by Supertone under the BigScience OpenRAIL-M licence, which contains use-based restrictions (Attachment A of the licence); they apply to every use of the voice, and speech made with it is computer-generated. Whoever runs Auditus with speech uses the models under these licences. All licences, with links to the full texts, are on the page "Lizenzen der verwendeten Bausteine" (footer link "Lizenz", then "Lizenzen der verwendeten Bausteine"), section "Sprachmodelle".
 
-On a company server only the speech service's admin key may install a model: if a chosen one is missing there, the page says so, whoever runs the server installs it, and Auditus stops trying (also when the service refuses a model for good).
+On a company server only the speech service's admin key may install a model: if a chosen one is missing there, the page says so, whoever runs the server installs it (the page also says when the service refuses a model).
 
 For an administrator: the manual installation is still possible as a fallback; it is described in the deployment guide of Auditus.

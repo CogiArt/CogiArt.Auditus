@@ -82,7 +82,7 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
    `journalctl -u auditus-api` shows one line per installation call, "Speech model install: <model> <ms> ms, outcome Installed"
    (`outcome NotAllowed` means Klacks.Stt refused the key, `Unreachable` that it was not reachable). A server that already has the
    models changes nothing: they are not reported missing and nothing is downloaded, also with an older Parakeet.
-   After updating Klacks.Stt by hand restart `auditus-api` too (the deploy does it): a new version may need a newer model file.
+   After updating Klacks.Stt by hand restart `auditus-api` too (the deploy does it): a model it then misses is named on the settings page.
    Running Auditus with speech means using the models under their licences: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), Ribbon 1 (OpenWhispr, AGPL-3.0; only when chosen) and
    Supertonic 3 (Supertone, BigScience OpenRAIL-M, with use-based restrictions); the UI lists them on the page of third-party
    licences. Fallback by hand (for example to install before the first start of the API):

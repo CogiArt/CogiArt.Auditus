@@ -2649,7 +2649,7 @@
   "speech.error.unreachable": "Klacks.Stt non ha risposto in tempo, o non ha risposto affatto.",
   "speech.models.installing": "Caricamento dei modelli vocali … Ci vogliono alcuni minuti.",
   "speech.models.needs-admin-key": "I modelli vocali mancano ancora. Solo la chiave di amministrazione del servizio vocale può installarli: chi gestisce il server li installa direttamente nel servizio vocale.",
-  "speech.models.refused": "Il servizio vocale ha rifiutato di installare un modello vocale. Auditus riprova solo dopo una modifica delle impostazioni vocali.",
+  "speech.models.refused": "Il servizio vocale ha rifiutato di installare un modello vocale. Le impostazioni vocali mostrano quale manca.",
   "speech.models.retrying": "I modelli vocali non ci sono ancora: il servizio vocale non risponde o il caricamento non è riuscito. Auditus ricontrolla da solo.",
   "speech.save-error.engine": "Auditus non accetta questo motore. Sceglilo di nuovo.",
   "speech.save-error.invalid": "Auditus non accetta questo dato. Sceglilo di nuovo.",

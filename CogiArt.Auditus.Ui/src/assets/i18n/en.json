@@ -2649,7 +2649,7 @@
   "speech.error.unreachable": "Klacks.Stt did not answer in time, or not at all.",
   "speech.models.installing": "Speech models are being loaded … This takes a few minutes.",
   "speech.models.needs-admin-key": "The speech models are still missing. Only the admin key of the speech service can install them: whoever runs the server installs them on the speech service directly.",
-  "speech.models.refused": "The speech service refused to install a speech model. Auditus tries again only after the speech settings change.",
+  "speech.models.refused": "The speech service refused to install a speech model. The settings, section «Speech», show which one is missing.",
   "speech.models.retrying": "The speech models are not there yet: the speech service does not answer, or loading did not work. Auditus looks again by itself.",
   "speech.save-error.engine": "Auditus does not accept this engine. Choose it again.",
   "speech.save-error.invalid": "Auditus does not accept this entry. Choose it again.",

@@ -2649,7 +2649,7 @@
   "speech.error.unreachable": "Klacks.Stt hat nicht rechtzeitig oder gar nicht geantwortet.",
   "speech.models.installing": "Sprachmodelle werden geladen … Das dauert einige Minuten.",
   "speech.models.needs-admin-key": "Die Sprachmodelle fehlen noch. Nur der Admin-Schlüssel des Sprachdienstes kann sie installieren: Wer den Server betreibt, installiert sie direkt im Sprachdienst.",
-  "speech.models.refused": "Der Sprachdienst hat die Installation eines Sprachmodells abgelehnt. Auditus versucht es erst nach einer Änderung der Spracheinstellungen wieder.",
+  "speech.models.refused": "Der Sprachdienst hat die Installation eines Sprachmodells abgelehnt. In den Einstellungen, Bereich «Sprache», siehst du, welches fehlt.",
   "speech.models.retrying": "Die Sprachmodelle sind noch nicht da: Der Sprachdienst antwortet nicht, oder das Laden hat nicht geklappt. Auditus schaut von selbst wieder nach.",
   "speech.save-error.engine": "Auditus akzeptiert dieses Verfahren nicht. Wähle es neu.",
   "speech.save-error.invalid": "Auditus akzeptiert diese Eingabe nicht. Wähle sie neu.",
