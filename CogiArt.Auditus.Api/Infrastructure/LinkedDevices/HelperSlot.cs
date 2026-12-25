@@ -24,6 +24,9 @@ public sealed class HelperSlot(Guid accountId, HelperNetwork network, string? la
 
     public volatile bool Linking;
 
+    /// <summary>The link that set <see cref="Linking"/>: only its end clears the mark again. Written before the mark is set.</summary>
+    public Guid LinkingId;
+
     public volatile bool BinaryReplaced;
 
     public Guid AccountId { get; } = accountId;

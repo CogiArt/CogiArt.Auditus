@@ -160,15 +160,17 @@ public sealed class LinkedDeviceLinking(
         var ended = new List<PendingLink>();
         foreach (var link in store.All().Where(link => link.AccountId == accountId))
         {
-            if (!link.IsFinished || link.Retirement is { IsCompleted: false })
-            {
-                ended.Add(link);
-            }
-
+            var wasOpen = !link.IsFinished;
             await link.SessionReady.Task;
             await link.Gate.WaitAsync();
             try
             {
+                // Looked at under the gate: a link that has just ended has its retirement by now.
+                if (wasOpen || link.Retirement is { IsCompleted: false })
+                {
+                    ended.Add(link);
+                }
+
                 if (link.IsFinished)
                 {
                     continue;
