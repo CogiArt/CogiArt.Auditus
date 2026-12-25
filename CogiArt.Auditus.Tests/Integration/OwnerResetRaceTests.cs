@@ -1,12 +1,10 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using System.Text.RegularExpressions;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
-using CogiArt.Auditus.Tests.Architecture;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Auditus.Api.Domain.Services;
 using Microsoft.EntityFrameworkCore;
@@ -184,18 +182,7 @@ public class OwnerResetRaceTests
     private static async Task RunScriptResetAsync(AuditusDbContext context)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
-        await context.Database.ExecuteSqlRawAsync(ScriptResetSql());
+        await context.Database.ExecuteSqlRawAsync(ResetScript.DeleteSql());
         await transaction.CommitAsync();
-    }
-
-    private static string ScriptResetSql()
-    {
-        var script = File.ReadAllText(
-            Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, "scripts", "reset-password.ps1"));
-        var assignment = Regex.Match(script, """^\$deleteSql = (?:"[^"]*"\s*\+\s*)*"[^"]*" *\r?$""", RegexOptions.Multiline);
-        assignment.Success.ShouldBeTrue();
-        var sql = string.Concat(Regex.Matches(assignment.Value, "\"([^\"]*)\"").Select(part => part.Groups[1].Value));
-        return Regex.Replace(sql, @"\$(\w+)", variable =>
-            Regex.Match(script, $@"^\${variable.Groups[1].Value} = (\d+)", RegexOptions.Multiline).Groups[1].Value);
     }
 }
