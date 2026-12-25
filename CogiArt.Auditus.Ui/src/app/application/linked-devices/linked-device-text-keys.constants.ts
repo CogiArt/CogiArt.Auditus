@@ -7,6 +7,7 @@ import { LinkFailureReason } from '../../domain/models/linked-devices/link-failu
 import { MAILBOX_GONE_KEY } from '../mailboxes/mailbox-text-keys.constants';
 
 export const LINK_EXPIRED_KEY = 'linked-device.failure.expired';
+export const LINK_CHECK_PHONE_KEY = 'linked-device.failure.check-phone';
 export const LINK_UNKNOWN_FAILURE_KEY = 'linked-device.failure.unknown';
 export const LINK_GONE_KEY = 'linked-device.failure.gone';
 export const LINK_CONNECTION_LOST_KEY = 'linked-device.status.connection-lost';
@@ -26,6 +27,9 @@ export const LINK_FAILURE_KEYS: Readonly<Record<LinkFailureReason, string>> = {
   HelperFailed: LINK_HELPER_FAILED_KEY,
   WrongAccount: 'linked-device.failure.wrong-account',
 };
+
+/** A link that ended this way may still have connected the device on the phone. */
+export const LINK_CHECK_PHONE_KEYS: readonly string[] = [LINK_EXPIRED_KEY, LINK_CANCELLED_KEY];
 
 export const LINK_RESTARTABLE_KEYS: readonly string[] = [
   LINK_EXPIRED_KEY,

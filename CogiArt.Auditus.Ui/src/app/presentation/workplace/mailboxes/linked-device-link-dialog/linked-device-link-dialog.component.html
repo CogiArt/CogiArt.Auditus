@@ -177,6 +177,9 @@
     @if (statusKey(); as key) {
       {{ key | translate: { seconds: cancelSeconds } }}
     }
+    @if (checkPhoneKey(); as hint) {
+      <p class="hint" id="linked-device-check-phone">{{ hint | translate }}</p>
+    }
   </div>
 
   <div class="field-error" id="linked-device-error" role="alert" aria-live="assertive">
