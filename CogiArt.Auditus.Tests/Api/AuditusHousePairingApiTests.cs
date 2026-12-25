@@ -1,0 +1,105 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.Core;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Shouldly;
+
+namespace CogiArt.Auditus.Tests.Api;
+
+/// <summary>
+/// Root's pairing of this app with the one that handles the sign-in: under which name it introduces itself, that the pairing leaves the
+/// own sign-in alone, and when it refuses, so that no standing connection is replaced without root ending it first.
+/// </summary>
+[TestFixture]
+[NonParallelizable]
+public class AuditusHousePairingApiTests
+{
+    private AuditusApiFactory _factory = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        await TestDatabase.ResetAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        _factory = new AuditusApiFactory();
+        (await _factory.CreateSignedInClientAsync()).Dispose();
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        _factory.Dispose();
+        await TestDatabase.RemoveOwnerAsync();
+        await TestDatabase.ResetAsync();
+    }
+
+    // The house offers a code for one name and refuses an exchange under another one or under none.
+    [Test]
+    public void The_app_introduces_itself_as_auditus() =>
+        Options.AppLink.AppName.ShouldBe("auditus");
+
+    // With this the library's pairing neither writes the mark of the own door nor ends a session.
+    [Test]
+    public void A_pairing_leaves_the_own_sign_in_alone() =>
+        (Options.Auth.Enabled && Options.Auth.SignInAtHouse).ShouldBeFalse();
+
+    [Test]
+    public async Task Nothing_is_paired_while_a_move_runs()
+    {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning);
+
+        var (exitCode, error) = await RunAsync(KcPairingCommandLine.LinkSwitch);
+
+        exitCode.ShouldBe(AuditusPairingCommandLine.RefusedExitCode);
+        error.ShouldContain("move");
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public async Task A_standing_connection_is_not_replaced_until_root_forgets_it(string? mark)
+    {
+        await SeedAttestedLinkAsync();
+        await OwnerMoveMark.SetAsync(mark);
+
+        (await RunAsync(KcPairingCommandLine.LinkSwitch)).ExitCode.ShouldBe(AuditusPairingCommandLine.RefusedExitCode);
+        (await AttestedAsync()).ShouldBeTrue();
+
+        (await RunAsync(KcPairingCommandLine.ForgetSameServerSwitch)).ExitCode.ShouldBe(KcPairingCommandLine.SucceededExitCode);
+
+        (await AttestedAsync()).ShouldBeFalse();
+        (await RunAsync(KcPairingCommandLine.LinkSwitch)).ExitCode.ShouldNotBe(AuditusPairingCommandLine.RefusedExitCode);
+    }
+
+    private CogiArtCommonOptions Options => _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value;
+
+    private async Task<(int ExitCode, string Error)> RunAsync(string pairingSwitch)
+    {
+        using var error = new StringWriter();
+        var exitCode = await AuditusPairingCommandLine.RunAsync(
+            _factory.Services, [pairingSwitch], new StringReader("not a code"), TextWriter.Null, error);
+        return (exitCode, error.ToString());
+    }
+
+    private async Task SeedAttestedLinkAsync()
+    {
+        await HouseSignInRows.SeedAsync(
+            Guid.NewGuid(), DateTime.UtcNow, _factory.Services.GetRequiredService<AppLinkSecretProtector>());
+        await using var context = TestDatabase.CreateContext();
+        await context.Set<AppLinkSource>().ExecuteUpdateAsync(
+            setters => setters.SetProperty(source => source.SameServerLinkId, source => source.LinkId));
+    }
+
+    private static async Task<bool> AttestedAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var source = await context.Set<AppLinkSource>().AsNoTracking().SingleAsync();
+        return source.SameServerLinkId == source.LinkId;
+    }
+}
