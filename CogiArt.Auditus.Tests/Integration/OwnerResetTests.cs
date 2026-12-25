@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Mcp;
@@ -80,6 +81,30 @@ public class OwnerResetTests
         var signOff = await check.Set<SignInPendingSignOff>().AsNoTracking().SingleAsync();
         (signOff.LinkId, signOff.AttemptId, signOff.Kind, signOff.ProtectedReference, signOff.CreatedUtc)
             .ShouldBe((row.LinkId, row.AttemptId, row.Kind, row.ProtectedReference, Now));
+    }
+
+    [TestCase(null)]
+    [TestCase(OwnDoorMarks.AtHouse)]
+    public async Task The_reset_ends_the_emergency_links_and_keeps_the_connection_to_the_other_app(string? mark)
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        if (mark is not null)
+        {
+            await MarkAsync(mark);
+        }
+
+        await EmergencyLinkSeed.SeedAsync(Now.AddMinutes(-1));
+        await using var context = TestDatabase.CreateContext();
+        await HouseSignInRows.SeedAsync((await context.OwnerSessions.AsNoTracking().SingleAsync()).Id, Now);
+        var connection = await context.Set<AppLinkSource>().AsNoTracking().SingleAsync();
+
+        await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None);
+
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Now);
+        await using var check = TestDatabase.CreateContext();
+        var kept = await check.Set<AppLinkSource>().AsNoTracking().SingleAsync();
+        (kept.LinkId, kept.State, kept.SourceAddress, kept.ProtectedToken, kept.ProtectedLinkKey).ShouldBe(
+            (connection.LinkId, AppLinkLinkState.Active, connection.SourceAddress, connection.ProtectedToken, connection.ProtectedLinkKey));
     }
 
     [Test]

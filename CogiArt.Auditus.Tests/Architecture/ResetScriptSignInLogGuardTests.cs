@@ -82,6 +82,19 @@ public class ResetScriptSignInLogGuardTests
     }
 
     [Test]
+    public void Both_resets_end_the_emergency_links_and_leave_the_connection_to_the_other_app()
+    {
+        var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
+        var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
+
+        script.ShouldContain("UPDATE emergency_link SET invalidated_utc = now() WHERE invalidated_utc IS NULL; ");
+        source.ShouldContain("context.EndEmergencyLinksAsync(occurredUtc, cancellationToken)");
+        script.ShouldNotContain("app_link_source");
+        source.ShouldNotContain("app_link_source");
+        source.ShouldNotContain("AppLinkSource");
+    }
+
+    [Test]
     public void Both_resets_refuse_a_mark_other_than_the_house()
     {
         var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));

@@ -5,7 +5,9 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Auditus.Tests.Api;
 using CogiArt.Common.Api.AppLink.SignIn.Emergency;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -471,6 +473,26 @@ public class OwnerSessionRepositoryTests
         }
 
         (await AddDerivedAsync(NewDerivedSession(Now), await ReadVersionAsync(), OwnerSessionDefaults.MaxActive)).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task Signing_out_everywhere_ends_derived_sessions_and_the_emergency_links_without_a_sign_off()
+    {
+        var version = await ReadVersionAsync();
+        var derived = NewDerivedSession(Now);
+        (await AddDerivedAsync(derived, version, OwnerSessionDefaults.MaxActive)).ShouldBeTrue();
+        await HouseSignInRows.SeedAsync(derived.Id, Now);
+        await EmergencyLinkSeed.SeedAsync(Now.AddMinutes(-1));
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerSessionRepository(context).RevokeAllAsync(Now, CancellationToken.None);
+        }
+
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Now);
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync(session => session.RevokedUtc == null)).ShouldBe(0);
+        (await check.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(0);
     }
 
     [Test]

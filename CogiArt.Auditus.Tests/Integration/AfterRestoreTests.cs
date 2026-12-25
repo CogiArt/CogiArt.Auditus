@@ -7,6 +7,8 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Api;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +73,29 @@ public class AfterRestoreTests
         (await check.OwnerPasskeys.Select(passkey => passkey.Label).ToListAsync()).ShouldBe(["finished"]);
         (await check.OwnerRecoveryCodes.CountAsync()).ShouldBe(1);
         (await ActingSession.VersionAsync()).ShouldBe(version + 1);
+    }
+
+    [Test]
+    public async Task Nothing_of_the_shared_sign_in_from_the_backup_holds_again()
+    {
+        await SeedAsync();
+        await EmergencyLinkSeed.SeedAsync(Now.AddMinutes(-1));
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await HouseSignInRows.SeedAsync((await context.OwnerSessions.AsNoTracking().SingleAsync()).Id, Now);
+            await context.Set<AppLinkSource>().ExecuteUpdateAsync(
+                setters => setters.SetProperty(source => source.SameServerLinkId, source => source.LinkId));
+
+            await new AfterRestoreCleanup(context).EndAsync(Now, CancellationToken.None);
+        }
+
+        await EmergencyLinkSeed.ShouldAllBeEndedAsync(Now);
+        await using var check = TestDatabase.CreateContext();
+        (await check.Set<SignInDerivedSession>().CountAsync()).ShouldBe(0);
+        (await check.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(0);
+        var connection = await check.Set<AppLinkSource>().AsNoTracking().SingleAsync();
+        connection.State.ShouldBe(AppLinkLinkState.Active);
+        connection.SameServerLinkId.ShouldBeNull();
     }
 
     [Test]
