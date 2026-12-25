@@ -27,14 +27,13 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// guard's address ranges; the MCP area's own client address file no longer imports it) and may use no socket type of it (<see cref="SocketTypeTokens"/>).
 /// Pin 4f18a42 added the AppLink area. Its linked side is the only part that calls out (the link exchange and the pull from the source
 /// app; one named client without redirects, proxy, cookies or client logs). Auditus switches on <c>AppLink.SourceEnabled</c> only, which
-/// calls nothing out, and never <c>AppLink.LinkedEnabled</c>, so the library registers no client; switching the linked side on needs a new decision here.
-/// Pin 0674c97 added the shared sign-in. Its linked side calls the source app; Auditus registers neither side of it, so it is dormant
-/// code here, listed for the same reason; switching it on needs a new decision.
-/// Pin a104c33 added the sign-in-only side. Its registration names the HTTP client only to register it; Auditus never sets
-/// <c>AppLink.SignInOnlyEnabled</c>, so nothing is registered.
+/// calls nothing out, and never <c>AppLink.LinkedEnabled</c>; switching the linked side on needs a new decision here.
+/// Pin 0674c97 added the shared sign-in, whose linked side calls the source app, and pin a104c33 the side for an app that takes only the
+/// sign-in. Auditus switches that one on (<c>AppLink.SignInOnlyEnabled</c>, decided 2026-12-25): it registers the two clients of the
+/// linked side (without redirects, proxy, cookies or client logs), and without a connection to such an app neither calls anything.
 /// The pin of 2026-12-25 added two senders to the linked side of the AppLink area: a handler that lets a call to the source leave only by
 /// https in the server mode, and the connect rule of the calls that must stay on this machine (it dials, so it is no
-/// <see cref="AddressFamilyOnly"/> file). Only the linked and the sign-in-only side register them; Auditus switches neither on.
+/// <see cref="AddressFamilyOnly"/> file). In Auditus the sign-in-only side registers them.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests

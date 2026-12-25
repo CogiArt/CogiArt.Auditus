@@ -1,0 +1,167 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using System.Net;
+using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace CogiArt.Auditus.Tests.Api;
+
+/// <summary>
+/// The shared sign-in in the running application: every request of every session asks the library whether the session still holds, a
+/// sign-out goes to the other app, and what the library reports about "signed out everywhere" there stands in the sign-in log.
+/// </summary>
+[TestFixture]
+[NonParallelizable]
+public class SharedSignInSessionsApiTests
+{
+    private const string SignedInPath = "/api/session/pending-changes";
+    private const string LogoutPath = "/api/session/logout";
+
+    private AuditusApiFactory _factory = null!;
+    private HttpClient _client = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        await TestDatabase.ResetAsync();
+        await TestDatabase.EndSessionsAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        _factory = new AuditusApiFactory();
+        _client = await _factory.CreateSignedInClientAsync();
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        await TestDatabase.RemoveOwnerAsync();
+        await TestDatabase.ResetAsync();
+    }
+
+    [Test]
+    public async Task A_derived_session_holds_while_its_sign_in_is_known()
+    {
+        await HouseSignInRows.SeedAsync(await MakeDerivedAsync(), DateTime.UtcNow);
+
+        (await StatusAsync()).ShouldBe(HttpStatusCode.OK);
+        (await IsRevokedAsync()).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_derived_session_without_a_known_sign_in_ends_with_its_next_request()
+    {
+        await MakeDerivedAsync();
+
+        (await StatusAsync()).ShouldBe(HttpStatusCode.Unauthorized);
+        (await IsRevokedAsync()).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task An_ended_connection_ends_the_derived_session()
+    {
+        await HouseSignInRows.SeedAsync(await MakeDerivedAsync(), DateTime.UtcNow, state: AppLinkLinkState.Revoked);
+
+        (await StatusAsync()).ShouldBe(HttpStatusCode.Unauthorized);
+        (await IsRevokedAsync()).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task An_ended_connection_leaves_an_own_session()
+    {
+        await HouseSignInRows.SeedAsync(Guid.NewGuid(), DateTime.UtcNow, state: AppLinkLinkState.Revoked);
+
+        (await StatusAsync()).ShouldBe(HttpStatusCode.OK);
+        (await IsRevokedAsync()).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_sign_out_of_a_derived_session_waits_for_the_other_app_while_it_is_unreachable()
+    {
+        await HouseSignInRows.SeedAsync(
+            await MakeDerivedAsync(), DateTime.UtcNow, _factory.Services.GetRequiredService<AppLinkSecretProtector>());
+
+        (await _client.PostAsync(LogoutPath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await IsRevokedAsync()).ShouldBeTrue();
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_sign_out_without_a_session_is_answered_as_before()
+    {
+        using var client = _factory.CreateGuardedClient();
+
+        (await client.PostAsync(LogoutPath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task Signed_out_everywhere_at_the_other_app_ends_the_own_session_and_is_an_alert()
+    {
+        await WithSessionsAsync(sessions => sessions.EndOwnOpenedUntilAsync(DateTime.UtcNow));
+
+        (await IsRevokedAsync()).ShouldBeTrue();
+        await LastEventShouldAlertAsync(SignInEventKind.SignOutEverywhere);
+    }
+
+    [Test]
+    public async Task Own_sessions_that_stayed_open_are_an_alert()
+    {
+        await WithSessionsAsync(sessions => sessions.OwnSessionsKeptAsync(DateTime.UtcNow));
+
+        (await IsRevokedAsync()).ShouldBeFalse();
+        await LastEventShouldAlertAsync(SignInEventKind.OwnSessionsKept);
+    }
+
+    [TestCase(null, false)]
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task The_owner_comes_from_the_other_app_only_after_the_move(string? mark, bool expected)
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, mark));
+        }
+
+        await WithSessionsAsync(async sessions => (await sessions.OwnerComesFromHouseAsync(CancellationToken.None)).ShouldBe(expected));
+    }
+
+    private async Task WithSessionsAsync(Func<ISignInAppSessions, Task> action)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<ISignInAppSessions>());
+    }
+
+    private async Task<HttpStatusCode> StatusAsync() => (await _client.GetAsync(SignedInPath)).StatusCode;
+
+    private static async Task<Guid> MakeDerivedAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.AuthMethod, OwnerAuthMethod.House));
+        return await context.OwnerSessions.Select(session => session.Id).SingleAsync();
+    }
+
+    private static async Task<bool> IsRevokedAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return (await context.OwnerSessions.AsNoTracking().SingleAsync()).RevokedUtc is not null;
+    }
+
+    private static async Task LastEventShouldAlertAsync(SignInEventKind kind)
+    {
+        await using var context = TestDatabase.CreateContext();
+        var row = await context.SignInEvents.AsNoTracking().SingleAsync(entry => entry.Kind == kind);
+        row.Method.ShouldBe(OwnerAuthMethod.House);
+        row.SessionId.ShouldBeNull();
+        SecurityAlertTriggers.IsAlert(row.Kind, row.Outcome).ShouldBeTrue();
+    }
+}

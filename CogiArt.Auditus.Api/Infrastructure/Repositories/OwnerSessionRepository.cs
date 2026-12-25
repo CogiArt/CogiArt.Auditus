@@ -112,9 +112,23 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
     public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
         await EndAsync(session => session.Id == id, revokedUtc, cancellationToken) == 1;
 
+    public Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken) =>
+        context.OwnerSessions.Where(OwnerSession.ActiveAt(nowUtc)).AnyAsync(session => session.Id == id, cancellationToken);
+
+    public async Task<bool> RevokeDerivedAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
+        await EndAsync(session => session.Id == id && session.AuthMethod == OwnerAuthMethod.House, revokedUtc, cancellationToken) == 1;
+
     public Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
         EndAsync(
             session => session.AuthMethod == OwnerAuthMethod.House
+                && session.CreatedUtc <= untilUtc
+                && !context.Set<EmergencyLink>().Any(link => link.SessionId == session.Id),
+            endedUtc,
+            cancellationToken);
+
+    public Task<int> EndOwnOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
+        EndAsync(
+            session => session.AuthMethod != OwnerAuthMethod.House
                 && session.CreatedUtc <= untilUtc
                 && !context.Set<EmergencyLink>().Any(link => link.SessionId == session.Id),
             endedUtc,

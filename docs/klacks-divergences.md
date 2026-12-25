@@ -569,6 +569,14 @@ review: a sign-in reset marks every connected app revoked (in the same statement
 every change that raises the credential version delete only a waiting code, connected apps stay until the owner disconnects them. A newly
 connected app is an alert that is not folded into a summary.
 
+### Shared sign-in: Auditus takes the sign-in and keeps its own sessions (2026-12-25)
+
+Auditus switches on `AppLink.SignInOnlyEnabled` and implements `ISignInAppSessions` over `owner_session`
+(`AuditusSignInAppSessions`): the owner's stamp is `credential_version`, a derived session has the method `House`. It takes no proof of
+the owner from the other app and gives no emergency link. The switch is on in every installation, because the library requires switch and
+tables to agree; an installation in a local network maps no route. "Sign out everywhere" at the other app leaves `credential_version`
+as it is: that number belongs to the credentials here, and a sign-in that is under way stays valid.
+
 ### Pin 4f1569ebd37c719a6d326ae8b3a5204495998be6: the bar hands text over to the other apps (2026-12-23)
 
 The pin moved from 4f18a42 to 4f1569e. Auditus joins the automatic role switch of the bar (shell contract 2) as the third app, in `/bar`

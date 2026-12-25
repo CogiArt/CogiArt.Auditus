@@ -186,7 +186,7 @@ caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
 
 **Derived sessions** (opened by a sign-in at another app) mean nothing to a release that does not know them; it would take them for
-ordinary ones. A release that knows them has the line `derived-sessions 1` in `RELEASE`; no release has it yet. Before
+ordinary ones. A release that knows them has the line `derived-sessions 1` in `RELEASE`. Before
 `auditus-install-release` switches from such a release to one without the line (`--rollback`, the switch back after a failed check, an
 older archive), it stops `auditus-api` and ends them in the database. When the database refuses, nothing is switched and `auditus-api`
 stays stopped: repair the database and run the command again. The script on the server must be renewed (see "One server script at a

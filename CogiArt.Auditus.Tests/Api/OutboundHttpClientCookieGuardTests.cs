@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.Llm.Clients;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Infrastructure.ChannelPlugins;
@@ -58,6 +59,8 @@ public class OutboundHttpClientCookieGuardTests
         TelegramBotApiContract.HttpClientName,
         CommonSpeechHttpClients.LocalStt,
         CommonSpeechHttpClients.LocalCleanup,
+        AppLinkHttpClientNames.Source,
+        AppLinkHttpClientNames.SourceOfThisServer,
     ];
 
     private string _folder = null!;

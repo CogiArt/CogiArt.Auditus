@@ -521,6 +521,42 @@ public class OwnerSessionRepositoryTests
     }
 
     [Test]
+    public async Task Ending_the_own_sessions_up_to_a_moment_leaves_derived_ones_emergency_ones_and_those_opened_later()
+    {
+        var earlier = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-3));
+        var passkey = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2));
+        passkey.AuthMethod = OwnerAuthMethod.Passkey;
+        var emergency = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-3));
+        var derived = NewDerivedSession(Now.AddMinutes(-3));
+        var later = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-1));
+        await InsertAsync(earlier, passkey, emergency, derived, later);
+        await InsertEmergencyLinkAsync(emergency.Id);
+        var version = await ReadVersionAsync();
+
+        await using var context = TestDatabase.CreateContext();
+        (await new OwnerSessionRepository(context).EndOwnOpenedUntilAsync(Now.AddMinutes(-2), Now, CancellationToken.None)).ShouldBe(2);
+
+        (await RevokedAsync()).ShouldBe([earlier.Id, passkey.Id], ignoreOrder: true);
+        (await ReadVersionAsync()).ShouldBe(version);
+    }
+
+    [Test]
+    public async Task Revoking_a_derived_session_never_takes_an_own_one()
+    {
+        var own = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2));
+        var derived = NewDerivedSession(Now.AddMinutes(-2));
+        await InsertAsync(own, derived);
+        await using var context = TestDatabase.CreateContext();
+        var repository = new OwnerSessionRepository(context);
+
+        (await repository.RevokeDerivedAsync(own.Id, Now, CancellationToken.None)).ShouldBeFalse();
+        (await repository.RevokeDerivedAsync(derived.Id, Now, CancellationToken.None)).ShouldBeTrue();
+
+        (await repository.IsActiveAsync(own.Id, Now, CancellationToken.None)).ShouldBeTrue();
+        (await repository.IsActiveAsync(derived.Id, Now, CancellationToken.None)).ShouldBeFalse();
+    }
+
+    [Test]
     public async Task Ending_the_derived_sessions_leaves_the_session_of_an_emergency_link()
     {
         var derived = NewDerivedSession(Now.AddMinutes(-2));

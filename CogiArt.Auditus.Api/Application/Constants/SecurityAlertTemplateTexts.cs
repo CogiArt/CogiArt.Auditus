@@ -64,6 +64,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "Bei Auditus wurde die Liste der freigegebenen privaten Ziele geändert; sie bestimmt, mit welchen Adressen in einem privaten Netz sich Auditus verbindet",
                     [SignInEventKind.ChannelPluginsChanged] = "Bei Auditus wurde ein Kanal-Plugin installiert, aktualisiert, ein- oder ausgeschaltet oder entfernt; ein Plugin liest die Nachrichten seines Kanals",
                     [SignInEventKind.AppConnected] = "Mit Auditus wurde eine App verbunden; sie holt ab jetzt deine KI-Anbieter samt Schlüsseln",
+                    [SignInEventKind.OwnSessionsKept] = "Du hast dich in der App, über die du dich bei Auditus anmeldest, erneut überall abgemeldet; die Geräte, die direkt bei Auditus angemeldet sind, bleiben diesmal angemeldet",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Sicherheitsereignis bei Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -95,6 +96,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "Nicht du? Prüfe in den Einstellungen, Bereich «Konten», die Karte «Freigegebene private Ziele», entferne unbekannte Einträge und ändere das Passwort.",
                     [SignInEventKind.ChannelPluginsChanged] = "Nicht du? Prüfe in den Einstellungen die Karte «Kanal-Plugins», schalte unbekannte Plugins aus oder entferne sie und ändere das Passwort.",
                     [SignInEventKind.AppConnected] = "Nicht du? Trenne die App in den Einstellungen, Bereich «KI», Karte «Verbundene Apps», ersetze die Schlüssel bei deinen Anbietern und ändere das Passwort.",
+                    [SignInEventKind.OwnSessionsKept] = "Auditus meldet diese Geräte höchstens einmal in 24 Stunden so ab. Sollen auch sie abgemeldet werden, melde in Auditus unter «Profil», «Angemeldete Geräte» überall ab. Nicht du? Ändere das Passwort jener App.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Jemand probiert Passwörter aus. Details unter «Profil», «Sicherheit: Anmeldungen».",
                 RecoveryLockAdvice: "Jemand kennt dein Passwort und hat falsche Wiederherstellungscodes probiert. Ändere sofort dein Passwort unter «Profil».",
@@ -138,6 +140,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "The list of approved private destinations was changed in Auditus; it decides which addresses in a private network Auditus connects to",
                     [SignInEventKind.ChannelPluginsChanged] = "A channel plugin was installed, updated, switched on or off, or removed in Auditus; a plugin reads the messages of its channel",
                     [SignInEventKind.AppConnected] = "An app was connected to Auditus; from now on it pulls your AI providers with their keys",
+                    [SignInEventKind.OwnSessionsKept] = "You signed out everywhere again in the app you sign in to Auditus with; the devices signed in directly at Auditus stay signed in this time",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Security event at Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -169,6 +172,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "Not you? Check the card \"Approved private destinations\" in the settings, section \"Accounts\", remove unknown entries and change the password.",
                     [SignInEventKind.ChannelPluginsChanged] = "Not you? Check the card \"Channel plugins\" in the settings, switch off or remove unknown plugins and change the password.",
                     [SignInEventKind.AppConnected] = "Not you? Disconnect the app in the settings, section \"AI\", card \"Connected apps\", replace the keys at your providers and change the password.",
+                    [SignInEventKind.OwnSessionsKept] = "Auditus signs these devices out this way at most once in 24 hours. To sign them out too, sign out everywhere in Auditus under \"Profile\", \"Signed-in devices\". Not you? Change the password of that app.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Somebody is trying passwords. Details in \"Profile\", \"Security: sign-ins\".",
                 RecoveryLockAdvice: "Somebody knows your password and tried wrong recovery codes. Change your password at once in \"Profile\".",
@@ -212,6 +216,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "La liste des destinations privées approuvées a été modifiée dans Auditus ; elle détermine à quelles adresses d'un réseau privé Auditus se connecte",
                     [SignInEventKind.ChannelPluginsChanged] = "Un plugin de canal a été installé, mis à jour, activé, désactivé ou supprimé dans Auditus ; un plugin lit les messages de son canal",
                     [SignInEventKind.AppConnected] = "Une application a été connectée à Auditus ; elle récupère désormais vos fournisseurs d'IA avec leurs clés",
+                    [SignInEventKind.OwnSessionsKept] = "Vous vous êtes de nouveau déconnecté partout dans l'application par laquelle vous vous connectez à Auditus ; les appareils connectés directement à Auditus restent cette fois connectés",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Événement de sécurité chez Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -243,6 +248,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "Ce n'est pas vous ? Vérifiez la carte « Destinations privées approuvées » dans les paramètres, section « Comptes », supprimez les entrées inconnues et changez le mot de passe.",
                     [SignInEventKind.ChannelPluginsChanged] = "Ce n'est pas vous ? Vérifiez la carte « Plugins de canal » dans les paramètres, désactivez ou supprimez les plugins inconnus et changez le mot de passe.",
                     [SignInEventKind.AppConnected] = "Ce n'est pas vous ? Déconnectez l'application dans les paramètres, section « IA », carte « Applications connectées », remplacez les clés chez vos fournisseurs et changez le mot de passe.",
+                    [SignInEventKind.OwnSessionsKept] = "Auditus déconnecte ainsi ces appareils au plus une fois en 24 heures. Pour les déconnecter aussi, déconnectez-vous partout dans Auditus sous « Profil », « Appareils connectés ». Ce n'est pas vous ? Changez le mot de passe de cette application.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Quelqu'un essaie des mots de passe. Détails dans « Profil », « Sécurité : connexions ».",
                 RecoveryLockAdvice: "Quelqu'un connaît votre mot de passe et a essayé de faux codes de récupération. Changez tout de suite votre mot de passe dans « Profil ».",
@@ -286,6 +292,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "In Auditus è stato cambiato l'elenco delle destinazioni private approvate; decide a quali indirizzi di una rete privata Auditus si collega",
                     [SignInEventKind.ChannelPluginsChanged] = "In Auditus è stato installato, aggiornato, attivato, disattivato o rimosso un plugin di canale; un plugin legge i messaggi del suo canale",
                     [SignInEventKind.AppConnected] = "Un'app è stata collegata ad Auditus; da ora preleva i tuoi fornitori di IA con le loro chiavi",
+                    [SignInEventKind.OwnSessionsKept] = "Ti sei di nuovo disconnesso ovunque nell'app con cui accedi ad Auditus; i dispositivi connessi direttamente ad Auditus questa volta restano connessi",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Evento di sicurezza in Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -317,6 +324,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.PrivateDestinationsChanged] = "Non sei tu? Controlla la scheda «Destinazioni private approvate» nelle impostazioni, sezione «Account», rimuovi le voci sconosciute e cambia la password.",
                     [SignInEventKind.ChannelPluginsChanged] = "Non sei tu? Controlla la scheda «Plugin di canale» nelle impostazioni, disattiva o rimuovi i plugin sconosciuti e cambia la password.",
                     [SignInEventKind.AppConnected] = "Non sei tu? Scollega l'app nelle impostazioni, sezione «IA», scheda «App collegate», sostituisci le chiavi presso i tuoi fornitori e cambia la password.",
+                    [SignInEventKind.OwnSessionsKept] = "Auditus disconnette così questi dispositivi al massimo una volta in 24 ore. Per disconnettere anche loro, disconnettiti ovunque in Auditus in «Profilo», «Dispositivi connessi». Non sei tu? Cambia la password di quell'app.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Qualcuno sta provando delle password. Dettagli in «Profilo», «Sicurezza: accessi».",
                 RecoveryLockAdvice: "Qualcuno conosce la tua password e ha provato codici di recupero sbagliati. Cambia subito la password in «Profilo».",

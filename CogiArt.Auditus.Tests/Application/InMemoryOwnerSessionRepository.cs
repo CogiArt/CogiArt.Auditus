@@ -113,6 +113,15 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
     public Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
         Task.FromResult(End(row => row.AuthMethod == OwnerAuthMethod.House && row.CreatedUtc <= untilUtc, endedUtc));
 
+    public Task<int> EndOwnOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(End(row => row.AuthMethod != OwnerAuthMethod.House && row.CreatedUtc <= untilUtc, endedUtc));
+
+    public Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(Rows.Any(row => row.Id == id && row.IsActiveAt(nowUtc)));
+
+    public Task<bool> RevokeDerivedAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(End(row => row.Id == id && row.AuthMethod == OwnerAuthMethod.House, revokedUtc) == 1);
+
     private int End(Func<OwnerSession, bool> which, DateTime endedUtc)
     {
         var ended = Rows.Where(row => row.IsActiveAt(endedUtc) && which(row)).ToList();

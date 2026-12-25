@@ -27,6 +27,7 @@ export const SIGN_IN_EVENT_KIND_KEYS: Readonly<Record<string, string>> = {
   PrivateDestinationsChanged: 'profile.sign-ins.kind.private-destinations-changed',
   ChannelPluginsChanged: 'profile.sign-ins.kind.channel-plugins-changed',
   AppConnected: 'profile.sign-ins.kind.app-connected',
+  OwnSessionsKept: 'profile.sign-ins.kind.own-sessions-kept',
   PendingChangesCancelled: 'profile.sign-ins.kind.pending-changes-cancelled',
 };
 

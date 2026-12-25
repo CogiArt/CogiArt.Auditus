@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Speech.Install;
 using CogiArt.Common.Api.Speech.Status;
@@ -89,6 +90,7 @@ internal sealed class AuditusApiFactory(
     private const string LoginPath = "/api/session/login";
     private const string SignedInState = "SignedIn";
     private const string SetupRequiredState = "SetupRequired";
+    private const string SignInHouseUnreachableInTests = "The app that handles the sign-in is never reached from a test.";
     private const string SlackUnreachableInTests = "Slack is never reached from a test.";
     private const string MastodonUnreachableInTests = "A Mastodon instance is never reached from a test.";
     private const string HackerNewsUnreachableInTests = "Hacker News is never reached from a test.";
@@ -331,6 +333,10 @@ internal sealed class AuditusApiFactory(
                 .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SpeechUnreachableInTests)));
         }
 
+        services.AddHttpClient(AppLinkHttpClientNames.Source)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SignInHouseUnreachableInTests)));
+        services.AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer)
+            .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(SignInHouseUnreachableInTests)));
         services.AddHttpClient(TelegramBotApiContract.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new ThrowingHttpMessageHandler(new HttpRequestException(BotUnreachableInTests)));
     }

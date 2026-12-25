@@ -118,7 +118,10 @@ public class OwnDoorApiTests
         using var client = await SignInAsync();
         await using (var context = TestDatabase.CreateContext())
         {
+            var signedIn = await context.OwnerSessions
+                .Where(session => session.AuthMethod == OwnerAuthMethod.PasswordTotp).Select(session => session.Id).SingleAsync();
             await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.AuthMethod, OwnerAuthMethod.House));
+            await HouseSignInRows.SeedAsync(signedIn, _time.GetUtcNow().UtcDateTime);
         }
 
         var refusals = Refusals(CurrentCode());

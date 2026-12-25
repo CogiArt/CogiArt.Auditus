@@ -41,6 +41,7 @@ public class AuditusAppLinkSetupTests
         AuditusAppLinkSetup.Apply(options, new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
 
         options.SourceEnabled.ShouldBeTrue();
+        options.SignInOnlyEnabled.ShouldBeTrue();
         options.LinkedEnabled.ShouldBeFalse();
         return AppLinkAddressRule.Normalize(options.SourceAddress).ShouldNotBeNull();
     }

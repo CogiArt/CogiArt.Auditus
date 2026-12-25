@@ -2157,6 +2157,7 @@
   "profile.sign-ins.kind.locks-lifted": "Locks lifted",
   "profile.sign-ins.kind.notification-recipient-changed": "Notification recipient replaced",
   "profile.sign-ins.kind.notification-recipient-removed": "Notification recipient removed",
+  "profile.sign-ins.kind.own-sessions-kept": "Direct sign-ins kept",
   "profile.sign-ins.kind.passkey-added": "Passkey added",
   "profile.sign-ins.kind.passkey-removed": "Passkey removed",
   "profile.sign-ins.kind.password-change": "Password change",

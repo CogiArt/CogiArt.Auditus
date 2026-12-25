@@ -3,6 +3,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm;
@@ -34,7 +36,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// test host takes the installer out, so no test reaches a speech service); since the MCP move the MCP area too, with its three hosted
 /// services (job stop, token cleanup, tool check); the hosting area its start check, which in Auditus' local mode with every local step switched off refuses nothing (<c>CogiArtCommonHostingAdoptionTests</c>),
 /// the publisher of the instance secret, which has nothing to do because Auditus maps no instance proof, and the state file of an app on
-/// the owner's computer, which does nothing because Auditus sets no <c>LocalApp.Name</c>.
+/// the owner's computer, which does nothing because Auditus sets no <c>LocalApp.Name</c>; the shared sign-in its two clients to the other
+/// app and the service that delivers what that app did not take yet.
 /// </summary>
 [TestFixture]
 public class CogiArtCommonAdoptionTests
@@ -116,14 +119,14 @@ public class CogiArtCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_its_local_app_state_and_the_three_of_the_mcp_area()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_its_local_app_state_the_three_of_the_mcp_area_and_the_delivery_of_the_shared_sign_in()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(CogiArtCommonOptions).Assembly)
             .Select(service => service.GetType().Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(KcHostingStartCheckService), InstanceSecretPublisherService,
-                    LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService],
+                    LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService, nameof(SignInDeliveryService)],
                 ignoreOrder: true);
     }
 
@@ -139,7 +142,7 @@ public class CogiArtCommonAdoptionTests
     }
 
     [Test]
-    public void The_library_registers_only_the_two_speech_clients_its_installer_the_mcp_area_and_no_llm_service()
+    public void The_library_registers_only_the_speech_and_sign_in_clients_its_installer_the_mcp_area_and_no_llm_service()
     {
         var services = new ServiceCollection().AddAuditusCogiArtCommon(new ConfigurationBuilder().Build());
         var llmArea = typeof(KcLlmOptions).Namespace!;
@@ -150,7 +153,9 @@ public class CogiArtCommonAdoptionTests
             .Select(options => options.Name)
             .Distinct()
             .Order(StringComparer.Ordinal)
-            .ShouldBe([SpeechClientNames.LocalCleanup, SpeechClientNames.LocalStt]);
+            .ShouldBe(
+                [AppLinkHttpClientNames.Source, AppLinkHttpClientNames.SourceOfThisServer, SpeechClientNames.LocalCleanup, SpeechClientNames.LocalStt],
+                ignoreOrder: true);
         services.Where(descriptor => descriptor.ServiceType == typeof(IHostedService))
             .Select(descriptor => descriptor.ImplementationType)
             .OfType<Type>()
@@ -158,7 +163,7 @@ public class CogiArtCommonAdoptionTests
             .Select(type => type.Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(SpeechModelInstallService), nameof(KcHostingStartCheckService),
-                    LocalAppStateService, McpJobStopService, McpToolCheckService],
+                    LocalAppStateService, McpJobStopService, McpToolCheckService, nameof(SignInDeliveryService)],
                 ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))

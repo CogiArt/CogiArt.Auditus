@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Tests.Architecture;
 [TestFixture]
 public sealed class UnrestrictedRouteGuardTests
 {
-    private const string Anonymous = "anonymous: needs no session at all (sign-in, set-up, cancel with the app code, the exchange of a link code)";
+    private const string Anonymous = "anonymous: needs no session at all (sign-in, set-up, cancel with the app code, the exchange of a link code, the shared sign-in)";
     private const string AnnounceGate = "the change waits 48 hours on the recovery way (announce gate in the handler)";
     private const string StepUp = "confirms the own session only; restricted sessions stay restricted";
     private const string AssistantActions =
@@ -41,6 +41,9 @@ public sealed class UnrestrictedRouteGuardTests
         "switching spoken replies off is allowed to a restricted session; switching them on is refused by an endpoint filter";
     private const string NothingToAgree =
         "consent to a cloud speech service; only a linked app keeps consents, so in Auditus nothing ever waits or can be taken back";
+
+    private const string NoEmergencyLink =
+        "confirms the notice of a used emergency link; Auditus gives none, so the library's endpoint filter refuses every session (403)";
 
     private static readonly Dictionary<string, string> AllowList = new(StringComparer.Ordinal)
     {
@@ -84,6 +87,11 @@ public sealed class UnrestrictedRouteGuardTests
         ["POST api/assistant/actions/log/{logId:guid}/undo"] = AssistantActions,
         ["POST api/vault/device/pair"] = Anonymous,
         ["POST api/app-link/exchange"] = Anonymous,
+        ["POST api/app-link/sign-in/start"] = Anonymous,
+        ["POST api/app-link/sign-in/finish"] = Anonymous,
+        ["POST api/app-link/sign-in/fresh/start"] = Anonymous,
+        ["POST api/app-link/sign-in/once"] = Anonymous,
+        ["POST api/app-link/sign-in/once/notices/{id:guid}/seen"] = NoEmergencyLink,
         ["DELETE api/app-link/link"] = LinkToken,
         ["PUT api/vault/device/vault/key"] = DeviceToken,
         ["POST api/vault/device/entries"] = DeviceToken,

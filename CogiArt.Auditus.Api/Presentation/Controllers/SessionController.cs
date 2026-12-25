@@ -11,6 +11,7 @@ using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -48,10 +49,12 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// </summary>
 /// <param name="mediator">Dispatches the commands and the query</param>
 /// <param name="deployment">The section <c>Auditus:Deployment</c>, for the answer of the setup when an owner exists</param>
+/// <param name="keeper">Takes the sign-out of a derived session to the app it comes from, and drops a sign-in still under way there</param>
 [ApiController]
 [RequestSizeLimit(SessionRequestLimits.MaxBodyBytes)]
 [Route("api/session")]
-public sealed class SessionController(IMediator mediator, IOptions<DeploymentOptions> deployment) : ControllerBase
+public sealed class SessionController(
+    IMediator mediator, IOptions<DeploymentOptions> deployment, SignInSessionKeeper keeper) : ControllerBase
 {
     private const string CurrentCodeField = nameof(CurrentTotpCodeInput.CurrentCode);
 
@@ -184,7 +187,9 @@ public sealed class SessionController(IMediator mediator, IOptions<DeploymentOpt
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
-        if (OwnerSessionFeature.Of(HttpContext) is { } session)
+        var signedIn = OwnerSessionFeature.Of(HttpContext);
+        await keeper.SigningOutAsync(HttpContext, signedIn?.Id);
+        if (signedIn is { } session)
         {
             await mediator.Send(new SignOutOwnerCommand(session.Id, SignInDeviceReader.Read(HttpContext)), cancellationToken);
         }

@@ -11,7 +11,7 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <summary>
 /// Opens a derived session: the owner signed in at the app that handles the sign-in of this installation, not here. Unlike a session of
 /// <see cref="OwnerSessionIssuer"/> it is never fresh by its sign-in and counts as proved by no passkey, it ends no later than the session
-/// it comes from, and it pushes out derived sessions only. Nothing calls it yet.
+/// it comes from, and it pushes out derived sessions only.
 /// </summary>
 /// <param name="sessions">Stores the new session</param>
 /// <param name="time">The time of the sign-in</param>

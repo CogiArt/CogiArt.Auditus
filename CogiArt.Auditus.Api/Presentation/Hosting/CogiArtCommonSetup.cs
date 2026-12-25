@@ -2,6 +2,7 @@
 
 using System.Text.Json.Serialization;
 using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Core.Usage;
 using CogiArt.Common.Api.Hosting;
@@ -45,7 +46,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// come from <see cref="SpeechServiceOptions"/> (section <c>Auditus:Speech</c>) after Auditus' own rules: the speech service only over
 /// https, to this machine or to the internal service host with a key (otherwise the start fails), and the cleanup service only on a
 /// local host (otherwise there is none). The LLM area stays switched off (Auditus' own LLM code serves it until slice 4); the MCP area
-/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>), and Auditus is the source of AppLink (<see cref="AuditusAppLinkSetup"/>). The library's hosting area runs in the mode <see cref="AuditusHostingProfile"/> derives: the server mode in the
+/// is on with Auditus' tools, scopes and limits (<see cref="AuditusMcpSetup"/>), and Auditus is the source of AppLink and can take the shared sign-in (<see cref="AuditusAppLinkSetup"/>). The library's hosting area runs in the mode <see cref="AuditusHostingProfile"/> derives: the server mode in the
 /// internet mode (its host filter, forwarded headers, Origin rule, security headers and start checks run in front of Auditus' own rules,
 /// see <see cref="DeploymentSetup"/>, the request guard and the security headers), the local mode otherwise. The routes get
 /// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>; the speech endpoints with <see cref="SpeechEndpointPolicies"/>); their JSON writes enums as strings, as
@@ -81,6 +82,7 @@ public static class CogiArtCommonSetup
         services.AddScoped<ISpeechSettingsReader, SpeechSettingsReader>();
         services.AddScoped<ISharedAiProviderReader, AuditusSharedAiProviderReader>();
         services.AddScoped<IAppLinkEvents, AuditusAppLinkEvents>();
+        services.AddScoped<ISignInAppSessions, AuditusSignInAppSessions>();
         services.AddCogiArtCommon<AuditusDbContext>(options =>
         {
             options.SupportedUiLanguages = UiLanguages.All;
@@ -123,6 +125,7 @@ public static class CogiArtCommonSetup
         endpoints.MapCogiArtCommonSpeech(SpeechEndpointPolicies.Apply);
         endpoints.MapAuditusMcp();
         endpoints.MapAuditusAppLink();
+        endpoints.MapAuditusSharedSignIn();
         return endpoints;
     }
 }

@@ -73,6 +73,14 @@ public interface IOwnerSessionRepository
     /// <param name="nowUtc">The moment the expiry is checked against</param>
     Task<IReadOnlyList<OwnerSession>> ListActiveAsync(DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <param name="id">The session</param>
+    /// <param name="nowUtc">The moment the expiry is checked against</param>
+    Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken);
+
+    /// <summary>Like <see cref="RevokeAsync"/>, for a derived session only (<see cref="Domain.Enums.OwnerAuthMethod.House"/>).</summary>
+    /// <returns>False when no such active derived session exists</returns>
+    Task<bool> RevokeDerivedAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
+
     /// <summary>Revokes one session that is active at <paramref name="revokedUtc"/> and, in the same transaction under the owner row lock,
     /// deletes the waiting link codes. The credential version stays.</summary>
     /// <returns>False when no such active session exists</returns>
@@ -88,6 +96,15 @@ public interface IOwnerSessionRepository
     /// <param name="endedUtc">The moment written as the end; sessions that ran out before it are left as they are</param>
     /// <returns>The number of sessions ended</returns>
     Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The counterpart of <see cref="EndDerivedOpenedUntilAsync"/>: ends the own sessions opened up to <paramref name="untilUtc"/>, by the
+    /// same rules, and never a derived one.
+    /// </summary>
+    /// <param name="untilUtc">The last moment of opening that is ended</param>
+    /// <param name="endedUtc">The moment written as the end</param>
+    /// <returns>The number of sessions ended</returns>
+    Task<int> EndOwnOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken);
 
     /// <summary>Revokes every session that is not revoked yet and, in the same transaction, raises the credential version of the owner,
     /// so a sign-in that read the owner row before opens nothing.</summary>

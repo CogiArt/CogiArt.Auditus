@@ -12,7 +12,8 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// <c>PrivateDestinationsChanged</c> records that the list of approved private destinations of the internet mode was changed (an
 /// entry added, changed or removed). <c>ChannelPluginsChanged</c> records that a channel plugin was installed, updated, switched on or
 /// off, or removed: foreign code that reads messages. <c>AppConnected</c> records that another app connected with a link code and
-/// pulls the AI providers with their keys from then on.
+/// pulls the AI providers with their keys from then on. <c>OwnSessionsKept</c> records that the owner signed out everywhere at the app
+/// that handles the sign-in, again within a day, and the own sessions here stayed open.
 /// </summary>
 public enum SignInEventKind : short
 {
@@ -43,4 +44,5 @@ public enum SignInEventKind : short
     PrivateDestinationsChanged = 24,
     ChannelPluginsChanged = 25,
     AppConnected = 26,
+    OwnSessionsKept = 27,
 }

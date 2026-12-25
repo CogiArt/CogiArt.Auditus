@@ -5,12 +5,14 @@ using System.Text.RegularExpressions;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Presentation.Vault;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace CogiArt.Auditus.Tests.Architecture;
 
@@ -73,6 +75,7 @@ public static partial class WriteRouteScan
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddAuditusSession().AddAuditusVaultDeviceAuth();
         builder.Services.AddAuditusCogiArtCommon(builder.Configuration);
+        builder.Services.AddScoped(_ => Substitute.For<ISignInAppSessions>());
         using var app = builder.Build();
         app.MapAuditusCogiArtCommon();
         var policies = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();

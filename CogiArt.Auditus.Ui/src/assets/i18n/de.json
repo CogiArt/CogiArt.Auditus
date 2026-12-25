@@ -2157,6 +2157,7 @@
   "profile.sign-ins.kind.locks-lifted": "Sperren aufgehoben",
   "profile.sign-ins.kind.notification-recipient-changed": "Meldungsempfänger ersetzt",
   "profile.sign-ins.kind.notification-recipient-removed": "Meldungsempfänger entfernt",
+  "profile.sign-ins.kind.own-sessions-kept": "Direkte Anmeldungen blieben bestehen",
   "profile.sign-ins.kind.passkey-added": "Passkey hinzugefügt",
   "profile.sign-ins.kind.passkey-removed": "Passkey entfernt",
   "profile.sign-ins.kind.password-change": "Passwortwechsel",
