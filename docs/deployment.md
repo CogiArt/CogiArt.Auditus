@@ -194,7 +194,7 @@ Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restore
 caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
 
-**Derived sessions** (opened by a sign-in at another app) mean nothing to a release that does not know them; it would take them for
+**Derived sessions** (opened by a sign-in at another app or with an emergency link) mean nothing to a release that does not know them; it would take them for
 ordinary ones. A release that knows them has the line `derived-sessions 1` in `RELEASE`. Before
 `auditus-install-release` switches from such a release to one without the line (`--rollback`, the switch back after a failed check, an
 older archive), it stops `auditus-api` and ends them in the database. When the database refuses, nothing is switched and `auditus-api`
@@ -474,7 +474,8 @@ direction), run the `--after-restore --confirm` command shown there, remove the 
 
 When the installed release lists `pairing` in `RELEASE_COMMANDS` of its `deploy/app.conf`, the script then runs `--forget-same-server` in
 the same unit behind `/usr/local/lib/auditus/run-command.sh`: a connection to another app no longer counts as one of this server and is
-paired anew. Exit code 0 or 9 (no such side) goes on, any other undoes the restore. Without the word it is not called, because an older
+paired anew. Exit code 0 or 9 (no such side) goes on, any other undoes the restore. It
+does not migrate; `--after-restore` did that before it, so exit code 4 (database not ready) has a message of its own. Without the word it is not called, because an older
 release would start a server instead; the script says so. By hand the same command follows `--after-restore --confirm`.
 
 `--after-restore` without `--confirm` only lists what would end and changes nothing. Password, authenticator app, the other passkeys

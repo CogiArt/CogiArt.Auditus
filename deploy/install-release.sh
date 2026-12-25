@@ -17,7 +17,7 @@
 # names the command. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock): while another of them runs it refuses
 # at once and changes nothing. Then it stops commands of Auditus that an interrupted script left behind.
 # While /etc/auditus/sign-in-at-house exists it switches (also with --rollback) only to a release whose
-# deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release that knows derived sessions (opened by a sign-in at another app)
+# deploy/app.conf lists owner-mark in RELEASE_COMMANDS. A release that knows derived sessions (opened by a sign-in at another app or with an emergency link)
 # says so with a line "derived-sessions" in RELEASE. Before every switch from such a release to one without that line (--rollback, the
 # switch back after a failed check, an older archive) it stops auditus-api and ends the derived sessions in the database, because the
 # other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped.
@@ -167,14 +167,14 @@ refuse_unmarked() {
 
 knows_derived_sessions() { grep -q "^$derived_sessions_line " "$1/RELEASE" 2>/dev/null; }
 
-# The number is the stored value of the sign-in method of a derived session. A database without the table or a column has none.
+# The numbers are the stored values of the sign-in methods of a derived session and of one opened with an emergency link. A database without the table or a column has none.
 derived_sessions_sql() {
   cat <<'SQL'
 DO $$
 BEGIN
   IF (SELECT count(*) FROM pg_attribute
       WHERE attrelid = to_regclass('public.owner_session') AND attname IN ('auth_method', 'revoked_utc') AND NOT attisdropped) = 2 THEN
-    UPDATE public.owner_session SET revoked_utc = now() WHERE auth_method = 4 AND revoked_utc IS NULL;
+    UPDATE public.owner_session SET revoked_utc = now() WHERE auth_method IN (4, 5) AND revoked_utc IS NULL;
   END IF;
 END
 $$;

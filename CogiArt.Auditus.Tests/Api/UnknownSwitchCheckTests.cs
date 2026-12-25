@@ -25,7 +25,7 @@ public class UnknownSwitchCheckTests
 
     [TestCase("--Logging:LogLevel:Microsoft.EntityFrameworkCore=Warning")]
     [TestCase("--Logging:LogLevel:Default Warning")]
-    [TestCase("--urls=http://127.0.0.1:5080 --contentRoot=C:/x-y --ConnectionStrings:Default=Host=x --Security:KeyRingPath=/a--b")]
+    [TestCase("--urls=http://127.0.0.1:5080 --contentRoot=C:/x-y --Auditus:Speech:LocalSttUrl=http://127.0.0.1:9/ --Security:KeyRingPath=/a--b")]
     [TestCase("--urls http://127.0.0.1:5080 --environment Production --contentRoot /srv --applicationName CogiArt.Auditus.Api")]
     [TestCase("--ENVIRONMENT=Testing --AllowedHosts=* --HTTP_PORTS=8080 --TEST_CONTENTROOT_COGIART_AUDITUS_API=/srv")]
     [TestCase("--Auditus:Some-Name=1")]

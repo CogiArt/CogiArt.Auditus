@@ -11,7 +11,7 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The statement of <c>deploy/install-release.sh</c> on the real database: it ends every derived session and no own one, and a database
+/// The statement of <c>deploy/install-release.sh</c> on the real database: it ends every session that came from another app or an emergency link and no own one, and a database
 /// without the table or without one of the columns is no error.
 /// </summary>
 [TestFixture]
@@ -36,14 +36,16 @@ public class DerivedSessionReleaseSwitchTests
     [TearDown]
     public Task TearDown() => TestDatabase.RemoveOwnerAsync();
 
-    [Test]
-    public async Task Every_derived_session_ends_and_no_own_one()
+    [TestCase(OwnerAuthMethod.House)]
+    [TestCase(OwnerAuthMethod.EmergencyLink)]
+    public async Task Every_derived_session_ends_and_no_own_one(OwnerAuthMethod method)
     {
-        var own = Enum.GetValues<OwnerAuthMethod>().Where(method => method != OwnerAuthMethod.House).Select(method => NewSession(method)).ToList();
-        var derived = NewSession(OwnerAuthMethod.House);
-        var restricted = NewSession(OwnerAuthMethod.House);
+        var own = Enum.GetValues<OwnerAuthMethod>().Where(value => value is not (OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink))
+            .Select(NewSession).ToList();
+        var derived = NewSession(method);
+        var restricted = NewSession(method);
         restricted.RecoveryRestricted = true;
-        var ended = NewSession(OwnerAuthMethod.House);
+        var ended = NewSession(method);
         ended.RevokedUtc = EndedBefore;
         await using var context = TestDatabase.CreateContext();
         context.OwnerSessions.AddRange([.. own, derived, restricted, ended]);

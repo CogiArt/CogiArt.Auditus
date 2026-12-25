@@ -265,6 +265,12 @@ for code in 1 143; do
     || fail "when the same server cannot be forgotten the restore is undone ($code)"
 done
 
+pairing_server pairing-not-ready "pairing"
+FORGET_EXIT=4 restore 0 0
+[[ $status -ne 0 && "$output" == *"found the database not ready"* && "$output" != *"Restored."* ]] && as_before && ! marker_exists \
+  && called "systemctl start auditus-api" && (( $(line "--after-restore --confirm") < $(line "--forget-same-server") )) \
+  || fail "a database that is not ready for the pairing command has a message of its own and undoes the restore"
+
 pairing_server pairing-no-wrapper "pairing"
 rm "$root/lib/auditus/run-command.sh"
 restore 0 0

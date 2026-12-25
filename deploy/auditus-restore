@@ -42,6 +42,7 @@ readonly backup_command="/usr/local/sbin/auditus-backup"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
 readonly pairing_word="pairing"
 readonly no_such_side=9
+readonly not_ready=4
 
 # One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
 # that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
@@ -323,7 +324,10 @@ if has_pairing_commands; then
   unit_type=oneshot
   wrapper=(/bin/bash "$run_command")
   code=0
+  # After --after-restore, which migrates the database: the command does not migrate and refuses an older one.
   as_service --forget-same-server || code=$?
+  (( code != not_ready )) \
+    || { echo "--forget-same-server found the database not ready (exit code $code), although --after-restore had brought it to this release. Install the release of this server again, then restore again." >&2; exit 1; }
   (( code == 0 || code == no_such_side )) \
     || { echo "The connection to another app could not be marked as no longer one of this server (exit code $code)." >&2; exit 1; }
 else

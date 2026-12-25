@@ -2153,6 +2153,7 @@
   "profile.sign-ins.kind.app-connected": "App connected",
   "profile.sign-ins.kind.channel-plugins-changed": "Channel plugins changed",
   "profile.sign-ins.kind.device-sign-out": "Device signed out",
+  "profile.sign-ins.kind.emergency-link-created": "Emergency link created",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "AI provider address set",
   "profile.sign-ins.kind.locks-lifted": "Locks lifted",
   "profile.sign-ins.kind.notification-recipient-changed": "Notification recipient replaced",

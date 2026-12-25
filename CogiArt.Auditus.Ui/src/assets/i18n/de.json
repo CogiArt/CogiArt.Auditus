@@ -2153,6 +2153,7 @@
   "profile.sign-ins.kind.app-connected": "App verbunden",
   "profile.sign-ins.kind.channel-plugins-changed": "Kanal-Plugins geändert",
   "profile.sign-ins.kind.device-sign-out": "Gerät abgemeldet",
+  "profile.sign-ins.kind.emergency-link-created": "Notfall-Link erstellt",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "Adresse eines KI-Anbieters gesetzt",
   "profile.sign-ins.kind.locks-lifted": "Sperren aufgehoben",
   "profile.sign-ins.kind.notification-recipient-changed": "Meldungsempfänger ersetzt",

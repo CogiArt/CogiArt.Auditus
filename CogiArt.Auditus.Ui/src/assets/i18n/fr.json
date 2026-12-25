@@ -2153,6 +2153,7 @@
   "profile.sign-ins.kind.app-connected": "Application connectée",
   "profile.sign-ins.kind.channel-plugins-changed": "Plugins de canal modifiés",
   "profile.sign-ins.kind.device-sign-out": "Appareil déconnecté",
+  "profile.sign-ins.kind.emergency-link-created": "Lien d'urgence créé",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "Adresse d'un fournisseur d'IA définie",
   "profile.sign-ins.kind.locks-lifted": "Blocages levés",
   "profile.sign-ins.kind.notification-recipient-changed": "Destinataire des alertes remplacé",

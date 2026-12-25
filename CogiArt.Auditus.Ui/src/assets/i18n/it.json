@@ -2153,6 +2153,7 @@
   "profile.sign-ins.kind.app-connected": "App collegata",
   "profile.sign-ins.kind.channel-plugins-changed": "Plugin di canale modificati",
   "profile.sign-ins.kind.device-sign-out": "Dispositivo disconnesso",
+  "profile.sign-ins.kind.emergency-link-created": "Link di emergenza creato",
   "profile.sign-ins.kind.llm-provider-endpoint-changed": "Indirizzo di un fornitore di IA impostato",
   "profile.sign-ins.kind.locks-lifted": "Blocchi rimossi",
   "profile.sign-ins.kind.notification-recipient-changed": "Destinatario degli avvisi sostituito",

@@ -13,7 +13,8 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// entry added, changed or removed). <c>ChannelPluginsChanged</c> records that a channel plugin was installed, updated, switched on or
 /// off, or removed: foreign code that reads messages. <c>AppConnected</c> records that another app connected with a link code and
 /// pulls the AI providers with their keys from then on. <c>OwnSessionsKept</c> records that the owner signed out everywhere at the app
-/// that handles the sign-in, again within a day, and the own sessions here stayed open.
+/// that handles the sign-in, again within a day, and the own sessions here stayed open. <c>EmergencyLinkCreated</c> records that root made an
+/// emergency link on the server; nothing writes it yet.
 /// </summary>
 public enum SignInEventKind : short
 {
@@ -45,4 +46,5 @@ public enum SignInEventKind : short
     ChannelPluginsChanged = 25,
     AppConnected = 26,
     OwnSessionsKept = 27,
+    EmergencyLinkCreated = 28,
 }

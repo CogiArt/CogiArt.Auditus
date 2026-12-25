@@ -9,7 +9,7 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Architecture;
 
 /// <summary>
-/// <c>deploy/install-release.sh</c> ends the derived sessions by the stored number of their sign-in method; that number and the table
+/// <c>deploy/install-release.sh</c> ends the derived sessions by the stored numbers of their sign-in methods; those numbers and the table
 /// are the ones of the code. The script spares them only for a release that says in <c>RELEASE</c> that it knows them, so
 /// <c>deploy/build-release.sh</c> writes that line exactly when something opens them.
 /// </summary>
@@ -19,19 +19,20 @@ public partial class DerivedSessionScriptGuardTests
     private const string Issuer = "DerivedOwnerSessionIssuer";
     private const string Registration = "SessionAuthenticationSetup.cs";
 
-    [GeneratedRegex(@"UPDATE public\.(\w+) SET [\s\S]*?\bauth_method = (\d+)\b")]
+    [GeneratedRegex(@"UPDATE public\.(\w+) SET [\s\S]*?\bauth_method IN \((\d+(?:, \d+)*)\)")]
     private static partial Regex Update();
 
     [GeneratedRegex("^readonly derived_sessions_line=\"([^\"]+)\"", RegexOptions.Multiline)]
     private static partial Regex ReleaseWord();
 
     [Test]
-    public void The_script_ends_the_sessions_of_the_method_the_code_stores()
+    public void The_script_ends_the_sessions_of_the_methods_the_code_stores()
     {
         var update = Update().Matches(InstallReleaseScript.DerivedSessionsSql()).ShouldHaveSingleItem();
 
         update.Groups[1].Value.ShouldBe(OwnerSessionCheckConstraints.Table);
-        update.Groups[2].Value.ShouldBe(((short)OwnerAuthMethod.House).ToString(CultureInfo.InvariantCulture));
+        update.Groups[2].Value.ShouldBe(
+            string.Create(CultureInfo.InvariantCulture, $"{(short)OwnerAuthMethod.House}, {(short)OwnerAuthMethod.EmergencyLink}"));
     }
 
     [Test]
