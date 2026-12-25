@@ -393,25 +393,26 @@ On the PC, in the Auditus repository checked out at `<commit>`:
 
 ```
 ssh root@<server> "mkdir -p /root/hand-over /root/before-hand-over"
-scp deploy/run-command.sh deploy/install-release.sh deploy/auditus-reset-owner deploy/auditus-restore deploy/auditus-owner deploy/auditus-house-hosts root@<server>:/root/hand-over/
+scp deploy/run-command.sh deploy/install-release.sh deploy/auditus-reset-owner deploy/auditus-restore deploy/backup.sh deploy/auditus-owner deploy/auditus-house-hosts root@<server>:/root/hand-over/
 ```
 
 On the server:
 
 ```
-cp -p /usr/local/sbin/auditus-install-release /usr/local/sbin/auditus-reset-owner /usr/local/sbin/auditus-restore /root/before-hand-over/
+cp -p /usr/local/sbin/auditus-install-release /usr/local/sbin/auditus-reset-owner /usr/local/sbin/auditus-restore /usr/local/sbin/auditus-backup /root/before-hand-over/
 install -D -m 0755 /root/hand-over/run-command.sh /usr/local/lib/auditus/run-command.sh
 install -m 0755 /root/hand-over/install-release.sh /usr/local/sbin/auditus-install-release
 install -m 0755 /root/hand-over/auditus-reset-owner /usr/local/sbin/auditus-reset-owner
 install -m 0755 /root/hand-over/auditus-restore /usr/local/sbin/auditus-restore
+install -m 0755 /root/hand-over/backup.sh /usr/local/sbin/auditus-backup
 install -m 0755 /root/hand-over/auditus-owner /usr/local/sbin/auditus-owner
 install -m 0755 /root/hand-over/auditus-house-hosts /usr/local/sbin/auditus-house-hosts
 auditus-owner --move-state; echo $?
 ```
 
 Expected: `The installed release does not know these commands ...`, then `1` (the old release is still installed).
-Way back: `install -m 0755 /root/before-hand-over/<file> /usr/local/sbin/<file>` for the three copies, then
-`rm /usr/local/sbin/auditus-owner /usr/local/sbin/auditus-house-hosts /usr/local/lib/auditus/run-command.sh` (only after the three old
+Way back: `install -m 0755 /root/before-hand-over/<file> /usr/local/sbin/<file>` for the four copies, then
+`rm /usr/local/sbin/auditus-owner /usr/local/sbin/auditus-house-hosts /usr/local/lib/auditus/run-command.sh` (only after the four old
 files are back: the new ones need `run-command.sh`).
 
 ### 2. Release, started once
@@ -476,8 +477,8 @@ Expected: `Ready: auditus can hand its sign-in to <house>. Nothing was changed.`
 or undoes the move. While a move runs Auditus takes no sign-in. Once `/etc/auditus/sign-in-at-house` exists the move is decided, and
 `systemctl restart auditus-api` completes it too. Never delete that file by hand. Way back: step 6.
 
-**After the move** do not roll back to `c31ba4e0`: it knows the mark, so the script would switch to it, but it has none of the
-commands above. Install a newer release instead.
+**After the move** `auditus-install-release` allows the way back to `c31ba4e0` and warns. There only a passkey and, as far as that
+release can, the other app lead in; `--move-back` and the emergency link are missing there. A newer release stays the recommended way.
 
 ### 6. Taking the sign-in back
 
@@ -497,18 +498,19 @@ There is no undo: to hand the sign-in over again, move again (step 7).
 
 ### 7. A second move
 
-The house must have no account, so reset the owner there first:
+The way back of step 6 also ended the connection to the house in Auditus, so Auditus never counts as paired after it. First end the
+connection in the house as well (on its web page, or `$house-owner --disconnect-all-apps`, which ends **every** app paired with it). The
+house must have no account, so reset its owner then:
 
 ```
 $house-owner --reset-owner --confirm
 systemctl restart $house
 $house-owner --owner-import --check
-auditus-owner --move-state --ask-house
 ```
 
-Expected: `account=none`; then `house-link=paired` and `house-answer=holds`. With another answer repeat step 4; when it says that Auditus is
-connected already, run `auditus-owner --forget-same-server` first. Then step 5 again.
-Way back: before step 5 nothing has changed in Auditus; the house's earlier account is in the backup the move made of it.
+Expected: `account=none`. Then **always** step 4 again, and after it step 5.
+Way back: before step 5 only the pairing is new in Auditus (way back of step 4); the house's earlier account is in the backup the move
+made of it.
 
 ### 8. Emergency link
 
