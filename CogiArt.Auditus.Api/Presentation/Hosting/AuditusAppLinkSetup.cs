@@ -29,6 +29,7 @@ public static class AuditusAppLinkSetup
 {
     private const string SecretPurpose = "CogiArt.Auditus.AppLink.v1";
     private const string SourceName = "Auditus";
+    private const string AppName = "auditus";
     private const string NoAddressPlaceholder = "http://localhost/";
     private const string AllowedHostsKey = "AllowedHosts";
 
@@ -43,6 +44,8 @@ public static class AuditusAppLinkSetup
         options.SecretPurpose = SecretPurpose;
         options.SourceAddress = EffectiveLinkBaseUrl.Of(deployment) ?? NoAddressPlaceholder;
         options.SourceName = SourceName;
+        // The house offers a pairing code for one app name and takes it only under that name.
+        options.AppName = AppName;
         // In the internet mode the library takes the public origin of the server itself.
         options.ReturnOrigin = CanonicalLocalAddress.Of(deployment, AllowedHosts(configuration));
     }
