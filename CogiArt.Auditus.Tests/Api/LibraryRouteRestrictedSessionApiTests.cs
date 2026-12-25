@@ -40,6 +40,8 @@ public partial class LibraryRouteRestrictedSessionApiTests
 
     private const string Reading =
         "reading stays open: the library marks the route for a restricted session (its RecoveryRestrictionRouteGuardTests: read and work)";
+    private const string LinkedAppsReading =
+        "the list of linked apps, never a code or a token (docs/api.md: owner session, also restricted; marked by the library)";
     private const string Anonymous = "anonymous: needs no session at all (LibraryGetRouteGuardTests, UnrestrictedRouteGuardTests)";
     private const string LinkToken = "link token only: no session of any kind reaches it";
     private const string McpOff = "MCP token only, and nothing is there while the owner's switch is off";
@@ -81,7 +83,7 @@ public partial class LibraryRouteRestrictedSessionApiTests
         ["GET api/speech/voice"] = (null, Reading),
         ["GET api/mcp/settings"] = (null, Reading),
         ["GET api/mcp/tokens"] = (null, Reading),
-        ["GET api/app-link/clients"] = (null, Reading),
+        ["GET api/app-link/clients"] = (null, LinkedAppsReading),
         ["PUT api/preferences/theme"] = (null, DisplayPreference),
         ["PUT api/preferences/language"] = (null, DisplayPreference),
         ["POST api/speech/transcribe"] = (null, NormalWork),
