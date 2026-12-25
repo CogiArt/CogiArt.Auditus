@@ -53,7 +53,7 @@ take_server_lock
 trap - EXIT
 
 readonly restore_marker="/etc/auditus/restore-pending"
-[[ ! -e "$restore_marker" ]] \
+[[ ! -e "$restore_marker" && ! -L "$restore_marker" ]] \
   || { echo "A restore is not finished ($restore_marker); no backup is written and no old one is removed." >&2; exit 1; }
 
 command -v age >/dev/null || { echo "age is not installed." >&2; exit 1; }

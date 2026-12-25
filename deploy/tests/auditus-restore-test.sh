@@ -413,6 +413,18 @@ sed -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/run/kc|$root/run/kc|g" "$here
 status=0
 output="$(PATH="$work/stubs:$PATH" AUDITUS_BACKUP_DIR="$root/backups" bash "$root/backup.sh" nightly 2>&1)" || status=$?
 [[ $status -ne 0 && "$output" == *"restore is not finished"* && ! -e "$root/backups" ]] || fail "no backup while a restore is unfinished"
+rm "$root/etc/auditus/restore-pending"
+ln -s "$root/gone" "$root/etc/auditus/restore-pending" 2>/dev/null || true
+if [[ -L "$root/etc/auditus/restore-pending" ]]; then
+  status=0
+  output="$(PATH="$work/stubs:$PATH" AUDITUS_BACKUP_DIR="$root/backups" bash "$root/backup.sh" nightly 2>&1)" || status=$?
+  [[ $status -ne 0 && "$output" == *"restore is not finished"* && ! -e "$root/backups" ]] \
+    || fail "no backup while the restore marker is a dead link"
+elif [[ "$(uname -s)" == Linux ]]; then
+  fail "no link can be created"
+else
+  echo "skipped: a restore marker that is a dead link (no link can be created here)"
+fi
 
 server old-unit
 grep -v '^ConditionPathExists=' "$unit" > "$work/old.service"
