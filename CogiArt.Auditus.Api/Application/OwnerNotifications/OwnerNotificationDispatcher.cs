@@ -48,6 +48,7 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <param name="events">The event ledger with the reservation and its revert</param>
 /// <param name="alerts">The claim, release and count of the security alerts, and the notices some of them name</param>
 /// <param name="signIns">The rows of the sign-in log a security alert names</param>
+/// <param name="owners">Tells whether the sign-in was handed over, which changes the advice about the password</param>
 /// <param name="deployment">Whether the installation runs in the internet mode, and the address the links of a message use</param>
 /// <param name="channel">The one way a message reaches the owner</param>
 /// <param name="clock">The current instant and the installation's wall-clock time</param>
@@ -59,6 +60,7 @@ public sealed class OwnerNotificationDispatcher(
     IOwnerNotificationEventRepository events,
     ISecurityAlertRepository alerts,
     ISignInEventRepository signIns,
+    IOwnerAccountRepository owners,
     IOptions<DeploymentOptions> deployment,
     IOwnerNotificationChannel channel,
     IAuditusClock clock,
@@ -277,7 +279,7 @@ public sealed class OwnerNotificationDispatcher(
             : sources.Notices.TryGetValue(SourceId(batch[0]), out var notice)
                 ? OwnerNotificationTemplates.RenderNotice(notice.Kind, notice.Name, clock.GetLocalTime(notice.OccurredUtc), setting.Language)
                 : OwnerNotificationTemplates.RenderSecurity(
-                    Facts(sources.LogRows[SourceId(batch[0])]), setting.Language, EffectiveLinkBaseUrl.Of(deployment.Value));
+                    Facts(sources.LogRows[SourceId(batch[0])], await IsHandedOverAsync(cancellationToken)), setting.Language, EffectiveLinkBaseUrl.Of(deployment.Value));
         var ids = batch.Select(row => row.Id).ToList();
         if (await alerts.ClaimAsync(ids, NextClaimUtc(), cancellationToken) == 0)
         {
@@ -327,7 +329,10 @@ public sealed class OwnerNotificationDispatcher(
         return _lastClaimUtc;
     }
 
-    private SecurityAlertFacts Facts(SignInEvent row) =>
+    private async Task<bool> IsHandedOverAsync(CancellationToken cancellationToken) =>
+        await owners.FindAsync(cancellationToken) is { } owner && OwnDoor.IsHandedOver(owner);
+
+    private SecurityAlertFacts Facts(SignInEvent row, bool handedOver) =>
         new(
             row.Kind,
             row.Method,
@@ -338,7 +343,8 @@ public sealed class OwnerNotificationDispatcher(
             row.Outcome is SignInEventOutcome.Announced or SignInEventOutcome.Reminder
                 ? clock.GetLocalTime(row.EffectiveUtc ?? row.OccurredUtc.AddHours(RecoveryRestrictionDefaults.WaitHours))
                 : null,
-            row.Outcome == SignInEventOutcome.Reminder);
+            row.Outcome == SignInEventOutcome.Reminder,
+            handedOver);
 
     private async Task<AlertSources> ReadSourcesAsync(IReadOnlyList<OwnerNotificationEvent> rows, CancellationToken cancellationToken)
     {

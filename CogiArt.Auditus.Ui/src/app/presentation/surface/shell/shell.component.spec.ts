@@ -573,6 +573,18 @@ describe('ShellComponent', () => {
       );
     });
 
+    it('names the other app once the sign-in was handed over', async () => {
+      const host = await create();
+      const { openSpy, configureDialog } = answer(Promise.reject(new Error('dismissed')));
+      TestBed.inject(SessionService).signInAtHouse.set(true);
+
+      await ask(host, openSpy);
+
+      expect(configureDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ message: TestBed.inject(TranslateService).instant('header.sign-out-question-at-house') }),
+      );
+    });
+
     it('does nothing when the question is cancelled', async () => {
       const host = await create();
       const { openSpy } = answer(Promise.reject(new Error('dismissed')));

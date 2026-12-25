@@ -59,6 +59,15 @@ describe('recoveryWayInterceptor', () => {
     expect(String(showError.mock.calls[0][0])).toContain('emergency link');
   });
 
+  it('sends a session from the other app there to sign in again', () => {
+    TestBed.inject(SessionKindStateService).houseSession.set(true);
+    client.post('/api/source-accounts', {}).subscribe({ error: () => undefined });
+
+    http.expectOne('/api/source-accounts').flush(null, { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } });
+
+    expect(String(showError.mock.calls[0][0])).toContain('in the app you sign in through');
+  });
+
   it('leaves every other 202 and 403 alone', () => {
     let accepted: unknown;
     let forbidden: unknown;

@@ -12,6 +12,7 @@ import { PendingChangesStateService } from '../../../../application/session/pend
 import { SessionKindStateService } from '../../../../application/session/session-kind-state.service';
 import { EMERGENCY_LINK_RESTRICTED_KEY } from '../../../../domain/constants/recovery-restriction.constants';
 
+const HOUSE_HINT_KEY = 'profile.pending-changes.restricted-hint-house';
 const RESTRICTED_HINT_KEY = 'profile.pending-changes.restricted-hint';
 const LOAD_ERROR_KEY = 'profile.pending-changes.load-error';
 
@@ -28,7 +29,10 @@ export class ProfilePendingChangesComponent implements OnInit {
 
   private readonly session = inject(SessionKindStateService);
 
-  protected readonly hintKey = computed(() => (this.session.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : RESTRICTED_HINT_KEY));
+  protected readonly hintKey = computed(() => {
+    if (this.session.emergencyLinkSession()) return EMERGENCY_LINK_RESTRICTED_KEY;
+    return this.session.houseSession() ? HOUSE_HINT_KEY : RESTRICTED_HINT_KEY;
+  });
   protected readonly errorKey = computed(() => (this.pending.loadFailed() ? LOAD_ERROR_KEY : null));
   protected readonly visible = computed(() => this.pending.restricted() && this.pending.changes().length === 0);
 

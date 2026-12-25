@@ -149,6 +149,18 @@ describe('ProfileDevicesComponent', () => {
     expect(navigate).toHaveBeenCalledWith('/login');
   });
 
+  it('does not speak of a password in the question once the sign-in was handed over', async () => {
+    await create();
+    const { configure } = mockModal(Promise.reject(new Error('dismissed')));
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+
+    everywhere().click();
+    await afterClick();
+
+    expect(configure.mock.calls[0][0].message).toContain('through the other app');
+    expect(configure.mock.calls[0][0].message).not.toContain('password');
+  });
+
   it('sends nothing when the question is cancelled', async () => {
     await create();
     mockModal(Promise.reject(new Error('dismissed')));

@@ -2,7 +2,8 @@
 
 /**
  * The sign-out of the header. It asks first, because the API then ends every sign-in of the owner everywhere; the question names the
- * code of the authenticator app besides the password when one is set up (password only while that cannot be read). Only a confirmed
+ * code of the authenticator app besides the password when one is set up (password only while that cannot be read), or the other app
+ * once the sign-in was handed over. Only a confirmed
  * sign-out (204) opens the sign-in page, a failed one says that the owner may still be signed in. The question dialog is loaded when
  * the sign-out is clicked, so it stays out of the initial bundle; when it cannot be loaded, the same "may still be signed in" error
  * shows, and when the frame ends before it is loaded, no dialog opens. The shell provides it, so it ends with the frame.
@@ -26,6 +27,7 @@ import { ToastService } from '../../toast/toast.service';
 const SIGN_OUT_KEY = 'header.sign-out';
 const SIGN_OUT_QUESTION_KEY = 'header.sign-out-question';
 const SIGN_OUT_QUESTION_TOTP_KEY = 'header.sign-out-question-totp';
+const SIGN_OUT_QUESTION_AT_HOUSE_KEY = 'header.sign-out-question-at-house';
 
 @Injectable()
 export class SignOutService {
@@ -51,12 +53,17 @@ export class SignOutService {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ dialog, factor }) =>
-          this.openQuestion(dialog.ConfirmDialogComponent, factor?.totpEnabled ? SIGN_OUT_QUESTION_TOTP_KEY : SIGN_OUT_QUESTION_KEY),
+          this.openQuestion(dialog.ConfirmDialogComponent, this.questionKey(factor?.totpEnabled === true)),
         error: () => {
           this.running.set(false);
           this.toast.showError(this.translate.instant(SIGN_OUT_ERROR_KEY));
         },
       });
+  }
+
+  private questionKey(totpEnabled: boolean): string {
+    if (this.session.signInAtHouse()) return SIGN_OUT_QUESTION_AT_HOUSE_KEY;
+    return totpEnabled ? SIGN_OUT_QUESTION_TOTP_KEY : SIGN_OUT_QUESTION_KEY;
   }
 
   private openQuestion(dialogType: Type<ConfirmDialogComponent>, questionKey: string): void {

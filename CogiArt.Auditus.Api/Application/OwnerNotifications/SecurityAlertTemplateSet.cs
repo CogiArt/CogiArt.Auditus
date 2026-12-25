@@ -27,6 +27,8 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <param name="CancelLink">The line under an announced change or a reminder with the page that cancels without a sign-in (<c>{0}</c> is
 /// its address); left out when Auditus has no address to link to</param>
 /// <param name="Summary">The message that sums up the events past the limit, with their count</param>
+/// <param name="HandedOverNote">The line after an advice that names the password, once the sign-in was handed over: the password is
+/// changed in the app that handles the sign-in</param>
 public sealed record SecurityAlertTemplateSet(
     IReadOnlyDictionary<SignInEventKind, string> Titles,
     string FallbackTitle,
@@ -44,7 +46,8 @@ public sealed record SecurityAlertTemplateSet(
     string PasskeyTrustedFrom,
     string ReminderAdvice,
     string CancelLink,
-    string Summary)
+    string Summary,
+    string HandedOverNote)
 {
     public override string ToString() => nameof(SecurityAlertTemplateSet);
 }

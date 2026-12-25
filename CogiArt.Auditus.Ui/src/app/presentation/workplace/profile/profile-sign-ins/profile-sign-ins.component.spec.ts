@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SessionService } from '../../../../application/session/session.service';
 import { OwnerNotificationOverviewService } from '../../../../application/owner-notifications/owner-notification-overview.service';
 import { OwnerNotificationOverview } from '../../../../domain/models/owner-notifications/owner-notification-overview.interface';
 import { SignInEvent } from '../../../../domain/models/session/sign-in-event.interface';
@@ -121,6 +122,17 @@ describe('ProfileSignInsComponent', () => {
       [false, true],
       [false, false],
     ]);
+  });
+
+  it('sends the owner to the other app for the password once the sign-in was handed over', async () => {
+    await create(pageOf([]));
+    const hint = (): string => textOf(host.querySelector('.sign-ins-hint'));
+    expect(hint()).toContain('change your password.');
+
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+    await settle(fixture);
+
+    expect(hint()).toContain('change your password in the app you sign in through.');
   });
 
   it('says so when the log is empty and shows no pagination', async () => {

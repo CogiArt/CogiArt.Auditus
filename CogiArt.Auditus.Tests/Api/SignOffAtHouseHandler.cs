@@ -8,7 +8,8 @@ namespace CogiArt.Auditus.Tests.Api;
 /// <summary>
 /// The other app for a sign-out: it notes that the sign-out arrived and holds its answer until the test lets it go.
 /// </summary>
-internal sealed class SignOffAtHouseHandler : HttpMessageHandler
+/// <param name="answer">The status of every answer</param>
+internal sealed class SignOffAtHouseHandler(HttpStatusCode answer = HttpStatusCode.ServiceUnavailable) : HttpMessageHandler
 {
     private readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -26,6 +27,6 @@ internal sealed class SignOffAtHouseHandler : HttpMessageHandler
             await _released.Task.WaitAsync(cancellationToken);
         }
 
-        return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+        return new HttpResponseMessage(answer);
     }
 }

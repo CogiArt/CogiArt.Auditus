@@ -26,7 +26,8 @@ public sealed record SecurityAlertFacts(
     string? Ip,
     TimeOnly LocalTime,
     DateTime? AnnouncedEffectiveLocal = null,
-    bool Reminder = false)
+    bool Reminder = false,
+    bool HandedOver = false)
 {
     public override string ToString() => $"{nameof(SecurityAlertFacts)} {Kind}";
 }

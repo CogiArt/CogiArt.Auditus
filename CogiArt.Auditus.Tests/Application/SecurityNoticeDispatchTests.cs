@@ -155,6 +155,7 @@ public class SecurityNoticeDispatchTests
             _store,
             _store,
             _signIns,
+            new InMemoryOwnerAccountRepository(new InMemoryOwnerSessionRepository()),
             Options.Create(new DeploymentOptions()),
             _channel,
             _clock,

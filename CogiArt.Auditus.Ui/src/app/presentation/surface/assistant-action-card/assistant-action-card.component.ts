@@ -18,6 +18,8 @@ import { AssistantActionCard } from '../../../domain/models/assistant/assistant-
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { ASSISTANT_ACTION_CARD_ICONS } from './assistant-action-card-icons.constants';
 
+const HOUSE_REFUSED_KEY = 'assistant.action.state.refused-restricted-house';
+
 @Component({
   selector: 'app-assistant-action-card',
   hostDirectives: [KcRefuseHeldKeyDirective],
@@ -37,8 +39,10 @@ export class AssistantActionCardComponent {
 
   protected readonly icons = ASSISTANT_ACTION_CARD_ICONS;
   protected readonly textKey = computed(() => actionTextKey(this.card()));
-  protected readonly stateKey = computed(() =>
-    this.card().state === 'refused-restricted' && this.session.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : actionStateKey(this.card()),
-  );
+  protected readonly stateKey = computed(() => {
+    const restricted = this.card().state === 'refused-restricted';
+    if (restricted && this.session.emergencyLinkSession()) return EMERGENCY_LINK_RESTRICTED_KEY;
+    return restricted && this.session.houseSession() ? HOUSE_REFUSED_KEY : actionStateKey(this.card());
+  });
   protected readonly pending = computed(() => this.card().state === 'pending');
 }

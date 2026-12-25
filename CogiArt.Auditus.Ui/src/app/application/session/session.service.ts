@@ -156,6 +156,7 @@ export class SessionService {
     this.passkeysEnabled.set(info.passkeysEnabled ?? false);
     this.signInAtHouse.set(info.signInAtHouse ?? false);
     this.derivedSession.set(info.derivedSession ?? false);
+    this.kind.houseSession.set(info.derivedSession ?? false);
     this.kind.emergencyLinkSession.set(info.signedInVia === SIGNED_IN_VIA_EMERGENCY_LINK);
     this.acceptProfilePicture(info);
   }

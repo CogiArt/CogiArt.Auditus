@@ -46,10 +46,11 @@ export class AnnouncedChangesBannerComponent implements OnDestroy {
 
   protected readonly changes = this.pending.changes;
   protected readonly restricted = this.pending.restricted;
-  private readonly emergencyLinkSession = inject(SessionKindStateService).emergencyLinkSession;
-  protected readonly restrictedHintKey = computed(() =>
-    this.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : 'profile.pending-changes.restricted-hint',
-  );
+  private readonly kind = inject(SessionKindStateService);
+  protected readonly restrictedHintKey = computed(() => {
+    if (this.kind.emergencyLinkSession()) return EMERGENCY_LINK_RESTRICTED_KEY;
+    return this.kind.houseSession() ? 'profile.pending-changes.restricted-hint-house' : 'profile.pending-changes.restricted-hint';
+  });
   protected readonly shown = computed(() => this.changes().length > 0);
   protected readonly busy = signal(false);
   protected readonly cancelFailed = signal(false);

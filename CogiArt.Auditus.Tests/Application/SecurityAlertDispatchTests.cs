@@ -924,6 +924,7 @@ public class SecurityAlertDispatchTests
             _store,
             _store,
             _signIns,
+            new InMemoryOwnerAccountRepository(new InMemoryOwnerSessionRepository()),
             Options.Create(new DeploymentOptions { Mode = _mode }),
             _channel,
             _clock,

@@ -101,18 +101,25 @@ public class SharedSignInSessionsApiTests
     }
 
     [Test]
+    public async Task A_sign_out_the_other_app_answers_with_204_succeeds_and_keeps_waiting_for_its_confirmation()
+    {
+        var house = new SignOffAtHouseHandler(HttpStatusCode.NoContent);
+        await UseHouseAsync(house);
+        house.Release();
+
+        (await _client.PostAsync(LogoutPath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        house.Arrived.IsCompletedSuccessfully.ShouldBeTrue();
+        (await IsRevokedAsync()).ShouldBeTrue();
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
     public async Task A_sign_out_ends_the_session_here_before_the_other_app_answers_and_when_the_browser_gives_up()
     {
         var house = new SignOffAtHouseHandler();
-        _client.Dispose();
-        _factory.Dispose();
-        await TestDatabase.EndSessionsAsync();
-        await TestDatabase.RemoveOwnerAsync();
-        _factory = new AuditusApiFactory(services => services
-            .AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => house));
-        _client = await _factory.CreateSignedInClientAsync();
-        await HouseSignInRows.SeedAsync(
-            await MakeDerivedAsync(), DateTime.UtcNow, _factory.Services.GetRequiredService<AppLinkSecretProtector>());
+        await UseHouseAsync(house);
         using var browser = new CancellationTokenSource();
 
         var signOut = _client.PostAsync(LogoutPath, null, browser.Token);
@@ -123,6 +130,19 @@ public class SharedSignInSessionsApiTests
         house.Release();
         await Should.ThrowAsync<OperationCanceledException>(() => signOut);
         (await IsRevokedAsync()).ShouldBeTrue();
+    }
+
+    private async Task UseHouseAsync(HttpMessageHandler house)
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        await TestDatabase.EndSessionsAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        _factory = new AuditusApiFactory(services => services
+            .AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => house));
+        _client = await _factory.CreateSignedInClientAsync();
+        await HouseSignInRows.SeedAsync(
+            await MakeDerivedAsync(), DateTime.UtcNow, _factory.Services.GetRequiredService<AppLinkSecretProtector>());
     }
 
     [Test]

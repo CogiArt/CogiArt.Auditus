@@ -5,7 +5,9 @@
  * the owner's passkeys with name, creation and last use, adding one with a
  * name (fresh sign-in; the browser asks for the fingerprint, face or device PIN), renaming one in place, removing one after a
  * confirmation (the last one with a warning; refused for an owner without the authenticator app; the API then ends every other session) and lifting every lock of the sign-in brake (only
- * after a passkey confirmed this session; the step-up dialog asks for it on the way), with a collapsible explanation of what the locks are. The list is read again after every change.
+ * after a passkey confirmed this session; the step-up dialog asks for it on the way), with a collapsible explanation of what the locks are. Once the sign-in was handed over there are no
+ * password locks: the text names the lock of refused passkey attempts only, and the last passkey is refused without a question,
+ * because the API keeps it. The list is read again after every change.
  * @param passkeys - The passkeys as the API listed them; null before the first answer
  * @param editingId - The passkey whose name is being changed; null when none is
  */
@@ -15,6 +17,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { LanguageService } from '@cogiart/common/language';
+import { SessionService } from '../../../../application/session/session.service';
 import { PasskeyService } from '../../../../application/session/passkey.service';
 import { passkeyErrorKey } from '../../../../application/session/passkey-error.helper';
 import {
@@ -43,6 +46,7 @@ const LIFT_QUESTION_KEY = 'profile.passkeys.lift-question';
 const ADDED_KEY = 'profile.passkeys.added';
 const LIFTED_KEY = 'profile.passkeys.lifted';
 const LABEL_MISSING_KEY = 'passkey.error.label';
+const LAST_WAY_IN_KEY = 'profile.passkeys.error-last-way-in';
 
 @Component({
   selector: 'app-profile-passkeys',
@@ -59,6 +63,7 @@ export class ProfilePasskeysComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService).language;
+  protected readonly signInAtHouse = inject(SessionService).signInAtHouse;
 
   protected readonly labelMaxLength = PASSKEY_LABEL_MAX_LENGTH;
   protected readonly supported = this.service.supported();
@@ -114,6 +119,10 @@ export class ProfilePasskeysComponent implements OnInit {
 
   protected remove(passkey: Passkey): void {
     const last = (this.passkeys()?.length ?? 0) <= 1;
+    if (last && this.signInAtHouse()) {
+      this.errorKey.set(LAST_WAY_IN_KEY);
+      return;
+    }
     this.confirmThen(REMOVE_KEY, this.translate.instant(last ? REMOVE_LAST_QUESTION_KEY : REMOVE_QUESTION_KEY, { label: passkey.label }), () =>
       this.run(this.service.remove(passkey.id), undefined, PASSKEY_REMOVE_ERROR_KEYS),
     );

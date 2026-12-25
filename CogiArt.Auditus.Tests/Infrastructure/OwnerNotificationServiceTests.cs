@@ -404,6 +404,8 @@ public class OwnerNotificationServiceTests
         services.AddSingleton<IOwnerNotificationChannel>(_channel);
         services.AddSingleton<ISecurityAlertRepository>(_store);
         services.AddSingleton(_signIns);
+        services.AddSingleton<IOwnerAccountRepository>(
+            new InMemoryOwnerAccountRepository(new InMemoryOwnerSessionRepository()));
         services.AddSingleton(Options.Create(new DeploymentOptions()));
         services.AddSingleton<IAuditusClock>(_ => _clockFactory());
         services.AddSingleton(PollingOff());

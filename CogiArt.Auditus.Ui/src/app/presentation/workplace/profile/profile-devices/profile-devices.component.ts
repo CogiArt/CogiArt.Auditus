@@ -17,6 +17,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { LanguageService } from '@cogiart/common/language';
+import { SessionService } from '../../../../application/session/session.service';
 import { OwnerDevicesPageService } from '../../../../application/session/owner-devices-page.service';
 import { WriteResult } from '../../../../application/shared/write-result.interface';
 import { LOGIN_URL } from '../../../../domain/constants/app-paths.constants';
@@ -37,6 +38,7 @@ import { ExplainButtonComponent } from '../../../shared/explain-button/explain-b
 
 const EVERYWHERE_KEY = 'profile.devices.everywhere';
 const EVERYWHERE_QUESTION_KEY = 'profile.devices.everywhere-question';
+const EVERYWHERE_QUESTION_AT_HOUSE_KEY = 'profile.devices.everywhere-question-at-house';
 const SIGNED_OUT_KEY = 'profile.devices.signed-out';
 
 @Component({
@@ -56,6 +58,7 @@ export class ProfileDevicesComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService).language;
+  private readonly signInAtHouse = inject(SessionService).signInAtHouse;
 
   protected readonly signOutIcon = faRightFromBracket;
   protected readonly busy = signal(false);
@@ -92,7 +95,7 @@ export class ProfileDevicesComponent implements OnInit {
       configure: (confirm) =>
         confirm.configure({
           titleKey: EVERYWHERE_KEY,
-          message: this.translate.instant(EVERYWHERE_QUESTION_KEY),
+          message: this.translate.instant(this.signInAtHouse() ? EVERYWHERE_QUESTION_AT_HOUSE_KEY : EVERYWHERE_QUESTION_KEY),
           confirmKey: EVERYWHERE_KEY,
         }),
     });

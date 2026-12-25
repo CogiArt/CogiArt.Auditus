@@ -10,3 +10,4 @@ export const RECOVERY_RESTRICTED_VALUE = 'recovery';
 export const RECOVERY_WAY_ROUTE_PREFIX = '/api/session/';
 export const SIGNED_IN_VIA_EMERGENCY_LINK = 'EmergencyLink';
 export const EMERGENCY_LINK_RESTRICTED_KEY = 'recovery-way.emergency-link';
+export const HOUSE_RESTRICTED_KEY = 'recovery-way.restricted-house';

@@ -36,7 +36,7 @@ internal static class HouseSignInRows
         context.Add(new SignInDerivedSession
         {
             SessionId = sessionId, LinkId = linkId, AttemptId = Guid.NewGuid(), Kind = SignInKind.Open, VerifierHash = "verifier-hash",
-            ProtectedReference = secret ?? "reference", ConfirmedUtc = nowUtc, SourceEndsUtc = nowUtc.AddDays(1), AskedUtc = nowUtc,
+            ProtectedReference = protector?.Protect(Encoding.ASCII.GetBytes(SignInSessionReference.Create())) ?? "reference", ConfirmedUtc = nowUtc, SourceEndsUtc = nowUtc.AddDays(1), AskedUtc = nowUtc,
         });
         await context.SaveChangesAsync();
     }

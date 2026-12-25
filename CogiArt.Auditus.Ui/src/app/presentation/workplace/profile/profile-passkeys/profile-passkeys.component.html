@@ -89,13 +89,17 @@
       <p class="load-error" id="profile-passkeys-error" role="alert">{{ key | translate }}</p>
     }
 
-    <p class="passkeys-hint lift-hint">{{ 'profile.passkeys.lift-hint' | translate }}</p>
-    <app-explanation
-      explanationId="profile-passkeys-lift-note"
-      [explainTopic]="'sign-in-locks'"
-      [title]="'profile.passkeys.lift-note-title' | translate"
-      [text]="'profile.passkeys.lift-note' | translate"
-    />
+    @if (signInAtHouse()) {
+      <p class="passkeys-hint lift-hint">{{ 'profile.passkeys.lift-hint-at-house' | translate }}</p>
+    } @else {
+      <p class="passkeys-hint lift-hint">{{ 'profile.passkeys.lift-hint' | translate }}</p>
+      <app-explanation
+        explanationId="profile-passkeys-lift-note"
+        [explainTopic]="'sign-in-locks'"
+        [title]="'profile.passkeys.lift-note-title' | translate"
+        [text]="'profile.passkeys.lift-note' | translate"
+      />
+    }
     <button type="button" id="profile-passkeys-lift" class="normal-btn" [disabled]="busy()" (click)="liftLocks()">
       {{ 'profile.passkeys.lift' | translate }}
     </button>

@@ -5,11 +5,13 @@
  * password changes, sign-outs, locks after wrong passwords and a reset on the server), each row with its time, address, device type
  * and browser; the steps of this browser marked, failed steps and locks set apart. Read only: the log cannot be changed here. The
  * tile provides the page service, so the data ends with it. When the notification overview of the bell says that a security alert
- * would not reach the owner (no working bot and chat), the tile warns that security alerts need a recipient and links to the section "Benachrichtigungen" of the settings, where the bot and the chat are set up.
+ * would not reach the owner (no working bot and chat), the tile warns that security alerts need a recipient and links to the section "Benachrichtigungen" of the settings, where the bot and the chat are set up. Once the sign-in was handed over, the hint says that
+ * the password is changed in the app one signs in through.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { SessionService } from '../../../../application/session/session.service';
 import { OwnerNotificationOverviewService } from '../../../../application/owner-notifications/owner-notification-overview.service';
 import { LanguageService } from '@cogiart/common/language';
 import { SignInEventsPageService } from '../../../../application/session/sign-in-events-page.service';
@@ -49,6 +51,9 @@ export class ProfileSignInsComponent implements OnInit {
   protected readonly page = inject(SignInEventsPageService);
   private readonly language = inject(LanguageService).language;
   private readonly overview = inject(OwnerNotificationOverviewService).overview;
+  private readonly signInAtHouse = inject(SessionService).signInAtHouse;
+
+  protected readonly hintKey = computed(() => (this.signInAtHouse() ? 'profile.sign-ins.hint-at-house' : 'profile.sign-ins.hint'));
 
   protected readonly alertsNeedRecipient = computed(() => this.overview()?.securityAlertsReady === false);
 

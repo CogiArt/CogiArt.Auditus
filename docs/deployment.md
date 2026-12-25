@@ -484,7 +484,9 @@ auditus-owner --move-state
 ```
 
 Expected: `Ready: auditus can hand its sign-in to <house>. Nothing was changed.`; the run ends with
-`The owner of auditus signs in at <house>.`; then `state=moved` and `handover=<number>`.
+`The owner of auditus now signs in at <house>.` and, where the installed release has the emergency link, with
+`If <house> cannot let the owner in: auditus-owner --emergency-link, as root at a terminal, gives a link that opens auditus once.`;
+then `state=moved` and `handover=<number>`.
 
 **When the run is cut off** (lost session, a failed command): run the same call again; it asks both apps where they stand and finishes
 or undoes the move. While a move runs Auditus takes no sign-in. Once `/etc/auditus/sign-in-at-house` exists the move is decided, and

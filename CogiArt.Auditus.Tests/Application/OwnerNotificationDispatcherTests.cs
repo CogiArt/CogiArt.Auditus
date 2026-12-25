@@ -652,6 +652,7 @@ public class OwnerNotificationDispatcherTests
             _store,
             _store,
             new InMemorySignInEventRepository(),
+            new InMemoryOwnerAccountRepository(new InMemoryOwnerSessionRepository()),
             Options.Create(deployment ?? new DeploymentOptions()),
             _channel,
             _clock,

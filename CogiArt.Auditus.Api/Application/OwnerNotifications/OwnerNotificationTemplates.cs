@@ -94,7 +94,13 @@ public static class OwnerNotificationTemplates
             return Text(WithCancelLink(lines, set, linkBaseUrl));
         }
 
-        return Text([first, Advice(set, facts)]);
+        List<string> advised = [first, Advice(set, facts)];
+        if (facts.HandedOver && AdviceNamesPassword(facts.Kind))
+        {
+            advised.Add(set.HandedOverNote);
+        }
+
+        return Text(advised);
     }
 
     private static OwnerNotificationText RenderReminder(SecurityAlertTemplateSet set, SecurityAlertFacts facts, string? linkBaseUrl)
@@ -151,6 +157,11 @@ public static class OwnerNotificationTemplates
         var kind when SecurityAlertTriggers.IsLock(kind) => set.LockAdvice,
         var kind => set.KindAdvice.TryGetValue(kind, out var advice) ? advice : set.Advice,
     };
+
+    private static bool AdviceNamesPassword(SignInEventKind kind) => kind is not (
+        SignInEventKind.Setup or SignInEventKind.PasswordChange or SignInEventKind.SignInReset or SignInEventKind.LocksLifted
+        or SignInEventKind.OwnSessionsKept or SignInEventKind.SignInHandedOver or SignInEventKind.SignInHandedOverAtStart
+        or SignInEventKind.SignInTakenBack or SignInEventKind.EmergencyLinkCreated);
 
     private static bool ShowsMethod(SignInEventKind kind) => kind is SignInEventKind.SignIn or SignInEventKind.Setup;
 

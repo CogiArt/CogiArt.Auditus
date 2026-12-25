@@ -17,4 +17,6 @@ The button «Alle Sperren aufheben» ("Profile", card "Passkeys", internet mode 
 
 When to press it: only when the owner must sign in with the password right now (for example on a device without a passkey) and cannot wait for the lock to end. It does not stop the guesser: if somebody keeps guessing, the lock comes back. If the owner did not cause the lock, it is better to leave it, sign out everywhere and change the password.
 
+Once the sign-in was handed over to another app (sign_in_through_another_app), there is no password or recovery-code lock any more, only the passkey brake per address.
+
 Nothing is lost by lifting: notes, sources, settings, passkeys and signed-in devices stay as they are.

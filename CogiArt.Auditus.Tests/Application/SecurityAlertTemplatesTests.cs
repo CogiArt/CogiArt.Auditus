@@ -41,6 +41,35 @@ public class SecurityAlertTemplatesTests
     }
 
     [Test]
+    public void Once_the_sign_in_was_handed_over_every_advice_that_names_the_password_says_where_it_is_changed()
+    {
+        string[] words = ["Passwort", "password", "mot de passe", "Password"];
+        SignInEventKind[] elsewhereAlready = [SignInEventKind.OwnSessionsKept];
+        foreach (var (language, set) in SecurityAlertTemplateTexts.ByLanguage)
+        {
+            foreach (var kind in SecurityAlertTriggers.AlertWhenSucceeded.Except(elsewhereAlready))
+            {
+                var advice = set.KindAdvice.GetValueOrDefault(kind, set.Advice);
+                var facts = new SecurityAlertFacts(
+                    kind, null, DevicePlatform.Windows, DeviceBrowser.Edge, null, new TimeOnly(8, 0), HandedOver: true);
+
+                var text = OwnerNotificationTemplates.RenderSecurity(facts, language).Value;
+
+                var changesPassword = words.Any(word => advice.Contains(word, StringComparison.Ordinal));
+                var passwordCanBeChanged = kind is not (SignInEventKind.PasswordChange or SignInEventKind.SignInReset
+                    or SignInEventKind.TotpEnabled or SignInEventKind.TotpDisabled or SignInEventKind.RecoveryCodesRenewed);
+                if (passwordCanBeChanged && changesPassword)
+                {
+                    text.ShouldEndWith(set.HandedOverNote, customMessage: $"{language} {kind}");
+                }
+
+                OwnerNotificationTemplates.RenderSecurity(facts with { HandedOver = false }, language).Value
+                    .ShouldNotContain(set.HandedOverNote, customMessage: $"{language} {kind}");
+            }
+        }
+    }
+
+    [Test]
     public void Every_trigger_has_a_title_in_every_language()
     {
         var triggers = Enum.GetValues<SignInEventKind>()

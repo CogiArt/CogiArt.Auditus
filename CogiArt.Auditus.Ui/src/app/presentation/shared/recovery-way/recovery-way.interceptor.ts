@@ -5,7 +5,8 @@
  * (the change was only announced; it names the date from when it may be done) and a 403 with the restricted mark (a session signed in
  * with a recovery code may not do this at all; never the step-up dialog). Both then fail with RecoveryWayHandledError, so no caller
  * treats an announcement as done (a dialog would otherwise wait for recovery codes or show a success). Every other answer passes.
- * In a session of an emergency link the 403 says that it works again after the normal sign-in.
+ * In a session of an emergency link the 403 says that it works again after the normal sign-in; in a session from the sign-in at another
+ * app it says to sign in there again, because the recovery code was used there.
  */
 import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
@@ -15,6 +16,7 @@ import { LanguageService } from '@cogiart/common/language';
 import { HttpStatus } from '../../../domain/constants/http-status.constants';
 import {
   EMERGENCY_LINK_RESTRICTED_KEY,
+  HOUSE_RESTRICTED_KEY,
   RECOVERY_RESTRICTED_HEADER,
   RECOVERY_RESTRICTED_VALUE,
   RECOVERY_WAY_ROUTE_PREFIX,
@@ -55,7 +57,8 @@ export const recoveryWayInterceptor: HttpInterceptorFn = (request, next) => {
     }),
     catchError((error: unknown) => {
       if (!isRestricted(error)) return throwError(() => error);
-      toast.showError(translate.instant(session.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : RESTRICTED_KEY));
+      const key = session.houseSession() ? HOUSE_RESTRICTED_KEY : RESTRICTED_KEY;
+      toast.showError(translate.instant(session.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : key));
       return throwError(() => new RecoveryWayHandledError());
     }),
   );

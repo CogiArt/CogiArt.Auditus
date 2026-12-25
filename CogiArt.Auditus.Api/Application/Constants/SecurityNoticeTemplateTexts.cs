@@ -29,7 +29,7 @@ public static class SecurityNoticeTemplateTexts
                     "Auditus schickt seine Anfragen ab jetzt dorthin. Nicht du? Prüfe die Adresse in der verbundenen App."),
                 [OwnerSecurityNoticeKind.HouseCredentialsChanged] = new(
                     "Bei «{0}» wurden das Passwort, die Authenticator-App oder die Wiederherstellungscodes geändert, oder jemand hat sich dort überall abgemeldet: {1}.",
-                    "Was davon, weiss Auditus nicht. Nicht du? Prüfe dort die angemeldeten Geräte und ändere das Passwort."),
+                    "Was davon, weiss Auditus nicht. Nicht du? Prüfe dort die angemeldeten Geräte und ändere dort das Passwort."),
                 [OwnerSecurityNoticeKind.HouseUnreachable] = new(
                     "«{0}» antwortet Auditus seit etwa einer Stunde nicht mehr. Stand: {1}.",
                     "Prüfe, ob die App läuft. Auditus meldet sich, sobald sie wieder antwortet."),
@@ -38,7 +38,7 @@ public static class SecurityNoticeTemplateTexts
                     "Du musst nichts tun."),
                 [OwnerSecurityNoticeKind.HouseLinkEnded] = new(
                     "Die Verbindung zwischen Auditus und «{0}» wurde dort beendet, nicht in Auditus: {1}.",
-                    "Nicht du? Prüfe dort die angemeldeten Geräte und ändere das Passwort."),
+                    "Nicht du? Prüfe dort die angemeldeten Geräte und ändere dort das Passwort."),
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "«{0}» antwortet, sagt Auditus aber seit etwa einer Stunde nicht mehr, ob sich deine Anmeldedaten dort geändert haben. Stand: {1}.",
                     "Prüfe dort, ob jemand etwas geändert hat, und ob die App auf dem neuesten Stand ist."),
@@ -56,7 +56,7 @@ public static class SecurityNoticeTemplateTexts
                     "From now on Auditus sends its requests there. Not you? Check the address in the connected app."),
                 [OwnerSecurityNoticeKind.HouseCredentialsChanged] = new(
                     "At \"{0}\" the password, the authenticator app or the recovery codes were changed, or somebody signed out everywhere: {1}.",
-                    "Auditus does not know which. Not you? Check the signed-in devices there and change the password."),
+                    "Auditus does not know which. Not you? Check the signed-in devices there and change the password there."),
                 [OwnerSecurityNoticeKind.HouseUnreachable] = new(
                     "\"{0}\" has not answered Auditus for about an hour. As of: {1}.",
                     "Check whether the app is running. Auditus tells you as soon as it answers again."),
@@ -65,7 +65,7 @@ public static class SecurityNoticeTemplateTexts
                     "There is nothing you need to do."),
                 [OwnerSecurityNoticeKind.HouseLinkEnded] = new(
                     "The connection between Auditus and \"{0}\" was ended there, not in Auditus: {1}.",
-                    "Not you? Check the signed-in devices there and change the password."),
+                    "Not you? Check the signed-in devices there and change the password there."),
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "\"{0}\" answers, but for about an hour it has no longer told Auditus whether your sign-in details there have changed. As of: {1}.",
                     "Check there whether somebody changed something, and whether the app is up to date."),
@@ -83,7 +83,7 @@ public static class SecurityNoticeTemplateTexts
                     "Auditus y envoie désormais ses demandes. Ce n'est pas vous ? Vérifiez l'adresse dans l'application connectée."),
                 [OwnerSecurityNoticeKind.HouseCredentialsChanged] = new(
                     "Chez « {0} », le mot de passe, l'application d'authentification ou les codes de récupération ont été modifiés, ou quelqu'un s'y est déconnecté partout : {1}.",
-                    "Auditus ne sait pas ce qui a changé. Ce n'est pas vous ? Vérifiez-y les appareils connectés et changez le mot de passe."),
+                    "Auditus ne sait pas ce qui a changé. Ce n'est pas vous ? Vérifiez-y les appareils connectés et changez-y le mot de passe."),
                 [OwnerSecurityNoticeKind.HouseUnreachable] = new(
                     "« {0} » ne répond plus à Auditus depuis environ une heure. État : {1}.",
                     "Vérifiez que l'application fonctionne. Auditus vous prévient dès qu'elle répond de nouveau."),
@@ -92,7 +92,7 @@ public static class SecurityNoticeTemplateTexts
                     "Vous n'avez rien à faire."),
                 [OwnerSecurityNoticeKind.HouseLinkEnded] = new(
                     "La connexion entre Auditus et « {0} » a été coupée là-bas, pas dans Auditus : {1}.",
-                    "Ce n'est pas vous ? Vérifiez-y les appareils connectés et changez le mot de passe."),
+                    "Ce n'est pas vous ? Vérifiez-y les appareils connectés et changez-y le mot de passe."),
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "« {0} » répond, mais n'indique plus à Auditus depuis environ une heure si vos données de connexion y ont changé. État : {1}.",
                     "Vérifiez-y si quelqu'un a modifié quelque chose et si l'application est à jour."),
@@ -110,7 +110,7 @@ public static class SecurityNoticeTemplateTexts
                     "Da ora Auditus invia lì le sue richieste. Non sei tu? Controlla l'indirizzo nell'app collegata."),
                 [OwnerSecurityNoticeKind.HouseCredentialsChanged] = new(
                     "Presso «{0}» sono stati modificati la password, l'app di autenticazione o i codici di recupero, oppure qualcuno si è disconnesso ovunque: {1}.",
-                    "Auditus non sa che cosa. Non sei tu? Controlla lì i dispositivi collegati e cambia la password."),
+                    "Auditus non sa che cosa. Non sei tu? Controlla lì i dispositivi collegati e cambia lì la password."),
                 [OwnerSecurityNoticeKind.HouseUnreachable] = new(
                     "«{0}» non risponde ad Auditus da circa un'ora. Stato: {1}.",
                     "Controlla che l'app sia in funzione. Auditus ti avvisa appena risponde di nuovo."),
@@ -119,7 +119,7 @@ public static class SecurityNoticeTemplateTexts
                     "Non devi fare nulla."),
                 [OwnerSecurityNoticeKind.HouseLinkEnded] = new(
                     "Il collegamento tra Auditus e «{0}» è stato interrotto lì, non in Auditus: {1}.",
-                    "Non sei tu? Controlla lì i dispositivi collegati e cambia la password."),
+                    "Non sei tu? Controlla lì i dispositivi collegati e cambia lì la password."),
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "«{0}» risponde, ma da circa un'ora non dice più ad Auditus se i tuoi dati di accesso lì sono cambiati. Stato: {1}.",
                     "Controlla lì se qualcuno ha modificato qualcosa e se l'app è aggiornata."),

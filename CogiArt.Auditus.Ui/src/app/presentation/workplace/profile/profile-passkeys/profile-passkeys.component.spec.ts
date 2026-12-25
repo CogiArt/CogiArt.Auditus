@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { SessionService } from '../../../../application/session/session.service';
 import { BrowserPasskeyService } from '../../../../infrastructure/webauthn/browser-passkey.service';
 import { PasskeyCeremonyError } from '../../../../infrastructure/webauthn/passkey-ceremony.error';
 import { PreferenceStorageService } from '../../../../infrastructure/storage/preference-storage.service';
@@ -118,6 +119,28 @@ describe('ProfilePasskeysComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(textOf(host.querySelector('#profile-passkeys-error'))).toContain('no other way in');
+  });
+
+  it('names no password lock once the sign-in was handed over', () => {
+    start([PASSKEY]);
+    expect(host.querySelector('#profile-passkeys-lift-note')).not.toBeNull();
+
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+    fixture.detectChanges();
+
+    expect(host.querySelector('#profile-passkeys-lift-note')).toBeNull();
+    expect(textOf(host.querySelector('.lift-hint'))).toContain('5 refused passkey attempts');
+    expect(textOf(host.querySelector('.lift-hint'))).not.toContain('password');
+  });
+
+  it('refuses the last passkey without a question once the sign-in was handed over', () => {
+    start([PASSKEY]);
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+
+    click('.delete-btn');
+
+    expect(open).not.toHaveBeenCalled();
     expect(textOf(host.querySelector('#profile-passkeys-error'))).toContain('no other way in');
   });
 
