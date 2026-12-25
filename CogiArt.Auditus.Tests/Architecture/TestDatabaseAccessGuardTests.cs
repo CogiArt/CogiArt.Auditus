@@ -37,6 +37,7 @@ public class TestDatabaseAccessGuardTests
         ["Integration/TestDatabaseGuardTests.cs"] = "hands literal strings to the guard only, opens no connection",
         ["Api/AuditusApiFactory.cs"] = "replaces the API's DbContext options with TestDatabase.Configure and sets the setting from the guarded accessor",
         ["Api/AuditusApiFactoryDatabaseTests.cs"] = "reads back the connection string of the API under test to check it, executes nothing",
+        ["Integration/OwnerMoveCommandLineTests.cs"] = "passes addresses no database listens on, to test the failure; every other run gets the guarded accessor's value",
         ["Architecture/TestDatabaseAccessGuardTests.cs"] = "lists the guarded tokens",
     };
 
