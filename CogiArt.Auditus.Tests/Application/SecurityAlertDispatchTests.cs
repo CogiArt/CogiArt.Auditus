@@ -244,7 +244,7 @@ public class SecurityAlertDispatchTests
                 SignInEventKind.LlmProviderEndpointChanged, SignInEventKind.PendingChangesCancelled,
                 SignInEventKind.PrivateDestinationsChanged, SignInEventKind.ChannelPluginsChanged,
                 SignInEventKind.AppConnected, SignInEventKind.OwnSessionsKept, SignInEventKind.SignInHandedOver,
-                SignInEventKind.SignInHandedOverAtStart, SignInEventKind.SignInTakenBack,
+                SignInEventKind.SignInHandedOverAtStart, SignInEventKind.SignInTakenBack, SignInEventKind.EmergencyLinkCreated,
             ],
             ignoreOrder: true);
     }

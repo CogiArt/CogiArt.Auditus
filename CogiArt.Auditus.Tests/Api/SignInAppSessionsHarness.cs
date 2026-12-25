@@ -11,8 +11,12 @@ using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.AppLink.SignIn;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -125,6 +129,54 @@ internal sealed class SignInAppSessionsHarness(
 
     public async Task<bool> WrongProofIsCheckedAsync(Guid sessionId) =>
         await StepUpAsync(sessionId, WrongPassword) == SecondFactorResult.Refused;
+
+    // A passkey is added in a freshly confirmed session only, so the strongest proof is tried first.
+    public async Task<bool> MayAddPasskeyAsync(Guid sessionId)
+    {
+        await using var renewal = factory.Services.CreateAsyncScope();
+        await renewal.ServiceProvider.GetRequiredService<IOwnerSessionRepository>()
+            .RenewAuthenticationAsync(sessionId, DateTime.UtcNow, byPasskey: true, CancellationToken.None);
+        return await IsFreshAsync(sessionId);
+    }
+
+    public async Task<string?> SignedInViaAsync(Guid sessionId) => SessionOrigins.Of((await ReadAsync(sessionId)).AuthMethod);
+
+    public async Task<bool> IsFreshAfterRightProofAsync(Guid sessionId)
+    {
+        await StepUpAsync(sessionId, AuditusApiFactory.TestOwnerPassword);
+        return await IsFreshAsync(sessionId);
+    }
+
+    public IEnumerable<Endpoint> Endpoints => factory.Services.GetRequiredService<EndpointDataSource>().Endpoints;
+
+    // The session of an emergency link is restricted and never fresh: a policy that asks for either refuses it before the route. The
+    // notices of used links are refused by the library's own filter, which asks the sessions under test (checked above).
+    public Task<bool> IsRefusedAsync(Guid sessionId, Endpoint endpoint) => Task.FromResult(
+        endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => data.Policy
+            is UnrestrictedSessionRequirement.PolicyName or UnrestrictedSessionRequirement.SessionPolicyName
+            or FreshSignInRequirement.PolicyName)
+        || (endpoint is RouteEndpoint route
+            && route.RoutePattern.RawText?.Contains(SignInRoutes.OnceNotices, StringComparison.Ordinal) == true));
+
+    public async Task<bool> OwnSignInEndsEmergencyLinksAsync()
+    {
+        var link = new EmergencyLink
+        {
+            Id = Guid.NewGuid(),
+            ValueHash = Guid.NewGuid().ToString("N"),
+            CreatedUtc = DateTime.UtcNow,
+            ExpiresUtc = DateTime.UtcNow.Add(EmergencyLinkRules.LinkLifetime),
+        };
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.Add(link);
+            await context.SaveChangesAsync();
+        }
+
+        await OpenOwnAsync();
+        await using var check = TestDatabase.CreateContext();
+        return await check.Set<EmergencyLink>().AnyAsync(row => row.Id == link.Id && row.InvalidatedUtc != null);
+    }
 
     private async Task<bool> StartsWithMarkerFileAsync()
     {
