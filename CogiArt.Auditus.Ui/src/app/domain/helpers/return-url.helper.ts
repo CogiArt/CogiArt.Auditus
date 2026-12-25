@@ -2,12 +2,12 @@
 
 /**
  * Accepts a return URL after sign-in only when it is a path inside the app; anything else (missing, protocol-relative,
- * absolute, with a backslash or a control character, undecodable, or the sign-in and setup pages themselves) leads to
- * the dashboard. The value is checked as given and once more after one round of percent-decoding, so an encoded "//" or
+ * absolute, with a backslash or a control character, undecodable, or the sign-in, setup and return pages themselves) leads to
+ * the dashboard. The return page of the sign-in at another app is one of them, because its address carries a one-time value. The value is checked as given and once more after one round of percent-decoding, so an encoded "//" or
  * "\" does not slip through.
  * @param raw - The returnUrl query parameter
  */
-import { DEFAULT_SIGNED_IN_URL, LOGIN_URL, SETUP_URL } from '../constants/app-paths.constants';
+import { DEFAULT_SIGNED_IN_URL, FROM_HOUSE_URL, LOGIN_URL, SETUP_URL } from '../constants/app-paths.constants';
 
 const PATH_END = /[?#;]/;
 const TRAILING_SLASHES = /\/+$/;
@@ -36,7 +36,7 @@ const isSafeInAppPath = (value: string): boolean =>
 
 export function isAuthPageUrl(url: string): boolean {
   const path = url.split(PATH_END)[0].replace(TRAILING_SLASHES, '').toLowerCase();
-  return path === LOGIN_URL || path === SETUP_URL;
+  return path === LOGIN_URL || path === SETUP_URL || path === FROM_HOUSE_URL;
 }
 
 export function safeReturnUrl(raw: string | null | undefined): string {

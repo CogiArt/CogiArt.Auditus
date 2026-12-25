@@ -3,6 +3,7 @@
 import { inject } from '@angular/core';
 import { auditusUnsavedInputGuard } from './application/shell/unsaved-input.guard';
 import { Router, Routes } from '@angular/router';
+import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { signedOutGuard } from './application/session/signed-out.guard';
@@ -11,6 +12,8 @@ import { HEADER_SEARCH_ROUTE_DATA, MESSAGES_HEADER_SEARCH, NOTES_HEADER_SEARCH }
 import { ShellComponent } from './presentation/surface/shell/shell.component';
 
 export const routes: Routes = [
+  // First, static and without a guard: the page reads its one-time value from the address before anything may move it.
+  { path: AppPaths.FROM_HOUSE, component: KcHouseReturnComponent },
   {
     path: AppPaths.SETUP,
     canActivate: [setupRequiredGuard],

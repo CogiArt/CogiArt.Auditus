@@ -18,6 +18,7 @@ export const AppPaths = {
   PRIVACY: 'privacy',
   BAR: 'bar',
   PANEL: 'panel',
+  FROM_HOUSE: 'from-house',
 } as const;
 
 export const SETTINGS_ACCOUNTS_FRAGMENT = 'accounts';
@@ -31,6 +32,7 @@ export const SETTINGS_VAULT_SECTION_ID = 'settings-section-vault';
 export const DEFAULT_SIGNED_IN_URL = '/dashboard';
 export const LOGIN_URL = '/login';
 export const SETUP_URL = '/setup';
+export const FROM_HOUSE_URL = '/from-house';
 export const RETURN_URL_PARAMETER = 'returnUrl';
 export const BAR_URL = '/bar';
 export const PANEL_URL = '/panel';

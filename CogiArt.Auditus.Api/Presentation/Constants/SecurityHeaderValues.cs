@@ -5,7 +5,7 @@ namespace CogiArt.Auditus.Api.Presentation.Constants;
 /// <summary>
 /// Values of the security headers on every response. The CSP allows inline styles because Angular writes component styles inline;
 /// scripts only from the own origin, no inline scripts, no eval. The permissions policy lets the page use the microphone (speech input)
-/// and switches the camera and the location off.
+/// and switches the camera and the location off. The return page of the sign-in at another app also gets its own window group.
 /// </summary>
 public static class SecurityHeaderValues
 {
@@ -19,4 +19,7 @@ public static class SecurityHeaderValues
     public const string PermissionsPolicyHeaderName = "Permissions-Policy";
     public const string PermissionsPolicy = "microphone=(self), camera=(), geolocation=()";
     public const string ApiCacheControl = "no-store";
+    public const string OpenerPolicyHeaderName = "Cross-Origin-Opener-Policy";
+    public const string OpenerPolicy = "same-origin";
+    public const string SignInReturnPagePath = "/from-house";
 }
