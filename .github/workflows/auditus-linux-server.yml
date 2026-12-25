@@ -3,7 +3,7 @@
 # certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
 # server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
 # published API's command --check-key-ring with a certificate made for the run, it tests install-release.sh and auditus-restore with stubbed commands, runs auditus-restore against the real PostgreSQL and systemd, runs its key ring check under the real systemd-run and fails when the database model has a change without a migration. A run started by hand, or pushed on a branch other than
-# main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh. It reads no secret.
+# main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh, once as it is and once with the sign-in moved to another app (--moved). It reads no secret.
 name: auditus-linux-server
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
       old_ref:
         description: 'Previous release for the rollback probe (commit, branch or tag)'
         required: true
-        default: 'ae96630a35e0211761b375f134022edbfadb0bd1'
+        default: '10760c6cfaea8eaa39e4cbb55589b17176aac0ff'
         type: string
   push:
     branches: [main]
@@ -125,7 +125,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-          ref: ${{ inputs.old_ref || 'ae96630a35e0211761b375f134022edbfadb0bd1' }}
+          ref: ${{ inputs.old_ref || '10760c6cfaea8eaa39e4cbb55589b17176aac0ff' }}
           path: old
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -144,3 +144,12 @@ jobs:
           done
       - name: rollback probe
         run: bash new/deploy/tests/rollback-probe.sh "$RUNNER_TEMP/publish-old" "$RUNNER_TEMP/publish-new"
+      - name: update and rollback after the sign-in was moved
+        run: |
+          set -euo pipefail
+          for release in old new; do
+            for word in owner-mark owner-handover; do
+              tr -d '\r' < "$release/deploy/app.conf" | grep -E "^RELEASE_COMMANDS=(.* )?$word( |$)" >/dev/null
+            done
+          done
+          bash new/deploy/tests/rollback-probe.sh "$RUNNER_TEMP/publish-old" "$RUNNER_TEMP/publish-new" --moved
