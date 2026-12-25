@@ -7,13 +7,14 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace CogiArt.Auditus.Api.Presentation.Security;
 
 /// <summary>
-/// A route a session on the recovery way may use but the session of an emergency link may not, such as one that sends a stored key to an
-/// AI provider: answered like any route closed to a restricted session.
+/// A route a session on the recovery way may use but the session of an emergency link may not: one that creates or changes access or
+/// keys, or sends something to an address chosen in the request. It answers like any route closed to a restricted session, before the
+/// input is bound and validated.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class RefusedToEmergencyLinkAttribute : ActionFilterAttribute
+public sealed class RefusedToEmergencyLinkAttribute : Attribute, IAuthorizationFilter
 {
-    public override void OnActionExecuting(ActionExecutingContext context)
+    public void OnAuthorization(AuthorizationFilterContext context)
     {
         if (OwnerSessionFeature.Of(context.HttpContext) is not { AuthMethod: OwnerAuthMethod.EmergencyLink })
         {

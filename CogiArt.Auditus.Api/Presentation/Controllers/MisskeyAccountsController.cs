@@ -36,6 +36,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="424">Body <c>{ reason }</c>: <c>notMisskey</c> or <c>tooOld</c>.</response>
     /// <response code="429">The server rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be reached or answered with an error, a redirect or something that is not JSON.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("authorisations")]
     public async Task<IActionResult> Start([FromBody] MisskeyServerInput input, CancellationToken cancellationToken) =>
         Answer(await mediator.Send(new StartMisskeyAuthorisationCommand(input), cancellationToken));
@@ -54,6 +55,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
 
     /// <response code="200">Body <c>{ state }</c> with <c>pending</c>, <c>created</c>, <c>renewed</c>, <c>expired</c>, <c>alreadyExists</c>, <c>wrongAccount</c>, <c>missingPermission</c>, <c>rateLimited</c> or <c>failed</c>, plus the members that state names.</response>
     /// <response code="404">The attempt is unknown or already ended.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("authorisations/{attemptId:guid}/poll")]
     public async Task<IActionResult> Poll(Guid attemptId, CancellationToken cancellationToken)
     {
@@ -72,6 +74,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     }
 
     /// <response code="204">Cancelled, also when the attempt is unknown.</response>
+    [RefusedToEmergencyLink]
     [HttpDelete("authorisations/{attemptId:guid}")]
     public async Task<IActionResult> Cancel(Guid attemptId, CancellationToken cancellationToken)
     {

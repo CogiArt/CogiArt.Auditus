@@ -33,6 +33,7 @@ public sealed class PluginAccountsController(IMediator mediator, ISetupPlaybookR
     /// <response code="424">The plugin's check refused the credential or the user.</response>
     /// <response code="429">The server rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be used or the plugin failed.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] PluginAccountInput input, CancellationToken cancellationToken)
     {

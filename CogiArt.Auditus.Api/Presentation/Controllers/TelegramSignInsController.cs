@@ -48,6 +48,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// to wait (header Retry-After), also when it asked an earlier sign-in to wait and that wait still runs: then nothing is sent to
     /// Telegram (the same for the renewal route).</response>
     /// <response code="502">Telegram could not be reached or failed.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Start([FromBody] TelegramSignInInput input, CancellationToken cancellationToken) =>
         Started(await mediator.Send(new StartTelegramSignInCommand(input, null, input.PhoneNumber), cancellationToken));
@@ -70,6 +71,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="409">The sign-in waits for the password.</response>
     /// <response code="410">The code or the sign-in expired; it ended.</response>
     /// <response code="404">Unknown sign-in, or one that ended.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/code")]
     public async Task<IActionResult> SubmitCode(Guid signInId, [FromBody] TelegramCodeInput input, CancellationToken cancellationToken) =>
         Stepped(await mediator.Send(new SubmitTelegramCodeCommand(signInId, input.Code), cancellationToken));
@@ -82,6 +84,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="429">Too early (header Retry-After with the seconds left) or Telegram asked to wait; the sign-in stays.</response>
     /// <response code="502">Telegram could not be reached or failed; the sign-in always ended (its new session was logged out, or the
     /// body is <c>{ "kind": "SessionMayRemain" }</c>).</response>
+    [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/code/resend")]
     public async Task<IActionResult> Resend(Guid signInId, CancellationToken cancellationToken)
     {
@@ -108,12 +111,14 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="201">New account (as for the code).</response>
     /// <response code="200">Renewed.</response>
     /// <response code="409">The sign-in is not waiting for the password.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/password")]
     public async Task<IActionResult> SubmitPassword(Guid signInId, [FromBody] TelegramPasswordInput input, CancellationToken cancellationToken) =>
         Stepped(await mediator.Send(new SubmitTelegramPasswordCommand(signInId, input.Password), cancellationToken));
 
     /// <response code="204">Cancelled.</response>
     /// <response code="404">Unknown or ended sign-in.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid signInId, CancellationToken cancellationToken) =>
         await mediator.Send(new CancelTelegramSignInCommand(signInId), cancellationToken) ? NoContent() : NotFound();

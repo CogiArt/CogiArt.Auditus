@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using Microsoft.AspNetCore.Mvc;
+using CogiArt.Auditus.Api.Presentation.Security;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
 
@@ -27,6 +28,7 @@ public sealed class HackerNewsAccountsController(IMediator mediator, ISetupPlayb
     /// <response code="422">This user name already has an account.</response>
     /// <response code="424">Hacker News does not know this user name, or the user has no public activity yet.</response>
     /// <response code="502">Hacker News could not be reached or answered with an error or something that is not JSON.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] HackerNewsAccountInput input, CancellationToken cancellationToken)
     {

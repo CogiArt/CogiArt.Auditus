@@ -49,6 +49,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     public Task<List<SourceAccountSummary>> List(CancellationToken cancellationToken) =>
         mediator.Send(new ListSourceAccountsQuery(), cancellationToken);
 
+    [RefusedToEmergencyLink]
     [HttpPost]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<ActionResult<Guid>> Create([FromBody] SourceAccountInput input, CancellationToken cancellationToken)

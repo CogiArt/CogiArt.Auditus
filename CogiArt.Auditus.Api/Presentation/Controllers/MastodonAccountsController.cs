@@ -35,6 +35,7 @@ public sealed class MastodonAccountsController(IMediator mediator, ISetupPlayboo
     /// <response code="424">The instance refused the token.</response>
     /// <response code="429">The instance rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">The instance could not be reached or answered with an error, a redirect or something that is not JSON.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MastodonAccountInput input, CancellationToken cancellationToken)
     {

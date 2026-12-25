@@ -36,6 +36,7 @@ public sealed class DiscourseAccountsController(IMediator mediator, ISetupPlaybo
     /// <response code="424">Body <c>{ reason }</c>: <c>notDiscourse</c>, <c>noDeviceCode</c> or <c>readScopeNotAllowed</c>.</response>
     /// <response code="429">The forum rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The forum could not be reached or answered with an error, a redirect or something that is not JSON.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("authorisations")]
     public async Task<IActionResult> Start([FromBody] DiscourseForumInput input, CancellationToken cancellationToken) =>
         Answer(await mediator.Send(new StartDiscourseAuthorisationCommand(input), cancellationToken));
@@ -54,6 +55,7 @@ public sealed class DiscourseAccountsController(IMediator mediator, ISetupPlaybo
 
     /// <response code="200">Body <c>{ state }</c> with <c>pending</c>, <c>created</c>, <c>renewed</c>, <c>denied</c>, <c>expired</c>, <c>alreadyExists</c>, <c>wrongAccount</c>, <c>scopeNotAllowed</c>, <c>rateLimited</c> or <c>failed</c>, plus the members that state names.</response>
     /// <response code="404">The attempt is unknown or already ended.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("authorisations/{attemptId:guid}/poll")]
     public async Task<IActionResult> Poll(Guid attemptId, CancellationToken cancellationToken)
     {
@@ -72,6 +74,7 @@ public sealed class DiscourseAccountsController(IMediator mediator, ISetupPlaybo
     }
 
     /// <response code="204">Cancelled, also when the attempt is unknown.</response>
+    [RefusedToEmergencyLink]
     [HttpDelete("authorisations/{attemptId:guid}")]
     public async Task<IActionResult> Cancel(Guid attemptId, CancellationToken cancellationToken)
     {

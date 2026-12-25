@@ -99,6 +99,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     public Task<List<LlmModelSummary>> ListModels(CancellationToken cancellationToken) =>
         mediator.Send(new ListLlmModelsQuery(), cancellationToken);
 
+    [RefusedToEmergencyLink]
     [HttpPost("models")]
     public async Task<IActionResult> AddModel([FromBody] LlmModelInput input, CancellationToken cancellationToken)
     {

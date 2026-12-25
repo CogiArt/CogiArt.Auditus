@@ -34,6 +34,7 @@ public sealed class SlackAccountsController(IMediator mediator, ISetupPlaybookRe
     /// <response code="424">Slack refused the token.</response>
     /// <response code="429">Slack rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">Slack could not be reached or answered with another error.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SlackAccountInput input, CancellationToken cancellationToken)
     {

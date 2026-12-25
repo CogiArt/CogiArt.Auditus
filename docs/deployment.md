@@ -363,7 +363,8 @@ Once the sign-in is handed over, root can create a link that opens Auditus witho
 (written to a terminal only) or `--emergency-link revoke-all` (ends every open link and the session of a used one; before going back to
 an older release and after a restore). The link is valid for ten minutes and one use; its session is restricted, is never confirmed,
 takes no place of the other sessions and ends after four hours or with the next own sign-in. Creating and using it is written to the
-sign-in log and reported like any security event. Before the sign-in is handed over the command creates nothing.
+sign-in log and reported like any security event. Before the sign-in is handed over the command creates nothing. Its session is for everyday work: it adds no account, model or device and
+changes no key, address or recipient; that works again after the normal sign-in.
 
 ## Resetting every way in
 

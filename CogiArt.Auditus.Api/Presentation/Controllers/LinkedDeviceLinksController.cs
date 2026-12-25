@@ -39,6 +39,7 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <c>notBusinessConfirmed: true</c>, a display name that cleans to nothing, or an unknown icon key; nothing was started.</response>
     /// <response code="409">Body <c>{ kind: HelperMissing | HelperRejected, reason }</c>: the helper is not installed or not verified.</response>
     /// <response code="429">Body <c>{ kind: LinkPending }</c>: another link is running.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public async Task<IActionResult> Start([FromBody] StartLinkInput input, CancellationToken cancellationToken)
     {

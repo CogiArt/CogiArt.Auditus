@@ -41,6 +41,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="412">Microsoft rejected the configured application (wrong client id or app registration); nothing was started.</response>
     /// <response code="502">Microsoft refused the request for another reason or could not be reached.</response>
     /// <response code="415">The request has no JSON content type.</response>
+    [RefusedToEmergencyLink]
     [HttpPost]
     public Task<IActionResult> Start([FromBody] MicrosoftSignInInput input, CancellationToken cancellationToken) =>
         StartAsync(new StartMicrosoftSignInCommand(input, null), true, cancellationToken);
@@ -103,6 +104,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="412">Microsoft rejected the configured application (wrong client id or app registration). It ended;
     /// nothing was saved.</response>
     /// <response code="502">Microsoft reported a final failure for the sign-in (not a transient outage, which stays 202). It ended.</response>
+    [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/complete")]
     public async Task<IActionResult> Complete(Guid signInId, CancellationToken cancellationToken)
     {
