@@ -25,7 +25,8 @@
 # RELEASE. While such a token or connection is valid, no switch goes to a release without that line, also not back after a failed check.
 # When the running release lists owner-handover there, it is asked first whether the
 # sign-in is being moved to another app (auditus-owner --move-state): while it is, nothing is installed or rolled back; without a clear
-# answer only a release that lists owner-handover too is switched to. A release from before the unix socket does not start with the settings
+# answer only a release that lists owner-handover too is switched to. After the move a release without owner-handover may still be switched
+# to; the script then warns that the sign-in cannot be taken back there. A release from before the unix socket does not start with the settings
 # of a later one (systemd unit, auditus.env, Caddyfile); switching back across that change needs those files restored first. The three newest releases are kept for a manual rollback (auditus-install-release --rollback).
 #
 # Usage (as root): auditus-install-release <archive.tar.gz> | --rollback
@@ -65,7 +66,7 @@ take_server_lock() {
 
 take_server_lock
 
-if [[ -e /etc/auditus/restore-pending ]]; then
+if [[ -e /etc/auditus/restore-pending || -L /etc/auditus/restore-pending ]]; then
   echo "A restore is not finished (/etc/auditus/restore-pending); run auditus-restore again first. Nothing was changed." >&2
   exit 1
 fi
@@ -130,13 +131,16 @@ lists_word() {
 }
 
 # While the marker file exists (a dead link counts), only a release whose deploy/app.conf lists the word may be switched to.
+marker_exists() { [[ -e "$sign_in_marker" || -L "$sign_in_marker" ]]; }
 knows_sign_in_marker() {
-  [[ -e "$sign_in_marker" || -L "$sign_in_marker" ]] || return 0
+  marker_exists || return 0
   lists_word "$1" "$sign_in_word"
 }
 
-# Asks the running release whether the sign-in is being moved; ends the script while it is. Sets move_unclear when there is no answer.
+# Asks the running release whether the sign-in is being moved; ends the script while it is. Sets moved when another app handles the sign-in
+# and move_unclear when there is no answer.
 move_unclear=""
+moved=""
 refuse_during_move() {
   [[ -n "$previous" ]] && lists_word "$previous" "$move_word" || return 0
   local answer state status=0
@@ -147,6 +151,14 @@ refuse_during_move() {
     exit 1
   fi
   [[ $status -eq 0 && ( "$state" == "none" || "$state" == "moved" ) ]] || move_unclear=1
+  [[ "$state" != "moved" ]] || moved=1
+}
+
+# warn_without_way_back <release folder>: after the move a release that does not know it is allowed, but it cannot take the sign-in back
+warn_without_way_back() {
+  [[ -n "$moved" ]] || marker_exists || return 0
+  ! lists_word "$1" "$move_word" || return 0
+  echo "WARNING: another app handles the sign-in of this server, and $(basename "$1") does not have the commands for that ($move_word is not in RELEASE_COMMANDS of its deploy/app.conf). With it you get in only with a passkey and, as far as that version can, through the other app; auditus-owner --move-back is missing there. To take the sign-in back, install a version that has it first." >&2
 }
 
 # allowed_without_answer <release folder>: a release that does not know a move could open the sign-in again
@@ -181,27 +193,25 @@ $$;
 SQL
 }
 
-# Prints how many tokens issued for another app and connections paired by root are valid. A database without a table or a column has none.
+# Prints two numbers: the valid tokens issued for another app and the valid connections paired by root. A database without a table or a column has none.
 app_access_sql() {
   cat <<'SQL'
 DO $$
 DECLARE
-  part bigint;
-  total bigint := 0;
+  tokens bigint := 0;
+  connections bigint := 0;
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_attribute
       WHERE attrelid = to_regclass('public.mcp_access_token') AND attname = 'issued_for' AND NOT attisdropped) THEN
-    SELECT count(*) INTO part FROM public.mcp_access_token
+    SELECT count(*) INTO tokens FROM public.mcp_access_token
       WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now();
-    total := total + part;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_attribute
       WHERE attrelid = to_regclass('public.app_link_client') AND attname = 'paired_by_root' AND NOT attisdropped) THEN
-    SELECT count(*) INTO part FROM public.app_link_client
+    SELECT count(*) INTO connections FROM public.app_link_client
       WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now()));
-    total := total + part;
   END IF;
-  PERFORM set_config('auditus.app_access', total::text, false);
+  PERFORM set_config('auditus.app_access', tokens || ' ' || connections, false);
 END
 $$;
 SELECT current_setting('auditus.app_access');
@@ -210,16 +220,20 @@ SQL
 
 # refuse_while_app_access <release folder> <what happened>: ends the script while access is valid that this release does not limit
 refuse_while_app_access() {
-  local count
+  local count tokens connections
   ! grep -q "^$app_access_line " "$1/RELEASE" 2>/dev/null || return 0
   [[ -e "$current" || -L "$current" ]] || return 0
   if ! count="$(cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' \
-      psql -X -v ON_ERROR_STOP=1 -tAq -d auditus -c "$(app_access_sql)")" || [[ ! "$count" =~ ^[0-9]+$ ]]; then
+      psql -X -v ON_ERROR_STOP=1 -tAq -d auditus -c "$(app_access_sql)")" || [[ ! "$count" =~ ^[0-9]+\ [0-9]+$ ]]; then
     echo "The database did not say whether other apps have access that $(basename "$1") does not limit; $2" >&2
     exit 1
   fi
-  if [[ "$count" != 0 ]]; then
-    echo "Other apps on this server have valid access ($count) that $(basename "$1") does not limit to them and to this server; $2 First sign in to Auditus, revoke the access tokens issued for other apps and disconnect the connected apps, then run auditus-install-release again." >&2
+  read -r tokens connections <<< "$count"
+  if [[ "$count" != "0 0" ]]; then
+    echo "Other apps on this server have valid access that $(basename "$1") does not limit to them and to this server; $2" >&2
+    [[ "$tokens" == 0 ]] || echo "Access tokens issued for other apps: $tokens. Sign in to Auditus and revoke them there; no command does it." >&2
+    [[ "$connections" == 0 ]] || echo "Apps connected on this server by root, and pairing codes: $connections. End them at a terminal: auditus-owner --disconnect-all-apps" >&2
+    echo "Then run auditus-install-release again." >&2
     exit 1
   fi
 }
@@ -255,6 +269,7 @@ if [[ "${1:-}" == "--rollback" ]]; then
   allowed_without_answer "$target"
   refuse_while_app_access "$target" "nothing was switched, the running version stays."
   end_derived_sessions_before "$target"
+  warn_without_way_back "$target"
   switch_to "$target"
   restart_services
   healthy || { echo "Rolled back to $(basename "$target"), but the health check fails." >&2; exit 1; }
@@ -319,6 +334,7 @@ if grep -q '^keyring-check ' "$target/RELEASE"; then
 fi
 
 end_derived_sessions_before "$target"
+warn_without_way_back "$target"
 trap - EXIT
 switch_to "$target"
 restart_services
@@ -329,6 +345,7 @@ if ! healthy; then
   if [[ -n "$previous" && -d "$previous" ]]; then
     refuse_while_app_access "$previous" "it is not switched back to, $name stays installed."
     end_derived_sessions_before "$previous"
+    warn_without_way_back "$previous"
     switch_to "$previous"
     restart_services
     echo "Switched back to $(basename "$previous")." >&2

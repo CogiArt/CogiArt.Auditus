@@ -63,7 +63,7 @@ esac'
 stub curl 'exit "$HEALTH_EXIT"'
 stub runuser '[[ "$2" != caddy ]] || exit "$HEALTH_EXIT"
 if [[ "$*" == *"-d auditus -c"*"auditus.app_access"* ]]; then
-  echo "${ACCESS_ANSWER-0}"
+  echo "${ACCESS_ANSWER-0 0}"
   exit "${ACCESS_EXIT:-0}"
 fi
 [[ "$*" == *"-d auditus -c"*"UPDATE public.owner_session"* ]] || exit 1
@@ -186,6 +186,11 @@ status=0
 output="$(PATH="$work/stubs:$PATH" HEALTH_EXIT=0 bash "$root/install-release.sh" --rollback 2>&1)" || status=$?
 [[ $status -ne 0 && "$output" == *"A restore is not finished"* ]] && current_is "$first" \
   || fail "no rollback while a restore is not finished"
+rm "$root/etc/auditus/restore-pending"
+ln -s "$root/gone" "$root/etc/auditus/restore-pending"
+install_release "$second" yes 0
+[[ $status -ne 0 && "$output" == *"A restore is not finished"* ]] && current_is "$first" \
+  || fail "a mark of an unfinished restore that is a dead link counts"
 # While the marker file exists only a release that knows it is switched to.
 # not_switched <release that stays current> <case>
 not_switched() {
@@ -300,10 +305,15 @@ install_release "$third" yes 1
 readonly limits_access='derived-sessions 1\napp-access 1\n'
 
 derived_server access-rollback "$knows_derived" "$limits_access"
-ACCESS_ANSWER=2 roll_back
-[[ $status -ne 0 && "$output" == *"revoke the access tokens"*"disconnect the connected apps"* && -z "$(calls)" ]] && current_is "$second" \
-  || fail "a rollback is refused while other apps have access and says what to do first"
-for answer in "" "ERROR"; do
+ACCESS_ANSWER="2 0" roll_back
+[[ $status -ne 0 && "$output" == *"other apps: 2. Sign in to Auditus"* && "$output" != *"--disconnect-all-apps"* && -z "$(calls)" ]] \
+  && current_is "$second" || fail "a rollback is refused while tokens for other apps are valid and says that they end in Auditus"
+ACCESS_ANSWER="0 1" roll_back
+[[ $status -ne 0 && "$output" == *"codes: 1."*"auditus-owner --disconnect-all-apps"* && "$output" != *"Sign in to Auditus"* && -z "$(calls)" ]] \
+  && current_is "$second" || fail "a rollback is refused while paired apps are connected and names the command that ends them"
+ACCESS_ANSWER="1 1" roll_back
+[[ $status -ne 0 && "$output" == *"Sign in to Auditus"*"--disconnect-all-apps"* ]] && current_is "$second" || fail "both reasons are named"
+for answer in "" "ERROR" "0" "0 x"; do
   ACCESS_ANSWER="$answer" roll_back
   [[ $status -ne 0 && "$output" == *"The database did not say"* && -z "$(calls)" ]] && current_is "$second" \
     || fail "a rollback is refused when the database gives no number"
@@ -315,18 +325,18 @@ roll_back
 [[ $status -eq 0 && "$(calls)" == "$started" ]] && current_is "$first" || fail "a rollback goes on once no access is valid"
 
 derived_server access-known "$limits_access" "$limits_access"
-ACCESS_ANSWER=2 roll_back
+ACCESS_ANSWER="1 1" roll_back
 [[ $status -eq 0 ]] && current_is "$first" || fail "a release that limits access is switched to while it is valid"
 
 derived_server access-older-archive "$limits_access" "$limits_access"
 release_lines="$knows_derived"
-ACCESS_ANSWER=1 install_release "$third" yes 0
+ACCESS_ANSWER="1 0" install_release "$third" yes 0
 [[ $status -ne 0 && "$output" == *"nothing was switched"* && -z "$(calls)" && ! -e "$root/opt/auditus/releases/$third" ]] \
   && current_is "$second" || fail "an archive that does not limit access is not installed while it is valid"
 
 derived_server access-switch-back "" "$knows_derived"
 release_lines="$limits_access"
-ACCESS_ANSWER=1 install_release "$third" yes 1
+ACCESS_ANSWER="0 1" install_release "$third" yes 1
 [[ $status -ne 0 && "$output" == *"$third stays installed"* && "$output" != *"Switched back"* && "$(calls)" == "$started" ]] \
   && current_is "$third" || fail "a failed update does not switch back while access is valid"
 
@@ -357,7 +367,31 @@ MOVE_ANSWER='state=running\n' roll_back
 [[ $status -ne 0 && "$output" == *"--move-back --confirm"* ]] && current_is "$second" || fail "while a move runs a rollback changes nothing"
 
 MOVE_ANSWER='state=moved\n' install_release "$third" yes 0
-[[ $status -eq 0 ]] && current_is "$third" || fail "after the move a release installs"
+[[ $status -eq 0 && "$output" != *"WARNING"* ]] && current_is "$third" || fail "after the move a release installs"
+
+# After the move a release without owner-handover is allowed, with a clear warning; the answer or the marker file says that it has moved.
+warned() { [[ "$output" == *"WARNING"*"passkey"*"auditus-owner --move-back is missing"* ]]; }
+moving_server moved-install
+app_conf='RELEASE_COMMANDS=owner-mark\n'
+MOVE_ANSWER='state=moved\n' install_release "$third" yes 0
+[[ $status -eq 0 ]] && warned && current_is "$third" || fail "after the move an install of a release without the way back warns"
+: > "$root/etc/auditus/sign-in-at-house"
+printf 'RELEASE_COMMANDS=owner-mark\n' > "$root/opt/auditus/releases/$second/deploy/app.conf"
+touch -d '2000-01-02' "$root/opt/auditus/releases/$second"
+roll_back
+[[ $status -eq 0 ]] && warned && current_is "$second" || fail "with the marker file a rollback to a release without the way back warns"
+
+moving_server moved-switch-back
+printf 'RELEASE_COMMANDS=owner-mark\n' > "$root/opt/auditus/releases/$second/deploy/app.conf"
+: > "$root/etc/auditus/sign-in-at-house"
+install_release "$third" yes 1
+[[ $status -ne 0 && "$output" == *"Switched back"* ]] && warned && current_is "$second" \
+  || fail "the switch back after a failed check to a release without the way back warns"
+
+moving_server not-moved
+app_conf='RELEASE_COMMANDS=owner-mark\n'
+MOVE_ANSWER='state=none\n' install_release "$third" yes 0
+[[ $status -eq 0 && "$output" != *"WARNING"* ]] && current_is "$third" || fail "without a move nothing is warned about"
 
 for answer in 'state=none\n:1' ':0' 'state=later\n:0' ':1'; do
   moving_server "unclear-${answer//[^a-z0-9]/-}"
