@@ -32,6 +32,9 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// code here, listed for the same reason; switching it on needs a new decision.
 /// Pin a104c33 added the sign-in-only side. Its registration names the HTTP client only to register it; Auditus never sets
 /// <c>AppLink.SignInOnlyEnabled</c>, so nothing is registered.
+/// The pin of 2026-12-25 added two senders to the linked side of the AppLink area: a handler that lets a call to the source leave only by
+/// https in the server mode, and the connect rule of the calls that must stay on this machine (it dials, so it is no
+/// <see cref="AddressFamilyOnly"/> file). Only the linked and the sign-in-only side register them; Auditus switches neither on.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests
@@ -62,7 +65,9 @@ public class CommonOutboundHttpGuardTests
 
     private static readonly string[] Senders =
     [
+        "AppLink/Linked/AppLinkServerHttpsHandler.cs",
         "AppLink/Linked/AppLinkSourceClient.cs",
+        "AppLink/Linked/AppLinkThisMachineDialer.cs",
         "AppLink/SignIn/Linked/SignInSourceClient.cs",
         "Core/Outbound/KcCheckedConnector.cs",
         "Core/Outbound/KcOutboundAddressRule.cs",
