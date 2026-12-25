@@ -78,7 +78,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   On Linux the API hands the sign-in over at the start when `/etc/auditus/sign-in-at-house` names a move the database does not know as
   done, and does not start when that file is damaged and the own door is open. Migration `OwnerOwnDoorMark`.
   New column `owner_account.move_number` and table `owner_move_used`; the values `EmergencyLink` (5) of the sign-in method and
-  `EmergencyLinkCreated` (28) of the sign-in log widen three checks. Nothing writes them yet (the migration for all of this is still missing). While the mark is
+  `EmergencyLinkCreated` (28) of the sign-in log widen three checks. Nothing writes them yet (migration `OwnerMove`). While the mark is
   `move-running`, no passkey signs in and none is added or removed. The sign-in is handed over only with a release that opens sessions
   with an emergency link and while the other app confirms the connection; no release does the first yet, so no move begins.
   `RELEASE` has the line `app-access 1`: while a token issued for another app or a connection paired by root is valid, the renewed

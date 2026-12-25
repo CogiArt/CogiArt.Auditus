@@ -21,6 +21,10 @@ public class ResetScriptSignInLogGuardTests
     private const string ScriptName = "reset-password.ps1";
     private const string OwnerResetFolder = "Infrastructure/Persistence";
     private const string OwnerResetFile = "OwnerReset.cs";
+    private const string DerivedSessionEndingFolder = "Infrastructure/Repositories";
+    private const string DerivedSessionEndingFile = "DerivedSessionEnding.cs";
+    private const string EndedStatement =
+        "WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference)";
 
     [Test]
     public void The_reset_script_writes_the_enum_numbers_and_lifts_the_locks_with_the_owner()
@@ -70,12 +74,18 @@ public class ResetScriptSignInLogGuardTests
         var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
         var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
 
-        foreach (var statement in new[] { script, source })
+        var signOff = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), DerivedSessionEndingFolder, DerivedSessionEndingFile));
+
+        foreach (var (statement, ending) in new[] { (script, EndedStatement), (source, "context.SignOffDerivedSessionsAsync(occurredUtc, cancellationToken)") })
         {
-            var ended = statement.IndexOf(
-                "WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference)", StringComparison.Ordinal);
+            var ended = statement.IndexOf(ending, StringComparison.Ordinal);
             ended.ShouldBeGreaterThanOrEqualTo(0);
             statement.IndexOf("DELETE FROM owner_account", StringComparison.Ordinal).ShouldBeGreaterThan(ended);
+        }
+
+        foreach (var statement in new[] { script, signOff })
+        {
+            statement.ShouldContain(EndedStatement);
             statement.ShouldContain("INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc)");
             statement.ShouldContain("SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, ");
         }

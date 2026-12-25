@@ -1114,6 +1114,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnName("credential_version")
                         .HasDefaultValueSql("(floor(random() * 281474976710656))::bigint + 2");
 
+                    b.Property<Guid?>("MoveNumber")
+                        .HasColumnType("uuid")
+                        .HasColumnName("move_number");
+
                     b.Property<string>("OwnDoorMark")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
@@ -1147,9 +1151,34 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("owner_account", null, t =>
                         {
+                            t.HasCheckConstraint("ck_owner_account_move_number", "own_door_mark IS NULL OR own_door_mark NOT IN ('move-running', 'at-house') OR move_number IS NOT NULL");
+
                             t.HasCheckConstraint("ck_owner_account_single_row", "id = 1");
 
                             t.HasCheckConstraint("ck_owner_account_totp", "(protected_totp_secret IS NULL AND totp_enrolled_utc IS NULL AND totp_last_step IS NULL) OR (protected_totp_secret IS NOT NULL AND totp_enrolled_utc IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.OwnerMoveUsed", b =>
+                {
+                    b.Property<Guid>("Number")
+                        .HasColumnType("uuid")
+                        .HasColumnName("number");
+
+                    b.Property<short>("Reason")
+                        .HasColumnType("smallint")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("UsedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_utc");
+
+                    b.HasKey("Number")
+                        .HasName("pk_owner_move_used");
+
+                    b.ToTable("owner_move_used", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_owner_move_used_reason", "reason IN (0, 1)");
                         });
                 });
 
@@ -1485,7 +1514,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("owner_session", null, t =>
                         {
-                            t.HasCheckConstraint("ck_owner_session_auth_method", "auth_method IN (0, 1, 2, 3, 4)");
+                            t.HasCheckConstraint("ck_owner_session_auth_method", "auth_method IN (0, 1, 2, 3, 4, 5)");
 
                             t.HasCheckConstraint("ck_owner_session_device_browser", "device_browser IN (0, 1, 2, 3, 4)");
 
@@ -1759,9 +1788,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_sign_in_event_device_platform", "device_platform IN (0, 1, 2, 3, 4, 5, 6)");
 
-                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27)");
+                            t.HasCheckConstraint("ck_sign_in_event_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28)");
 
-                            t.HasCheckConstraint("ck_sign_in_event_method", "method IS NULL OR method IN (0, 1, 2, 3, 4)");
+                            t.HasCheckConstraint("ck_sign_in_event_method", "method IS NULL OR method IN (0, 1, 2, 3, 4, 5)");
 
                             t.HasCheckConstraint("ck_sign_in_event_outcome", "outcome IN (0, 1, 2, 3)");
                         });
