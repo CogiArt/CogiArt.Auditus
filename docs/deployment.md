@@ -582,6 +582,7 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   ```
 - While a restore is not finished (`/etc/auditus/restore-pending`) or another server script holds the lock `/run/kc/auditus.lock`
   (`auditus-backup`, `auditus-install-release`, `auditus-restore`), `auditus-backup` fails and neither writes nor removes a backup.
+- Always restore a backup with `auditus-restore`, never by hand or only as an image.
 - Restore by hand (on the server, as root, with the private key brought from the password manager into `/root/identity.txt`). Prefer
   `auditus-restore` below; these are its steps. Nothing is overwritten: the backup goes into a new database and a new key ring folder,
   which then take the place of the present ones.
