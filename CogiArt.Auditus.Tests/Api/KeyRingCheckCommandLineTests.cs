@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Globalization;
+using System.Xml.Linq;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Infrastructure;
@@ -12,7 +14,8 @@ namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
 /// <c>--check-key-ring</c> (<see cref="KeyRingCheckCommandLine"/>): the answer is <c>yes</c>, <c>empty</c> or <c>no</c> and nothing else,
-/// the check never writes a key, and it refuses a key ring this program could not use in the internet mode. No database and no listener.
+/// the check never writes a key, and it refuses a key ring this program could not use in the internet mode. A ring whose only key has
+/// expired is <c>yes</c> when the certificate opens that key, otherwise <c>no</c>. No database and no listener.
 /// </summary>
 [TestFixture]
 [Category(LinuxServerCategory.Name)]
@@ -23,6 +26,9 @@ public class KeyRingCheckCommandLineTests
     private const string KeyFilePattern = "key-*.xml";
     private const string PlainKeyFile = "key-00000000-0000-0000-0000-000000000000.xml";
     private const string PlainKeyContent = "<key><descriptor /></key>";
+    private const string ExpirationDateElement = "expirationDate";
+    private const string RoundTripDateFormat = "O";
+    private const int ExpiredSinceDays = 1;
 
     private string _folder = null!;
     private string _keyRing = null!;
@@ -95,6 +101,33 @@ public class KeyRingCheckCommandLineTests
     }
 
     [Test]
+    public async Task An_expired_key_the_certificate_opens_is_yes_and_the_folder_stays_as_it_is()
+    {
+        WriteExpiredKey(_certificate);
+        var before = KeyFileContents();
+
+        var (code, output) = await CheckAsync(_keyRing, _certificate);
+
+        output.ShouldBe(KeyRingCheckCommandLine.Yes);
+        code.ShouldBe(KeyRingCheckCommandLine.SucceededExitCode);
+        KeyFileContents().ShouldBe(before);
+    }
+
+    [Test]
+    public async Task An_expired_key_the_certificate_cannot_open_is_no_and_the_folder_stays_as_it_is()
+    {
+        WriteExpiredKey(_certificate);
+        var before = KeyFileContents();
+        var other = TestKeyRingCertificate.Write(Path.Combine(_folder, "other"));
+
+        var (code, output) = await CheckAsync(_keyRing, other);
+
+        output.ShouldBe(KeyRingCheckCommandLine.No);
+        code.ShouldBe(KeyRingCheckCommandLine.FailedExitCode);
+        KeyFileContents().ShouldBe(before);
+    }
+
+    [Test]
     public async Task A_key_that_no_certificate_protects_is_no()
     {
         Directory.CreateDirectory(_keyRing);
@@ -151,6 +184,19 @@ public class KeyRingCheckCommandLineTests
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(Purpose);
     }
+
+    private void WriteExpiredKey(string certificate)
+    {
+        WriteKey(certificate);
+        var file = KeyFiles().ShouldHaveSingleItem();
+        var key = XDocument.Load(file);
+        key.Root!.Element(ExpirationDateElement).ShouldNotBeNull().Value =
+            DateTime.UtcNow.AddDays(-ExpiredSinceDays).ToString(RoundTripDateFormat, CultureInfo.InvariantCulture);
+        key.Save(file);
+    }
+
+    private List<string> KeyFileContents() =>
+        KeyFiles().Select(file => $"{Path.GetFileName(file)}:{Convert.ToHexString(File.ReadAllBytes(file))}").ToList();
 
     private List<string> KeyFiles() =>
         Directory.Exists(_keyRing) ? Directory.EnumerateFiles(_keyRing, KeyFilePattern).Order(StringComparer.Ordinal).ToList() : [];

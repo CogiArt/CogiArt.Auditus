@@ -15,10 +15,12 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// The key ring around a first start in the server mode (certificate, empty key ring) that the library's start check refuses for a reason
-/// outside the key ring (a resolved host filter that allows every host): what the refused start leaves in the folder, what
-/// <c>--check-key-ring</c> answers before and after it, the next start, and an exchange of the certificate in between. And an established
-/// installation, with a value stored under its key, that is started once with a wrong certificate and then gets the old one back.
+/// The key ring around a start in the server mode. A first start (certificate, empty key ring) that the library's start check refuses for
+/// a reason outside the key ring (a resolved host filter that allows every host) writes no key; the first start it accepts writes one,
+/// encrypted with the certificate. What <c>--check-key-ring</c> answers before and after each of them, and after an exchange of the
+/// certificate. And an established installation, with a value stored under its key: a start with a wrong certificate is refused and
+/// changes nothing in the folder, so the old certificate opens everything again; a key of another certificate that an earlier release
+/// left in the folder blocks the ring until it is moved out.
 /// </summary>
 [TestFixture]
 [NonParallelizable]
@@ -33,6 +35,10 @@ public class StartCheckKeyRingTests
     private const string PlainSecretElement = "<masterKey";
     private const string StoredSecret = "stored mailbox password";
     private const int RefusedStartsInARow = 3;
+
+    private static readonly (string Answer, int Code) Yes = (KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode);
+    private static readonly (string Answer, int Code) No = (KeyRingCheckCommandLine.No, KeyRingCheckCommandLine.FailedExitCode);
+    private static readonly (string Answer, int Code) Empty = (KeyRingCheckCommandLine.Empty, KeyRingCheckCommandLine.EmptyExitCode);
 
     private string _folder = null!;
     private string _keyRing = null!;
@@ -60,9 +66,19 @@ public class StartCheckKeyRingTests
     }
 
     [Test]
-    public void A_refused_first_start_leaves_one_key_encrypted_with_the_certificate()
+    public void A_refused_first_start_writes_no_key()
     {
         StartRefusedByHostFilter();
+
+        KeyFiles().ShouldBeEmpty();
+    }
+
+    [Test]
+    public void The_first_accepted_start_writes_one_key_encrypted_with_the_certificate()
+    {
+        StartRefusedByHostFilter();
+
+        StartAccepted(_settings);
 
         var key = File.ReadAllText(KeyFiles().ShouldHaveSingleItem());
         key.ShouldContain(EncryptedSecretElement);
@@ -71,87 +87,88 @@ public class StartCheckKeyRingTests
     }
 
     [Test]
-    public void The_next_start_without_the_refused_setting_gets_through_with_the_same_key()
+    public async Task The_key_ring_check_answers_empty_until_a_start_is_accepted_and_yes_after_it()
     {
+        (await CheckAsync(_settings)).ShouldBe(Empty);
+
         StartRefusedByHostFilter();
-        var before = KeyFiles();
+
+        (await CheckAsync(_settings)).ShouldBe(Empty);
 
         StartAccepted(_settings);
 
-        KeyFiles().ShouldBe(before);
+        (await CheckAsync(_settings)).ShouldBe(Yes);
     }
 
     [Test]
-    public async Task The_key_ring_check_answers_empty_before_the_first_start_and_yes_after_the_refused_one()
+    public async Task An_exchanged_certificate_is_refused_without_a_new_key_until_the_key_files_are_moved_out()
     {
-        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.Empty, KeyRingCheckCommandLine.EmptyExitCode));
-
-        StartRefusedByHostFilter();
-
-        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode));
-    }
-
-    [Test]
-    public async Task An_exchanged_certificate_blocks_the_ring_until_the_key_files_are_moved_out()
-    {
-        StartRefusedByHostFilter();
+        StartAccepted(_settings);
         var first = KeyFiles();
+        first.ShouldHaveSingleItem();
         var exchanged = SettingsWithNewCertificate(Path.Combine(_folder, "exchanged"));
-        var no = (KeyRingCheckCommandLine.No, KeyRingCheckCommandLine.FailedExitCode);
 
-        (await CheckAsync(exchanged)).ShouldBe(no);
+        (await CheckAsync(exchanged)).ShouldBe(No);
+        StartRefusedByKeyRing(exchanged);
+
         KeyFiles().ShouldBe(first);
+        (await CheckAsync(_settings)).ShouldBe(Yes);
 
-        Should.Throw<Exception>(() => StartAccepted(exchanged)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
-        KeyFiles().Count.ShouldBe(2);
-        (await CheckAsync(_settings)).ShouldBe(no);
-
-        var aside = Directory.CreateDirectory(Path.Combine(_folder, "aside")).FullName;
-        foreach (var file in KeyFiles())
-        {
-            File.Move(file, Path.Combine(aside, Path.GetFileName(file)));
-        }
-
+        MoveAside(first);
         StartAccepted(exchanged);
 
-        KeyFiles().ShouldHaveSingleItem();
-        (await CheckAsync(exchanged)).ShouldBe((KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode));
+        KeyFiles().ShouldHaveSingleItem().ShouldNotBe(first[0]);
+        (await CheckAsync(exchanged)).ShouldBe(Yes);
     }
 
     [Test]
-    public async Task An_established_server_reads_its_secrets_again_once_only_the_stray_key_is_moved_beside_the_ring()
+    public async Task An_established_server_reads_its_secrets_again_as_soon_as_the_old_certificate_is_back()
     {
         var stored = StartAndProtect(_settings, StoredSecret);
-        var older = KeyFiles().ShouldHaveSingleItem();
-        var wrong = SettingsWithNewCertificate(Path.Combine(_folder, "wrong"));
+        var own = KeyFiles().ShouldHaveSingleItem();
+        var content = await File.ReadAllBytesAsync(own);
 
-        Should.Throw<Exception>(() => StartAccepted(wrong)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
-        var stray = KeyFiles().Where(file => file != older).ToList().ShouldHaveSingleItem();
+        StartRefusedByKeyRing(SettingsWithNewCertificate(Path.Combine(_folder, "wrong")));
 
-        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.No, KeyRingCheckCommandLine.FailedExitCode));
-        Should.Throw<Exception>(() => StartAccepted(_settings)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
-        var further = KeyFiles().Where(file => file != older && file != stray).ToList().ShouldHaveSingleItem();
+        KeyFiles().ShouldHaveSingleItem().ShouldBe(own);
+        (await File.ReadAllBytesAsync(own)).ShouldBe(content);
+        (await CheckAsync(_settings)).ShouldBe(Yes);
+        StartAndUnprotect(_settings, stored).ShouldBe(StoredSecret);
+    }
 
-        var aside = Directory.CreateDirectory(Path.Combine(_folder, "aside")).FullName;
-        File.Move(stray, Path.Combine(aside, Path.GetFileName(stray)));
+    [Test]
+    public async Task A_key_of_another_certificate_left_by_an_earlier_release_blocks_the_ring_until_only_that_file_is_moved_out()
+    {
+        var stored = StartAndProtect(_settings, StoredSecret);
+        var own = KeyFiles().ShouldHaveSingleItem();
+        var stray = CopyInKeyOfAnotherCertificate();
+        var both = KeyFiles();
+        both.Count.ShouldBe(2);
+
+        (await CheckAsync(_settings)).ShouldBe(No);
+        StartRefusedByKeyRing(_settings);
+        KeyFiles().ShouldBe(both);
+
+        MoveAside([stray]);
 
         StartAndUnprotect(_settings, stored).ShouldBe(StoredSecret);
-        KeyFiles().ShouldBe(new[] { older, further }.Order(StringComparer.Ordinal).ToList());
-        (await CheckAsync(_settings)).ShouldBe((KeyRingCheckCommandLine.Yes, KeyRingCheckCommandLine.SucceededExitCode));
+        KeyFiles().ShouldHaveSingleItem().ShouldBe(own);
+        (await CheckAsync(_settings)).ShouldBe(Yes);
 
-        File.Move(older, Path.Combine(aside, Path.GetFileName(older)));
+        MoveAside([own]);
 
         Should.Throw<CryptographicException>(() => StartAndUnprotect(_settings, stored));
     }
 
     [Test]
-    public void Repeated_refused_starts_add_one_key_under_the_wrong_certificate_and_one_under_the_old_one()
+    public void Repeated_starts_with_a_wrong_certificate_add_no_key_and_the_old_certificate_starts_again()
     {
-        StartAndProtect(_settings, StoredSecret);
+        var stored = StartAndProtect(_settings, StoredSecret);
         var wrong = SettingsWithNewCertificate(Path.Combine(_folder, "wrong"));
 
-        KeyFileCountsOfRefusedStarts(wrong).ShouldBe([2, 2, 2]);
-        KeyFileCountsOfRefusedStarts(_settings).ShouldBe([3, 3, 3]);
+        KeyFileCountsOfRefusedStarts(wrong).ShouldBe([1, 1, 1]);
+
+        StartAndUnprotect(_settings, stored).ShouldBe(StoredSecret);
     }
 
     private List<int> KeyFileCountsOfRefusedStarts(IReadOnlyDictionary<string, string?> settings)
@@ -159,11 +176,30 @@ public class StartCheckKeyRingTests
         var counts = new List<int>();
         for (var start = 0; start < RefusedStartsInARow; start++)
         {
-            Should.Throw<Exception>(() => StartAccepted(settings)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
+            StartRefusedByKeyRing(settings);
             counts.Add(KeyFiles().Count);
         }
 
         return counts;
+    }
+
+    private string CopyInKeyOfAnotherCertificate()
+    {
+        var otherRing = Path.Combine(_folder, "other-keyring");
+        StartAccepted(SettingsWithNewCertificate(Path.Combine(_folder, "other")), otherRing);
+        var key = Directory.EnumerateFiles(otherRing, KeyFilePattern).ToList().ShouldHaveSingleItem();
+        var copy = Path.Combine(_keyRing, Path.GetFileName(key));
+        File.Copy(key, copy);
+        return copy;
+    }
+
+    private void MoveAside(IEnumerable<string> files)
+    {
+        var aside = Directory.CreateDirectory(Path.Combine(_folder, "aside")).FullName;
+        foreach (var file in files)
+        {
+            File.Move(file, Path.Combine(aside, Path.GetFileName(file)));
+        }
     }
 
     private static Dictionary<string, string?> SettingsWithNewCertificate(string folder) =>
@@ -180,9 +216,12 @@ public class StartCheckKeyRingTests
             .ShouldContain(KcHostingConfigurationCheck.ResolvedAllowedHostsProblem);
     }
 
-    private void StartAccepted(IReadOnlyDictionary<string, string?> settings)
+    private void StartRefusedByKeyRing(IReadOnlyDictionary<string, string?> settings) =>
+        Should.Throw<Exception>(() => StartAccepted(settings)).ToString().ShouldContain(KcKeyRingCheck.RoundTripProblem);
+
+    private void StartAccepted(IReadOnlyDictionary<string, string?> settings, string? keyRing = null)
     {
-        using var factory = new AuditusApiFactory(keyRingPath: _keyRing, settings: settings);
+        using var factory = new AuditusApiFactory(keyRingPath: keyRing ?? _keyRing, settings: settings);
         using var client = factory.CreateClient();
     }
 
