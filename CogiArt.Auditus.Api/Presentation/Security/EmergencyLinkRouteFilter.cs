@@ -1,7 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Enums;
-using CogiArt.Common.Api.Auth;
 
 namespace CogiArt.Auditus.Api.Presentation.Security;
 
@@ -11,14 +10,11 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// </summary>
 public static class EmergencyLinkRouteFilter
 {
-    /// <param name="endpoint">An endpoint of the application</param>
-    public static bool Closes(Endpoint endpoint) => KcRecoveryRestriction.ClosedToEmergencyLink([endpoint]).Count > 0;
-
     public static async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         if (OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.EmergencyLink } && http.GetEndpoint() is { } endpoint
-            && Closes(endpoint))
+            && KcEndpointKindPolicies.ClosedToEmergencyLink(endpoint))
         {
             http.Response.Headers[UnrestrictedSessionRequirement.ResponseHeaderName] = UnrestrictedSessionRequirement.ResponseHeaderValue;
             return Results.StatusCode(StatusCodes.Status403Forbidden);

@@ -18,6 +18,10 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// </summary>
 public static class KcEndpointKindPolicies
 {
+    /// <summary>Whether the library closes this route to the session of an emergency link.</summary>
+    /// <param name="endpoint">An endpoint of the application</param>
+    public static bool ClosedToEmergencyLink(Endpoint endpoint) => KcRecoveryRestriction.ClosedToEmergencyLink([endpoint]).Count > 0;
+
     public static void Apply(IEndpointConventionBuilder endpoint, KcEndpointKind kind)
     {
         endpoint.Add(builder =>

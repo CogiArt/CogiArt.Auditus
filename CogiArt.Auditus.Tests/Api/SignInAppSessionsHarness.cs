@@ -163,7 +163,7 @@ internal sealed class SignInAppSessionsHarness(
         endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => data.Policy
             is UnrestrictedSessionRequirement.PolicyName or UnrestrictedSessionRequirement.SessionPolicyName
             or FreshSignInRequirement.PolicyName)
-        || (endpoint.Metadata.GetMetadata<EmergencyLinkRouteMetadata>() is not null && EmergencyLinkRouteFilter.Closes(endpoint)));
+        || (endpoint.Metadata.GetMetadata<EmergencyLinkRouteMetadata>() is not null && KcEndpointKindPolicies.ClosedToEmergencyLink(endpoint)));
 
     public async Task<bool> OwnSignInEndsEmergencyLinksAsync()
     {

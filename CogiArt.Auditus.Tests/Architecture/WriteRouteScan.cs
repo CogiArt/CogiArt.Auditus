@@ -91,7 +91,7 @@ public static partial class WriteRouteScan
             var template = endpoint.RoutePattern.RawText?.TrimStart('/') ?? string.Empty;
             routes.AddRange((endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, EmergencyLinkRouteFilter.Closes(endpoint), freshSignIn)));
+                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, KcEndpointKindPolicies.ClosedToEmergencyLink(endpoint), freshSignIn)));
         }
 
         return routes;
