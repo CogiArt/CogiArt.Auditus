@@ -8,7 +8,10 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { KcPageHoldService } from '@cogiart/common/core';
+import { KC_HELD_ON_APP_SWITCH } from '@cogiart/common/frame';
 import { appConfig } from './app.config';
+import { AssistantTurnService } from './application/assistant/assistant-turn.service';
 import { routes } from './app.routes';
 import { DEFAULT_SIGNED_IN_URL } from './domain/constants/app-paths.constants';
 import { DashboardComponent } from './presentation/workplace/dashboard/dashboard.component';
@@ -49,6 +52,19 @@ describe('appConfig', () => {
     expect(TestBed.inject(TranslateService).instant('common.save')).toBe('Speichern');
     expect(document.documentElement.lang).toBe('de');
     expect(['light', 'dark']).toContain(document.documentElement.getAttribute('data-theme'));
+  });
+
+  it('asks before leaving for another app only while the assistant holds work, not for a pending request', async () => {
+    const { http, init } = start();
+    http.match(() => true).forEach((request) => request.flush({}));
+    await init.donePromise;
+    const held = TestBed.inject(KC_HELD_ON_APP_SWITCH);
+    TestBed.inject(KcPageHoldService).hold(() => true);
+    expect(held()).toBe(false);
+
+    TestBed.inject(AssistantTurnService).actionBusy.set(true);
+
+    expect(held()).toBe(true);
   });
 
   it('takes the setup code out of the address of the setup link before the first page', async () => {

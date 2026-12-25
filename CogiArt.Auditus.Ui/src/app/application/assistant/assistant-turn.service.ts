@@ -105,7 +105,12 @@ export class AssistantTurnService {
   private clearingRequest: Subscription | null = null;
 
   constructor() {
-    inject(KcPageHoldService).hold(() => this.running() || this.actionBusy() || this.openCard() !== null);
+    inject(KcPageHoldService).hold(() => this.holdsWork());
+  }
+
+  /** A turn or a card action runs, or a card waits: leaving the page now would lose it. */
+  holdsWork(): boolean {
+    return this.running() || this.actionBusy() || this.openCard() !== null;
   }
 
   async send(text: string, setupHelp = false, mayConfirm = true): Promise<boolean> {

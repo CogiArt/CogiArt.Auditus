@@ -19,7 +19,7 @@
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
-import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, KcPageHoldService, provideCogiArtCommon } from '@cogiart/common/core';
+import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideCogiArtCommon } from '@cogiart/common/core';
 import { KC_HELD_ON_APP_SWITCH } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import { kcReloadOnChunkError } from '@cogiart/common/reload';
@@ -54,10 +54,10 @@ const speechSettingsOpener = (): (() => void) => {
   return () => opener.open();
 };
 
-/** Leaving for another app asks first while the page holds what loading it again would lose. */
+/** Leaving for another app asks first while the assistant holds work. Pending requests alone do not count here. */
 function heldOnAppSwitch(): () => boolean {
-  const holds = inject(KcPageHoldService);
-  return () => holds.held();
+  const assistant = inject(AssistantTurnService);
+  return () => assistant.holdsWork();
 }
 
 export const appConfig: ApplicationConfig = {
