@@ -130,6 +130,28 @@ public class SignInAtHouseStartApiTests
         (opened.AuthMethod, opened.RecoveryRestricted).ShouldBe((OwnerAuthMethod.EmergencyLink, true));
     }
 
+    [Test]
+    public async Task A_link_refused_while_the_door_is_the_own_one_works_after_the_hand_over()
+    {
+        using var factory = new AuditusApiFactory(
+            settings: new Dictionary<string, string?> { [WebHostDefaults.ServerUrlsKey] = FixedListener });
+        (await factory.CreateSignedInClientAsync()).Dispose();
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
+        var value = await CreateLinkAsync(factory.Services);
+        await OwnerMoveMark.SetAsync(null);
+        using var client = factory.CreateGuardedClient();
+
+        (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).IsSuccessStatusCode.ShouldBeFalse();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await context.Set<EmergencyLink>().AsNoTracking().SingleAsync()).UsedUtc.ShouldBeNull();
+        }
+
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
+
+        (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
     // What the library's --emergency-link does; the command itself writes to a terminal only, which a test run has not.
     private static async Task<string> CreateLinkAsync(IServiceProvider services)
     {
