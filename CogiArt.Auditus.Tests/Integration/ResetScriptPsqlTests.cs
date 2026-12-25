@@ -11,9 +11,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The statements of <c>scripts/reset-password.ps1</c> run by psql itself in one <c>-c</c> call, as the script runs them. psql is
-/// found through <c>PGBIN</c>, the <c>PATH</c> or the usual installation folders; without it the test is skipped on a developer
-/// computer and fails where the variable <c>CI</c> is set.
+/// The statements of <c>scripts/reset-password.ps1</c> run by psql itself (<see cref="PsqlProgram"/>) in one <c>-c</c> call, as the
+/// script runs them.
 /// </summary>
 [TestFixture]
 public class ResetScriptPsqlTests
@@ -39,16 +38,11 @@ public class ResetScriptPsqlTests
     [TestCase(OwnDoorMarks.MoveRunning, false, 1)]
     public async Task The_statements_run_through_psql(string? mark, bool runs, int ownersLeft)
     {
-        var psql = FindPsql();
-        if (psql is null)
-        {
-            Environment.GetEnvironmentVariable("CI").ShouldBeNullOrEmpty("psql is missing on the build server");
-            Assert.Ignore("psql is not installed on this computer.");
-        }
+        var psql = PsqlProgram.Require();
 
         await SeedAsync(mark);
 
-        var exitCode = await RunAsync(psql!, ResetScript.DeleteSql());
+        var exitCode = await RunAsync(psql, ResetScript.DeleteSql());
 
         (exitCode == 0).ShouldBe(runs);
         await using var context = TestDatabase.CreateContext();
@@ -96,20 +90,4 @@ public class ResetScriptPsqlTests
         await TestContext.Out.WriteLineAsync(await output + await error);
         return process.ExitCode;
     }
-
-    private static string? FindPsql()
-    {
-        var name = OperatingSystem.IsWindows() ? "psql.exe" : "psql";
-        var folders = new[] { Environment.GetEnvironmentVariable("PGBIN") }
-            .Concat((Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
-            .Concat(VersionFolders(@"C:\PostgreSQL"))
-            .Concat(VersionFolders(@"C:\Program Files\PostgreSQL"))
-            .Concat(VersionFolders("/usr/lib/postgresql"));
-        return folders.Where(folder => !string.IsNullOrWhiteSpace(folder))
-            .Select(folder => Path.Combine(folder!, name))
-            .FirstOrDefault(File.Exists);
-    }
-
-    private static IEnumerable<string> VersionFolders(string root) =>
-        Directory.Exists(root) ? Directory.GetDirectories(root).Select(folder => Path.Combine(folder, "bin")) : [];
 }

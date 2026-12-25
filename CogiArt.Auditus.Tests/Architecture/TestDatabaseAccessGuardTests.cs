@@ -32,6 +32,7 @@ public class TestDatabaseAccessGuardTests
     private static readonly Dictionary<string, string> AllowedFiles = new(StringComparer.Ordinal)
     {
         ["Integration/TestDatabase.cs"] = "the guarded accessor itself; every value passes TestDatabaseGuard.Require",
+        ["Integration/PsqlProgram.cs"] = "reads PGBIN, PATH and CI to find psql, opens no connection",
         ["Integration/TestDatabaseGuard.cs"] = "the guard parses connection strings and never opens one",
         ["Integration/TestDatabaseGuardTests.cs"] = "hands literal strings to the guard only, opens no connection",
         ["Api/AuditusApiFactory.cs"] = "replaces the API's DbContext options with TestDatabase.Configure and sets the setting from the guarded accessor",
