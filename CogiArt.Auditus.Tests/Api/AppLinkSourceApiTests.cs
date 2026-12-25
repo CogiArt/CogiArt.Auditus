@@ -71,7 +71,7 @@ public class AppLinkSourceApiTests
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
 
-        var exchanged = await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None);
+        var exchanged = await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None);
 
         exchanged.Problem.ShouldBe(AppLinkProblem.None);
         var grant = exchanged.Grant.ShouldNotBeNull();
@@ -124,7 +124,7 @@ public class AppLinkSourceApiTests
         (await _client.PostAsJsonAsync("/api/speech/glossary", new { term = "Rösti Bar" })).StatusCode.ShouldBe(HttpStatusCode.Created);
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
-        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
         var shared = $"{ClientsPath}/{grant.LinkId}/shared-settings";
         var sections = new[] { AppLinkProtocol.SpeechSection, AppLinkProtocol.SpeechGlossarySection };
 
@@ -177,7 +177,7 @@ public class AppLinkSourceApiTests
         await AddProviderAsync();
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
-        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
         var shared = $"{ClientsPath}/{grant.LinkId}/shared-settings";
         await ExecuteAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
 
@@ -253,7 +253,7 @@ public class AppLinkSourceApiTests
     public async Task The_link_token_opens_the_section_route_and_nothing_else()
     {
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
-        var grant = (await new AppLinkSourceClient(BareClients()).ExchangeAsync(code, LinkedAppName, CancellationToken.None))
+        var grant = (await new AppLinkSourceClient(BareClients()).ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None))
             .Grant.ShouldNotBeNull();
         var mcpResponse = await _client.PostAsJsonAsync(McpTokensPath, new { label = "laptop" });
         var mcpToken = JsonDocument.Parse(await mcpResponse.Content.ReadAsStringAsync()).RootElement.GetProperty("token").GetString();
@@ -275,7 +275,7 @@ public class AppLinkSourceApiTests
         await AddProviderAsync();
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
-        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
         using var bare = new HttpClient(_factory.Server.CreateHandler()) { BaseAddress = new Uri("http://127.0.0.1") };
 
         (await LeaveAsync(bare, null)).ShouldBe(HttpStatusCode.Unauthorized);
@@ -321,7 +321,7 @@ public class AppLinkSourceApiTests
         await AddProviderAsync();
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
-        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
 
         (await _client.DeleteAsync($"{ClientsPath}/{grant.LinkId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
@@ -336,7 +336,7 @@ public class AppLinkSourceApiTests
         await AddProviderAsync();
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
         var linked = new AppLinkSourceClient(BareClients());
-        var grant = (await linked.ExchangeAsync(code, LinkedAppName, CancellationToken.None)).Grant.ShouldNotBeNull();
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
 
         await using (var context = TestDatabase.CreateContext())
         {
@@ -374,7 +374,7 @@ public class AppLinkSourceApiTests
     private async Task ConnectAndLeaveACodeWaitingAsync()
     {
         var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
-        (await new AppLinkSourceClient(BareClients()).ExchangeAsync(code, LinkedAppName, CancellationToken.None))
+        (await new AppLinkSourceClient(BareClients()).ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None))
             .Grant.ShouldNotBeNull();
         await CreateCodeAsync();
     }
