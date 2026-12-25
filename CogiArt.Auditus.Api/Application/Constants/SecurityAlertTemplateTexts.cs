@@ -276,7 +276,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.SignInHandedOver] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et reprenez-y la connexion.",
                     [SignInEventKind.SignInHandedOverAtStart] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et reprenez-y la connexion.",
                     [SignInEventKind.SignInTakenBack] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur, puis le destinataire de ces alertes, les fournisseurs d'IA et les comptes. Les applications et les extensions de navigateur connectées le restent ; déconnectez celles que vous ne connaissez pas.",
-                    [SignInEventKind.EmergencyLinkCreated] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et mettez-y fin à tous les liens d'urgence.",
+                    [SignInEventKind.EmergencyLinkCreated] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et désactivez-y tous les liens d'urgence.",
                 }.ToFrozenDictionary(),
                 LockAdvice: "Quelqu'un essaie des mots de passe. Détails dans « Profil », « Sécurité : connexions ».",
                 RecoveryLockAdvice: "Quelqu'un connaît votre mot de passe et a essayé de faux codes de récupération. Changez tout de suite votre mot de passe dans « Profil ».",

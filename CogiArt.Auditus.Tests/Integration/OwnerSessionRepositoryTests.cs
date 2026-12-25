@@ -469,7 +469,7 @@ public class OwnerSessionRepositoryTests
 
     [TestCase(null, false)]
     [TestCase(OwnDoorMarks.MoveRunning, false)]
-    [TestCase("a value this version does not know", false)]
+    [TestCase("unknown-mark", false)]
     [TestCase(OwnDoorMarks.AtHouse, true)]
     public async Task A_derived_session_opens_only_once_the_sign_in_was_handed_over(string? mark, bool opens)
     {
@@ -485,7 +485,7 @@ public class OwnerSessionRepositoryTests
 
     [TestCase(null, false)]
     [TestCase(OwnDoorMarks.MoveRunning, false)]
-    [TestCase("a value this version does not know", false)]
+    [TestCase("unknown-mark", false)]
     [TestCase(OwnDoorMarks.AtHouse, true)]
     public async Task The_session_of_an_emergency_link_opens_only_once_the_sign_in_was_handed_over(string? mark, bool opens)
     {
