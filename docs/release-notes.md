@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Das Release bietet die Übergabe der Anmeldung an
+
+- Für dich: nichts ändert sich. Die Übergabe führt nur aus, wer den Server verwaltet.
+- Dodi: nein, es gibt keine neue Funktion für dich.
+- Technical: `RELEASE_COMMANDS` names `owner-handover`, so `auditus-owner` passes its commands on to this release. It may, because
+  this release opens a session with an emergency link; a guard test ties the word to that.
+
 ### 2026-12-25: Notfall-Link für die gemeinsame Anmeldung
 
 - Für dich: ist die Anmeldung an eine andere App übergeben und diese nicht erreichbar, kann die Person, die den Server verwaltet, einen
