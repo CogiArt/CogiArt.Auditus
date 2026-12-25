@@ -27,6 +27,7 @@ public class SharedSignInSessionsApiTests
 {
     private const string SignedInPath = "/api/session/pending-changes";
     private const string LogoutPath = "/api/session/logout";
+    private static readonly TimeSpan HouseWait = TimeSpan.FromSeconds(30);
 
     private AuditusApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -97,6 +98,31 @@ public class SharedSignInSessionsApiTests
         (await IsRevokedAsync()).ShouldBeTrue();
         await using var context = TestDatabase.CreateContext();
         (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_sign_out_ends_the_session_here_before_the_other_app_answers_and_when_the_browser_gives_up()
+    {
+        var house = new SignOffAtHouseHandler();
+        _client.Dispose();
+        _factory.Dispose();
+        await TestDatabase.EndSessionsAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        _factory = new AuditusApiFactory(services => services
+            .AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => house));
+        _client = await _factory.CreateSignedInClientAsync();
+        await HouseSignInRows.SeedAsync(
+            await MakeDerivedAsync(), DateTime.UtcNow, _factory.Services.GetRequiredService<AppLinkSecretProtector>());
+        using var browser = new CancellationTokenSource();
+
+        var signOut = _client.PostAsync(LogoutPath, null, browser.Token);
+        await house.Arrived.WaitAsync(HouseWait);
+
+        (await IsRevokedAsync()).ShouldBeTrue();
+        await browser.CancelAsync();
+        house.Release();
+        await Should.ThrowAsync<OperationCanceledException>(() => signOut);
+        (await IsRevokedAsync()).ShouldBeTrue();
     }
 
     [Test]

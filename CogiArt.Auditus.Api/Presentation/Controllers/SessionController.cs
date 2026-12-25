@@ -191,16 +191,18 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    public async Task<IActionResult> Logout()
     {
+        // The session here ends first and without the request's token: a browser that gives up while the other app is asked
+        // must not leave it open. The sign-in rows the keeper reads stay with the revoked session.
         var signedIn = OwnerSessionFeature.Of(HttpContext);
-        await keeper.SigningOutAsync(HttpContext, signedIn?.Id);
         if (signedIn is { } session)
         {
-            await mediator.Send(new SignOutOwnerCommand(session.Id, SignInDeviceReader.Read(HttpContext)), cancellationToken);
+            await mediator.Send(new SignOutOwnerCommand(session.Id, SignInDeviceReader.Read(HttpContext)), CancellationToken.None);
         }
 
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await keeper.SigningOutAsync(HttpContext, signedIn?.Id);
         return NoContent();
     }
 
