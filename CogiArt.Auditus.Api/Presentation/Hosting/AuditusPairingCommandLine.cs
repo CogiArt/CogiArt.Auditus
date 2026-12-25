@@ -16,6 +16,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// local network is not paired with another app, because it maps no route of the shared sign-in; nothing is paired while the sign-in is
 /// being moved; and a standing connection is never replaced, only one that the other app has ended or that
 /// <c>--forget-same-server</c> gave up. A pairing that succeeded ends with the word <see cref="LinkedWord"/> on standard output.
+/// On a server these commands are called only through <c>auditus-owner</c>, never the program directly: the script holds the lock of
+/// the server scripts.
 /// </summary>
 public static class AuditusPairingCommandLine
 {

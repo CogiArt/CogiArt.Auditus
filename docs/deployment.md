@@ -359,7 +359,8 @@ Root's commands of the program (`RELEASE_COMMANDS` names them as `pairing`): `--
 `--withdraw-pairing <id>` on the side that handles the sign-in; `--link-to-house` (the pairing code on standard input),
 `--disconnect-all-apps` and `--forget-same-server` (after a copy of the database moved to another server) on the side that hands it
 over. They run before the migration and the start: on an older database `--link-to-house` ends with exit code 4. An installation in a
-local network is not paired (exit code 9). Of the scripts, only `auditus-restore` calls one of them, `--forget-same-server` (see the
+local network is not paired (exit code 9). Call these commands only through `auditus-owner`, never the program directly: the script
+holds the lock of the server scripts. Of the scripts, only `auditus-restore` calls one of them, `--forget-same-server` (see the
 restore).
 
 ## Emergency link
@@ -427,8 +428,18 @@ auditus-owner --move-state
 ```
 
 Expected: `active`; `RELEASE_COMMANDS=owner-mark pairing emergency-link owner-handover`; `state=none`.
-Way back: `auditus-install-release --rollback` (before the move it needs no extra step, also after step 4: the connection is kept in
-`app_link_source`, which the script does not count), then the way back of step 1.
+
+**Before the way back**, also before the move: `c31ba4e0` does not limit the access of other apps, so `--rollback` refuses while a token
+issued for another app or a connection paired by root on this server is valid. Count both:
+
+```
+sudo -u postgres psql -d auditus -tAc "SELECT (SELECT count(*) FROM mcp_access_token WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now()), (SELECT count(*) FROM app_link_client WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now())))"
+```
+
+Expected: `0|0`. Otherwise revoke the tokens of the first number in Auditus (no command does it) and end the connections of the second
+at a terminal with `auditus-owner --disconnect-all-apps`. The connection of step 4 counts in neither: Auditus keeps it in
+`app_link_source`.
+Way back: `auditus-install-release --rollback`, then the way back of step 1.
 
 ### 3. The name of the house leads to this machine, for Auditus alone
 
@@ -458,6 +469,7 @@ auditus-owner --move-state --ask-house
 
 Expected: `link-to-house=done`, `0`; then `state=none`, `house-link=paired`, `house-answer=holds`. `auditus` is the name Auditus gives
 itself to the house; the house refuses the code under another one. The code goes through the pipe only.
+From here on, "Sign out everywhere" in the house also ends the sessions in Auditus, the own ones at most once in 24 hours.
 Way back: `auditus-owner --forget-same-server`, and `$house-owner --disconnect-all-apps` (this ends **every** app paired with the house).
 
 ### 5. The move
