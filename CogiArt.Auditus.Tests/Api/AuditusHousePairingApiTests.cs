@@ -5,7 +5,9 @@ using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Core;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -44,6 +46,31 @@ public class AuditusHousePairingApiTests
     [Test]
     public void The_app_introduces_itself_as_auditus() =>
         Options.AppLink.AppName.ShouldBe("auditus");
+
+    // The house is played by the library's own source side of this application: the offer under the name root types, and the exchange of
+    // the request this app really sends.
+    [Test]
+    public async Task A_code_offered_for_auditus_accepts_the_request_of_this_app()
+    {
+        const string returnOrigin = "http://localhost:5090";
+        var house = new ExchangeAtHouseHandler();
+        using var factory = new AuditusApiFactory(
+            services =>
+            {
+                services.PostConfigure<CogiArtCommonOptions>(options => options.AppLink.ReturnOrigin = returnOrigin);
+                services.AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => house);
+            },
+            settings: new Dictionary<string, string?> { [WebHostDefaults.ServerUrlsKey] = "http://127.0.0.1:5080" });
+        house.Services = factory.Services;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var (offered, created) = await scope.ServiceProvider.GetRequiredService<AppLinkSourceService>()
+            .OfferPairingAsync("auditus", returnOrigin, CancellationToken.None);
+        offered.ShouldBe(AppLinkPairingOfferOutcome.Created);
+
+        await scope.ServiceProvider.GetRequiredService<AppLinkPairingService>().PairAsync(created!.Code, CancellationToken.None);
+
+        house.Accepted.ShouldBe(true);
+    }
 
     // With this the library's pairing neither writes the mark of the own door nor ends a session.
     [Test]
