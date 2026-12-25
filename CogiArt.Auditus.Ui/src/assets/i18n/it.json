@@ -2202,6 +2202,7 @@
   "profile.sign-ins.title": "Sicurezza: accessi",
   "profile.title": "Profilo",
   "recovery-way.announced": "Annunciato. Poiché questa sessione ha effettuato l'accesso con un codice di recupero, la modifica è possibile solo dal {{time}}. Un accesso con la tua passkey o con password e codice dell'app la annulla.",
+  "recovery-way.emergency-link": "Non disponibile in una sessione aperta con un link di emergenza. Tornerà possibile dopo l’accesso normale.",
   "recovery-way.restricted": "Non possibile in una sessione con accesso tramite codice di recupero. Accedi con la tua passkey o con password e codice dell'app.",
   "run.automatic.off": "Il recupero automatico è disabilitato; Auditus legge solo quando avvii un recupero qui.",
   "run.automatic.on": "Auditus recupera automaticamente gli account ogni {{minutes}} minuti.",

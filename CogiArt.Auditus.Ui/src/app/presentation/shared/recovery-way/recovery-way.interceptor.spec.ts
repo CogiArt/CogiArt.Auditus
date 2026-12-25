@@ -7,7 +7,7 @@ import { englishTranslation, useEnglish } from '../../../testing/translation.tes
 import { ToastService } from '../../toast/toast.service';
 import { RecoveryWayHandledError } from '../../../domain/errors/recovery-way-handled.error';
 import { recoveryWayInterceptor } from './recovery-way.interceptor';
-import { SessionService } from '../../../application/session/session.service';
+import { SessionKindStateService } from '../../../application/session/session-kind-state.service';
 
 describe('recoveryWayInterceptor', () => {
   let http: HttpTestingController;
@@ -51,7 +51,7 @@ describe('recoveryWayInterceptor', () => {
   });
 
   it('says in a session of an emergency link that it works again after the normal sign-in', () => {
-    TestBed.inject(SessionService).emergencyLinkSession.set(true);
+    TestBed.inject(SessionKindStateService).emergencyLinkSession.set(true);
     client.post('/api/source-accounts', {}).subscribe({ error: () => undefined });
 
     http.expectOne('/api/source-accounts').flush(null, { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } });

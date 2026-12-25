@@ -8,7 +8,7 @@
 
     <div class="custom-container">
       @if (visible()) {
-        <p class="pending-hint" id="profile-pending-changes-hint">{{ 'profile.pending-changes.restricted-hint' | translate }}</p>
+        <p class="pending-hint" id="profile-pending-changes-hint">{{ hintKey() | translate }}</p>
       }
 
       @if (errorKey(); as key) {

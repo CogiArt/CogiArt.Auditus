@@ -2202,6 +2202,7 @@
   "profile.sign-ins.title": "Sécurité : connexions",
   "profile.title": "Profil",
   "recovery-way.announced": "Annoncé. Comme cette session s'est connectée avec un code de récupération, la modification n'est possible qu'à partir du {{time}}. Une connexion avec votre clé d'accès ou avec le mot de passe et le code de l'application l'annule.",
+  "recovery-way.emergency-link": "Indisponible dans une session ouverte avec un lien d’urgence. Cela fonctionnera de nouveau après la connexion normale.",
   "recovery-way.restricted": "Impossible dans une session connectée avec un code de récupération. Connectez-vous avec votre clé d'accès ou avec le mot de passe et le code de l'application.",
   "run.automatic.off": "La relève automatique est désactivée ; Auditus ne lit que lorsque vous lancez une relève ici.",
   "run.automatic.on": "Auditus relève automatiquement les comptes toutes les {{minutes}} minutes.",

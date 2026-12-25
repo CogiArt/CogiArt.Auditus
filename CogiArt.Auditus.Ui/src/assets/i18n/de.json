@@ -2202,6 +2202,7 @@
   "profile.sign-ins.title": "Sicherheit: Anmeldungen",
   "profile.title": "Profil",
   "recovery-way.announced": "Angekündigt. Weil diese Sitzung mit einem Wiederherstellungscode angemeldet ist, ist die Änderung erst ab {{time}} möglich. Eine Anmeldung mit deinem Passkey oder mit Passwort und App-Code bricht sie ab.",
+  "recovery-way.emergency-link": "In einer Sitzung aus einem Notfall-Link ist das gesperrt. Nach der normalen Anmeldung geht es wieder.",
   "recovery-way.restricted": "Nicht möglich in einer Sitzung, die mit einem Wiederherstellungscode angemeldet ist. Melde dich mit deinem Passkey oder mit Passwort und App-Code an.",
   "run.automatic.off": "Der automatische Abruf ist ausgeschaltet; Auditus liest nur, wenn du hier startest.",
   "run.automatic.on": "Auditus ruft die Konten automatisch alle {{minutes}} Minuten ab.",

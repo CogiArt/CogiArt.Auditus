@@ -2202,6 +2202,7 @@
   "profile.sign-ins.title": "Security: sign-ins",
   "profile.title": "Profile",
   "recovery-way.announced": "Announced. Because this session signed in with a recovery code, the change is only possible from {{time}}. A sign-in with your passkey or with password and app code cancels it.",
+  "recovery-way.emergency-link": "Not available in a session opened with an emergency link. It works again after the normal sign-in.",
   "recovery-way.restricted": "Not possible in a session signed in with a recovery code. Sign in with your passkey or with password and app code.",
   "run.automatic.off": "Automatic passes are switched off; Auditus only reads when you start here.",
   "run.automatic.on": "Auditus reads the accounts automatically every {{minutes}} minutes.",

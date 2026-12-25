@@ -7,10 +7,12 @@
  * @param card - The card to show
  * @param busy - Another card command or a turn is running; the commands are disabled
  */
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
+import { SessionKindStateService } from '../../../application/session/session-kind-state.service';
+import { EMERGENCY_LINK_RESTRICTED_KEY } from '../../../domain/constants/recovery-restriction.constants';
 import { actionStateKey, actionTextKey } from '../../../domain/helpers/assistant-action.helper';
 import { AssistantActionCard } from '../../../domain/models/assistant/assistant-action-card.interface';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
@@ -25,6 +27,8 @@ import { ASSISTANT_ACTION_CARD_ICONS } from './assistant-action-card-icons.const
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssistantActionCardComponent {
+  private readonly session = inject(SessionKindStateService);
+
   readonly card = input.required<AssistantActionCard>();
   readonly busy = input(false);
   readonly confirmed = output<void>();
@@ -33,6 +37,8 @@ export class AssistantActionCardComponent {
 
   protected readonly icons = ASSISTANT_ACTION_CARD_ICONS;
   protected readonly textKey = computed(() => actionTextKey(this.card()));
-  protected readonly stateKey = computed(() => actionStateKey(this.card()));
+  protected readonly stateKey = computed(() =>
+    this.card().state === 'refused-restricted' && this.session.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : actionStateKey(this.card()),
+  );
   protected readonly pending = computed(() => this.card().state === 'pending');
 }

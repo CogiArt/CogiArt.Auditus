@@ -62,6 +62,16 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("replace the keys at the providers");
     }
 
+    [Test]
+    public void The_nugget_on_signing_in_through_another_app_says_what_an_emergency_link_does_not_do()
+    {
+        var text = _knowledge.Read(AuditusKnowledgeTopic.SignInThroughAnotherApp);
+
+        text.ShouldContain("emergency link");
+        text.ShouldContain("connects no account, adds no AI model");
+        text.ShouldContain("works again after the normal sign-in");
+    }
+
     [TestCaseSource(nameof(Topics))]
     public void A_nugget_is_a_short_text_that_is_not_blank(AuditusKnowledgeTopic topic)
     {

@@ -22,6 +22,7 @@
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
+import { SIGNED_IN_VIA_EMERGENCY_LINK } from '../../domain/constants/recovery-restriction.constants';
 import { ChangePasswordRequest } from '../../domain/models/session/change-password-request.interface';
 import { LoginRequest } from '../../domain/models/session/login-request.interface';
 import { SecondFactorCode } from '../../domain/models/session/second-factor-code.type';
@@ -31,6 +32,7 @@ import { TotpEnrolment } from '../../domain/models/session/totp-enrolment.interf
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { SetupCodeSource } from '../../domain/models/session/setup-code-source.type';
 import { DataSessionService } from '../../infrastructure/api/data-session.service';
+import { SessionKindStateService } from './session-kind-state.service';
 
 const DEFAULT_PASSWORD_MIN_LENGTH = 12;
 const DEFAULT_PASSWORD_MAX_LENGTH = 128;
@@ -52,6 +54,7 @@ export class SessionService {
   readonly passkeysEnabled = signal(false);
   readonly signInAtHouse = signal(false);
   readonly derivedSession = signal(false);
+  private readonly kind = inject(SessionKindStateService);
 
   refresh(): Observable<SessionState | null> {
     return this.api.getSession().pipe(
@@ -153,6 +156,7 @@ export class SessionService {
     this.passkeysEnabled.set(info.passkeysEnabled ?? false);
     this.signInAtHouse.set(info.signInAtHouse ?? false);
     this.derivedSession.set(info.derivedSession ?? false);
+    this.kind.emergencyLinkSession.set(info.signedInVia === SIGNED_IN_VIA_EMERGENCY_LINK);
     this.acceptProfilePicture(info);
   }
 }

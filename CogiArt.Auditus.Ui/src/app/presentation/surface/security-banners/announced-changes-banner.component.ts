@@ -17,6 +17,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
 import { LanguageService } from '@cogiart/common/language';
+import { SessionKindStateService } from '../../../application/session/session-kind-state.service';
+import { EMERGENCY_LINK_RESTRICTED_KEY } from '../../../domain/constants/recovery-restriction.constants';
 import { PendingChangesStateService } from '../../../application/session/pending-changes-state.service';
 import { RecoveryWayHandledError } from '../../../domain/errors/recovery-way-handled.error';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';
@@ -44,6 +46,10 @@ export class AnnouncedChangesBannerComponent implements OnDestroy {
 
   protected readonly changes = this.pending.changes;
   protected readonly restricted = this.pending.restricted;
+  private readonly emergencyLinkSession = inject(SessionKindStateService).emergencyLinkSession;
+  protected readonly restrictedHintKey = computed(() =>
+    this.emergencyLinkSession() ? EMERGENCY_LINK_RESTRICTED_KEY : 'profile.pending-changes.restricted-hint',
+  );
   protected readonly shown = computed(() => this.changes().length > 0);
   protected readonly busy = signal(false);
   protected readonly cancelFailed = signal(false);
