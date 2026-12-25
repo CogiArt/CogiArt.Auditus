@@ -35,6 +35,18 @@ public class AuditusAppLinkSetupTests
             ["Auditus:Deployment:PublicOrigin"] = PublicOrigin,
         }).ShouldBe(PublicOrigin + "/");
 
+    [TestCase("http://127.0.0.1:5080", "http://127.0.0.1:5080")]
+    [TestCase("http://localhost:5080", null)]
+    [TestCase("http://unix:/run/auditus/api.sock", null)]
+    public void The_local_mode_returns_from_the_other_app_to_its_canonical_address(string urls, string? expected)
+    {
+        var options = new KcAppLinkOptions();
+        AuditusAppLinkSetup.Apply(options, new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = urls }).Build());
+
+        options.ReturnOrigin.ShouldBe(expected);
+    }
+
     private static string SourceAddressOf(Dictionary<string, string?> settings)
     {
         var options = new KcAppLinkOptions();

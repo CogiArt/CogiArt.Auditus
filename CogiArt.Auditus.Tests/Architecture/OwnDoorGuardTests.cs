@@ -18,7 +18,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 [TestFixture]
 public partial class OwnDoorGuardTests
 {
-    private const string IndicatorLine = "RELEASE_COMMANDS=owner-mark";
+    private const string CommandsKey = "RELEASE_COMMANDS=";
+    private const string IndicatorWord = "owner-mark";
     private const string AppConf = "app.conf";
     private const string CommandSuffix = "Command";
 
@@ -166,7 +167,10 @@ public partial class OwnDoorGuardTests
 
     [Test]
     public void The_release_names_the_mark_among_its_commands() =>
-        File.ReadAllLines(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", AppConf)).ShouldContain(IndicatorLine);
+        File.ReadAllLines(Path.Combine(RepositoryPaths.RepositoryRoot(), "deploy", AppConf))
+            .Single(line => line.StartsWith(CommandsKey, StringComparison.Ordinal))[CommandsKey.Length..]
+            .Split(' ')
+            .ShouldContain(IndicatorWord);
 
     [TestCase("build-release.sh")]
     [TestCase("windows/build-windows-bundle.ps1")]
