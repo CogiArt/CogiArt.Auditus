@@ -76,7 +76,7 @@ public class AppLinkSourceApiTests
         exchanged.Problem.ShouldBe(AppLinkProblem.None);
         var grant = exchanged.Grant.ShouldNotBeNull();
         grant.SourceName.ShouldBe("Auditus");
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, thisMachineOnly: false, CancellationToken.None);
         fetched.Problem.ShouldBe(AppLinkProblem.None);
         var provider = fetched.Answer.ShouldNotBeNull().Content.ShouldNotBeNull().Providers.Single(shared => shared.ProviderId == ProviderId);
         (provider.ProviderId, provider.ApiKey).ShouldBe((ProviderId, ApiKey));
@@ -131,7 +131,7 @@ public class AppLinkSourceApiTests
         foreach (var section in sections)
         {
             var refused = await linked.FetchSectionAsync(
-                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, CancellationToken.None);
+                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, thisMachineOnly: false, CancellationToken.None);
             var answer = refused.Answer.ShouldNotBeNull();
             answer.State.ShouldBe(AppLinkAnswerStates.NotGranted, section);
             answer.Content.ShouldBeNull(section);
@@ -146,7 +146,7 @@ public class AppLinkSourceApiTests
         foreach (var section in sections)
         {
             var granted = await linked.FetchSectionAsync(
-                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, CancellationToken.None);
+                code.Address, grant.Token, grant.LinkId, grant.LinkKey, section, null, thisMachineOnly: false, CancellationToken.None);
             var answer = granted.Answer.ShouldNotBeNull();
             answer.State.ShouldBe(AppLinkAnswerStates.Content, section);
             answer.Content.ShouldNotBeNull(section);
@@ -182,7 +182,7 @@ public class AppLinkSourceApiTests
         await ExecuteAsync("UPDATE owner_account SET own_door_mark = 'a value of a later version'");
 
         (await _client.PostAsync(CodesPath, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, thisMachineOnly: false, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Content);
         (await _client.DeleteAsync(shared)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.PostAsync(shared, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -284,7 +284,7 @@ public class AppLinkSourceApiTests
 
         await using var context = TestDatabase.CreateContext();
         (await context.Set<AppLinkClient>().AsNoTracking().SingleAsync()).State.ShouldBe(AppLinkClientState.Revoked);
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, thisMachineOnly: false, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }
@@ -325,7 +325,7 @@ public class AppLinkSourceApiTests
 
         (await _client.DeleteAsync($"{ClientsPath}/{grant.LinkId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, thisMachineOnly: false, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }
@@ -343,7 +343,7 @@ public class AppLinkSourceApiTests
             await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
         }
 
-        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, CancellationToken.None);
+        var fetched = await linked.FetchAsync(code.Address, grant.Token, grant.LinkId, grant.LinkKey, null, null, thisMachineOnly: false, CancellationToken.None);
         fetched.Answer.ShouldNotBeNull().State.ShouldBe(AppLinkAnswerStates.Revoked);
         fetched.Answer.Content.ShouldBeNull();
     }
