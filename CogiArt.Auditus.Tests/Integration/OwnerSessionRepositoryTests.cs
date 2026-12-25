@@ -5,6 +5,8 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
+using CogiArt.Common.Api.AppLink.Source;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shouldly;
@@ -499,6 +501,71 @@ public class OwnerSessionRepositoryTests
             repository.AddDerivedAsync(NewSession(OwnerSessionTokens.New().Hash, Now), version, OwnerSessionDefaults.MaxActive, CancellationToken.None));
 
         (await context.OwnerSessions.CountAsync()).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task Ending_the_derived_sessions_up_to_a_moment_leaves_own_ones_and_those_opened_later()
+    {
+        var own = NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-3));
+        var earlier = NewDerivedSession(Now.AddMinutes(-3));
+        var earlierRestricted = NewDerivedSession(Now.AddMinutes(-3), restricted: true);
+        var atThatMoment = NewDerivedSession(Now.AddMinutes(-2));
+        var later = NewDerivedSession(Now.AddMinutes(-1));
+        await InsertAsync(own, earlier, earlierRestricted, atThatMoment, later);
+        var version = await ReadVersionAsync();
+
+        (await EndDerivedOpenedUntilAsync(Now.AddMinutes(-2))).ShouldBe(3);
+
+        (await RevokedAsync()).ShouldBe([earlier.Id, earlierRestricted.Id, atThatMoment.Id], ignoreOrder: true);
+        (await ReadVersionAsync()).ShouldBe(version);
+    }
+
+    [Test]
+    public async Task Ending_the_derived_sessions_leaves_the_session_of_an_emergency_link()
+    {
+        var derived = NewDerivedSession(Now.AddMinutes(-2));
+        var emergency = NewDerivedSession(Now.AddMinutes(-2), restricted: true);
+        await InsertAsync(derived, emergency);
+        await InsertEmergencyLinkAsync(emergency.Id);
+
+        (await EndDerivedOpenedUntilAsync(Now)).ShouldBe(1);
+
+        (await RevokedAsync()).ShouldBe([derived.Id]);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Waiting_link_codes_go_only_when_a_derived_session_was_ended(bool derived)
+    {
+        await InsertAsync(derived ? NewDerivedSession(Now.AddMinutes(-2)) : NewSession(OwnerSessionTokens.New().Hash, Now.AddMinutes(-2)));
+        await using var context = TestDatabase.CreateContext();
+        context.Add(new AppLinkClient
+        {
+            Id = Guid.NewGuid(), Label = "waiting app", State = AppLinkClientState.Waiting, CodeHash = OwnerSessionTokens.New().Hash,
+            CreatedUtc = Now, CodeExpiresUtc = Now.AddMinutes(5),
+        });
+        await context.SaveChangesAsync();
+
+        await EndDerivedOpenedUntilAsync(Now);
+
+        (await context.Set<AppLinkClient>().CountAsync()).ShouldBe(derived ? 0 : 1);
+    }
+
+    private static async Task<int> EndDerivedOpenedUntilAsync(DateTime until)
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await new OwnerSessionRepository(context).EndDerivedOpenedUntilAsync(until, Now, CancellationToken.None);
+    }
+
+    private static async Task InsertEmergencyLinkAsync(Guid sessionId)
+    {
+        await using var context = TestDatabase.CreateContext();
+        context.Add(new EmergencyLink
+        {
+            Id = Guid.NewGuid(), ValueHash = "emergency-link-hash", CreatedUtc = Now.AddMinutes(-3), ExpiresUtc = Now.AddMinutes(3),
+            UsedUtc = Now.AddMinutes(-2), SessionId = sessionId,
+        });
+        await context.SaveChangesAsync();
     }
 
     private static OwnerSession NewDerivedSession(DateTime created, bool restricted = false)

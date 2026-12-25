@@ -1,11 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Linq.Expressions;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
 using Microsoft.EntityFrameworkCore;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
@@ -107,25 +109,16 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .ThenBy(session => session.Id)
             .ToListAsync(cancellationToken);
 
-    public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken)
-    {
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await context.Database
-            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
-            .ToListAsync(cancellationToken);
-        var revoked = await context.OwnerSessions
-            .Where(OwnerSession.ActiveAt(revokedUtc))
-            .Where(session => session.Id == id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);
-        if (revoked != 1)
-        {
-            return false;
-        }
+    public async Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
+        await EndAsync(session => session.Id == id, revokedUtc, cancellationToken) == 1;
 
-        await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return true;
-    }
+    public Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
+        EndAsync(
+            session => session.AuthMethod == OwnerAuthMethod.House
+                && session.CreatedUtc <= untilUtc
+                && !context.Set<EmergencyLink>().Any(link => link.SessionId == session.Id),
+            endedUtc,
+            cancellationToken);
 
     public async Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
     {
@@ -175,6 +168,26 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         context.OwnerSessions
             .Where(session => session.RevokedUtc < cutoffUtc || session.IdleExpiresUtc < cutoffUtc || session.AbsoluteExpiresUtc < cutoffUtc)
             .ExecuteDeleteAsync(cancellationToken);
+
+    private async Task<int> EndAsync(
+        Expression<Func<OwnerSession, bool>> which, DateTime endedUtc, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database
+            .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
+            .ToListAsync(cancellationToken);
+        var ended = await context.OwnerSessions
+            .Where(OwnerSession.ActiveAt(endedUtc))
+            .Where(which)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, endedUtc), cancellationToken);
+        if (ended > 0)
+        {
+            await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return ended;
+    }
 
     private async Task<bool> LockOwnerAtVersionAsync(int ownerId, long verifiedCredentialVersion, CancellationToken cancellationToken)
     {

@@ -78,6 +78,17 @@ public interface IOwnerSessionRepository
     /// <returns>False when no such active session exists</returns>
     Task<bool> RevokeAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Ends the derived sessions (<see cref="Domain.Enums.OwnerAuthMethod.House"/>) opened up to <paramref name="untilUtc"/>, that moment
+    /// included, and, when there were any, deletes the waiting link codes in the same transaction under the owner row lock. Never an own
+    /// session, never the session of an emergency link and never one opened later. The credential version stays: it belongs to the
+    /// credentials of this app.
+    /// </summary>
+    /// <param name="untilUtc">The last moment of opening that is ended</param>
+    /// <param name="endedUtc">The moment written as the end; sessions that ran out before it are left as they are</param>
+    /// <returns>The number of sessions ended</returns>
+    Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken);
+
     /// <summary>Revokes every session that is not revoked yet and, in the same transaction, raises the credential version of the owner,
     /// so a sign-in that read the owner row before opens nothing.</summary>
     /// <returns>The number of sessions revoked</returns>

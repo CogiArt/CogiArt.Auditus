@@ -304,7 +304,8 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.ApplyCogiArtCommonConfigurations(CogiArtCommonAreas.Mcp | CogiArtCommonAreas.AppLinkSource);
+        modelBuilder.ApplyCogiArtCommonConfigurations(
+            CogiArtCommonAreas.Mcp | CogiArtCommonAreas.AppLinkSource | CogiArtCommonAreas.SignInOnly);
         modelBuilder.Entity<OwnerPreference>()
             .HasOne<OwnerAccount>()
             .WithOne()

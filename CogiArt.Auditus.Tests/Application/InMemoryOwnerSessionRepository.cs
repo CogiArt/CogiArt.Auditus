@@ -110,6 +110,16 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
         return Task.FromResult(true);
     }
 
+    public Task<int> EndDerivedOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(End(row => row.AuthMethod == OwnerAuthMethod.House && row.CreatedUtc <= untilUtc, endedUtc));
+
+    private int End(Func<OwnerSession, bool> which, DateTime endedUtc)
+    {
+        var ended = Rows.Where(row => row.IsActiveAt(endedUtc) && which(row)).ToList();
+        ended.ForEach(row => row.RevokedUtc = endedUtc);
+        return ended.Count;
+    }
+
     public Task<bool> RenewAuthenticationAsync(Guid id, DateTime authenticatedUtc, bool byPasskey, CancellationToken cancellationToken)
     {
         BeforeRenew?.Invoke();
