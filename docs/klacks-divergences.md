@@ -708,7 +708,7 @@ only in this heading.
 
 ### Pin f2efa1d2f33a521949f85dffcbd446c321ff2199: no speech model is downloaded without a yes, owner notices, key ring check (2026-12-25)
 
-The commit lies on a branch of the library; the pin moves again once the library's main holds it.
+The commit is on the library's `main`.
 
 - **Speech models.** The library's new switch `AutoInstallModels` is off by default. Auditus switches it on
   (`AuditusSpeechAddresses`), so missing models are installed by themselves as before.
