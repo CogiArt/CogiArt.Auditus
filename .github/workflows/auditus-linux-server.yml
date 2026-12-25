@@ -60,6 +60,8 @@ jobs:
         run: bash deploy/tests/server-lock-test.sh
       - name: the commands that move the sign-in
         run: bash deploy/tests/auditus-owner-test.sh
+      - name: the hosts file that leads to the other app
+        run: bash deploy/tests/auditus-house-hosts-test.sh
       - name: a stopped command is no success
         run: |
           bash deploy/tests/run-command-test.sh
