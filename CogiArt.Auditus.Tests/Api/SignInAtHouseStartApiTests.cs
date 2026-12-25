@@ -2,12 +2,16 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.AppLink.SignIn;
+using CogiArt.Common.Api.AppLink.SignIn.Emergency;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -25,6 +29,10 @@ public class SignInAtHouseStartApiTests
     private const string NewPassword = "start-check-api-password-7e1f";
     private const string SetupPath = "/api/session/setup";
     private const string LoginPath = "/api/session/login";
+    private const string SessionPath = "/api/session";
+    private const string PasskeyOptionsPath = "/api/session/passkeys/options";
+    // A link names the address of the installation, which a listener on a dynamic port has not.
+    private const string FixedListener = "http://127.0.0.1:5080";
 
     private string _marker = null!;
 
@@ -40,6 +48,11 @@ public class SignInAtHouseStartApiTests
     public async Task TearDown()
     {
         File.Delete(_marker);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Set<EmergencyLink>().ExecuteDeleteAsync();
+        }
+
         await TestDatabase.RemoveOwnerAsync();
         await TestDatabase.ResetAsync();
     }
@@ -83,6 +96,54 @@ public class SignInAtHouseStartApiTests
         using var again = Start();
         using var second = again.CreateGuardedClient();
         (await ActingSession.VersionAsync()).ShouldBe(version);
+    }
+
+    [Test]
+    public async Task After_the_hand_over_at_the_start_an_emergency_link_opens_a_restricted_session()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
+        {
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
+        using var factory = new AuditusApiFactory(
+            services => services.AddScoped(provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, _marker)),
+            settings: new Dictionary<string, string?> { [WebHostDefaults.ServerUrlsKey] = FixedListener });
+        using var client = factory.CreateGuardedClient();
+
+        (await client.PostAsJsonAsync(LoginPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await context.OwnerAccounts.AsNoTracking().SingleAsync()).OwnDoorMark.ShouldBe(OwnDoorMarks.AtHouse);
+        }
+
+        var value = await CreateLinkAsync(factory.Services);
+        (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var session = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
+        session.GetProperty("signedInVia").GetString().ShouldBe(nameof(OwnerAuthMethod.EmergencyLink));
+        (await client.PostAsync(PasskeyOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await using var check = TestDatabase.CreateContext();
+        var opened = await check.OwnerSessions.AsNoTracking().SingleAsync(row => row.RevokedUtc == null);
+        (opened.AuthMethod, opened.RecoveryRestricted).ShouldBe((OwnerAuthMethod.EmergencyLink, true));
+    }
+
+    // What the library's --emergency-link does; the command itself writes to a terminal only, which a test run has not.
+    private static async Task<string> CreateLinkAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var creation = scope.ServiceProvider.GetRequiredService<EmergencyLinkCreation>();
+        (await creation.RefusalAsync()).ShouldBeNull();
+        var address = string.Empty;
+        await creation.CreateAsync(link =>
+        {
+            address = link;
+            return Task.CompletedTask;
+        });
+
+        return address[(address.IndexOf(EmergencyLinkRules.Fragment, StringComparison.Ordinal) + EmergencyLinkRules.Fragment.Length)..];
     }
 
     [Test]
