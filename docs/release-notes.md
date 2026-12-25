@@ -11,15 +11,15 @@ One dated section per deploy, with a short German summary for the owner (plan
   diese Verbindung kann noch niemand herstellen.
 - Dodi: nein, für dich ändert sich an der Bedienung nichts.
 - Technical: new sign-in method `House` (4) with its own way of opening a session (`docs/api.md`, "Derived sessions"). It widens the checks
-  `ck_owner_session_auth_method` and `ck_sign_in_event_method`; the migration for them is still missing, and without it Auditus does not
-  start. `auditus-install-release` ends such sessions before it switches to a release that does not know them; copy the script to the
+  `ck_owner_session_auth_method` and `ck_sign_in_event_method`. **With a migration** (`SharedSignIn`) that adds seven tables and widens
+  three checks; they stay in the database after a switch back. `auditus-install-release` ends such sessions before it switches to a release that does not know them; copy the script to the
   server again (`docs/deployment.md`, "One server script at a time").
 - Technical: the sign-in-only side of the library is on (`AppLink.SignInOnlyEnabled`) with its routes under `api/app-link/sign-in/`, except
   in a local network. It adds the tables `app_link_source`, `app_sign_in_session`, `app_sign_in_link_mark`, `app_sign_in_sign_off`,
-  `app_sign_in_own_sign_out` and `emergency_link`, and the kind `OwnSessionsKept` (27) widens `ck_sign_in_event_kind`; the same missing
-  migration covers them. `RELEASE` has the line `derived-sessions 1`.
+  `app_sign_in_own_sign_out` and `emergency_link`, and the kind `OwnSessionsKept` (27) widens `ck_sign_in_event_kind`.
+  `RELEASE` has the line `derived-sessions 1`.
 - Technical: the library's security notices become Telegram security alerts (`docs/api.md`, "Notices of the shared sign-in"). New table
-  `owner_security_notice`, covered by the same missing migration.
+  `owner_security_notice`.
 - Technical: `auditus-reset-owner --confirm` and `reset-password.ps1` turn the library's rows of derived sessions into sign-offs, end the
   emergency links and leave the connection to the other app. "Sign out everywhere" ends the emergency links too. `--after-restore`
   ends them, deletes the rows of derived sessions without a sign-off and forgets that the connection was made on this server.
