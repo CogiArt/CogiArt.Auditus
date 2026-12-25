@@ -90,6 +90,24 @@ describe('LoginComponent', () => {
     expect(host.querySelector('#login-house-full')?.textContent).toContain('10');
   });
 
+  it('changes to the way to the other app with the next answer of the server, without a reload', async () => {
+    await create();
+    TestBed.inject(SessionService).checkFailed.set(true);
+    fixture.detectChanges();
+    expect(host.querySelector('#login-password')).not.toBeNull();
+
+    (host.querySelector('.alert button') as HTMLButtonElement).click();
+    http
+      .expectOne({ method: 'GET', url: '/api/session' })
+      .flush({ state: 'SignedOut', passwordMinLength: 12, passwordMaxLength: 128, signInAtHouse: true });
+    fixture.detectChanges();
+    http.expectOne({ method: 'GET', url: '/api/app-link/sign-in/source' }).flush({ name: 'House', returnOrigin: null });
+    await fixture.whenStable();
+
+    expect(host.querySelector('#login-password')).toBeNull();
+    expect(host.querySelector('#kc-house-sign-in')).not.toBeNull();
+  });
+
   it('links to the licence page, which is open without a session', async () => {
     await create();
 
