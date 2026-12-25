@@ -724,3 +724,12 @@ The commit is on the library's `main`.
   `IOwnerSecurityNotices`.
 - **Not switched on:** `OwnerNotices`, the MCP client, the key ring start check of the library (its command line check before the pairing and owner commands does run; Auditus has its own `--check-key-ring`, and
   `deploy/app.conf` does not list `key-ring-check`). The server scripts of the library are not used.
+
+### Pin 25c71a46d3f96dd2b15b780c5cb26d2fbc09f620: assistant answers shown by the library, speech service of another app (2026-12-25)
+
+- **Assistant answers.** The renderer Auditus had (`app-chat-markdown`) moved into the library as `@cogiart/common/markdown`
+  (`kc-markdown`) and gained tables. Auditus keeps no copy; `assistant-transcript.component.spec.ts` covers its use.
+- **No effect in Auditus:** the server scripts of the library (`SPEECH_APP` in `app.conf`, the join of an app with a password of its
+  own), which Auditus does not use; the removal of an app's own password after the first sign-in at another app and its texts
+  (`Auth` is off).
+- **No migration, no new route, nothing to switch on.**

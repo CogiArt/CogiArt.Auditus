@@ -54,7 +54,7 @@
               @if (own) {
                 <p class="line-text">{{ line.content }}</p>
               } @else {
-                <div class="line-text"><app-chat-markdown [text]="line.content" /></div>
+                <div class="line-text"><kc-markdown [text]="line.content" /></div>
               }
               <time class="line-time" [attr.datetime]="line.createdUtc">{{ line.createdUtc | timestamp: language() }}</time>
             </div>

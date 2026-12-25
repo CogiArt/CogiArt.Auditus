@@ -14,6 +14,12 @@ public static class AssistantSkillConstants
 
     public const string IsoDateFormat = "yyyy-MM-dd";
 
+    public const string LocalTimestampFormat = "yyyy-MM-ddTHH:mm:sszzz";
+
+    public const string TimeOfDayFormat = "HH:mm";
+
+    public const string OffsetFormat = "zzz";
+
     public const string SchemaTypeKey = "type";
 
     public const string SchemaDescriptionKey = "description";

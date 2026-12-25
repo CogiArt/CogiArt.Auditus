@@ -7,9 +7,10 @@
 /// TooManyCalls result and is neither announced nor looked at. Per call: a name outside the catalogue is refused (no event, and the
 /// name the model chose is not repeated anywhere); the single-call check chain (restore through the session, check against the declared
 /// parameters, run, a fixed code on failure) is <see cref="AssistantSkillInvoker"/>, shared with the MCP bridge. A success
-/// and a failure alike are walked and masked before they are framed, and a failure carries codes and parameter names only. Events and
+/// and a failure alike are walked and masked, and their times made local (AssistantOwnerTime), before they are framed, and a failure carries codes and parameter names only. Events and
 /// logs name the skill by its catalogue name, with success and duration; arguments and results are never logged or sent to the client.
 /// @param catalogue - The skills the turn offered
+/// @param clock - Puts the times of a result into the owner's time zone
 /// @param logger - Receives skill name, success and duration, and the type of an exception
 /// @param stopped - True once an action was proposed: the calls of the round after it neither run nor appear anywhere
 /// </summary>
@@ -28,7 +29,8 @@ using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 
 namespace CogiArt.Auditus.Api.Application.Assistant;
 
-internal sealed class AssistantToolRunner(AssistantSkillCatalogue catalogue, ILogger logger, Func<bool>? stopped = null)
+internal sealed class AssistantToolRunner(
+    AssistantSkillCatalogue catalogue, IAuditusClock clock, ILogger logger, Func<bool>? stopped = null)
 {
     private readonly AssistantSkillInvoker _invoker = new(logger);
 
@@ -108,11 +110,11 @@ internal sealed class AssistantToolRunner(AssistantSkillCatalogue catalogue, ILo
         return (invocation.Result, invocation.Details);
     }
 
-    private static string? Render(SkillResult result, IReadOnlyList<string> details, IPseudonymSession session)
+    private string? Render(SkillResult result, IReadOnlyList<string> details, IPseudonymSession session)
     {
         JsonNode? node = result.Success
             ? AssistantResultMasker.Mask(result.Data, result.IsAuditusAuthored, session)
             : AssistantResultMasker.Mask(new { Error = result.ErrorCode, Details = details }, auditusAuthored: false, session);
-        return node?.ToJsonString(ResultJson);
+        return AssistantOwnerTime.Localise(node, clock)?.ToJsonString(ResultJson);
     }
 }

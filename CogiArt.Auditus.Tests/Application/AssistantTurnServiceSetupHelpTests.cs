@@ -72,7 +72,9 @@ public class AssistantTurnServiceSetupHelpTests
 
         (await harness.RunAsync("weiter")).ShouldBeNull();
 
-        provider.Requests.ShouldHaveSingleItem().VolatileSystemPrompt.ShouldBe("Today's date: 2026-12-01.");
+        provider.Requests.ShouldHaveSingleItem().VolatileSystemPrompt.ShouldNotBeNull();
+        provider.Requests[0].VolatileSystemPrompt!.ShouldStartWith("Today's date: 2026-12-01. The owner's local time is 09:00 (UTC+00:00).");
+        provider.Requests[0].VolatileSystemPrompt!.ShouldEndWith(AssistantSystemPrompt.UtcZoneNote);
         harness.Sink.Names[^1].ShouldBe(AssistantSseEvents.Done);
         harness.Logs.Entries.ShouldContain(entry => entry.Message.Contains(nameof(InvalidOperationException)) && !entry.Message.Contains("db down"));
     }

@@ -61,6 +61,21 @@ public class AssistantTurnServiceTests
     }
 
     [Test]
+    public async Task A_time_of_a_result_reaches_the_model_as_local_time()
+    {
+        var notes = Skill(ListNotes, _ => SkillResult.Ok(
+            new { LastSyncUtc = new DateTime(2026, 12, 1, 8, 30, 0, DateTimeKind.Utc) }, containsExternalContent: true));
+        var provider = new RoundScriptProvider([ToolCall(ListNotes, "{}", 0), LLMStreamingTokens.ToolCallEnd], ["Done."]);
+        var harness = new AssistantTurnHarness(provider, null, notes);
+
+        await harness.RunAsync(Question);
+
+        var framed = provider.Requests[1].Message;
+        framed.ShouldContain("\"lastSync\":\"2026-12-01T08:30:00+00:00\"");
+        framed.ShouldNotContain("lastSyncUtc");
+    }
+
+    [Test]
     public async Task Tool_calls_are_executed_in_order_and_results_reach_the_next_round_framed()
     {
         var order = new List<string>();
@@ -806,7 +821,7 @@ public class AssistantTurnServiceTests
     }
 
     [Test]
-    public async Task The_volatile_prompt_holds_the_date_only_and_no_stop_sequence_is_set()
+    public async Task The_volatile_prompt_holds_date_and_local_time_only_and_no_stop_sequence_is_set()
     {
         var session = Session("Anna Meier");
         var provider = new RoundScriptProvider([ToolCall(ListNotes, "{}")], ["Done"]);
@@ -814,7 +829,9 @@ public class AssistantTurnServiceTests
 
         await harness.RunAsync("Anna Meier?");
 
-        provider.Requests.ShouldAllBe(request => request.VolatileSystemPrompt == string.Format(AssistantSystemPrompt.TodayFormat, "2026-12-01"));
+        var expected = string.Format(AssistantSystemPrompt.TodayFormat, "2026-12-01")
+            + string.Format(AssistantSystemPrompt.LocalTimeFormat, "09:00", "+00:00") + AssistantSystemPrompt.UtcZoneNote;
+        provider.Requests.ShouldAllBe(request => request.VolatileSystemPrompt == expected);
     }
 
     private static void Seed(AssistantTurnHarness harness, int count)

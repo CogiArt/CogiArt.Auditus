@@ -68,7 +68,7 @@ public sealed class AssistantTurnService(
     IAssistantSetupStateReader setupState) : IAssistantTurnService
 {
     private readonly AssistantUsageMeter _meter = new(usage, settings, breaker, clock, logger);
-    private readonly AssistantToolRunner _tools = new(catalogue, logger, () => actions.ProposalMade);
+    private readonly AssistantToolRunner _tools = new(catalogue, clock, logger, () => actions.ProposalMade);
 
     public async Task<AssistantErrorCode?> RunAsync(AssistantTurnRequest request, IAssistantEventSink sink, CancellationToken cancellationToken)
     {
@@ -228,7 +228,7 @@ public sealed class AssistantTurnService(
             var offerTools = round < AssistantDefaults.MaxRounds;
             LLMUsage? reported = null;
             var request = AssistantPromptBuilder.Build(
-                llm.ApiModelId, clock.Today, running, current, offerTools ? catalogue.Functions : [], reportedUsage => reported = reportedUsage,
+                llm.ApiModelId, AssistantOwnerTime.At(clock, clock.UtcNow), running, current, offerTools ? catalogue.Functions : [], reportedUsage => reported = reportedUsage,
                 turnContext);
             var requestChars = AssistantPromptBuilder.CountChars(request, offerTools ? functionChars : 0);
             var refusal = await _meter.CheckAsync(UsageEstimate.Tokens(requestChars) + AssistantDefaults.MaxOutputTokens, cancellationToken);
