@@ -21,7 +21,7 @@ import { AssistantTurnPublisherService } from './assistant-turn-publisher.servic
 import { AssistantTurnService } from './assistant-turn.service';
 
 const ACTIONS_URL = '/api/assistant/actions';
-const LOCAL_ONLY = ['toggleOverlay', 'closeOverlay'];
+const LOCAL_ONLY = ['toggleOverlay', 'closeOverlay', 'holdsWork'];
 const PRIVATE_OF_THE_OWNER = [
   'isEnd', 'apply', 'propose', 'showResult', 'openCard', 'cardOf', 'updateCard', 'settle', 'settleOpen', 'fail', 'markWithoutLookup',
   'appendAnswer', 'addMessage', 'addLine',
@@ -229,6 +229,15 @@ describe('the bridge between the bar and a mirror', () => {
     const own = Object.getOwnPropertyNames(AssistantTurnMirrorService.prototype);
 
     expect(methods.filter((name) => !own.includes(name))).toEqual([]);
+  });
+
+  it('keeps a mirror from loading a new version while the bar works', () => {
+    const mirror = openMirror();
+    expect(mirror.holdsWork()).toBe(false);
+
+    mirror.running.set(true);
+
+    expect(mirror.holdsWork()).toBe(true);
   });
 
   it('never sends a question of its own', async () => {
