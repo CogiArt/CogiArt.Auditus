@@ -11,7 +11,8 @@
  * localStorage user. One library file is exempt from the header rules (LIBRARY_COPY_TEXT_FILE): the connection examples of the MCP
  * token card, a text the owner copies into an outside tool ("Authorization: Bearer <TOKEN>" with a placeholder); it sends nothing.
  * The reload after an update may keep its own marks (address and time of an attempt) in the session storage, and the sign-in at another
- * app the page wanted before it (a path of the app itself, LIBRARY_WANTED_PAGE_FILE).
+ * app the page wanted before it (a path of the app itself, LIBRARY_WANTED_PAGE_FILE). A page that loads a new version by itself keeps
+ * the paths of the main scripts it already tried, so a server never makes it loop (LIBRARY_PAGE_UPDATE_FILE): no data of the owner.
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -34,7 +35,10 @@ const RELOAD_MARKS_ACCESS = /sessionStorage\.(getItem|setItem)\(KC_RELOAD_MARKS_
 const LIBRARY_WANTED_PAGE_FILE = 'house-return/kc-house-wanted-page.helper.ts';
 const WANTED_PAGE_ACCESS = /sessionStorage\.(getItem|setItem|removeItem)\(WANTED_KEY\b/g;
 const WANTED_PAGE_CALLS: readonly string[] = ['getItem', 'removeItem', 'setItem'];
-const LIBRARY_FILES_WITH_OWN_TEST: readonly string[] = [LIBRARY_COPY_TEXT_FILE, LIBRARY_RELOAD_MARKS_FILE, LIBRARY_WANTED_PAGE_FILE];
+// Script paths already tried by the reload for a new version, kept against a reload loop.
+const LIBRARY_PAGE_UPDATE_FILE = 'core/page-update/kc-page-update.service.ts';
+const PAGE_UPDATE_ACCESS = /sessionStorage\.(getItem|setItem)\(KC_PAGE_UPDATE_TRIED_KEY\b/g;
+const LIBRARY_FILES_WITH_OWN_TEST: readonly string[] = [LIBRARY_COPY_TEXT_FILE, LIBRARY_RELOAD_MARKS_FILE, LIBRARY_WANTED_PAGE_FILE, LIBRARY_PAGE_UPDATE_FILE];
 const SENDS_SOMETHING = /\bHttpClient\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/;
 const QUOTED_KEY = /'([^']+)'/g;
 const ALLOWED_STORAGE_KEYS: readonly string[] = ['auditus.notesSeenUntilUtc', 'auditus.assistant-bar-offset', 'auditus.assistant-bar-collapsed', 'auditus.greetingVariant'];
@@ -141,6 +145,15 @@ describe('cookie-only session', () => {
       expect([...wanted.matchAll(WANTED_PAGE_ACCESS)].map((match) => match[1]).sort()).toEqual([...WANTED_PAGE_CALLS]);
       expect(findForbidden(wanted.replaceAll(WANTED_PAGE_ACCESS, ''), LIBRARY_WANTED_PAGE_FILE)).toEqual([]);
       expect(LOCAL_STORAGE.test(wanted)).toBe(false);
+    });
+
+    it('exempts the reload for a new version only for the tried script paths in the session storage: one read, one write', () => {
+      const update = readFileSync(join(LIBRARY_ROOT, LIBRARY_PAGE_UPDATE_FILE), 'utf8');
+      expect([...update.matchAll(PAGE_UPDATE_ACCESS)].map((match) => match[1])).toEqual(['getItem', 'setItem']);
+      expect(update).toContain("sessionStorage.setItem(KC_PAGE_UPDATE_TRIED_KEY, [...tried, found].join('\\n'))");
+      expect(update).toContain('this.reload(view, found.pathname)');
+      expect(findForbidden(update.replaceAll(PAGE_UPDATE_ACCESS, ''), LIBRARY_PAGE_UPDATE_FILE)).toEqual([]);
+      expect(LOCAL_STORAGE.test(update)).toBe(false);
     });
 
     it('never sets an Authorization header, names a token or touches other browser storage', () => {
