@@ -640,10 +640,13 @@ Auditus has no known-proxy list of its own and registers no startup filter for t
   and a cookie-signed write without `Origin` or `Sec-Fetch-Site: same-origin` are 403 on the native server too. The start check is
   wider (see `docs/api.md`, "Deployment mode").
 - **Order at start:** `Program` also runs the library's start check (`StartingAsync`) before the migration and the other database
-  steps, so a start that this check refuses leaves the database unchanged. The host runs it again and logs its warnings.
+  steps, so a start that this check refuses leaves the database unchanged, and since the pin of 2026-12-25 the key ring folder too:
+  the check reads the ring first and writes the first key of an empty one only when it finds no problem at all. The host runs it
+  again and logs its warnings.
 - **Not passed:** `DataPaths` (the helpers' data folder); `UnixSocketPath` stays empty, the socket comes from `Urls`.
-- **Switching back:** no migration, settings, unit and Caddyfile unchanged, so the previous release is expected to start as before;
-  `deploy/tests/rollback-probe.sh` proves it (run it before the switch).
+- **Switching back:** this step had no migration, settings, unit and Caddyfile unchanged, so the previous release is expected to start
+  as before; `deploy/tests/rollback-probe.sh` proves it (run it before the switch). The pin of 2026-12-25 has a migration that only
+  adds; it stays in the database when the release is switched back.
 
 ### Pin 6e76e4600ed3bac4526f2410f4915eae66702f1e: cloud consent, shared speech settings, one settings page with a house (2026-12-24)
 
@@ -662,3 +665,34 @@ Spans the library's R1, S1 and R2 steps (see its CHANGELOG). What it means for A
   pages carry no `symbol`, so the house outline does not list them.
 - **Not switched on:** `Auth.OwnProofPerAction`, the profile area, `Speech.SettingsOnly`, the library source ports.
 - **Outbound HTTP:** the guard's file lists are unchanged.
+
+### Pin d13dd485467bf6fba8a7f1b683fc4001624aaed2: key ring written only by an accepted start, tokens for apps, sign-in at another app (2026-12-25)
+
+A raise without new functions in Auditus: no new setting, no new route, no change in Auditus' own production code. The commit stands
+only in this heading.
+
+- **Key ring, taken without a switch.** The start check reads every stored key first and writes only after the whole check found
+  nothing. A start it refuses leaves no key behind, whether the ring is empty or belongs to another certificate. An expired key that
+  cannot be read beside a usable one is a warning in the log. When every key has expired, the ring must still be readable; the start
+  then writes a new key, and `--check-key-ring` answers `yes` without one. A start that fails after the library's check may already have written
+  the first key. Tests: `StartCheckKeyRingTests`, `KeyRingCheckCommandLineTests`.
+- **Migration, additive.** `mcp_access_token` gets `issued_for`, `renewed_utc`, `renewal_hash`, `renewal_suffix`,
+  `renewal_expires_utc` and `renewal_set_utc` (all nullable, unique indexes on `issued_for` and `renewal_hash`); the table
+  `mcp_app_token_event` is new; `app_link_client` gets `pairing_app_name` and `return_origin` (nullable) and `paired_by_root` (not null,
+  database default `false`). Auditus fills none of them: they belong to tokens the library issues to another app by a command and to
+  pairings made on the server.
+- **One more hosted service of the library:** `LocalAppStateStartupService`. It does nothing without `LocalApp.Name`, which Auditus does
+  not set.
+- **Outbound HTTP:** two new senders in the guard list (`AppLinkServerHttpsHandler.cs`, `AppLinkThisMachineDialer.cs`), both of the
+  linked side, which Auditus does not register.
+- **Browser storage:** `kc-house-wanted-page.helper.ts` keeps the page wanted before a sign-in at another app in the session storage (a
+  path of the app itself). `cookie-only-session.guard.spec.ts` allows exactly its three accesses.
+- **What a user notices:** the speech pause is kept in the browser only when the server took it, and the slider goes back when it was
+  refused; a held Enter or Space key triggers nothing again in the speech card; the chat panel passes over a jump to a section.
+- **No effect in Auditus:** the step before a sensitive change in the speech and the MCP token card (`kc-step-up-again`) answers the
+  library's own header `X-Kc-Fresh-Sign-In`, Auditus sends `X-Auditus-Fresh-Sign-In`; the check of the library's own sessions when a
+  lasting access is stored and the start warnings about a foreign sign-in scheme (`Auth` is off); the new wording of the sign-in at
+  another app; the stricter list of release commands (`deploy/app.conf` names no `HOUSE_SIGN_IN_SETTING`); the server scripts of
+  the library (Auditus has its own).
+- **Not switched on:** `LocalApp`, `Mcp.AppPartners`, `AppLink.SignInOnlyEnabled`, `AppLink.ReturnOrigin`, `AppLink.EmergencyLinkFile`,
+  `AppLink.FreshProofEnabled`, `Auth.SignInAtHouse`.
