@@ -8,6 +8,8 @@ import { ToastService } from '../../toast/toast.service';
 import { RecoveryWayHandledError } from '../../../domain/errors/recovery-way-handled.error';
 import { recoveryWayInterceptor } from './recovery-way.interceptor';
 import { SessionKindStateService } from '../../../application/session/session-kind-state.service';
+import { freshSignInInterceptor } from '../step-up-dialog/fresh-sign-in.interceptor';
+import { StepUpDialogService } from '../step-up-dialog/step-up-dialog.service';
 
 describe('recoveryWayInterceptor', () => {
   let http: HttpTestingController;
@@ -82,5 +84,32 @@ describe('recoveryWayInterceptor', () => {
     expect(accepted).toBe(202);
     expect(forbidden).toBeInstanceOf(HttpErrorResponse);
     expect(showError).not.toHaveBeenCalled();
+  });
+});
+
+describe('a restricted answer on a passkey route of a session from the other app', () => {
+  it('offers no confirmation and says to sign in there again', () => {
+    const confirm = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([freshSignInInterceptor, recoveryWayInterceptor])),
+        provideHttpClientTesting(),
+        englishTranslation(),
+        { provide: StepUpDialogService, useValue: { confirm } },
+      ],
+    });
+    useEnglish();
+    const http = TestBed.inject(HttpTestingController);
+    const showError = vi.spyOn(TestBed.inject(ToastService), 'showError');
+    TestBed.inject(SessionKindStateService).houseSession.set(true);
+    let failure: unknown;
+
+    TestBed.inject(HttpClient).post('/api/session/passkeys/options', null).subscribe({ error: (error: unknown) => (failure = error) });
+    http.expectOne('/api/session/passkeys/options').flush(null, { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } });
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(failure).toBeInstanceOf(RecoveryWayHandledError);
+    expect(String(showError.mock.calls[0][0])).toContain('in the app you sign in through');
+    http.verify();
   });
 });

@@ -176,16 +176,57 @@ public class SharedSignInSessionsApiTests
 
     private async Task RecoveryWayIsRefusedAsync(Guid trusted)
     {
-        ShouldBeRefusedFor(await _client.DeleteAsync(SignedInPath), UnrestrictedSessionRequirement.ResponseHeaderName);
-        // Passkeys are open to a restricted session in principle (announced, waiting); here only the confirmation is missing for good.
-        ShouldBeRefusedFor(await _client.DeleteAsync($"{PasskeysPath}/{trusted}"), FreshSignInRequirement.ResponseHeaderName);
-        ShouldBeRefusedFor(await _client.PostAsync($"{PasskeysPath}/options", null), FreshSignInRequirement.ResponseHeaderName);
+        ShouldBeRestricted(await _client.DeleteAsync(SignedInPath));
+        // Passkeys are open to a restricted session in principle (announced, waiting), behind a confirmation. This session can never be
+        // confirmed, so the answer says that it is restricted and asks for none.
+        ShouldBeRestricted(await _client.DeleteAsync($"{PasskeysPath}/{trusted}"));
+        ShouldBeRestricted(await _client.PostAsync($"{PasskeysPath}/options", null));
     }
 
-    private static void ShouldBeRefusedFor(HttpResponseMessage answer, string mark)
+    [TestCase(OwnerAuthMethod.Passkey)]
+    [TestCase(OwnerAuthMethod.PasswordRecoveryCode)]
+    public async Task A_restricted_own_session_is_still_asked_to_confirm_on_the_passkey_routes(OwnerAuthMethod method)
+    {
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerSessions.ExecuteUpdateAsync(setters => setters
+                .SetProperty(session => session.AuthMethod, method)
+                .SetProperty(session => session.RecoveryRestricted, true)
+                .SetProperty(session => session.AuthenticatedUtc, OwnerSession.NeverProvenUtc));
+        }
+
+        ShouldAskToConfirm(await _client.DeleteAsync($"{PasskeysPath}/{Guid.NewGuid()}"));
+        ShouldAskToConfirm(await _client.PostAsync($"{PasskeysPath}/options", null));
+    }
+
+    [Test]
+    public async Task An_unrestricted_session_from_the_other_app_is_still_asked_to_confirm()
+    {
+        var sessionId = await MakeDerivedAsync();
+        await HouseSignInRows.SeedAsync(sessionId, DateTime.UtcNow);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.OwnerSessions.ExecuteUpdateAsync(
+                setters => setters.SetProperty(session => session.AuthenticatedUtc, OwnerSession.NeverProvenUtc));
+        }
+
+        ShouldAskToConfirm(await _client.DeleteAsync($"{PasskeysPath}/{Guid.NewGuid()}"));
+        ShouldAskToConfirm(await _client.PostAsync($"{PasskeysPath}/options", null));
+    }
+
+    private static void ShouldBeRestricted(HttpResponseMessage answer)
     {
         answer.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        answer.Headers.Contains(mark).ShouldBeTrue(mark);
+        answer.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName)
+            .ShouldBe([UnrestrictedSessionRequirement.ResponseHeaderValue]);
+        answer.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeFalse();
+    }
+
+    private static void ShouldAskToConfirm(HttpResponseMessage answer)
+    {
+        answer.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        answer.Headers.GetValues(FreshSignInRequirement.ResponseHeaderName).ShouldBe([FreshSignInRequirement.ResponseHeaderValue]);
+        answer.Headers.Contains(UnrestrictedSessionRequirement.ResponseHeaderName).ShouldBeFalse();
     }
 
     /// <summary>A handed over installation with a session from the other app that never confirmed itself, a trusted passkey whose

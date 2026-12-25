@@ -18,7 +18,8 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// informed). Normal work
 /// (notes, display names, icons) stays open; <c>UnrestrictedRouteGuardTests</c> keeps every other write route on a justified list. A restricted session is answered 403 with
 /// <see cref="ResponseHeaderName"/> = <see cref="ResponseHeaderValue"/> (<see cref="FreshSignInResultHandler"/>), never with the
-/// fresh-sign-in mark, because no step-up lifts the restriction.
+/// fresh-sign-in mark, because no step-up lifts the restriction. The same answer goes to a missing confirmation in a session that can
+/// never be confirmed (<c>SessionConfirmation</c>).
 /// </summary>
 public sealed class UnrestrictedSessionRequirement : IAuthorizationRequirement
 {

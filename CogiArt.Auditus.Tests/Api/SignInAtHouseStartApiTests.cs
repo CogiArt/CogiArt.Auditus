@@ -319,17 +319,19 @@ public class SignInAtHouseStartApiTests
         var session = JsonDocument.Parse(await client.GetStringAsync(SessionPath)).RootElement;
         session.GetProperty("signedInVia").GetString().ShouldBe(nameof(OwnerAuthMethod.EmergencyLink));
         var cancel = await client.DeleteAsync("/api/session/pending-changes");
-        cancel.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        cancel.Headers.Contains(UnrestrictedSessionRequirement.ResponseHeaderName).ShouldBeTrue();
-        // Passkeys are refused for the missing confirmation, which an emergency session never gets.
+        // An emergency session can never be confirmed, so the passkey routes answer like every other route closed to it: restricted, and no
+        // request for a confirmation.
         foreach (var refused in new[]
         {
+            cancel,
             await client.PostAsync(PasskeyOptionsPath, null),
             await client.DeleteAsync($"/api/session/passkeys/{Guid.NewGuid()}"),
         })
         {
             refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-            refused.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeTrue();
+            refused.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName)
+                .ShouldBe([UnrestrictedSessionRequirement.ResponseHeaderValue]);
+            refused.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeFalse();
         }
 
         await using (var scope = factory.Services.CreateAsyncScope())
