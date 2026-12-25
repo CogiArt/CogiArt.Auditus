@@ -50,6 +50,10 @@ a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends th
 (`SignOutEverywhere` with the method `House`); again within that time they stay open (`OwnSessionsKept`). Both are alerts.
 `logout` also takes the sign-out of a derived session to that app; "Sign out everywhere" in Auditus does not.
 
+**Handing the sign-in over.** The mark `at-house` may be written only after `SignInHandOverCheck` answered `Ready`: this release opens a
+session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. No release
+opens such a session yet, so the check refuses today.
+
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is
 readable for the service and writable only by root. Windows has no such file yet. While it exists,

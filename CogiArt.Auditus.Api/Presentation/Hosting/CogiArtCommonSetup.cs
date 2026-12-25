@@ -86,6 +86,8 @@ public static class CogiArtCommonSetup
         services.AddScoped<IAppLinkEvents, AuditusAppLinkEvents>();
         services.AddScoped<ISignInAppSessions, AuditusSignInAppSessions>();
         services.AddScoped<IOwnerSecurityNotices, AuditusSecurityNotices>();
+        services.AddScoped<IPairedHouse, PairedHouse>();
+        services.AddScoped<SignInHandOverCheck>();
         services.AddCogiArtCommon<AuditusDbContext>(options =>
         {
             options.SupportedUiLanguages = UiLanguages.All;
