@@ -84,6 +84,15 @@ describe('ConnectedAppsComponent', () => {
     expect(TestBed.inject(KcUnsavedInputService).hasUnsavedInput()).toBe(false);
   });
 
+  it('says where link codes are made once the sign-in was handed over to another app', async () => {
+    expect(textOf(host)).not.toContain('app that handles your sign-in');
+
+    TestBed.inject(SessionService).signInAtHouse.set(true);
+    await settle(fixture);
+
+    expect(textOf(host)).toContain('New link codes are created in the app that handles your sign-in.');
+  });
+
   it('says nothing and reads no notification settings before a code is asked for', () => {
     expect(textOf(host)).not.toContain(HINT);
   });
