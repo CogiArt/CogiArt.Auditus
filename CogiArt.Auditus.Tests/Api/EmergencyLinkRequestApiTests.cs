@@ -31,9 +31,7 @@ public class EmergencyLinkRequestApiTests
         await TestDatabase.EndSessionsAsync();
         await TestDatabase.RemoveOwnerAsync();
         _factory = new AuditusApiFactory();
-        using (var owner = await _factory.CreateSignedInClientAsync())
-        {
-        }
+        (await _factory.CreateSignedInClientAsync()).Dispose();
 
         await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
         _client = _factory.CreateGuardedClient();

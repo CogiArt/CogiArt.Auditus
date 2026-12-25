@@ -50,6 +50,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     }
 
     [ProviderSettingsLock]
+    [RefusedToEmergencyLink]
     [HttpPost("providers/discover")]
     public async Task<IActionResult> DiscoverProviders([FromBody] DiscoverLlmProvidersInput? input, CancellationToken cancellationToken)
     {
