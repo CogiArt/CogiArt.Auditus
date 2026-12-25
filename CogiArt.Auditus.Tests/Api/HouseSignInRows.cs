@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Security.Cryptography;
+using System.Text;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
@@ -14,7 +15,7 @@ internal static class HouseSignInRows
 {
     private const string UnreachableAddress = "http://127.0.0.1:59999/";
     private const string SourceName = "house of the tests";
-    private const int SecretBytes = 32;
+    private const int SecretCharacters = 32;
 
     /// <summary>Connects this installation and ties the session to the connection.</summary>
     /// <param name="sessionId">The owner session that counts as derived</param>
@@ -25,7 +26,7 @@ internal static class HouseSignInRows
         Guid sessionId, DateTime nowUtc, AppLinkSecretProtector? protector = null, AppLinkLinkState state = AppLinkLinkState.Active)
     {
         var linkId = Guid.NewGuid();
-        var secret = protector?.Protect(RandomNumberGenerator.GetBytes(SecretBytes));
+        var secret = protector?.Protect(Encoding.ASCII.GetBytes(RandomNumberGenerator.GetHexString(SecretCharacters)));
         await using var context = TestDatabase.CreateContext();
         context.Add(new AppLinkSource
         {
