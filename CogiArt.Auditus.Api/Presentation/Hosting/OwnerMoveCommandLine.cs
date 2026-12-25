@@ -19,11 +19,12 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// <summary>
 /// The commands that move the sign-in to another app and back (<see cref="IOwnerMove"/>), called on a Linux server by
 /// <c>deploy/auditus-owner</c>. Standard output carries only the words a script reads, after the change is stored; refusals and failures go
-/// to standard error, and a failure names only its type. Nothing is logged. The export writes the message only into a pipe and checks that
-/// before it reads any setting. Only the beginning, the commit and the question to the other app load the connection and the key ring,
-/// so an abort and the way back work with a damaged key ring too. No command migrates, listens on a port or starts a background service. Any argument that starts with
-/// <see cref="SwitchPrefix"/> counts as a request, so a mistyped command never starts the web server. After the command only settings of
-/// the form <c>--name=value</c> are accepted.
+/// to standard error, and a failure names only its type. The program log stays silent; a step that changed something is a row of the
+/// sign-in log. The export writes the message only into a pipe and checks that before it reads any setting. Only the beginning, the commit
+/// and the question to the other app load the connection and the key ring, so an abort and the way back work with a damaged key ring too.
+/// No command migrates, listens on a port or starts a background service. Any argument that starts with <see cref="SwitchPrefix"/> counts
+/// as a request, so a mistyped command never starts the web server. After the command only settings of the form <c>--name=value</c> are
+/// accepted.
 /// </summary>
 public static class OwnerMoveCommandLine
 {
@@ -69,6 +70,10 @@ public static class OwnerMoveCommandLine
     private const string NotConfirmedReason =
         "Refused: the app that is to handle the sign-in is not connected on this server or did not confirm the connection just now.";
 
+    private const string RestartHandsOverNotice = "A restart of Auditus completes the move too, without asking the other app.";
+
+    private const string RestartStaysClosedNotice = "A restart of Auditus completes the move once the installed release opens such a session; until then it starts with the sign-in closed.";
+
     private const string CommitRefusedMessage =
         "Refused: no move with this number is running, or the marker file is missing or names another number. Nothing was changed.";
 
@@ -76,13 +81,13 @@ public static class OwnerMoveCommandLine
         "Refused: the marker file exists, the sign-in is handed over already, or another move is running. Nothing was changed.";
 
     private const string LostNotice =
-        "Taking the sign-in back removes the owner of this installation. Lost are the passkeys, the MCP tokens, the colour theme and the UI language, every session, and a password, an authenticator and recovery codes that are still stored here. The accounts, messages, notes and every other setting stay, and so do the connected apps. Afterwards the setup asks for a new password; the old one is never valid again.";
+        "Taking the sign-in back removes the owner of this installation. Lost are the passkeys, the MCP tokens, the colour theme and the UI language, every session, and a password, an authenticator and recovery codes that are still stored here. The accounts, messages, notes and every other setting stay, and so do the connected apps. The connection to the app that handled the sign-in ends, so nobody signs in through it any more. Afterwards the setup asks for a new password; the old one is never valid again.";
 
     private const string ConfirmNotice = "Nothing was changed. To do it: auditus-owner --move-back --confirm";
     private const string DoneBeforeNotice = "The sign-in was taken back before; only the marker file was left. No new password is needed.";
 
     private const string DoneNotice =
-        "The sign-in was taken back and the owner removed. Now: systemctl restart auditus-api. Then auditus-setup-link shows the setup link for a new password. Before the sign-in is moved again, the owner of the app that had it must be reset there.";
+        "The sign-in was taken back and the owner removed. Now: systemctl restart auditus-api. Then auditus-setup-link shows the setup link for a new password. The app that had the sign-in was not told: end its connection to Auditus there by hand. Before the sign-in is moved again, the owner of that app must be reset there and Auditus paired with it anew.";
 
     private const string NothingToTakeBackMessage = "Refused: the sign-in is not handed over and no move is running. Nothing was changed.";
 
@@ -268,18 +273,16 @@ public static class OwnerMoveCommandLine
         return outcome switch
         {
             OwnerMoveHandOver.Done => await EndAsync(surroundings.Output, CommitDone, SucceededExitCode),
-            OwnerMoveHandOver.NoEmergencyLink => await EndAsync(surroundings.Error, StillRunning(NoEmergencyLinkReason, number), RefusedExitCode),
-            OwnerMoveHandOver.HouseNotConfirmed => await EndAsync(surroundings.Error, StillRunning(NotConfirmedReason, number), RefusedExitCode),
+            OwnerMoveHandOver.NoEmergencyLink => await EndAsync(surroundings.Error, StillRunning(NoEmergencyLinkReason, RestartStaysClosedNotice, number), RefusedExitCode),
+            OwnerMoveHandOver.HouseNotConfirmed => await EndAsync(surroundings.Error, StillRunning(NotConfirmedReason, RestartHandsOverNotice, number), RefusedExitCode),
             _ => await EndAsync(surroundings.Error, CommitRefusedMessage, RefusedExitCode),
         };
     }
 
-    private static string StillRunning(string reason, Guid number)
-    {
-        var text = MoveNumber.Text(number);
-        return $"{reason} Nothing was changed and the move still runs. Either remove the cause and run auditus-owner {CommitSwitch} {text} again, "
-            + $"or end the move: delete {SignInAtHouseMarker.FilePath}, then run auditus-owner {AbortSwitch} {text}.";
-    }
+    // The other app holds the account by now, so ending the move here alone is no way out: only forward, or the way back.
+    private static string StillRunning(string reason, string restartNotice, Guid number) =>
+        $"{reason} Nothing was changed and the move still runs. Remove the cause and run auditus-owner {CommitSwitch} {MoveNumber.Text(number)} again, "
+        + $"or take the sign-in back: auditus-owner {BackSwitch} {ConfirmSwitch}. {restartNotice}";
 
     private static async Task<int> AbortAsync(IServiceProvider services, Guid number, OwnerMoveSurroundings surroundings) =>
         await services.GetRequiredService<IOwnerMove>().AbortAsync(number, IsMarkerPresent(surroundings), Now(services), CancellationToken.None)

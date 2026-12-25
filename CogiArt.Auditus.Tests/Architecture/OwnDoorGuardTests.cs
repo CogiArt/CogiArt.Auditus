@@ -98,6 +98,8 @@ public partial class OwnDoorGuardTests
             .ShouldBeEmpty("A second sign-in would not ask OwnDoor.");
 
     [TestCase("CompletePasskeySignInCommandHandler.cs", "check.CheckAsync(")]
+    [TestCase("PasskeyStepUpCommandHandler.cs", "check.CheckAsync(")]
+    [TestCase("StartPasskeyStepUpCommandHandler.cs", "starter.StartAssertion(")]
     [TestCase("StartPasskeyRegistrationCommandHandler.cs", "starter.StartRegistration(")]
     [TestCase("RemovePasskeyCommandHandler.cs", "gate.PassOrAnnounceAsync(")]
     public void A_passkey_way_asks_first_whether_a_move_runs(string file, string firstStep)

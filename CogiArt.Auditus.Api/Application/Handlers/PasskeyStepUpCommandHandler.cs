@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -15,14 +16,17 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// authenticator codes do not block it). On success the session's freshness and its passkey proof are renewed; the session id and the
 /// cookie stay. The sign-in method of the session does not change. A passkey still in its wait (added in a restricted session) steps
 /// up only a restricted session, which it cannot lift out of the restriction; an unrestricted session refuses it, so such a passkey never
-/// renews the proof that cancels the recovery way or lifts the locks.
+/// renews the proof that cancels the recovery way or lifts the locks. While the sign-in is being moved to another app
+/// (<see cref="OwnDoor.IsMoving"/>) every attempt is refused before anything is counted or checked, so no fresh session creates an access meanwhile.
 /// </summary>
+/// <param name="owners">Reads the owner row</param>
 /// <param name="check">Checks the answer</param>
 /// <param name="sessions">Renews the freshness of the session</param>
 /// <param name="time">The moment of the step-up</param>
 /// <param name="events">Writes the sign-in log</param>
 /// <param name="logger">Logs the outcome kind only</param>
 public sealed class PasskeyStepUpCommandHandler(
+    IOwnerAccountRepository owners,
     PasskeyAssertionCheck check,
     IOwnerSessionRepository sessions,
     TimeProvider time,
@@ -31,6 +35,12 @@ public sealed class PasskeyStepUpCommandHandler(
 {
     public async Task<PasskeyOutcome> Handle(PasskeyStepUpCommand request, CancellationToken cancellationToken)
     {
+        if (await owners.FindAsync(cancellationToken) is { } owner && OwnDoor.IsMoving(owner))
+        {
+            logger.LogWarning("Step-up by passkey refused: the sign-in is being moved to another app");
+            return new PasskeyOutcome(PasskeyResult.MoveRunning);
+        }
+
         var (passkey, refusal) = await check.CheckAsync(
             request.CeremonyId,
             PasskeyCeremonyPurpose.StepUp,

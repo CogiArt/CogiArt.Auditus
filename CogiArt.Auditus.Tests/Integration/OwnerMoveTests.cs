@@ -71,7 +71,7 @@ public class OwnerMoveTests
     }
 
     [Test]
-    public async Task The_beginning_closes_the_door_and_ends_the_sessions_no_passkey_signed_in()
+    public async Task The_beginning_closes_the_door_and_ends_every_session_also_one_a_passkey_signed_in()
     {
         await SeedWaitingLinkCodeAsync();
         var before = await ReadOwnerAsync();
@@ -89,7 +89,7 @@ public class OwnerMoveTests
         (await context.Set<AppLinkClient>().CountAsync()).ShouldBe(0);
         (await context.OwnerRecoveryCodes.CountAsync()).ShouldBe(1);
         (await RevokedAsync(_passwordSession)).ShouldBe(Later);
-        (await RevokedAsync(_passkeySession)).ShouldBeNull();
+        (await RevokedAsync(_passkeySession)).ShouldBe(Later);
     }
 
     [Test]
@@ -326,7 +326,7 @@ public class OwnerMoveTests
         var owner = await ReadOwnerAsync();
         (owner.PasswordHash, owner.OwnDoorMark, owner.MoveNumber, owner.CredentialVersion)
             .ShouldBe((Hash, OwnDoorMarks.MoveRunning, (Guid?)number, version));
-        (await RevokedAsync(_passkeySession)).ShouldBeNull();
+        (await LoggedAsync()).ShouldBe([SignInEventKind.SignInMoveBegun]);
         (await CommitAsync(number, MoveMarker.Of(number))).ShouldBe(OwnerMoveHandOver.Done);
     }
 
@@ -352,7 +352,7 @@ public class OwnerMoveTests
         var owner = await ReadOwnerAsync();
         (owner.PasswordHash, owner.OwnDoorMark, owner.CredentialVersion).ShouldBe((Hash, OwnDoorMarks.MoveRunning, version));
         owner.HasTotp.ShouldBeTrue();
-        (await RevokedAsync(_passkeySession)).ShouldBeNull();
+        (await LoggedAsync()).ShouldBe([SignInEventKind.SignInMoveBegun]);
     }
 
     [TestCase(null)]
@@ -485,11 +485,11 @@ public class OwnerMoveTests
         (await context.Set<AppLinkClient>().SingleAsync()).State.ShouldBe(AppLinkClientState.Active);
         (await UsedAsync()).ShouldBe([(stored, OwnerMoveEnd.MovedBack), (named, OwnerMoveEnd.MovedBack)], ignoreOrder: true);
         var logged = await context.SignInEvents.SingleAsync();
-        (logged.Kind, logged.Outcome, logged.OccurredUtc).ShouldBe((SignInEventKind.SignInReset, SignInEventOutcome.Succeeded, Later));
+        (logged.Kind, logged.Outcome, logged.OccurredUtc).ShouldBe((SignInEventKind.SignInTakenBack, SignInEventOutcome.Succeeded, Later));
     }
 
     [Test]
-    public async Task Taking_back_signs_derived_sessions_off_ends_emergency_links_and_keeps_the_connection_and_the_extensions()
+    public async Task Taking_back_ends_the_connection_with_its_sessions_and_the_emergency_links_and_keeps_the_extensions()
     {
         await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, Guid.NewGuid());
         await HouseSignInRows.SeedAsync(_passkeySession, Now);
@@ -500,11 +500,55 @@ public class OwnerMoveTests
 
         await using var context = TestDatabase.CreateContext();
         (await context.Set<SignInDerivedSession>().CountAsync()).ShouldBe(0);
-        (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(1);
+        (await context.Set<SignInPendingSignOff>().CountAsync()).ShouldBe(0);
         await EmergencyLinkSeed.ShouldAllBeEndedAsync(Later);
-        (await context.Set<AppLinkSource>().CountAsync()).ShouldBe(1);
+        (await context.Set<AppLinkSource>().CountAsync()).ShouldBe(0);
         (await context.Set<McpAccessToken>().CountAsync()).ShouldBe(0);
         (await context.VaultDevices.SingleAsync()).RevokedUtc.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_refused_way_back_keeps_the_connection()
+    {
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse, Guid.NewGuid());
+        await HouseSignInRows.SeedAsync(_passkeySession, Now);
+
+        (await TakeBackAsync(MoveMarker.Absent, setupCodeDeleted: false)).ShouldBe(OwnerMoveBack.SetupCodeKept);
+
+        await using var context = TestDatabase.CreateContext();
+        (await context.Set<AppLinkSource>().CountAsync()).ShouldBe(1);
+        (await context.Set<SignInDerivedSession>().CountAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task Every_step_that_changed_something_is_one_row_of_the_sign_in_log()
+    {
+        var aborted = await BeginNumberAsync();
+        await BeginAsync(Ready);
+        await AbortAsync(aborted);
+        await AbortAsync(aborted);
+        var number = await BeginNumberAsync();
+        await CommitAsync(number, MoveMarker.Absent);
+        await CommitAsync(number, MoveMarker.Of(number));
+        await CommitAsync(number, MoveMarker.Of(number));
+        await CatchUpAsync(number);
+        await TakeBackAsync(MoveMarker.Of(number));
+        await TakeBackAsync(MoveMarker.Of(number));
+
+        (await LoggedAsync()).ShouldBe(
+            [
+                SignInEventKind.SignInMoveBegun, SignInEventKind.SignInMoveAborted, SignInEventKind.SignInMoveBegun,
+                SignInEventKind.SignInHandedOver, SignInEventKind.SignInTakenBack,
+            ],
+            ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task The_hand_over_of_the_start_has_a_kind_of_its_own()
+    {
+        (await CatchUpAsync(Guid.NewGuid())).ShouldBe(OwnerMoveHandOver.Done);
+
+        (await LoggedAsync()).ShouldBe([SignInEventKind.SignInHandedOverAtStart]);
     }
 
     [Test]
@@ -696,6 +740,12 @@ public class OwnerMoveTests
     {
         await using var context = TestDatabase.CreateContext();
         return (await context.OwnerMovesUsed.AsNoTracking().ToListAsync()).Select(used => (used.Number, used.Reason)).ToList();
+    }
+
+    private static async Task<List<SignInEventKind>> LoggedAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await context.SignInEvents.Select(row => row.Kind).ToListAsync();
     }
 
     private static async Task UseUpAsync(Guid number, OwnerMoveEnd reason)

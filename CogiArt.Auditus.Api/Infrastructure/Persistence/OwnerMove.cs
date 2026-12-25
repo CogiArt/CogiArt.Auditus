@@ -7,6 +7,8 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Mcp;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +20,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// <c>owner_move_used</c>, outside the owner row. Without an owner row there is nothing to lock: then the lock of the server scripts and
 /// the primary key of that table keep two runs apart. The other app is asked before the transaction, so no answer is awaited under the
 /// lock. Taking the sign-in back locks the MCP token table before the owner row, like <see cref="OwnerReset"/>, because removing the owner
-/// removes the tokens.
+/// removes the tokens. Every step that changed something writes one row to the sign-in log in its transaction; the alert to the owner is sent
+/// from that row later, so an alert that fails stops nothing.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
@@ -64,8 +67,9 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await context.OwnerSessions
-            .Where(session => session.RevokedUtc == null && session.AuthMethod != OwnerAuthMethod.Passkey)
+            .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
+        await LogAsync(SignInEventKind.SignInMoveBegun, nowUtc, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new OwnerMoveBeginning(number, null);
     }
@@ -91,6 +95,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             number,
             owner => OwnDoor.IsMoving(owner) && owner.MoveNumber == number && marker.Number == number,
             await check.CheckAsync(cancellationToken),
+            SignInEventKind.SignInHandedOver,
             nowUtc,
             cancellationToken);
 
@@ -100,6 +105,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             number,
             owner => OwnDoor.IsOpen(owner) || (OwnDoor.IsMoving(owner) && owner.MoveNumber == number),
             check.AcceptsEmergencyLink ? SignInHandOverReadiness.Ready : SignInHandOverReadiness.NoEmergencyLink,
+            SignInEventKind.SignInHandedOverAtStart,
             nowUtc,
             cancellationToken);
 
@@ -130,6 +136,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
                 .SetProperty(row => row.CredentialVersion, row => row.CredentialVersion + 1),
             cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+        await LogAsync(SignInEventKind.SignInMoveAborted, nowUtc, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
@@ -168,21 +175,14 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             await UseUpAsync(number, OwnerMoveEnd.MovedBack, nowUtc, cancellationToken);
         }
 
-        await context.SignOffDerivedSessionsAsync(nowUtc, cancellationToken);
+        await context.Set<AppLinkSource>().ExecuteDeleteAsync(cancellationToken);
+        await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
+        await context.Set<SignInPendingSignOff>().ExecuteDeleteAsync(cancellationToken);
         await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);
         await context.OwnerAccounts.ExecuteDeleteAsync(cancellationToken);
         await context.AuthThrottles.ExecuteDeleteAsync(cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
-        context.SignInEvents.Add(new SignInEvent
-        {
-            Id = Guid.NewGuid(),
-            OccurredUtc = nowUtc,
-            Kind = SignInEventKind.SignInReset,
-            Outcome = SignInEventOutcome.Succeeded,
-            DevicePlatform = DevicePlatform.Unknown,
-            DeviceBrowser = DeviceBrowser.Other,
-        });
-        await context.SaveChangesAsync(cancellationToken);
+        await LogAsync(SignInEventKind.SignInTakenBack, nowUtc, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OwnerMoveBack.Done;
     }
@@ -191,6 +191,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         Guid number,
         Func<OwnerAccount, bool> isThisMove,
         SignInHandOverReadiness readiness,
+        SignInEventKind logged,
         DateTime nowUtc,
         CancellationToken cancellationToken)
     {
@@ -233,6 +234,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+        await LogAsync(logged, nowUtc, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OwnerMoveHandOver.Done;
     }
@@ -297,6 +299,20 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
 
     private Task<OwnerAccount?> FindOwnerAsync(CancellationToken cancellationToken) =>
         context.OwnerAccounts.AsNoTracking().FirstOrDefaultAsync(owner => owner.Id == SingleRowIds.OwnerAccount, cancellationToken);
+
+    private Task LogAsync(SignInEventKind kind, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        context.SignInEvents.Add(new SignInEvent
+        {
+            Id = Guid.NewGuid(),
+            OccurredUtc = nowUtc,
+            Kind = kind,
+            Outcome = SignInEventOutcome.Succeeded,
+            DevicePlatform = DevicePlatform.Unknown,
+            DeviceBrowser = DeviceBrowser.Other,
+        });
+        return context.SaveChangesAsync(cancellationToken);
+    }
 
     private Task UseUpAsync(Guid number, OwnerMoveEnd reason, DateTime nowUtc, CancellationToken cancellationToken) =>
         context.Database.ExecuteSqlAsync(

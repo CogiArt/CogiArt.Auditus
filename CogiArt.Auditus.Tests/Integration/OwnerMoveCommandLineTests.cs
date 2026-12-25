@@ -160,7 +160,7 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
-    public async Task A_refused_commit_leaves_the_move_running_and_names_both_ways_on()
+    public async Task A_refused_commit_leaves_the_move_running_and_never_advises_to_delete_the_file()
     {
         var number = Guid.NewGuid();
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, number);
@@ -174,7 +174,10 @@ public class OwnerMoveCommandLineTests
         _output.ShouldBeEmpty();
         _error.ShouldContain("emergency link");
         _error.ShouldContain($"auditus-owner --move-commit {number}");
-        _error.ShouldContain($"auditus-owner --move-abort {number}");
+        _error.ShouldContain("auditus-owner --move-back --confirm");
+        _error.ShouldContain("restart");
+        _error.ShouldNotContain("delete");
+        _error.ShouldNotContain("--move-abort");
         (await ReadMarkAsync()).ShouldBe(OwnDoorMarks.MoveRunning);
     }
 
@@ -232,6 +235,8 @@ public class OwnerMoveCommandLineTests
         {
             (await RunAsync("--move-back", Confirm)).ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
             Lines()[^1].ShouldBe("moved-back=done");
+            _output.Contains("end its connection to Auditus there by hand", StringComparison.Ordinal).ShouldBe(call == 0);
+            _output.Contains("paired with it anew", StringComparison.Ordinal).ShouldBe(call == 0);
         }
 
         File.Exists(_codeFile).ShouldBeFalse();

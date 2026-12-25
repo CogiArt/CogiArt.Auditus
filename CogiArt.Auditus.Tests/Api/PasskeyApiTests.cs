@@ -852,13 +852,15 @@ public class PasskeyApiTests
     }
 
     [Test]
-    public async Task While_a_move_runs_no_passkey_signs_in_and_none_is_added_or_removed()
+    public async Task While_a_move_runs_no_passkey_signs_in_or_confirms_and_none_is_added_or_removed()
     {
         var factory = await InternetFactoryAsync();
         using var passkey = await RegisterAsync(factory);
         using var phone = PublicClient(factory);
         (await PasskeySignInAsync(phone, passkey)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var id = JsonDocument.Parse(await phone.GetStringAsync(PasskeysPath)).RootElement.EnumerateArray().Single().GetProperty("id").GetGuid();
+        var (_, stepUpOptions) = await StartCeremonyAsync(phone, StepUpOptionsPath);
+        var proof = new { credential = passkey.Assert(stepUpOptions, PublicOrigin, PublicHost) };
         await OwnerMoveMark.SetAsync(OwnDoorMarks.MoveRunning, Guid.NewGuid());
         await using var check = TestDatabase.CreateContext();
         var signCount = (await check.OwnerPasskeys.AsNoTracking().SingleAsync()).SignCount;
@@ -868,6 +870,8 @@ public class PasskeyApiTests
 
         using var tablet = PublicClient(factory);
         (await PasskeySignInAsync(tablet, passkey)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await phone.PostAsync(StepUpPath, JsonContent.Create(proof))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await phone.PostAsync(StepUpOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await phone.PostAsync(RegistrationOptionsPath, null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await phone.DeleteAsync($"{PasskeysPath}/{id}")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
 

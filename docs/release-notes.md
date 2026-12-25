@@ -83,6 +83,9 @@ One dated section per deploy, with a short German summary for the owner (plan
   `EmergencyLinkCreated` (28) of the sign-in log widen three checks. Nothing writes them yet (migration `OwnerMove`). While the mark is
   `move-running`, no passkey signs in and none is added or removed. The sign-in is handed over only with a release that opens sessions
   with an emergency link and while the other app confirms the connection; no release does the first yet, so no move begins.
+  The beginning ends every session, and while the move runs no passkey confirms one. Taking the sign-in back also ends the connection to
+  the other app. `auditus-restore` refuses while the move runs; copy it to the server again. Five new kinds of the sign-in log (29 to
+  33) record the steps, three of them are alerts. Migration `SignInMoveEvents`.
   `RELEASE` has the line `app-access 1`: while a token issued for another app or a connection paired by root is valid, the renewed
   `auditus-install-release` does not switch to a release without it. An unknown `--` switch ends the process with exit code 2.
   With `own_door_mark = at-house` the reset ends every access and keeps the owner row; with every other value it refuses.

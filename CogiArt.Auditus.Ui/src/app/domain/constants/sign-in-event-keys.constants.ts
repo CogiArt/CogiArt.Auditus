@@ -29,6 +29,11 @@ export const SIGN_IN_EVENT_KIND_KEYS: Readonly<Record<string, string>> = {
   AppConnected: 'profile.sign-ins.kind.app-connected',
   OwnSessionsKept: 'profile.sign-ins.kind.own-sessions-kept',
   EmergencyLinkCreated: 'profile.sign-ins.kind.emergency-link-created',
+  SignInMoveBegun: 'profile.sign-ins.kind.sign-in-move-begun',
+  SignInMoveAborted: 'profile.sign-ins.kind.sign-in-move-aborted',
+  SignInHandedOver: 'profile.sign-ins.kind.sign-in-handed-over',
+  SignInHandedOverAtStart: 'profile.sign-ins.kind.sign-in-handed-over-at-start',
+  SignInTakenBack: 'profile.sign-ins.kind.sign-in-taken-back',
   PendingChangesCancelled: 'profile.sign-ins.kind.pending-changes-cancelled',
 };
 

@@ -73,6 +73,9 @@ public class SecurityAlertDispatchTests
         yield return new TestCaseData(SignInEventKind.PasswordChange, SignInEventOutcome.Succeeded, null);
         yield return new TestCaseData(SignInEventKind.SignOutEverywhere, SignInEventOutcome.Succeeded, null);
         yield return new TestCaseData(SignInEventKind.SignInReset, SignInEventOutcome.Succeeded, null);
+        yield return new TestCaseData(SignInEventKind.SignInHandedOver, SignInEventOutcome.Succeeded, null);
+        yield return new TestCaseData(SignInEventKind.SignInHandedOverAtStart, SignInEventOutcome.Succeeded, null);
+        yield return new TestCaseData(SignInEventKind.SignInTakenBack, SignInEventOutcome.Succeeded, null);
         yield return new TestCaseData(SignInEventKind.TotpEnabled, SignInEventOutcome.Succeeded, OwnerAuthMethod.PasswordTotp);
         yield return new TestCaseData(SignInEventKind.TotpDisabled, SignInEventOutcome.Succeeded, null);
         yield return new TestCaseData(SignInEventKind.RecoveryCodesRenewed, SignInEventOutcome.Succeeded, null);
@@ -240,7 +243,8 @@ public class SecurityAlertDispatchTests
                 SignInEventKind.NotificationRecipientChanged, SignInEventKind.NotificationRecipientRemoved,
                 SignInEventKind.LlmProviderEndpointChanged, SignInEventKind.PendingChangesCancelled,
                 SignInEventKind.PrivateDestinationsChanged, SignInEventKind.ChannelPluginsChanged,
-                SignInEventKind.AppConnected, SignInEventKind.OwnSessionsKept,
+                SignInEventKind.AppConnected, SignInEventKind.OwnSessionsKept, SignInEventKind.SignInHandedOver,
+                SignInEventKind.SignInHandedOverAtStart, SignInEventKind.SignInTakenBack,
             ],
             ignoreOrder: true);
     }

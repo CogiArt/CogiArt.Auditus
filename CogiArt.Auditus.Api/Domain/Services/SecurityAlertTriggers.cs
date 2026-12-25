@@ -8,7 +8,7 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 /// Which rows of the sign-in log become a security alert to the owner (delivery L10). A successful step that opens Auditus or changes a
 /// way in: a sign-in by any method, the first setup, a password change, an authenticator set up or replaced or switched off, new
 /// recovery codes, a passkey added or removed, every lock lifted, the reset on the server, "sign out everywhere" and the replacement or removal of the notification recipient and an AI provider address set or changed (where the messages go) and a change of the list of approved private destinations (where the
-/// internet mode may connect inside a private network), and own sessions that stayed open after a repeated sign-out everywhere at the app that handles the sign-in. A lock that closes a
+/// internet mode may connect inside a private network), and own sessions that stayed open after a repeated sign-out everywhere at the app that handles the sign-in, and the sign-in handed over to another app or taken back on the server (not the beginning and the abort of a move). A lock that closes a
 /// way for everybody: the password way and the recovery-code way (a lock of one address, of one session's password change or of one
 /// session's step-up is no alert). A single failed attempt is never an alert. Locks are the one kind of alert somebody without access
 /// can cause, so they are a group of their own with their own limit (<see cref="IsLock"/>). A protected change announced by a
@@ -39,6 +39,9 @@ public static class SecurityAlertTriggers
         SignInEventKind.ChannelPluginsChanged,
         SignInEventKind.AppConnected,
         SignInEventKind.OwnSessionsKept,
+        SignInEventKind.SignInHandedOver,
+        SignInEventKind.SignInHandedOverAtStart,
+        SignInEventKind.SignInTakenBack,
     ];
 
     private static readonly SignInEventKind[] LockKindList =

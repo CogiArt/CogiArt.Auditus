@@ -14,7 +14,10 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// off, or removed: foreign code that reads messages. <c>AppConnected</c> records that another app connected with a link code and
 /// pulls the AI providers with their keys from then on. <c>OwnSessionsKept</c> records that the owner signed out everywhere at the app
 /// that handles the sign-in, again within a day, and the own sessions here stayed open. <c>EmergencyLinkCreated</c> records that root made an
-/// emergency link on the server; nothing writes it yet.
+/// emergency link on the server; nothing writes it yet. <c>SignInMoveBegun</c> and <c>SignInMoveAborted</c> record that root began to move
+/// the sign-in to another app and ended that without a change, <c>SignInHandedOver</c> that the other app handles it from then on,
+/// <c>SignInHandedOverAtStart</c> the same step done by the start because of the marker file, and <c>SignInTakenBack</c> that root took the
+/// sign-in back and removed the owner.
 /// </summary>
 public enum SignInEventKind : short
 {
@@ -47,4 +50,9 @@ public enum SignInEventKind : short
     AppConnected = 26,
     OwnSessionsKept = 27,
     EmergencyLinkCreated = 28,
+    SignInMoveBegun = 29,
+    SignInMoveAborted = 30,
+    SignInHandedOver = 31,
+    SignInHandedOverAtStart = 32,
+    SignInTakenBack = 33,
 }

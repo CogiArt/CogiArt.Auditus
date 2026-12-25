@@ -8,7 +8,8 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 
 /// <summary>
 /// Self-committing steps that move the sign-in of this installation to another app and back. Every step that changes something locks the
-/// owner row first, decides on what it reads under that lock and commits everything or nothing.
+/// owner row first, decides on what it reads under that lock and commits everything or nothing. A step that changed something is one row of
+/// the sign-in log, committed with it.
 /// </summary>
 public interface IOwnerMove
 {
@@ -20,8 +21,8 @@ public interface IOwnerMove
     Task<bool> IsUsedAsync(Guid number, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Begins a move: sets the mark and a new number, raises the credential version, deletes the waiting link codes and ends every session
-    /// no passkey signed in. Tokens of AI tools, paired browser extensions and connected apps stay. While a move runs already, its number is
+    /// Begins a move: sets the mark and a new number, raises the credential version, deletes the waiting link codes and ends every
+    /// session, also one a passkey signed in. Tokens of AI tools, paired browser extensions and connected apps stay. While a move runs already, its number is
     /// answered and nothing changes.
     /// </summary>
     /// <param name="conditions">What was read outside the database before</param>
@@ -70,8 +71,9 @@ public interface IOwnerMove
 
     /// <summary>
     /// Takes the sign-in back: uses up the number of the database and the one of the marker file, removes the owner row, lifts every lock,
-    /// deletes the waiting link codes, signs derived sessions off, ends the emergency links and logs one reset. The next start then asks for
-    /// the setup. Connected apps, paired browser extensions and the connection to the app that handled the sign-in stay.
+    /// deletes the waiting link codes, ends the connection to the app that handled the sign-in with every session that came from it, and ends
+    /// the emergency links. That app is not told; nobody signs in through it any more. The next start then asks for the setup. Connected
+    /// apps and paired browser extensions stay.
     /// With an open door it does so only for a marker file whose number is not used up; a used one means that this was done before.
     /// A file that exists and names no number is refused first, whatever the row says: its number could not be used up, so once it is
     /// readable again the next start would hand the sign-in over that was just taken back.
