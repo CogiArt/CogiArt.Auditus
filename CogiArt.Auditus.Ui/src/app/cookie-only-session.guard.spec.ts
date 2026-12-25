@@ -10,7 +10,8 @@
  * library can store (its type KcStorageKey) has exactly one owner under that prefix, the library or Auditus. The library's UI sources (common/CogiArt.Common) are scanned by the same rules, with its preference store as the only
  * localStorage user. One library file is exempt from the header rules (LIBRARY_COPY_TEXT_FILE): the connection examples of the MCP
  * token card, a text the owner copies into an outside tool ("Authorization: Bearer <TOKEN>" with a placeholder); it sends nothing.
- * The reload after an update may keep its own marks (address and time of an attempt) in the session storage.
+ * The reload after an update may keep its own marks (address and time of an attempt) in the session storage, and the sign-in at another
+ * app the page wanted before it (a path of the app itself, LIBRARY_WANTED_PAGE_FILE).
  */
 import { readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -30,6 +31,10 @@ const LIBRARY_STORAGE_KEY_TYPE = 'core/kc-storage-key.type.ts';
 const LIBRARY_COPY_TEXT_FILE = 'mcp/shared/mcp-connection-snippets.helper.ts';
 const LIBRARY_RELOAD_MARKS_FILE = 'reload/kc-reload-after-update.service.ts';
 const RELOAD_MARKS_ACCESS = /sessionStorage\.(getItem|setItem)\(KC_RELOAD_MARKS_KEY\b/g;
+const LIBRARY_WANTED_PAGE_FILE = 'house-return/kc-house-wanted-page.helper.ts';
+const WANTED_PAGE_ACCESS = /sessionStorage\.(getItem|setItem|removeItem)\(WANTED_KEY\b/g;
+const WANTED_PAGE_CALLS: readonly string[] = ['getItem', 'removeItem', 'setItem'];
+const LIBRARY_FILES_WITH_OWN_TEST: readonly string[] = [LIBRARY_COPY_TEXT_FILE, LIBRARY_RELOAD_MARKS_FILE, LIBRARY_WANTED_PAGE_FILE];
 const SENDS_SOMETHING = /\bHttpClient\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/;
 const QUOTED_KEY = /'([^']+)'/g;
 const ALLOWED_STORAGE_KEYS: readonly string[] = ['auditus.notesSeenUntilUtc', 'auditus.assistant-bar-offset', 'auditus.assistant-bar-collapsed', 'auditus.greetingVariant'];
@@ -112,7 +117,7 @@ describe('cookie-only session', () => {
         path: toPosix(relative(LIBRARY_ROOT, file)),
         source: readFileSync(file, 'utf8'),
       }))
-      .filter((file) => file.path !== LIBRARY_COPY_TEXT_FILE && file.path !== LIBRARY_RELOAD_MARKS_FILE);
+      .filter((file) => !LIBRARY_FILES_WITH_OWN_TEST.includes(file.path));
 
     it('is scanned', () => {
       expect(libraryFiles.map((file) => file.path)).toContain(LIBRARY_KNOWN_FILE);
@@ -129,6 +134,13 @@ describe('cookie-only session', () => {
       const marks = readFileSync(join(LIBRARY_ROOT, LIBRARY_RELOAD_MARKS_FILE), 'utf8');
       expect(marks.match(RELOAD_MARKS_ACCESS)?.length).toBe(2);
       expect(findForbidden(marks.replaceAll(RELOAD_MARKS_ACCESS, ''), LIBRARY_RELOAD_MARKS_FILE)).toEqual([]);
+    });
+
+    it('exempts the page wanted before a sign-in only for its own key in the session storage: one write, one read, one removal', () => {
+      const wanted = readFileSync(join(LIBRARY_ROOT, LIBRARY_WANTED_PAGE_FILE), 'utf8');
+      expect([...wanted.matchAll(WANTED_PAGE_ACCESS)].map((match) => match[1]).sort()).toEqual([...WANTED_PAGE_CALLS]);
+      expect(findForbidden(wanted.replaceAll(WANTED_PAGE_ACCESS, ''), LIBRARY_WANTED_PAGE_FILE)).toEqual([]);
+      expect(LOCAL_STORAGE.test(wanted)).toBe(false);
     });
 
     it('never sets an Authorization header, names a token or touches other browser storage', () => {
