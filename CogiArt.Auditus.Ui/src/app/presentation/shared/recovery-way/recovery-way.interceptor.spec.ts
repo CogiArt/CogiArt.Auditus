@@ -7,6 +7,7 @@ import { englishTranslation, useEnglish } from '../../../testing/translation.tes
 import { ToastService } from '../../toast/toast.service';
 import { RecoveryWayHandledError } from '../../../domain/errors/recovery-way-handled.error';
 import { recoveryWayInterceptor } from './recovery-way.interceptor';
+import { SessionService } from '../../../application/session/session.service';
 
 describe('recoveryWayInterceptor', () => {
   let http: HttpTestingController;
@@ -47,6 +48,15 @@ describe('recoveryWayInterceptor', () => {
 
     expect(failure).toBeInstanceOf(RecoveryWayHandledError);
     expect(String(showError.mock.calls[0][0])).toContain('recovery code');
+  });
+
+  it('says in a session of an emergency link that it works again after the normal sign-in', () => {
+    TestBed.inject(SessionService).emergencyLinkSession.set(true);
+    client.post('/api/source-accounts', {}).subscribe({ error: () => undefined });
+
+    http.expectOne('/api/source-accounts').flush(null, { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } });
+
+    expect(String(showError.mock.calls[0][0])).toContain('emergency link');
   });
 
   it('leaves every other 202 and 403 alone', () => {
