@@ -107,7 +107,8 @@ public interface IOwnerSessionRepository
     Task<int> EndOwnOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken);
 
     /// <summary>Revokes every session that is not revoked yet and, in the same transaction, raises the credential version of the owner,
-    /// so a sign-in that read the owner row before opens nothing.</summary>
+    /// so a sign-in that read the owner row before opens nothing. The emergency links end too. As in the library, the app a derived
+    /// session came from is not told.</summary>
     /// <returns>The number of sessions revoked</returns>
     Task<int> RevokeAllAsync(DateTime revokedUtc, CancellationToken cancellationToken);
 

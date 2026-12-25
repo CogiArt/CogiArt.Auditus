@@ -3,6 +3,8 @@
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
@@ -15,7 +17,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// Ends the access a restore brings back: in one transaction, the MCP token table and then the owner row
 /// locked first (the order of a new token), it revokes every session, token of an AI
 /// tool, connected app and browser extension device, deletes waiting link and pairing codes, announced changes and the passkeys that
-/// were still in their wait, and raises the credential version. Password, authenticator, the other passkeys and the recovery codes
+/// were still in their wait, and raises the credential version. As the library does after a restore, it also ends the emergency links,
+/// deletes the rows of sessions from another app without telling that app, and forgets that the connection to it was made on this
+/// server; the connection itself stays. Password, authenticator, the other passkeys and the recovery codes
 /// stay. A passkey counts as waiting when its wait ended after the newest row of the sign-in log: that row is never newer than the
 /// backup as long as the service has not run since the restore, so no passkey that waited when the backup was made is then missed.
 /// </summary>
@@ -74,6 +78,10 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         var tokens = await context.Set<McpAccessToken>()
             .Where(token => token.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedUtc, nowUtc), cancellationToken);
+        await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);
+        await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
+        await context.Set<AppLinkSource>().ExecuteUpdateAsync(
+            setters => setters.SetProperty(source => source.SameServerLinkId, (Guid?)null), cancellationToken);
         var pairingCodes = await context.VoidWaitingPairingCodeAsync(nowUtc, cancellationToken);
         var codes = await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         var apps = await context.Set<AppLinkClient>()

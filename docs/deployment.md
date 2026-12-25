@@ -415,7 +415,8 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   ```
   A restore brings back the access data as it was at the time of the backup: password, authenticator app, passkeys, recovery
   codes and sessions. A passkey or authenticator app removed after the backup works again. The command `--after-restore` ends
-  every sign-in, token of an AI tool, connected app and browser extension device before the service starts. After the start, sign in, check the password and the passkeys, change what is out of
+  every sign-in, token of an AI tool, connected app, browser extension device and emergency link before the service starts. The connection
+  to an app that handles the sign-in stays, but no longer counts as one made on this server. After the start, sign in, check the password and the passkeys, change what is out of
   date, and delete `auditus_before_<time>` and `keyring.before-<time>` only after that.
   The stored secrets of a restored database open only with the key ring of the same backup and the certificate (on a new server from
   the password manager: `/etc/auditus/keyring-certificate.pfx` and its password line in `auditus.env`).

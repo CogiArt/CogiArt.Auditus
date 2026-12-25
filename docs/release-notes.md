@@ -20,7 +20,9 @@ One dated section per deploy, with a short German summary for the owner (plan
   migration covers them. `RELEASE` has the line `derived-sessions 1`.
 - Technical: the library's security notices become Telegram security alerts (`docs/api.md`, "Notices of the shared sign-in"). New table
   `owner_security_notice`, covered by the same missing migration.
-- Technical: `auditus-reset-owner --confirm` and `reset-password.ps1` turn the library's rows of derived sessions into sign-offs.
+- Technical: `auditus-reset-owner --confirm` and `reset-password.ps1` turn the library's rows of derived sessions into sign-offs, end the
+  emergency links and leave the connection to the other app. "Sign out everywhere" ends the emergency links too. `--after-restore`
+  ends them, deletes the rows of derived sessions without a sign-off and forgets that the connection was made on this server.
 
 ### 2026-12-25: Die Sprechpause gilt erst, wenn der Server sie gespeichert hat
 

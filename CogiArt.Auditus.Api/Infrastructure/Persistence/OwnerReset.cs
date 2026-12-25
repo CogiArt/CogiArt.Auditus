@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -12,8 +13,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// The server reset of every way in (login design §7.1), the same statements as <c>scripts/reset-password.ps1</c>, in one transaction:
 /// the MCP token table is locked first and then the owner row, the order in which a new token takes them, so the two cannot deadlock;
 /// the owner row is locked before anything is written, as every change that ends sessions does, so the two never wait for each other's rows; then
-/// the library's rows of sessions from another app become sign-offs, the waiting link codes are deleted, the waiting pairing code of
-/// the browser extension is cleared and then, by a statement of its own,
+/// the library's rows of sessions from another app become sign-offs, the emergency links end, the waiting link codes are deleted, the
+/// waiting pairing code of the browser extension is cleared and then, by a statement of its own,
 /// every paired extension is revoked; a last statement removes the owner row (with it the password hash, the authenticator,
 /// and by cascading foreign keys the recovery codes, the passkeys, the sessions and the MCP tokens), revokes every active app link,
 /// lifts every lock of the sign-in brake and writes one <c>SignInReset</c> row to the sign-in log. Mailboxes, notes,
@@ -24,7 +25,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// then asks for the setup again (in the internet mode with a new setup code). Decided under the same row lock: with the mark
 /// <see cref="OwnDoorMarks.AtHouse"/> the owner row stays (password, authenticator and recovery codes are reset in the app that handles
 /// the sign-in, so the own door stays closed) while the sessions, passkeys, MCP tokens and announced changes end, the credential version
-/// is raised and locks, app links and paired extensions are ended as above; with any other mark nothing changes.
+/// is raised and locks, app links and paired extensions are ended as above; with any other mark nothing changes. The connection to
+/// the app that handles the sign-in always stays.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerReset(AuditusDbContext context)
@@ -87,6 +89,7 @@ public sealed class OwnerReset(AuditusDbContext context)
             SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, {occurredUtc} FROM ended
             """,
             cancellationToken);
+        await context.EndEmergencyLinksAsync(occurredUtc, cancellationToken);
         await context.Database.ExecuteSqlAsync($"DELETE FROM app_link_client WHERE state = 'Waiting'", cancellationToken);
         await context.ChannelVaults
             .Where(vault => vault.PairingCodeHash != null)

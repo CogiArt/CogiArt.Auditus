@@ -25,7 +25,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// A derived session (<see cref="OwnerAuthMethod.House"/>) comes in through <see cref="AddDerivedAsync"/> only, without the own door, and
 /// only ever pushes out derived ones. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
 /// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> locks the owner row, raises the credential
-/// version and revokes in one transaction.
+/// version, revokes and ends the emergency links in one transaction.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSessionRepository
@@ -171,6 +171,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
+        await context.EndEmergencyLinksAsync(revokedUtc, cancellationToken);
         var ended = await context.OwnerSessions
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);

@@ -48,7 +48,7 @@ session, never an own one (a restricted one only a restricted derived one); with
 nothing is counted or checked. Every request of every session asks the library whether that sign-in still holds; a derived session without
 a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends the own sessions opened before it, at most once in 24 hours
 (`SignOutEverywhere` with the method `House`); again within that time they stay open (`OwnSessionsKept`). Both are alerts.
-`logout` also takes the sign-out of a derived session to that app.
+`logout` also takes the sign-out of a derived session to that app; "Sign out everywhere" in Auditus does not.
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is
@@ -67,7 +67,7 @@ readable for the service and writable only by root. Windows has no such file yet
 | POST | `/api/session/password` | `{ "currentPassword": string, "newPassword": string }` (new: 12–128) | 204, cookie unchanged; the new hash is stored and every **other** session is revoked in one transaction (this one stays signed in); 422 current password wrong; 429 locked + `Retry-After`; 400 rule violated; 401 session invalid |
 | GET | `/api/session/devices` | – | 200 `[{ "id": uuid, "platform": string, "browser": string, "authMethod": "Password", "createdUtc", "lastSeenUtc", "createdIp": string \| null, "current": bool }]`, the active sessions, most recently used first; `current` marks the asking one. Never a session id of a cookie or its hash. |
 | DELETE | `/api/session/devices/{id}` | – | 204, that session is revoked (fails on its next request); when it is the asking device, its cookie is deleted in this answer. 404 no active session has this id. |
-| DELETE | `/api/session/devices` | – | 204, **sign out everywhere**: every session is revoked, this one included, and the cookie is deleted. |
+| DELETE | `/api/session/devices` | – | 204, **sign out everywhere**: every session is revoked, this one included, the emergency links of the shared sign-in end, and the cookie is deleted. An app that handles the sign-in is not told: its own sessions go on. |
 | GET | `/api/session/events` | query `page` (from 1, default 1), `pageSize` (1–100, default 50) | 200 `PagedList` of `{ "occurredUtc", "kind": string, "outcome": "Succeeded" \| "Failed", "method": "Password" \| null, "ip": string \| null, "platform": string, "browser": string, "currentSession": bool }`, the sign-in log newest first (page "Sicherheit / Anmeldungen"); `currentSession` marks the rows of the asking session. Never a session id, a password, a code or a User-Agent. 400 page or size out of range; 401 without a session. |
 
 The session routes refuse a body over 16 KB (`SessionRequestLimits.MaxBodyBytes`) with 413 before it is read (proven on real Kestrel: `KestrelRequestTests`; the in-memory test server does not enforce body limits).

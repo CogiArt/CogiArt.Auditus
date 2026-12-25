@@ -11,7 +11,8 @@
 # which stays otherwise). The statements go to psql in one -c call and so run as one transaction, which first locks the MCP token table and the owner row (the order the API
 # keeps too). Every connected app (app_link_client) is disconnected: a waiting link code is deleted, then by a second statement
 # every active link is marked revoked, so the app is told and a code exchanged at the same moment does not survive. Every paired browser
-# extension (vault_device) is revoked and a waiting pairing code cleared. The connection string is read from the user secrets of the Api project
+# extension (vault_device) is revoked and a waiting pairing code cleared. The emergency links end; the connection to the app that
+# handles the sign-in stays, and that app is told that its sessions here ended. The connection string is read from the user secrets of the Api project
 # (ConnectionStrings:Default) and never printed; its password reaches psql only through PGPASSWORD for each single call. Every
 # database other than "auditus" is refused. While another app handles the sign-in of this installation (owner_account.own_door_mark has
 # the value "at-house") the owner row stays: password, authenticator and recovery codes are reset there, while the sessions,
@@ -44,6 +45,7 @@ $deleteSql = "LOCK TABLE mcp_access_token IN SHARE ROW EXCLUSIVE MODE; " +
     "WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference) " +
     "INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc) " +
     "SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, now() FROM ended; " +
+    "UPDATE emergency_link SET invalidated_utc = now() WHERE invalidated_utc IS NULL; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
     "UPDATE channel_vault SET pairing_code_hash = NULL, pairing_code_expires_utc = NULL, pairing_code_failures = 0, updated_utc = now() WHERE pairing_code_hash IS NOT NULL; " +
     "UPDATE vault_device SET revoked_utc = now() WHERE revoked_utc IS NULL; " +
