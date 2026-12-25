@@ -52,7 +52,8 @@ public sealed record SecurityAlertTemplateSet(
     string Summary,
     string HandedOverNote,
     string HandedOverCancelAdvice,
-    string HandedOverCancelledAdvice)
+    string HandedOverCancelledAdvice,
+    string RemovedAtHandOver)
 {
     public override string ToString() => nameof(SecurityAlertTemplateSet);
 }

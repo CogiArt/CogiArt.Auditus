@@ -104,7 +104,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.AppConnected] = "Nicht du? Trenne die App in den Einstellungen, Bereich «KI», Karte «Verbundene Apps», ersetze die Schlüssel bei deinen Anbietern und ändere das Passwort.",
                     [SignInEventKind.OwnSessionsKept] = "Auditus meldet diese Geräte höchstens einmal in 24 Stunden so ab. Sollen auch sie abgemeldet werden, melde in Auditus unter «Profil», «Angemeldete Geräte» überall ab. Nicht du? Ändere das Passwort jener App.",
                     [SignInEventKind.SignInHandedOver] = "Nicht du? Dann hat jemand Zugang zu deinem Server. Prüfe den Server und hole die Anmeldung dort zurück.",
-                    [SignInEventKind.SignInHandedOverAtStart] = "Nicht du? Dann hat jemand Zugang zu deinem Server. Prüfe den Server und hole die Anmeldung dort zurück.",
+                    [SignInEventKind.SignInHandedOverAtStart] = "Nicht du? Dann hat jemand Zugang zu deinem Server. Prüfe den Server und hole die Anmeldung dort zurück. Prüfe auf jeden Fall unter «Profil» deine Passkeys und in den Einstellungen die Zugänge für KI-Werkzeuge, die verbundenen Apps und die gekoppelten Browser.",
                     [SignInEventKind.SignInTakenBack] = "Nicht du? Dann hat jemand Zugang zu deinem Server. Prüfe den Server und danach den Empfänger dieser Meldungen, die KI-Anbieter und die Konten. Verbundene Apps und Browser-Erweiterungen bleiben verbunden; trenne die, die du nicht kennst.",
                     [SignInEventKind.EmergencyLinkCreated] = "Nicht du? Dann hat jemand Zugang zu deinem Server. Prüfe den Server und beende dort alle Notfall-Links.",
                 }.ToFrozenDictionary(),
@@ -129,7 +129,8 @@ public static class SecurityAlertTemplateTexts
                 Summary: "Auditus: {0} weitere Sicherheitsereignisse. Details unter «Profil», «Sicherheit: Anmeldungen».",
                 HandedOverNote: "Das Passwort änderst du in der App, über die du dich anmeldest, nicht in Auditus.",
                 HandedOverCancelAdvice: "Nicht du? Brich es ab: Melde dich mit einem früheren Passkey an, das bricht alles ab, oder melde dich über die andere App an und wähle in Auditus «Das war ich nicht, alle abbrechen».",
-                HandedOverCancelledAdvice: "Nicht du? Dann konnte jemand anderes abbrechen: mit einem Passkey oder nach der Anmeldung über die andere App. Prüfe unter «Profil» die Passkeys und ändere dein Passwort in der App, über die du dich anmeldest."),
+                HandedOverCancelledAdvice: "Nicht du? Dann konnte jemand anderes abbrechen: mit einem Passkey oder nach der Anmeldung über die andere App. Prüfe unter «Profil» die Passkeys und ändere dein Passwort in der App, über die du dich anmeldest.",
+                RemovedAtHandOver: "Bei der Übergabe wurden wartende Passkeys oder angekündigte Änderungen entfernt."),
             [OwnerNotificationLanguages.En] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -192,7 +193,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.AppConnected] = "Not you? Disconnect the app in the settings, section \"AI\", card \"Connected apps\", replace the keys at your providers and change the password.",
                     [SignInEventKind.OwnSessionsKept] = "Auditus signs these devices out this way at most once in 24 hours. To sign them out too, sign out everywhere in Auditus under \"Profile\", \"Signed-in devices\". Not you? Change the password of that app.",
                     [SignInEventKind.SignInHandedOver] = "Not you? Then somebody has access to your server. Check the server and take the sign-in back there.",
-                    [SignInEventKind.SignInHandedOverAtStart] = "Not you? Then somebody has access to your server. Check the server and take the sign-in back there.",
+                    [SignInEventKind.SignInHandedOverAtStart] = "Not you? Then somebody has access to your server. Check the server and take the sign-in back there. In any case check your passkeys under \"Profile\" and, in the settings, the access for AI tools, the connected apps and the paired browsers.",
                     [SignInEventKind.SignInTakenBack] = "Not you? Then somebody has access to your server. Check the server, then check the recipient of these alerts, the AI providers and the accounts. Connected apps and browser extensions stay connected; disconnect those you do not know.",
                     [SignInEventKind.EmergencyLinkCreated] = "Not you? Then somebody has access to your server. Check the server and end all emergency links there.",
                 }.ToFrozenDictionary(),
@@ -217,7 +218,8 @@ public static class SecurityAlertTemplateTexts
                 Summary: "Auditus: {0} more security events. Details in \"Profile\", \"Security: sign-ins\".",
                 HandedOverNote: "You change the password in the app you sign in through, not in Auditus.",
                 HandedOverCancelAdvice: "Not you? Cancel it: sign in with an earlier passkey, which cancels everything, or sign in through the other app and choose \"That was not me, cancel all\" in Auditus.",
-                HandedOverCancelledAdvice: "Not you? Then somebody else could cancel: with a passkey, or after signing in through the other app. Check the passkeys under \"Profile\" and change your password in the app you sign in through."),
+                HandedOverCancelledAdvice: "Not you? Then somebody else could cancel: with a passkey, or after signing in through the other app. Check the passkeys under \"Profile\" and change your password in the app you sign in through.",
+                RemovedAtHandOver: "Waiting passkeys or announced changes were removed during the hand-over."),
             [OwnerNotificationLanguages.Fr] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -280,7 +282,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.AppConnected] = "Ce n'est pas vous ? Déconnectez l'application dans les paramètres, section « IA », carte « Applications connectées », remplacez les clés chez vos fournisseurs et changez le mot de passe.",
                     [SignInEventKind.OwnSessionsKept] = "Auditus déconnecte ainsi ces appareils au plus une fois en 24 heures. Pour les déconnecter aussi, déconnectez-vous partout dans Auditus sous « Profil », « Appareils connectés ». Ce n'est pas vous ? Changez le mot de passe de cette application.",
                     [SignInEventKind.SignInHandedOver] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et reprenez-y la connexion.",
-                    [SignInEventKind.SignInHandedOverAtStart] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et reprenez-y la connexion.",
+                    [SignInEventKind.SignInHandedOverAtStart] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et reprenez-y la connexion. Dans tous les cas, vérifiez vos clés d'accès dans « Profil » et, dans les Paramètres, les accès des outils d'IA, les applications connectées et les navigateurs associés.",
                     [SignInEventKind.SignInTakenBack] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur, puis le destinataire de ces alertes, les fournisseurs d'IA et les comptes. Les applications et les extensions de navigateur connectées le restent ; déconnectez celles que vous ne connaissez pas.",
                     [SignInEventKind.EmergencyLinkCreated] = "Ce n'est pas vous ? Alors quelqu'un a accès à votre serveur. Vérifiez le serveur et désactivez-y tous les liens d'urgence.",
                 }.ToFrozenDictionary(),
@@ -305,7 +307,8 @@ public static class SecurityAlertTemplateTexts
                 Summary: "Auditus : {0} autres événements de sécurité. Détails dans « Profil », « Sécurité : connexions ».",
                 HandedOverNote: "Le mot de passe se change dans l'application par laquelle vous vous connectez, pas dans Auditus.",
                 HandedOverCancelAdvice: "Ce n'est pas vous ? Annulez : connectez-vous avec une clé d'accès enregistrée auparavant, ce qui annule tout, ou connectez-vous par l'autre application et choisissez « Ce n'était pas moi, tout annuler » dans Auditus.",
-                HandedOverCancelledAdvice: "Ce n'est pas vous ? Alors quelqu'un d'autre a pu annuler : avec une clé d'accès, ou après s'être connecté par l'autre application. Vérifiez les clés d'accès sous « Profil » et changez votre mot de passe dans l'application par laquelle vous vous connectez."),
+                HandedOverCancelledAdvice: "Ce n'est pas vous ? Alors quelqu'un d'autre a pu annuler : avec une clé d'accès, ou après s'être connecté par l'autre application. Vérifiez les clés d'accès sous « Profil » et changez votre mot de passe dans l'application par laquelle vous vous connectez.",
+                RemovedAtHandOver: "Des clés d'accès en attente ou des changements annoncés ont été supprimés lors du transfert."),
             [OwnerNotificationLanguages.It] = new(
                 Titles: new Dictionary<SignInEventKind, string>
                 {
@@ -368,7 +371,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.AppConnected] = "Non sei tu? Scollega l'app nelle impostazioni, sezione «IA», scheda «App collegate», sostituisci le chiavi presso i tuoi fornitori e cambia la password.",
                     [SignInEventKind.OwnSessionsKept] = "Auditus disconnette così questi dispositivi al massimo una volta in 24 ore. Per disconnettere anche loro, disconnettiti ovunque in Auditus in «Profilo», «Dispositivi connessi». Non sei tu? Cambia la password di quell'app.",
                     [SignInEventKind.SignInHandedOver] = "Non sei tu? Allora qualcuno ha accesso al tuo server. Controlla il server e riprendi lì l'accesso.",
-                    [SignInEventKind.SignInHandedOverAtStart] = "Non sei tu? Allora qualcuno ha accesso al tuo server. Controlla il server e riprendi lì l'accesso.",
+                    [SignInEventKind.SignInHandedOverAtStart] = "Non sei tu? Allora qualcuno ha accesso al tuo server. Controlla il server e riprendi lì l'accesso. In ogni caso controlla le tue passkey in «Profilo» e, nelle Impostazioni, gli accessi per gli strumenti IA, le app collegate e i browser abbinati.",
                     [SignInEventKind.SignInTakenBack] = "Non sei tu? Allora qualcuno ha accesso al tuo server. Controlla il server, poi il destinatario di questi avvisi, i fornitori di IA e gli account. Le app e le estensioni del browser collegate restano collegate; scollega quelle che non conosci.",
                     [SignInEventKind.EmergencyLinkCreated] = "Non sei tu? Allora qualcuno ha accesso al tuo server. Controlla il server e termina lì tutti i link di emergenza.",
                 }.ToFrozenDictionary(),
@@ -393,6 +396,7 @@ public static class SecurityAlertTemplateTexts
                 Summary: "Auditus: altri {0} eventi di sicurezza. Dettagli in «Profilo», «Sicurezza: accessi».",
                 HandedOverNote: "La password si cambia nell'app tramite la quale accedi, non in Auditus.",
                 HandedOverCancelAdvice: "Non sei tu? Annulla: accedi con una passkey che avevi già, così viene annullato tutto, oppure accedi tramite l'altra app e scegli «Non sono stato io, annulla tutto» in Auditus.",
-                HandedOverCancelledAdvice: "Non sei tu? Allora qualcun altro ha potuto annullare: con una passkey, oppure dopo aver effettuato l'accesso tramite l'altra app. Controlla le passkey in «Profilo» e cambia la password nell'app tramite la quale accedi."),
+                HandedOverCancelledAdvice: "Non sei tu? Allora qualcun altro ha potuto annullare: con una passkey, oppure dopo aver effettuato l'accesso tramite l'altra app. Controlla le passkey in «Profilo» e cambia la password nell'app tramite la quale accedi.",
+                RemovedAtHandOver: "Durante il passaggio sono state rimosse passkey in attesa o modifiche annunciate."),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

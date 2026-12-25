@@ -95,6 +95,21 @@ public class SecurityAlertTemplatesTests
     }
 
     [Test]
+    public void The_hand_over_at_the_start_says_in_every_language_when_it_removed_something()
+    {
+        foreach (var language in OwnerNotificationLanguages.All)
+        {
+            var set = SecurityAlertTemplateTexts.ByLanguage[language];
+            var facts = new SecurityAlertFacts(
+                SignInEventKind.SignInHandedOverAtStart, null, DevicePlatform.Unknown, DeviceBrowser.Other, null, At, HandedOver: true);
+
+            OwnerNotificationTemplates.RenderSecurity(facts, language).Value.ShouldNotContain(set.RemovedAtHandOver, customMessage: language);
+            OwnerNotificationTemplates.RenderSecurity(facts with { RemovedAtHandOver = true }, language).Value
+                .ShouldEndWith(set.RemovedAtHandOver, customMessage: language);
+        }
+    }
+
+    [Test]
     public void Every_trigger_has_a_title_in_every_language()
     {
         var triggers = Enum.GetValues<SignInEventKind>()

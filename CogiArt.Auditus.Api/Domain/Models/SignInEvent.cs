@@ -34,6 +34,6 @@ public class SignInEvent
     public Guid? SessionId { get; set; }
 
     /// <summary>From when an announced change may be done or a waiting passkey counts as the owner's (outcomes Announced and
-    /// Reminder); null otherwise.</summary>
+    /// Reminder); on a hand-over at the start, when waiting passkeys or announced changes were removed with it; null otherwise.</summary>
     public DateTime? EffectiveUtc { get; set; }
 }

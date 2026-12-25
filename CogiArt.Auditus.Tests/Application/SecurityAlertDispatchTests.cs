@@ -287,6 +287,17 @@ public class SecurityAlertDispatchTests
     }
 
     [Test]
+    public async Task A_hand_over_at_the_start_that_removed_something_says_so()
+    {
+        GoTo(8, 0);
+        Log(SignInEventKind.SignInHandedOverAtStart, SignInEventOutcome.Succeeded, null, Utc(8, 0)).EffectiveUtc = Utc(8, 0);
+
+        await TickAsync();
+
+        _channel.Texts.Single().ShouldContain(SecurityAlertTemplateTexts.ByLanguage[OwnerNotificationLanguages.De].RemovedAtHandOver);
+    }
+
+    [Test]
     public async Task The_cap_of_two_hours_does_not_hold_an_alert()
     {
         _store.Setting.LastSentUtc = Utc(7, 59);

@@ -13,6 +13,13 @@ using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink.SignIn;
 using CogiArt.Common.Api.AppLink.SignIn.Emergency;
+using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Mvc.Testing;
+using CogiArt.Auditus.Api.Application.Constants;
+using CogiArt.Auditus.Api.Presentation.Constants;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +40,13 @@ public class SignInAtHouseStartApiTests
     private const string LoginPath = "/api/session/login";
     private const string SessionPath = "/api/session";
     private const string PasskeyOptionsPath = "/api/session/passkeys/options";
+    private const string PasskeysPath = "/api/session/passkeys";
+    private const string PasskeySignInOptionsPath = "/api/session/passkey/options";
+    private const string PasskeySignInPath = "/api/session/passkey";
+    private const string PublicOrigin = "https://auditus.example.org";
+    private const string PublicHost = "auditus.example.org";
+    private const string ProxyNetwork = "172.30.0.0/24";
+    private const string TotpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
     // A link names the address of the installation, which a listener on a dynamic port has not.
     private const string FixedListener = "http://127.0.0.1:5080";
 
@@ -98,6 +112,184 @@ public class SignInAtHouseStartApiTests
         using var again = Start();
         using var second = again.CreateGuardedClient();
         (await ActingSession.VersionAsync()).ShouldBe(version);
+    }
+
+    [Test]
+    public async Task The_hand_over_at_the_start_keeps_confirmed_passkeys_and_nothing_that_waited()
+    {
+        var stateUtc = await SetUpOlderDatabaseAsync();
+        var nowUtc = DateTime.UtcNow;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.OwnerPasskeys.AddRange(
+                NewPasskey("confirmed", 1, null),
+                NewPasskey("matured-before", 2, stateUtc.AddHours(-1)),
+                NewPasskey("waiting-then-matured", 3, stateUtc.AddHours(1)),
+                NewPasskey("still-waiting", 4, nowUtc.AddHours(RecoveryRestrictionDefaults.WaitHours)));
+            context.PendingSecurityChanges.AddRange(
+                NewChange(SignInEventKind.PasswordChange, nowUtc.AddHours(-1)),
+                NewChange(SignInEventKind.PasskeyRemoved, nowUtc.AddHours(-RecoveryRestrictionDefaults.WaitHours - 1)));
+            await context.SaveChangesAsync();
+            await new ChannelVaultRepository(context).SetPairingCodeAsync(new string('e', 64), nowUtc.AddMinutes(10), nowUtc, CancellationToken.None);
+        }
+
+        await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
+        long version;
+        int logged;
+        using (var factory = Start())
+        using (var client = factory.CreateGuardedClient())
+        {
+            await using var context = TestDatabase.CreateContext();
+            (await context.OwnerPasskeys.Select(passkey => passkey.Label).OrderBy(label => label).ToListAsync())
+                .ShouldBe(["confirmed", "matured-before"]);
+            (await context.PendingSecurityChanges.CountAsync()).ShouldBe(0);
+            (await context.ChannelVaults.Select(vault => vault.PairingCodeHash).SingleAsync()).ShouldBeNull();
+            (await context.SignInEvents.SingleAsync(row => row.Kind == SignInEventKind.SignInHandedOverAtStart)).EffectiveUtc.ShouldNotBeNull();
+            version = await ActingSession.VersionAsync();
+            logged = await context.SignInEvents.CountAsync();
+        }
+
+        using var again = Start();
+        using var second = again.CreateGuardedClient();
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerPasskeys.CountAsync()).ShouldBe(2);
+        (await ActingSession.VersionAsync()).ShouldBe(version);
+        (await check.SignInEvents.CountAsync()).ShouldBe(logged);
+        (await check.SignInEvents.CountAsync(row => row.Kind == SignInEventKind.SignInHandedOverAtStart)).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_hand_over_at_the_start_with_nothing_waiting_says_nothing_was_removed()
+    {
+        await SetUpOlderDatabaseAsync();
+        await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
+
+        using var factory = Start();
+        using var client = factory.CreateGuardedClient();
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.SignInEvents.SingleAsync(row => row.Kind == SignInEventKind.SignInHandedOverAtStart)).EffectiveUtc.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_passkey_that_was_waiting_at_the_start_does_not_sign_in()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"auditus-start-passkey-{Guid.NewGuid():N}");
+        var keyRing = Path.Combine(folder, "keys");
+        var settings = InternetModeApiTests.InternetSettings(Path.Combine(folder, SetupCodeRules.FileName), ProxyNetwork);
+        using var waiting = new SoftwarePasskey();
+        using var confirmed = new SoftwarePasskey();
+        try
+        {
+            await SetUpOlderDatabaseAsync();
+            await SetAuthenticatorAsync("not-protected-yet");
+            using (var before = new AuditusApiFactory(keyRingPath: keyRing, settings: settings))
+            {
+                await SetAuthenticatorAsync(before.Services.GetRequiredService<ISecretProtector>().Protect(TotpSecret));
+                using var owner = PublicClient(before);
+                (await owner.PostAsJsonAsync(LoginPath, new { password = Password, totpCode = CurrentCode() })).StatusCode
+                    .ShouldBe(HttpStatusCode.NoContent);
+                await RegisterAsync(owner, confirmed, "confirmed");
+                await RegisterAsync(owner, waiting, "waiting");
+            }
+
+            await using (var context = TestDatabase.CreateContext())
+            {
+                await context.OwnerPasskeys.Where(passkey => passkey.Label == "waiting").ExecuteUpdateAsync(setters => setters.SetProperty(
+                    passkey => passkey.UntrustedUntilUtc, DateTime.UtcNow.AddHours(RecoveryRestrictionDefaults.WaitHours)));
+            }
+
+            await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
+            using var factory = new AuditusApiFactory(
+                services => services.AddScoped(
+                    provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, HandOverChecks.Of(), _marker)),
+                keyRingPath: keyRing,
+                settings: settings);
+
+            var refused = await PasskeySignInAsync(PublicClient(factory), waiting);
+            await using var check = TestDatabase.CreateContext();
+            var restricted = await check.OwnerSessions.CountAsync(session => session.RevokedUtc == null && session.RecoveryRestricted);
+            (refused.StatusCode, restricted).ShouldBe((HttpStatusCode.Unauthorized, 0));
+            (await PasskeySignInAsync(PublicClient(factory), confirmed)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    // A database whose newest row of the sign-in log is some hours old, as one from a backup is.
+    private static async Task<DateTime> SetUpOlderDatabaseAsync()
+    {
+        using (var before = new AuditusApiFactory())
+        using (var setup = before.CreateGuardedClient())
+        {
+            (await setup.PostAsJsonAsync(SetupPath, new { password = Password })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var stateUtc = DateTime.UtcNow.AddHours(-2);
+        await using var context = TestDatabase.CreateContext();
+        await context.SignInEvents.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.OccurredUtc, stateUtc));
+        return stateUtc;
+    }
+
+    private static OwnerPasskey NewPasskey(string label, byte credential, DateTime? untrustedUntilUtc) => new()
+    {
+        Id = Guid.NewGuid(),
+        OwnerId = SingleRowIds.OwnerAccount,
+        CredentialId = [credential],
+        PublicKey = [credential],
+        Label = label,
+        CreatedUtc = DateTime.UtcNow,
+        UntrustedUntilUtc = untrustedUntilUtc,
+    };
+
+    private static PendingSecurityChange NewChange(SignInEventKind kind, DateTime requestedUtc) => new()
+    {
+        Id = Guid.NewGuid(),
+        OwnerId = SingleRowIds.OwnerAccount,
+        Kind = kind,
+        TargetId = Guid.Empty,
+        RequestedUtc = requestedUtc,
+        EffectiveUtc = requestedUtc.AddHours(RecoveryRestrictionDefaults.WaitHours),
+    };
+
+    private static async Task SetAuthenticatorAsync(string protectedSecret)
+    {
+        await using var context = TestDatabase.CreateContext();
+        await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters
+            .SetProperty(owner => owner.ProtectedTotpSecret, protectedSecret)
+            .SetProperty(owner => owner.TotpEnrolledUtc, DateTime.UtcNow));
+    }
+
+    private static string CurrentCode()
+    {
+        Base32.TryDecode(TotpSecret, out var secret).ShouldBeTrue();
+        return Totp.Code(secret, Totp.StepAt(DateTime.UtcNow));
+    }
+
+    private static HttpClient PublicClient(AuditusApiFactory factory)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicOrigin) });
+        client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);
+        return client;
+    }
+
+    private static async Task RegisterAsync(HttpClient owner, SoftwarePasskey passkey, string label)
+    {
+        var options = await owner.PostAsync(PasskeyOptionsPath, null);
+        var credential = passkey.Register(await options.Content.ReadAsStringAsync(), PublicOrigin, PublicHost);
+        (await owner.PostAsJsonAsync(PasskeysPath, new { label, credential })).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    private static async Task<HttpResponseMessage> PasskeySignInAsync(HttpClient client, SoftwarePasskey passkey)
+    {
+        var options = await client.PostAsync(PasskeySignInOptionsPath, null);
+        var credential = passkey.Assert(await options.Content.ReadAsStringAsync(), PublicOrigin, PublicHost);
+        return await client.PostAsJsonAsync(PasskeySignInPath, new { credential });
     }
 
     [Test]

@@ -20,8 +20,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// were still in their wait, and raises the credential version. As the library does after a restore, it also ends the emergency links,
 /// deletes the rows of sessions from another app without telling that app, and forgets that the connection to it was made on this
 /// server; the connection itself stays. Password, authenticator, the other passkeys and the recovery codes
-/// stay. A passkey counts as waiting when its wait ended after the newest row of the sign-in log: that row is never newer than the
-/// backup as long as the service has not run since the restore, so no passkey that waited when the backup was made is then missed.
+/// stay. Which passkeys waited is read as in <see cref="RestoredState"/>.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class AfterRestoreCleanup(AuditusDbContext context)
@@ -40,7 +39,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
             await CountAsync(context.VaultDevices.Where(device => device.RevokedUtc == null), cancellationToken),
             await CountAsync(context.ChannelVaults.Where(vault => vault.PairingCodeHash != null), cancellationToken),
             await CountAsync(context.PendingSecurityChanges, cancellationToken),
-            await CountAsync(WaitingPasskeys(stateUtc), cancellationToken));
+            await CountAsync(context.PasskeysWaitingAt(stateUtc), cancellationToken));
     }
 
     /// <summary>The ways in a run leaves alone.</summary>
@@ -69,8 +68,8 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         await context.Database
             .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
-        var stateUtc = await ReadStateUtcAsync(nowUtc, cancellationToken);
-        var passkeys = await WaitingPasskeys(stateUtc).ExecuteDeleteAsync(cancellationToken);
+        var stateUtc = await context.ReadStateUtcAsync(nowUtc, cancellationToken);
+        var passkeys = await context.PasskeysWaitingAt(stateUtc).ExecuteDeleteAsync(cancellationToken);
         var announced = await context.PendingSecurityChanges.ExecuteDeleteAsync(cancellationToken);
         var sessions = await context.OwnerSessions
             .Where(session => session.RevokedUtc == null)
@@ -102,20 +101,11 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         return new AfterRestoreAccess(sessions, tokens, apps, codes, devices, pairingCodes, announced, passkeys);
     }
 
-    private IQueryable<OwnerPasskey> WaitingPasskeys(DateTime stateUtc) =>
-        context.OwnerPasskeys.Where(passkey => passkey.UntrustedUntilUtc != null && passkey.UntrustedUntilUtc > stateUtc);
-
-    private async Task<DateTime> ReadStateUtcAsync(DateTime nowUtc, CancellationToken cancellationToken)
-    {
-        var newest = await context.SignInEvents.MaxAsync(row => (DateTime?)row.OccurredUtc, cancellationToken);
-        return newest is { } value && value < nowUtc ? value : nowUtc;
-    }
-
     private async Task<DateTime> TryReadStateUtcAsync(DateTime nowUtc, CancellationToken cancellationToken)
     {
         try
         {
-            return await ReadStateUtcAsync(nowUtc, cancellationToken);
+            return await context.ReadStateUtcAsync(nowUtc, cancellationToken);
         }
         catch (PostgresException exception) when (IsMissingSchema(exception))
         {

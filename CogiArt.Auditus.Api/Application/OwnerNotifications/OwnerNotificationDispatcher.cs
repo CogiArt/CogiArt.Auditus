@@ -344,7 +344,8 @@ public sealed class OwnerNotificationDispatcher(
                 ? clock.GetLocalTime(row.EffectiveUtc ?? row.OccurredUtc.AddHours(RecoveryRestrictionDefaults.WaitHours))
                 : null,
             row.Outcome == SignInEventOutcome.Reminder,
-            handedOver);
+            handedOver,
+            row.Kind == SignInEventKind.SignInHandedOverAtStart && row.EffectiveUtc is not null);
 
     private async Task<AlertSources> ReadSourcesAsync(IReadOnlyList<OwnerNotificationEvent> rows, CancellationToken cancellationToken)
     {

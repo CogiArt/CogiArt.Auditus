@@ -22,7 +22,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// the primary key of that table keep two runs apart. The other app is asked before the transaction, so no answer is awaited under the
 /// lock. Taking the sign-in back locks the MCP token table before the owner row, like <see cref="OwnerReset"/>, because removing the owner
 /// removes the tokens. Every step that changed something writes one row to the sign-in log in its transaction; the alert to the owner is sent
-/// from that row later, so an alert that fails stops nothing.
+/// from that row later, so an alert that fails stops nothing. The hand-over at the start also removes the passkeys that waited
+/// (<see cref="RestoredState"/>) and every announced change; its row of the log then carries the moment, so the alert says so.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
@@ -236,9 +237,22 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             .Where(session => session.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
-        await LogAsync(logged, nowUtc, cancellationToken);
+        var removed = logged == SignInEventKind.SignInHandedOverAtStart && await EndWhatWaitedAsync(nowUtc, cancellationToken);
+        await LogAsync(logged, nowUtc, cancellationToken, removed ? nowUtc : null);
         await transaction.CommitAsync(cancellationToken);
         return OwnerMoveHandOver.Done;
+    }
+
+    // Only for the start: the database may come from a backup. The command refuses to begin while anything waits.
+    private async Task<bool> EndWhatWaitedAsync(DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        var stateUtc = await context.ReadStateUtcAsync(nowUtc, cancellationToken);
+        var passkeys = await context.PasskeysWaitingAt(stateUtc).ExecuteDeleteAsync(cancellationToken);
+        var changes = await context.PendingSecurityChanges
+            .Where(PendingSecurityChange.OpenAt(stateUtc))
+            .CountAsync(change => change.Kind != SignInEventKind.PasskeyAdded, cancellationToken);
+        await context.PendingSecurityChanges.ExecuteDeleteAsync(cancellationToken);
+        return passkeys + changes > 0;
     }
 
     private async Task<OwnerMoveRefusal?> FindRefusalAsync(
@@ -308,7 +322,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
     private Task<OwnerAccount?> FindOwnerAsync(CancellationToken cancellationToken) =>
         context.OwnerAccounts.AsNoTracking().FirstOrDefaultAsync(owner => owner.Id == SingleRowIds.OwnerAccount, cancellationToken);
 
-    private Task LogAsync(SignInEventKind kind, DateTime nowUtc, CancellationToken cancellationToken)
+    private Task LogAsync(SignInEventKind kind, DateTime nowUtc, CancellationToken cancellationToken, DateTime? removedUtc = null)
     {
         context.SignInEvents.Add(new SignInEvent
         {
@@ -318,6 +332,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             Outcome = SignInEventOutcome.Succeeded,
             DevicePlatform = DevicePlatform.Unknown,
             DeviceBrowser = DeviceBrowser.Other,
+            EffectiveUtc = removedUtc,
         });
         return context.SaveChangesAsync(cancellationToken);
     }

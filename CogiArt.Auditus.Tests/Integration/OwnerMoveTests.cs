@@ -74,6 +74,31 @@ public class OwnerMoveTests
     }
 
     [Test]
+    public async Task The_hand_over_by_command_keeps_every_passkey_also_one_that_matured_after_the_beginning()
+    {
+        var number = await BeginNumberAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.OwnerPasskeys.Add(new OwnerPasskey
+            {
+                Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, CredentialId = [9], PublicKey = [9], Label = "matured",
+                CreatedUtc = Now, UntrustedUntilUtc = Later.AddHours(1),
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerMove(context).CommitAsync(
+                number, MoveMarker.Of(number), HandOverChecks.Of(), Later.AddHours(2), CancellationToken.None)).ShouldBe(OwnerMoveHandOver.Done);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerPasskeys.CountAsync(passkey => passkey.Label == "matured")).ShouldBe(1);
+        (await check.SignInEvents.SingleAsync(row => row.Kind == SignInEventKind.SignInHandedOver)).EffectiveUtc.ShouldBeNull();
+    }
+
+    [Test]
     public async Task The_catch_up_at_the_start_ends_open_emergency_links()
     {
         var number = await BeginNumberAsync();

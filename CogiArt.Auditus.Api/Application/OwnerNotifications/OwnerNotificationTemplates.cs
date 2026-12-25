@@ -103,6 +103,11 @@ public static class OwnerNotificationTemplates
         }
 
         List<string> advised = [first, Advice(set, facts)];
+        if (facts.RemovedAtHandOver)
+        {
+            advised.Add(set.RemovedAtHandOver);
+        }
+
         if (facts.HandedOver && AdviceNamesPassword(facts.Kind))
         {
             advised.Add(set.HandedOverNote);

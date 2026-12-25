@@ -18,6 +18,8 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// <param name="AnnouncedEffectiveLocal">For a change announced by a restricted session, when it may be done, on the installation's wall
 /// clock (for a reminder: when the change may be done or the passkey counts as the owner's); null for every other row</param>
 /// <param name="Reminder">True for a reminder of a change or passkey that still waits</param>
+/// <param name="HandedOver">True when another app handles the sign-in</param>
+/// <param name="RemovedAtHandOver">True when the hand-over at the start removed waiting passkeys or announced changes</param>
 public sealed record SecurityAlertFacts(
     SignInEventKind Kind,
     OwnerAuthMethod? Method,
@@ -27,7 +29,8 @@ public sealed record SecurityAlertFacts(
     TimeOnly LocalTime,
     DateTime? AnnouncedEffectiveLocal = null,
     bool Reminder = false,
-    bool HandedOver = false)
+    bool HandedOver = false,
+    bool RemovedAtHandOver = false)
 {
     public override string ToString() => $"{nameof(SecurityAlertFacts)} {Kind}";
 }
