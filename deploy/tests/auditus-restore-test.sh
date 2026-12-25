@@ -8,7 +8,8 @@
 # the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
 # an installed unit without the condition or not yet read by systemd, a rename that happens although psql reports an error, a
 # state that cannot be read, a signal to the script while the command runs (also with a command unit that does not end), a held
-# server lock, a command another script left behind, a release with and without the pairing commands, a sign-in that is being moved and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
+# server lock, a command another script left behind, a release with and without the pairing commands, a sign-in that is being moved, the note after a move nobody could be asked about, a
+# restore-pending that is a dead link and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -248,16 +249,30 @@ for code in 0 1; do
   [[ $status -ne 0 && "$output" == *"--move-state"*"--move-back --confirm"* && -e "$root/identity" ]] && as_before && ! marker_exists \
     && ! called "CREATE DATABASE" && ! called "systemctl stop auditus-api" || fail "while the sign-in is being moved nothing is restored ($code)"
 done
+# The note of a move nobody could be asked about is the last thing a restore says.
+move_note="whether the sign-in was being moved"
+ends_with_note() { [[ "${output##*$'\n'}" == *"$move_note"*"<house>-owner --owner-import --check"*"account=present"* && "$output" == *"Restored."*"$move_note"* ]]; }
 moving_server moved 'state=moved\\n' 0
+: > "$root/etc/auditus/sign-in-at-house"
 restore 0 0
-[[ $status -eq 0 && "$output" != *"no clear answer"* ]] && restored && called "asked --move-state" || fail "after the move a restore runs"
+[[ $status -eq 0 && "$output" != *"no clear answer"* && "$output" != *"$move_note"* ]] && restored && called "asked --move-state" \
+  || fail "after the move a restore runs without a note"
+moving_server not-moved 'state=none\\n' 0
+restore 0 0
+[[ $status -eq 0 && "$output" != *"$move_note"* ]] && restored || fail "without a move there is no note"
+moving_server moved-without-file 'state=moved\\n' 0
+restore 0 0
+[[ $status -eq 0 ]] && restored && ends_with_note || fail "a move without the marker file ends with the note"
 moving_server move-unclear '' 1
 restore 0 0
-[[ $status -eq 0 && "$output" == *"no clear answer"* ]] && restored || fail "without a clear answer the restore goes on and says so"
+[[ $status -eq 0 && "$output" == *"no clear answer"* ]] && restored && ends_with_note || fail "without a clear answer the restore goes on and says so"
+moving_server move-unclear-fails '' 1
+restore 0 1
+[[ $status -ne 0 && "$output" != *"$move_note"* ]] && as_before || fail "a restore that is undone has no note"
 moving_server move-unfinished 'state=running\\n' 0
 : > "$root/etc/auditus/restore-pending"
 restore 0 0
-[[ $status -eq 0 ]] && restored && ! called "asked" || fail "after an unfinished restore nobody is asked"
+[[ $status -eq 0 ]] && restored && ! called "asked" && ends_with_note || fail "after an unfinished restore nobody is asked and the note says it"
 
 # pairing_server <case> <words of RELEASE_COMMANDS>: a server whose installed release lists these commands
 pairing_server() {
@@ -424,6 +439,18 @@ elif [[ "$(uname -s)" == Linux ]]; then
   fail "no link can be created"
 else
   echo "skipped: a restore marker that is a dead link (no link can be created here)"
+fi
+
+# Git Bash on Windows makes a copy instead of a link when the user may not create links.
+server dead-marker
+ln -s "$root/gone" "$root/etc/auditus/restore-pending" 2>/dev/null || true
+if [[ -L "$root/etc/auditus/restore-pending" ]]; then
+  restore 0 1
+  [[ $status -ne 0 ]] && marker_exists && ! called "systemctl start" && ! called "^backup " \
+    || fail "a mark of an unfinished restore that is a dead link counts"
+else
+  [[ "$(uname -s)" != Linux ]] || fail "no link can be created"
+  echo "skipped: a restore-pending that is a dead link (no link can be created here)"
 fi
 
 server old-unit

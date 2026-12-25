@@ -5,7 +5,8 @@
 # overwritten. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock) from the start to its end
 # and first stops commands of Auditus that an interrupted script left behind. While the sign-in is being moved to another app it restores
 # nothing: when the installed release lists "owner-handover" in RELEASE_COMMANDS, it is asked first (auditus-owner --move-state); without a
-# clear answer the restore goes on, because it may be what repairs the database. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
+# clear answer the restore goes on, because it may be what repairs the database. Such a restore, one after an unfinished restore and one of
+# a moved sign-in without /etc/auditus/sign-in-at-house end with what to check in the other app. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
 # Then the present state is backed up (auditus-backup), /etc/auditus/restore-pending is written to disk, the API stops and both take the place of the present ones, which are kept
 # (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
@@ -45,6 +46,8 @@ readonly run_command="/usr/local/lib/auditus/run-command.sh"
 readonly pairing_word="pairing"
 readonly move_word="owner-handover"
 readonly move_command="/usr/local/sbin/auditus-owner"
+readonly sign_in_marker="/etc/auditus/sign-in-at-house"
+readonly unknown_move_note="IMPORTANT: it could not be told whether the sign-in was being moved to another app. Check in the other app: <house>-owner --owner-import --check. If it says account=present while Auditus takes a sign-in with its own password, reset the owner there first and begin no new move before that."
 readonly no_such_side=9
 readonly not_ready=4
 
@@ -92,8 +95,13 @@ lists_word() {
 has_pairing_commands() { lists_word "$pairing_word"; }
 
 # The other app may hold the account already: a restored database would not know that move. After an unfinished restore nobody can answer.
+move_note=""
 refuse_during_move() {
-  lists_word "$move_word" && [[ ! -e "$marker" && ! -L "$marker" ]] || return 0
+  lists_word "$move_word" || return 0
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    move_note="$unknown_move_note"
+    return 0
+  fi
   local answer state status=0
   answer="$("$move_command" --move-state < /dev/null)" || status=$?
   state="$(sed -n 's/^state=//p' <<< "$answer")"
@@ -101,8 +109,12 @@ refuse_during_move() {
     echo "The sign-in of this server is being moved to another app; nothing was changed. auditus-owner --move-state shows it. Finish the move, or take the sign-in back at a terminal: auditus-owner --move-back --confirm" >&2
     exit 1
   fi
-  [[ $status -eq 0 && ( "$state" == "none" || "$state" == "moved" ) ]] \
-    || echo "The installed version gave no clear answer whether the sign-in is being moved to another app; the restore goes on." >&2
+  if [[ $status -ne 0 || ( "$state" != "none" && "$state" != "moved" ) ]]; then
+    echo "The installed version gave no clear answer whether the sign-in is being moved to another app; the restore goes on." >&2
+    move_note="$unknown_move_note"
+  elif [[ "$state" == "moved" && ! -e "$sign_in_marker" && ! -L "$sign_in_marker" ]]; then
+    move_note="$unknown_move_note"
+  fi
 }
 refuse_during_move
 ! has_pairing_commands || [[ -f "$run_command" ]] \
@@ -121,7 +133,7 @@ readonly kept_ring="$data/keyring.before-$time_stamp"
 readonly failed_ring="$data/keyring.failed-$time_stamp"
 
 unfinished_before=0
-[[ ! -e "$marker" ]] || unfinished_before=1
+[[ ! -e "$marker" && ! -L "$marker" ]] || unfinished_before=1
 
 work="$(mktemp -d /root/auditus-restore.XXXXXX)"
 created=0 marked=0 had_ring=0 done_well=0
@@ -259,6 +271,8 @@ finish() {
     echo "Shred '$identity' when done." >&2
   fi
   list_old_states
+  # Last, so that nothing after it pushes it out of sight.
+  (( ! done_well )) || [[ -z "$move_note" ]] || echo "$move_note" >&2
   exit "$status"
 }
 trap finish EXIT
