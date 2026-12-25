@@ -4,6 +4,7 @@ import { auditusUnsavedInputGuard } from './application/shell/unsaved-input.guar
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from './app.routes';
+import { KcHouseReturnComponent } from '@cogiart/common/house-return';
 import { CancelChangesComponent } from './presentation/auth/cancel-changes/cancel-changes.component';
 import { ImprintComponent } from './presentation/legal/imprint/imprint.component';
 import { LicenceComponent } from './presentation/legal/licence/licence.component';
@@ -84,5 +85,19 @@ describe('the page that cancels announced changes', () => {
     expect(page?.canActivate).toBeUndefined();
     expect(page?.children).toBeUndefined();
     expect(await page?.loadComponent?.()).toBe(CancelChangesComponent);
+  });
+});
+
+describe('the return page of the sign-in at another app', () => {
+  it('is the first route, loaded at once, without a guard or a resolver, so nothing moves it before it has read its address', () => {
+    const [first] = routes;
+
+    expect(first.path).toBe('from-house');
+    expect(first.component).toBe(KcHouseReturnComponent);
+    expect(first.canActivate).toBeUndefined();
+    expect(first.canMatch).toBeUndefined();
+    expect(first.resolve).toBeUndefined();
+    expect(first.redirectTo).toBeUndefined();
+    expect(first.children).toBeUndefined();
   });
 });

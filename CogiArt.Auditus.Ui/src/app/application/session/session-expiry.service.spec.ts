@@ -28,6 +28,12 @@ describe('SessionExpiryService', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.each(['/from-house', '/from-house#start.abc'])('stays on the return page of the sign-in at another app (%s)', (url) => {
+    const { navigate } = end(url);
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('opens the sign-in page from a page of the frame', () => {
     const { navigate } = end('/notes');
 

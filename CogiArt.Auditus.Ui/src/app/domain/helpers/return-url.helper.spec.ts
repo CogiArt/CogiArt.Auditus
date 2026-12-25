@@ -40,17 +40,21 @@ describe('safeReturnUrl', () => {
     '/setup',
     '/setup?x',
     '/setup/',
+    '/from-house',
+    '/from-house#back.x.y',
+    '/FROM-HOUSE/',
+    '/from%2Dhouse',
   ])('sends %j to the dashboard', (raw) => {
     expect(safeReturnUrl(raw)).toBe('/dashboard');
   });
 });
 
 describe('isAuthPageUrl', () => {
-  it.each(['/login', '/login?returnUrl=%2Fnotes', '/login/', '/setup', '/setup#x', '/login;a=b'])('recognises %s', (url) => {
+  it.each(['/login', '/login?returnUrl=%2Fnotes', '/login/', '/setup', '/setup#x', '/login;a=b', '/from-house', '/from-house#start.abc', '/from-house?x=1'])('recognises %s', (url) => {
     expect(isAuthPageUrl(url)).toBe(true);
   });
 
-  it.each(['/', '/notes', '/loginx', '/setups', '/mailboxes?x=/login'])('does not take %s for a sign-in page', (url) => {
+  it.each(['/', '/notes', '/loginx', '/setups', '/from-houses', '/mailboxes?x=/login'])('does not take %s for a sign-in page', (url) => {
     expect(isAuthPageUrl(url)).toBe(false);
   });
 });

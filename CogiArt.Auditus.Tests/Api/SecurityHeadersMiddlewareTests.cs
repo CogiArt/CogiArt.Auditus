@@ -26,6 +26,8 @@ public class SecurityHeadersMiddlewareTests
     private const string NoCacheValue = "no-cache";
     private const string PagePath = "/index.html";
     private const string PermissionsPolicyHeader = "Permissions-Policy";
+    private const string OpenerPolicyHeader = "Cross-Origin-Opener-Policy";
+    private const string SameOrigin = "same-origin";
     private const string ExpectedPermissionsPolicy = "microphone=(self), camera=(), geolocation=()";
 
     [Test]
@@ -73,6 +75,31 @@ public class SecurityHeadersMiddlewareTests
 
         response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Forbidden);
         response.Headers.GetValues(PermissionsPolicyHeader).Single().ShouldBe(ExpectedPermissionsPolicy);
+    }
+
+    [TestCase("/from-house")]
+    [TestCase("/from-house/")]
+    public async Task The_return_page_of_the_sign_in_keeps_other_origins_out_of_its_window(string path)
+    {
+        using var host = await StartHostAsync(endpointValue: null);
+        using var client = host.GetTestClient();
+
+        var response = await client.GetAsync(path);
+
+        response.Headers.GetValues(OpenerPolicyHeader).Single().ShouldBe(SameOrigin);
+    }
+
+    [TestCase(ApiPath)]
+    [TestCase(PagePath)]
+    [TestCase("/from-houses")]
+    public async Task Other_answers_carry_no_opener_policy(string path)
+    {
+        using var host = await StartHostAsync(endpointValue: null);
+        using var client = host.GetTestClient();
+
+        var response = await client.GetAsync(path);
+
+        response.Headers.Contains(OpenerPolicyHeader).ShouldBeFalse();
     }
 
     private static async Task<string> CacheControlAsync(string? endpointValue)
