@@ -169,6 +169,7 @@ public class LinkedDeviceLinkingTests
         _harness.Clock.Advance(TimeSpan.FromSeconds(1));
         var expired = await _linking.GetAsync(link);
         (expired!.Phase, expired.Reason, expired.LinkData).ShouldBe((LinkPhase.Failed, LinkFailureReason.Expired, null));
+        await ClosedAsync(link);
         _harness.Fakes.Last.Process.Disposed.ShouldBeTrue();
 
         _harness.Clock.Advance(TimeSpan.FromSeconds(LinkedDeviceDefaults.FinishedLinkKeepSeconds));
@@ -230,6 +231,7 @@ public class LinkedDeviceLinkingTests
         Directory.Exists(accountFolder).ShouldBeTrue();
 
         (await _linking.CancelAsync(link)).ShouldBeTrue();
+        await ClosedAsync(link);
 
         Directory.Exists(accountFolder).ShouldBeFalse();
     }
@@ -243,6 +245,7 @@ public class LinkedDeviceLinkingTests
         await _harness.Fakes.Last.WaitForTypeAsync("link");
 
         (await _linking.CancelAsync(link)).ShouldBeTrue();
+        await ClosedAsync(link);
 
         _harness.Folders.Exists(account, oldLink).ShouldBeTrue();
         _harness.Folders.Exists(account, link).ShouldBeFalse();
@@ -511,6 +514,56 @@ public class LinkedDeviceLinkingTests
     }
 
     [Test]
+    public async Task A_device_the_whatsapp_helper_reports_after_its_cancelled_answer_is_unlinked()
+    {
+        var link = (await _linking.StartAsync(Input(), CancellationToken.None)).LinkId!.Value;
+        var fake = _harness.Fakes.Last;
+        await fake.WaitForTypeAsync("link");
+
+        await _linking.CancelAsync(link);
+        await fake.WaitForTypeAsync("cancelLink");
+        await fake.SendAsync(OwnerLinked);
+        await fake.WaitForTypeAsync("unlink");
+        await _store.Find(link)!.Retirement!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        fake.Process.Disposed.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task The_late_end_of_a_cancelled_relink_leaves_the_next_relink_of_the_account_its_place()
+    {
+        var (account, _, _) = await _harness.SeedAsync();
+        await MarkNeedsSignInAsync(account, true);
+        _harness.Fakes.Create = index =>
+        {
+            var helper = LinkingHelper();
+            var respond = helper.Respond;
+            helper.Respond = line => index == 0 && FakeHelper.TypeOf(line) == "cancelLink" ? [] : respond(line);
+            return helper;
+        };
+        var first = (await _linking.StartRelinkAsync(account, new RelinkInput { Method = LinkMethod.Qr }, CancellationToken.None)).LinkId!.Value;
+        await _harness.Fakes.Last.WaitForTypeAsync("link");
+        await _linking.CancelAsync(first);
+        var second = (await _linking.StartRelinkAsync(account, new RelinkInput { Method = LinkMethod.Qr }, CancellationToken.None)).LinkId!.Value;
+        var fake = _harness.Fakes.Last;
+        await fake.WaitForTypeAsync("link");
+
+        await ClosedAsync(first);
+        // Without its place a tick drops the slot of a switched-off account, and the new device would not be adopted.
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.SourceAccounts.Where(row => row.Id == account).ExecuteUpdateAsync(setters => setters.SetProperty(row => row.IsEnabled, false));
+        }
+
+        await _harness.TickAsync();
+        await fake.SendAsync(OwnerLinked);
+        await WaitForPhaseAsync(second, LinkPhase.Done);
+
+        fake.ReceivedTypes.ShouldNotContain("unlink");
+        _harness.Supervisor.Snapshot().Single(item => item.AccountId == account).Running.ShouldBeTrue();
+    }
+
+    [Test]
     public async Task Pending_links_end_when_auditus_stops()
     {
         var link = (await _linking.StartAsync(Input(), CancellationToken.None)).LinkId!.Value;
@@ -545,6 +598,9 @@ public class LinkedDeviceLinkingTests
         _harness.Supervisor.Snapshot().Single(item => item.AccountId == account).Running.ShouldBeTrue();
         _harness.Fakes.Last.Process.Disposed.ShouldBeFalse();
     }
+
+    private Task ClosedAsync(Guid link) =>
+        FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, _store.Find(link)!.Retirement ?? Task.CompletedTask, TimeSpan.FromSeconds(1), 30);
 
     private static StartLinkInput Input() => new() { Network = HelperNetwork.WhatsApp, Method = LinkMethod.Qr, NotBusinessConfirmed = true };
 

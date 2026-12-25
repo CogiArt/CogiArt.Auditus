@@ -269,7 +269,9 @@ public class LinkedDeviceAccountSessionTests
         var fake = _harness.Fakes.Last;
         await fake.WaitForTypeAsync("link");
 
-        var outcome = await Session().UnlinkAndRemoveAsync(account, CancellationToken.None);
+        var removing = Session().UnlinkAndRemoveAsync(account, CancellationToken.None);
+        await FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, removing, TimeSpan.FromSeconds(1), 30);
+        var outcome = await removing;
 
         (outcome.Removed, outcome.RemoteLogout).ShouldBe((true, RemoteLogoutResult.Failed));
         fake.ReceivedTypes.ShouldContain("cancelLink");
@@ -290,10 +292,10 @@ public class LinkedDeviceAccountSessionTests
         await fake.WaitForTypeAsync("link");
         var held = await _harness.Lock.AcquireAsync(account, CancellationToken.None);
         await fake.SendAsync(OwnerLinked);
-        await WaitUntilAsync(() => _store.Find(link)!.Gate.CurrentCount == 0);
+        await WaitUntilAsync(() => _store.Find(link)!.LinkedReported && _store.Find(link)!.Gate.CurrentCount == 0);
 
         var removing = Session().UnlinkAndRemoveAsync(account, CancellationToken.None);
-        await Task.Delay(200);
+        await WaitUntilAsync(() => _harness.Supervisor.IsBeingRemoved(account));
         held.Dispose();
         var outcome = await removing.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -305,6 +307,33 @@ public class LinkedDeviceAccountSessionTests
         (await check.SourceAccounts.CountAsync()).ShouldBe(0);
         _harness.Supervisor.Snapshot().ShouldBeEmpty();
         (await _linking.GetAsync(link))!.Phase.ShouldBeOneOf(LinkPhase.Done, LinkPhase.Failed);
+    }
+
+    [Test]
+    public async Task A_delete_during_a_relink_unlinks_a_device_that_is_reported_after_the_cancel()
+    {
+        var (account, _, _) = await _harness.SeedAsync();
+        await MarkNeedsSignInAsync(account);
+        _harness.Fakes.Create = _ =>
+        {
+            var helper = LinkingHelper();
+            var respond = helper.Respond;
+            helper.Respond = line => FakeHelper.TypeOf(line) == "cancelLink" ? [] : respond(line);
+            return helper;
+        };
+        var link = (await _linking.StartRelinkAsync(account, new RelinkInput { Method = LinkMethod.Qr }, CancellationToken.None)).LinkId!.Value;
+        var fake = _harness.Fakes.Last;
+        await fake.WaitForTypeAsync("link");
+
+        var removing = Session().UnlinkAndRemoveAsync(account, CancellationToken.None);
+        await fake.WaitForTypeAsync("cancelLink");
+        await fake.SendAsync(OwnerLinked);
+        var outcome = await removing.WaitAsync(TimeSpan.FromSeconds(10));
+
+        (outcome.Removed, outcome.RemoteLogout).ShouldBe((true, RemoteLogoutResult.Done));
+        fake.ReceivedTypes.Count(type => type == "unlink").ShouldBe(1);
+        fake.Process.Disposed.ShouldBeTrue();
+        _harness.Folders.Exists(account, link).ShouldBeFalse();
     }
 
     [Test]

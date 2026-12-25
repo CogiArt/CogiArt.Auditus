@@ -14,6 +14,18 @@ public static class LinkedDeviceDefaults
     public const int IntakeLockWaitSeconds = 15;
     public const int RouteLockWaitSeconds = 25;
     public const int UnlinkTimeoutSeconds = 10;
+
+    /// <summary>
+    /// How long a link that ends without a reported device is watched for the helper's last word; above the 10 s the Signal helper
+    /// reads on after a cancel.
+    /// </summary>
+    public const int LinkOutcomeWaitSeconds = 15;
+
+    /// <summary>
+    /// How long a "linked" is still awaited after the WhatsApp helper reported the link as cancelled or expired: it can report the
+    /// device behind that.
+    /// </summary>
+    public const int TrailingLinkedWaitSeconds = 3;
     public const int StatusAnswerSeconds = 10;
     public const int TestDrainMaxSeconds = 20;
     public const int HelloTimeoutSeconds = 10;

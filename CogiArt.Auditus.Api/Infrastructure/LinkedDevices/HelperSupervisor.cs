@@ -429,7 +429,8 @@ public sealed class HelperSupervisor(
 
     public void EndLink(Guid accountId, Guid linkId)
     {
-        if (_slots.TryGetValue(accountId, out var slot))
+        // An earlier link can be closed after a newer one of the account has started.
+        if (_slots.TryGetValue(accountId, out var slot) && slot.LinkingId == linkId)
         {
             slot.Linking = false;
         }
@@ -686,7 +687,9 @@ public sealed class HelperSupervisor(
                 return new LinkSessionOpening(null, binary.Reason);
             }
 
-            _slots.GetOrAdd(request.AccountId, _ => new HelperSlot(request.AccountId, request.Network, null) { MadeForLink = true }).Linking = true;
+            var linking = _slots.GetOrAdd(request.AccountId, _ => new HelperSlot(request.AccountId, request.Network, null) { MadeForLink = true });
+            linking.LinkingId = request.LinkId;
+            linking.Linking = true;
             storePath = folders.PrepareLinkFolder(request.AccountId, request.LinkId);
             await using (var scope = scopes.CreateAsyncScope())
             {

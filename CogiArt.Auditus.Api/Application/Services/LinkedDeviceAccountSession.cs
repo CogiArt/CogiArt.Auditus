@@ -57,11 +57,11 @@ public sealed class LinkedDeviceAccountSession(
         RemoteLogoutResult remote;
         try
         {
-            await links.EndLinksOfAccountAsync(accountId);
+            var newDeviceUnlinked = await links.EndLinksOfAccountAsync(accountId);
             using var lease = await accountLock.AcquireAsync(accountId, cancellationToken);
             var account = await accounts.FindAsync(accountId, CancellationToken.None);
             remote = account is null ? RemoteLogoutResult.NotNeeded
-                : account.NeedsSignIn ? RemoteLogoutResult.Failed
+                : account.NeedsSignIn ? (newDeviceUnlinked ? RemoteLogoutResult.Done : RemoteLogoutResult.Failed)
                 : await helpers.UnlinkAsync(accountId, CancellationToken.None);
             removed = account is not null && await accounts.RemoveAsync(accountId, CancellationToken.None);
         }

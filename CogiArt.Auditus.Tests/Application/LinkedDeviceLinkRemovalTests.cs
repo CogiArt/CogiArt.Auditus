@@ -31,8 +31,10 @@ public class LinkedDeviceLinkRemovalTests
     {
         _helpers = Substitute.For<ILinkedDeviceHelpers>();
         _session = Substitute.For<ILinkedDeviceLinkSession>();
-        _helpers.StartLinkSessionAsync(Arg.Any<LinkSessionRequest>(), Arg.Any<ILinkSessionListener>(), Arg.Any<CancellationToken>())
+        ILinkSessionListener? listener = null;
+        _helpers.StartLinkSessionAsync(Arg.Any<LinkSessionRequest>(), Arg.Do<ILinkSessionListener>(given => listener = given), Arg.Any<CancellationToken>())
             .Returns(new LinkSessionOpening(_session, null));
+        _session.CancelAsync().Returns(_ => listener!.OnFailedAsync(LinkFailureReason.Cancelled));
         _store = new InMemoryPendingLinkStore();
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero));
         _linking = new LinkedDeviceLinking(
