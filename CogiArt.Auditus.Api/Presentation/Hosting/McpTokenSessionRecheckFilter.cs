@@ -9,7 +9,7 @@ using CogiArt.Auditus.Api.Presentation.Security;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace CogiArt.Auditus.Api.Presentation.Mcp;
+namespace CogiArt.Auditus.Api.Presentation.Hosting;
 
 /// <summary>
 /// Around creating an access token, which the library stores without looking at the session again: the credential version is read

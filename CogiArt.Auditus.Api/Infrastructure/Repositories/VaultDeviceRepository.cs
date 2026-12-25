@@ -40,7 +40,7 @@ public sealed class VaultDeviceRepository(AuditusDbContext context) : IVaultDevi
         var stored = await context.Database
             .SqlQueryRaw<long>(OwnerSessionCheckConstraints.OwnerCredentialVersionLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
-        if (stored.Count == 1 && stored[0] == readCredentialVersion)
+        if (stored.Count == 1 ? stored[0] == readCredentialVersion : readCredentialVersion is null)
         {
             return true;
         }

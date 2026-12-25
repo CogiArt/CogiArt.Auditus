@@ -44,7 +44,7 @@ public class OwnerResetRaceTests
 
     [Test]
     public Task A_code_exchanged_during_the_script_reset_leaves_no_connected_app() =>
-        AssertNoAppSurvivesAsync(context => context.Database.ExecuteSqlRawAsync(ScriptResetSql()));
+        AssertNoAppSurvivesAsync(context => RunScriptResetAsync(context));
 
     [Test]
     public Task The_command_line_reset_and_signing_out_everywhere_both_finish_with_a_waiting_code() =>
@@ -52,7 +52,7 @@ public class OwnerResetRaceTests
 
     [Test]
     public Task The_script_reset_and_signing_out_everywhere_both_finish_with_a_waiting_code() =>
-        AssertBothFinishAsync(context => context.Database.ExecuteSqlRawAsync(ScriptResetSql()));
+        AssertBothFinishAsync(context => RunScriptResetAsync(context));
 
     [TestCase("move-running")]
     [TestCase("a value of a later version")]
@@ -66,7 +66,7 @@ public class OwnerResetRaceTests
         }
 
         await using var resetting = TestDatabase.CreateContext();
-        await Should.ThrowAsync<PostgresException>(() => resetting.Database.ExecuteSqlRawAsync(ScriptResetSql()));
+        await Should.ThrowAsync<PostgresException>(() => RunScriptResetAsync(resetting));
 
         await using var check = TestDatabase.CreateContext();
         (await check.OwnerAccounts.CountAsync()).ShouldBe(1);
@@ -86,7 +86,7 @@ public class OwnerResetRaceTests
         }
 
         await using var resetting = TestDatabase.CreateContext();
-        await resetting.Database.ExecuteSqlRawAsync(ScriptResetSql());
+        await RunScriptResetAsync(resetting);
 
         await using var check = TestDatabase.CreateContext();
         OwnDoor.IsOpen(await check.OwnerAccounts.SingleAsync()).ShouldBeFalse();
@@ -178,6 +178,14 @@ public class OwnerResetRaceTests
             waiting.IsCompleted.ShouldBeFalse("the statement ended without waiting for the lock");
             await Task.Delay(PollInterval, timeout.Token);
         }
+    }
+
+    /// <summary>Runs the statements in one transaction, as psql does with its one <c>-c</c> call.</summary>
+    private static async Task RunScriptResetAsync(AuditusDbContext context)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.Database.ExecuteSqlRawAsync(ScriptResetSql());
+        await transaction.CommitAsync();
     }
 
     private static string ScriptResetSql()
