@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Ein wartender Kopplungscode endet mit dem Abmelden
+
+- Für dich: Meldest du dich ab oder änderst du etwas an deiner Anmeldung, gilt ein wartender Kopplungscode nicht mehr. Gekoppelte
+  Browser-Erweiterungen bleiben.
+- Dodi: ja, die Wissenstexte nennen das.
+- Technical: the pairing code is voided with the waiting link codes; the restore cleanup takes the MCP token table lock before the
+  owner row lock. No migration.
+
 ### 2026-12-25: Zurücksetzen beendet auch die Browser-Erweiterungen
 
 - Für dich: Wer auf dem Server die Anmeldung zurücksetzt, trennt damit auch gekoppelte Browser-Erweiterungen und einen wartenden

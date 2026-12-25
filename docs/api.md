@@ -37,7 +37,7 @@ while the mark is empty, checked under the owner row lock. Whatever sets the mar
 and ends the sessions that no passkey signed in. Passkey sign-in and passkey step-up are not affected. No new link code is created and the shared
 settings of a link cannot be switched on (the list says `locked`); existing links keep fetching and can be ended. The reset commands and
 scripts reset nothing, except with the value `at-house`: then the owner row stays and sessions, passkeys, MCP tokens, announced
-changes, locks and app connections end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
+changes, locks, app connections and paired browser extensions end; password and authenticator are reset in the app that handles the sign-in. A build that knows the mark lists `owner-mark` in `RELEASE_COMMANDS` of its `deploy/app.conf`.
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`: when the file exists and the owner row has no mark, or the file cannot be
 read, the API does not start. The file is
@@ -940,7 +940,7 @@ Auditus is the source of the shared AI provider settings (library area AppLink, 
 | DELETE | `/api/app-link/link` | bearer link token only; no `X-Auditus-Request`, an `Origin` header is refused | **204**; the app's own link is marked revoked |
 | GET | `/api/app-link/sections/ai-providers` | bearer link token (policy `CogiArtCommonAppLinkToken`), accepted on no other route | the sealed providers, or that the link is revoked |
 
-Both anonymous and bearer routes are reachable in the internet mode. A sign-in reset revokes every link. Ending a session (sign out, also of a single device or everywhere) and every change that raises the credential version (password, authenticator, recovery codes, passkey removal, cancel of the recovery way) delete waiting codes only.
+Both anonymous and bearer routes are reachable in the internet mode. A sign-in reset revokes every link. Ending a session (sign out, also of a single device or everywhere) and every change that raises the credential version (password, authenticator, recovery codes, passkey removal, cancel of the recovery way) delete waiting codes only, the pairing code of the browser extension among them.
 
 ## External AI tools (MCP)
 
