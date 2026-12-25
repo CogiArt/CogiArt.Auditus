@@ -470,7 +470,8 @@ auditus-owner --move-state --ask-house
 Expected: `link-to-house=done`, `0`; then `state=none`, `house-link=paired`, `house-answer=holds`. `auditus` is the name Auditus gives
 itself to the house; the house refuses the code under another one. The code goes through the pipe only.
 From here on, "Sign out everywhere" in the house also ends the sessions in Auditus, the own ones at most once in 24 hours.
-Way back: `auditus-owner --forget-same-server`, and `$house-owner --disconnect-all-apps` (this ends **every** app paired with the house).
+Way back: `auditus-owner --forget-same-server`, and `$house-owner --disconnect-all-apps` (this ends **every** app paired with the house;
+connect each of the others again afterwards with its `<app>-join-house`).
 
 ### 5. The move
 
@@ -511,7 +512,8 @@ There is no undo: to hand the sign-in over again, move again (step 7).
 ### 7. A second move
 
 The way back of step 6 also ended the connection to the house in Auditus, so Auditus never counts as paired after it. First end the
-connection in the house as well (on its web page, or `$house-owner --disconnect-all-apps`, which ends **every** app paired with it). The
+connection in the house as well (on its web page, or `$house-owner --disconnect-all-apps`, which ends **every** app paired with it;
+connect each of the others again afterwards with its `<app>-join-house`). The
 house must have no account, so reset its owner then:
 
 ```
