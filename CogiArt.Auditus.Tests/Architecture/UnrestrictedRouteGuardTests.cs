@@ -187,29 +187,8 @@ public sealed class UnrestrictedRouteGuardTests
         "POST api/pipeline/start",
         "POST api/pipeline/run",
         "POST api/owner-notifications/test",
-        "POST api/mailbox-settings/proposal",
         "POST api/llm/providers/discover",
-        "POST api/llm/models",
-        "POST api/source-accounts",
-        "POST api/hacker-news-accounts",
-        "POST api/mastodon-accounts",
-        "POST api/plugin-accounts",
         "POST api/channel-plugins/preview",
-        "POST api/slack-accounts",
-        "POST api/linked-device-links",
-        "POST api/discourse-accounts/authorisations",
-        "POST api/discourse-accounts/authorisations/{attemptId:guid}/poll",
-        "DELETE api/discourse-accounts/authorisations/{attemptId:guid}",
-        "POST api/misskey-accounts/authorisations",
-        "POST api/misskey-accounts/authorisations/{attemptId:guid}/poll",
-        "DELETE api/misskey-accounts/authorisations/{attemptId:guid}",
-        "POST api/microsoft-sign-ins",
-        "POST api/microsoft-sign-ins/{signInId:guid}/complete",
-        "POST api/telegram-sign-ins",
-        "POST api/telegram-sign-ins/{signInId:guid}/code",
-        "POST api/telegram-sign-ins/{signInId:guid}/code/resend",
-        "POST api/telegram-sign-ins/{signInId:guid}/password",
-        "POST api/telegram-sign-ins/{signInId:guid}/cancel",
         "PUT api/settings",
         "PUT api/settings/note-language/ui-language",
         "PUT api/preferences/theme",
@@ -232,6 +211,27 @@ public sealed class UnrestrictedRouteGuardTests
         "POST api/llm/providers/{providerId}/models/sync",
         "POST api/speech/settings/cloud-consent",
         "DELETE api/speech/settings/cloud-consent",
+        "POST api/llm/models",
+        "POST api/source-accounts",
+        "POST api/hacker-news-accounts",
+        "POST api/mastodon-accounts",
+        "POST api/plugin-accounts",
+        "POST api/slack-accounts",
+        "POST api/linked-device-links",
+        "POST api/discourse-accounts/authorisations",
+        "POST api/discourse-accounts/authorisations/{attemptId:guid}/poll",
+        "POST api/misskey-accounts/authorisations",
+        "POST api/misskey-accounts/authorisations/{attemptId:guid}/poll",
+        "POST api/microsoft-sign-ins",
+        "POST api/microsoft-sign-ins/{signInId:guid}/complete",
+        "POST api/telegram-sign-ins",
+        "POST api/telegram-sign-ins/{signInId:guid}/code",
+        "POST api/telegram-sign-ins/{signInId:guid}/code/resend",
+        "POST api/telegram-sign-ins/{signInId:guid}/password",
+        "POST api/telegram-sign-ins/{signInId:guid}/cancel",
+        "POST api/mailbox-settings/proposal",
+        "DELETE api/discourse-accounts/authorisations/{attemptId:guid}",
+        "DELETE api/misskey-accounts/authorisations/{attemptId:guid}",
     ];
 
     private const string DecisionNote = "decided by the project lead 2026-12-24, owner informed";
@@ -254,10 +254,22 @@ public sealed class UnrestrictedRouteGuardTests
     }
 
     [Test]
-    public void The_model_sync_refuses_the_session_of_an_emergency_link() =>
-        new[] { nameof(LlmSettingsController.SyncModels), nameof(LlmSettingsController.SyncProviderModels) }
-            .ShouldAllBe(action => typeof(LlmSettingsController).GetMethod(action)!
-                .GetCustomAttributes(typeof(RefusedToEmergencyLinkAttribute), false).Length == 1);
+    public void Every_route_refused_to_the_session_of_an_emergency_link_is_refused_by_something()
+    {
+        var routes = WriteRouteScan.Routes.ToDictionary(route => route.Key, StringComparer.Ordinal);
+
+        RefusedToEmergencySessionsOnly
+            .Where(key => !routes[key].RefusesEmergencyLink && AllowList[key] is not (AnnounceGate or NoEmergencyLink))
+            .ShouldBeEmpty();
+    }
+
+    [Test]
+    public void No_route_listed_as_open_refuses_the_session_of_an_emergency_link()
+    {
+        var routes = WriteRouteScan.Routes.ToDictionary(route => route.Key, StringComparer.Ordinal);
+
+        OpenToEmergencySessions.Where(key => routes[key].RefusesEmergencyLink).ShouldBeEmpty();
+    }
 
     [Test]
     public void The_setting_routes_need_an_unrestricted_session()

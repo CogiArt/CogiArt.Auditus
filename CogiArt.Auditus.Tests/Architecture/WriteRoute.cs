@@ -9,7 +9,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// <param name="Template">The route template, as <c>api/...</c></param>
 /// <param name="Anonymous">True when the action allows anonymous requests</param>
 /// <param name="Unrestricted">True when one of its policies needs an unrestricted session</param>
-public sealed record WriteRoute(string Method, string Template, bool Anonymous, bool Unrestricted)
+/// <param name="RefusesEmergencyLink">True when the route itself refuses the session of an emergency link</param>
+public sealed record WriteRoute(string Method, string Template, bool Anonymous, bool Unrestricted, bool RefusesEmergencyLink)
 {
     public string Key => $"{Method} {Template}";
 

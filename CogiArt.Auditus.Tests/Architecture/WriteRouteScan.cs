@@ -56,12 +56,13 @@ public static partial class WriteRouteScan
                     .OfType<string>()
                     .ToList();
                 var unrestricted = IsUnrestricted(policies, policyNames);
+                var refusesEmergencyLink = action.GetCustomAttribute<RefusedToEmergencyLinkAttribute>() is not null;
                 foreach (var http in action.GetCustomAttributes<HttpMethodAttribute>())
                 {
                     var template = string.IsNullOrEmpty(http.Template) ? prefix : $"{prefix}/{http.Template}";
                     routes.AddRange(http.HttpMethods
                         .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted)));
+                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted, refusesEmergencyLink)));
                 }
             }
         }
@@ -87,7 +88,7 @@ public static partial class WriteRouteScan
             var template = endpoint.RoutePattern.RawText?.TrimStart('/') ?? string.Empty;
             routes.AddRange((endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                .Select(method => new WriteRoute(method, template, anonymous, unrestricted)));
+                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, EmergencyLinkRouteFilter.Closes(endpoint))));
         }
 
         return routes;
