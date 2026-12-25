@@ -14,6 +14,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   `ck_owner_session_auth_method` and `ck_sign_in_event_method`. **With a migration** (`SharedSignIn`) that adds seven tables and widens
   three checks; they stay in the database after a switch back. `auditus-install-release` ends such sessions before it switches to a release that does not know them; copy the script to the
   server again (`docs/deployment.md`, "One server script at a time").
+- Technical: Auditus can now be a connected app, for the sign-in only: it takes over no shared settings and keeps no consents for
+  cloud speech; a stored cloud choice stays as it is.
 - Technical: the sign-in-only side of the library is on (`AppLink.SignInOnlyEnabled`) with its routes under `api/app-link/sign-in/`, except
   in a local network. It adds the tables `app_link_source`, `app_sign_in_session`, `app_sign_in_link_mark`, `app_sign_in_sign_off`,
   `app_sign_in_own_sign_out` and `emergency_link`, and the kind `OwnSessionsKept` (27) widens `ck_sign_in_event_kind`.

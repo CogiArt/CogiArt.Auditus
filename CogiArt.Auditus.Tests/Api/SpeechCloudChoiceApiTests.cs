@@ -18,7 +18,8 @@ namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
 /// What the CogiArt.Common pin of the cloud consent means for Auditus. The library binds an own cloud choice to the owner's consent
-/// only in an app that keeps consents, which is a linked app; Auditus is only a source today and always has its own speech service.
+/// only in an app that keeps consents, which is an app that takes over shared sections. Auditus is a connected app for the sign-in
+/// only: it has no store for shared sections and always has its own speech service, so no consent can be given (409) or withdrawn (404).
 /// So a stored cloud choice stays on without a question, and without a stored choice the local engine applies and no cloud model is
 /// taken by itself, also when a cloud provider is usable. The pause of the recording is stored in the new column of
 /// <c>speech_setting</c>.
@@ -122,13 +123,15 @@ public class SpeechCloudChoiceApiTests
     }
 
     [Test]
-    public void Auditus_is_no_linked_app_and_keeps_no_consents_so_switching_the_linked_side_on_needs_new_release_notes()
+    public void Auditus_is_a_connected_app_for_the_sign_in_only_and_keeps_no_consents_so_shared_sections_need_new_release_notes()
     {
         using var scope = _factory.Services.CreateScope();
 
         scope.ServiceProvider.GetService<IAppLinkSharedSectionStore>().ShouldBeNull();
-        scope.ServiceProvider.GetService<IAppLinkLinkedStore>().ShouldBeNull();
-        _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Speech.LocalSttAvailable.ShouldBeTrue();
+
+        var options = _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value;
+        options.AppLink.SignInOnlyEnabled.ShouldBeTrue();
+        options.Speech.LocalSttAvailable.ShouldBeTrue();
     }
 
     private async Task<JsonElement> GetAsync(string path) => JsonDocument.Parse(await _client.GetStringAsync(path)).RootElement.Clone();
