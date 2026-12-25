@@ -762,3 +762,14 @@ The commit is the head of the library's branch `feat/app-switcher`, not yet on i
   (`AssistantTurnService`), and leaving for another app asks first while the assistant holds one of these (`KC_HELD_ON_APP_SWITCH`, `app.config.ts`).
 - **Own profile page.** In a plain browser under the shared sign-in gear and picture lead to the house, and the switcher opens an app at
   its start page or its settings; the profile page of Auditus is then reached by its address only.
+
+### Pin ed6ca63583e1c510ecf91619074974ee55cf4a35: Markdown keeps what a text says (2026-12-25)
+
+The commit is the head of the library's branch `fix/markdown-content`, not yet on its `main`.
+
+- **Answers show their content as written.** `kc-markdown` takes out clear markers only: stars in calculations and paths, plus and minus
+  signs, quote signs and item numbers stay; an item of a list with a digit or a currency sign shows its `-` or `*` in place of the bullet;
+  the address of a link stands as plain text behind its text, and nothing can be clicked. `assistant-transcript.component.spec.ts` covers
+  this use.
+- **Reading aloud** follows the same rules (`TtsTextSanitizer`).
+- **No migration, no new route, nothing to switch on.**
