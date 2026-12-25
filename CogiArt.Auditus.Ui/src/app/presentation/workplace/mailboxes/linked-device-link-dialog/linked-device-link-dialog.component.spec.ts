@@ -407,6 +407,24 @@ describe('LinkedDeviceLinkDialogComponent', () => {
     });
   });
 
+  describe('the hint about the phone', () => {
+    it.each([
+      ['Expired', true],
+      ['Cancelled', true],
+      ['NetworkRefused', false],
+    ])('after a link that failed as %s is shown: %s', async (reason, shown) => {
+      await open();
+      await reachQr();
+      expect(host.querySelector('#linked-device-check-phone')).toBeNull();
+      await seconds(2);
+      await answer(status(), { ...WAITING, phase: 'Failed', reason });
+
+      const hint = host.querySelector('#linked-device-check-phone');
+      expect(hint !== null).toBe(shown);
+      if (shown) expect(hint?.textContent).toContain('CogiArt Auditus (read-only)');
+    });
+  });
+
   describe('closing', () => {
     it('cancels a running link, says it can take up to 10 seconds and closes when the API answered', async () => {
       await open();

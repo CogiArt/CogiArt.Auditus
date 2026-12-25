@@ -1084,6 +1084,7 @@
   "linked-device.failure.already-linked": "Ce compte est déjà connecté dans Auditus.",
   "linked-device.failure.business-account": "Il s'agit d'un compte WhatsApp Business. Auditus ne doit pas s'y connecter et a mis fin à la liaison.",
   "linked-device.failure.cancelled": "La liaison a été annulée.",
+  "linked-device.failure.check-phone": "Si votre téléphone a déjà connecté l'appareil : regardez-y sous « Appareils liés » et retirez « CogiArt Auditus (read-only) » (avec un code, peut-être « Chrome (Windows) »).",
   "linked-device.failure.expired": "Le code a expiré. Relancez la liaison.",
   "linked-device.failure.gone": "Auditus ne connaît plus cette liaison. Relancez-la.",
   "linked-device.failure.helper-failed": "Le programme d'aide n'a pas réussi la liaison. Relancez-la ; la cause figure dans le journal d'Auditus.",

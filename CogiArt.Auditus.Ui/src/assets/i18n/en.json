@@ -1084,6 +1084,7 @@
   "linked-device.failure.already-linked": "This account is already connected in Auditus.",
   "linked-device.failure.business-account": "This is a WhatsApp Business account. Auditus must not connect to it and ended the link.",
   "linked-device.failure.cancelled": "The link was cancelled.",
+  "linked-device.failure.check-phone": "If your phone has already connected the device: look under \"Linked devices\" there and remove \"CogiArt Auditus (read-only)\" (with a code it may say \"Chrome (Windows)\").",
   "linked-device.failure.expired": "The code has expired. Start the link again.",
   "linked-device.failure.gone": "Auditus no longer knows this link. Start it again.",
   "linked-device.failure.helper-failed": "The helper program could not complete the link. Start it again; the cause is shown in the Auditus log.",

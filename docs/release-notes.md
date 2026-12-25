@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Hinweis nach einem abgelaufenen oder abgebrochenen Verknüpfen
+
+**Für dich:** Meldet der Verknüpfungsdialog, dass der Code abgelaufen ist oder das Verknüpfen abgebrochen wurde, steht darunter, wo du auf dem Handy nachsiehst und welches Gerät du entfernst. Schliesst du den Dialog selbst mit «Abbrechen», erscheint der Satz nicht.
+
+**Technical:** one text key `linked-device.failure.check-phone`, shown in the failed phase for `Expired` and `Cancelled`.
+
 ### 2026-12-25: Ein abgebrochenes Verknüpfen achtet auf eine verspätete Meldung
 
 - Für dich: Brichst du das Verknüpfen ab, läuft es ab oder löschst du dabei das Konto, kann dein Telefon das Gerät schon verbunden

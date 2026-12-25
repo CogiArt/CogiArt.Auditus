@@ -31,7 +31,11 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule } from '@ngx-translate/core';
 import { LinkedDeviceLinkService } from '../../../../application/linked-devices/linked-device-link.service';
-import { LINK_RESTARTABLE_KEYS } from '../../../../application/linked-devices/linked-device-text-keys.constants';
+import {
+  LINK_CHECK_PHONE_KEY,
+  LINK_CHECK_PHONE_KEYS,
+  LINK_RESTARTABLE_KEYS,
+} from '../../../../application/linked-devices/linked-device-text-keys.constants';
 import { MailboxesPageService } from '../../../../application/mailboxes/mailboxes-page.service';
 import { LinkedDeviceConstants, WHATSAPP_NETWORK } from '../../../../domain/constants/linked-devices.constants';
 import { MailboxLimits } from '../../../../domain/constants/mailbox-limits.constants';
@@ -118,6 +122,10 @@ export class LinkedDeviceLinkDialogComponent {
       default:
         return this.link.messageKey();
     }
+  });
+  readonly checkPhoneKey = computed(() => {
+    const key = this.link.messageKey();
+    return this.link.phase() === 'failed' && key !== null && LINK_CHECK_PHONE_KEYS.includes(key) ? LINK_CHECK_PHONE_KEY : null;
   });
   readonly canRestart = computed(() => {
     const key = this.link.messageKey();
