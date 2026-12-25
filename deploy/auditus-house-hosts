@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+#
+# The way of Auditus to the app that handles the sign-in on this same server, installed as /usr/local/sbin/auditus-house-hosts. Auditus
+# reaches that app on this machine only, so its name has to lead to loopback for Auditus and for nobody else: the script writes a hosts
+# file of Auditus alone (/etc/auditus/hosts: the localhost lines and that one name; /etc/hosts stays as it is) and a drop-in that binds
+# it over /etc/hosts inside auditus-api.service, then restarts the service. auditus-owner binds the same file for its commands. The
+# certificate of the other app is checked as before.
+#
+# The service does not start while the drop-in names a file that is missing. --remove therefore takes the drop-in away first.
+# The file is bound as it is when the service starts, so a change counts only after a restart, which this script does.
+#
+# Usage (as root): auditus-house-hosts <host name of the other app> | --remove
+
+set -euo pipefail
+
+readonly hosts="/etc/auditus/hosts"
+readonly restore_pending="/etc/auditus/restore-pending"
+readonly nsswitch="/etc/nsswitch.conf"
+readonly drop_in_folder="/etc/systemd/system/auditus-api.service.d"
+readonly drop_in="$drop_in_folder/house.conf"
+readonly unit="auditus-api"
+
+die() { echo "$1" >&2; exit "${2:-1}"; }
+
+[[ $EUID -eq 0 ]] || die "Run as root."
+[[ $# -eq 1 && ( "$1" == "--remove" || "$1" =~ ^[a-z0-9]([a-z0-9-]*)(\.[a-z0-9-]+)*\.[a-z]{2,}$ ) ]] \
+  || die "Usage: auditus-house-hosts <public host name, lower case> | --remove. Nothing was changed." 2
+[[ ! -e "$restore_pending" && ! -L "$restore_pending" ]] \
+  || die "A restore of Auditus is unfinished ($restore_pending exists); nothing was changed."
+# A file that the name service asks second would not win over DNS.
+[[ "$1" == "--remove" ]] || grep -Eq '^hosts:[[:space:]]+files([[:space:]]|$)' "$nsswitch" \
+  || die "$nsswitch needs a line 'hosts: files ...'; nothing was changed."
+
+if [[ "${KC_LOCK_HELD:-}" != "auditus" ]]; then
+  install -d -m 0700 /run/kc
+  exec 9>/run/kc/auditus.lock
+  flock -n 9 || die "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed."
+fi
+
+restart_and_check() {
+  systemctl daemon-reload
+  systemctl restart "$unit" || die "$unit did not restart; see journalctl -u $unit. Way back: auditus-house-hosts --remove"
+  # A start that fails right away shows only after a moment.
+  sleep 5
+  systemctl is-active --quiet "$unit" || die "$unit does not run; see journalctl -u $unit. Way back: auditus-house-hosts --remove"
+}
+
+if [[ "$1" == "--remove" ]]; then
+  rm -f -- "$drop_in"
+  restart_and_check
+  rm -f -- "$hosts"
+  echo "Auditus uses the server's own /etc/hosts again."
+  exit 0
+fi
+
+# The file is there before anything names it. Whole or not at all.
+printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n127.0.0.1 %s\n' "$1" > "$hosts.next"
+chmod 0644 "$hosts.next"
+chown root:root "$hosts.next"
+mv -f -- "$hosts.next" "$hosts"
+install -d -m 0755 "$drop_in_folder"
+printf '[Service]\nBindReadOnlyPaths=%s:/etc/hosts\n' "$hosts" > "$drop_in.next"
+chmod 0644 "$drop_in.next"
+mv -f -- "$drop_in.next" "$drop_in"
+restart_and_check
+echo "$1 leads to this machine for Auditus now."

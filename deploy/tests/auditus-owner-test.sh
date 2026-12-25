@@ -291,6 +291,8 @@ server
 : > "$work/etc/auditus/restore-pending"
 piped code --link-to-house
 nothing_ran 1 "nothing is paired while a restore is unfinished"
+run --pair-offer auditus --return-origin https://a.example.org
+nothing_ran 1 "nothing is offered while a restore is unfinished"
 
 server
 run --forget-same-server
@@ -316,5 +318,32 @@ grep -q 'BindReadOnlyPaths' "$CALL" && fail "without a hosts file of its own not
 : > "$work/etc/auditus/hosts"
 run --move-state --ask-house
 grep -qx -- "--property=BindReadOnlyPaths=$work/etc/auditus/hosts:/etc/hosts" "$CALL" || fail "the command unit sees the hosts file of Auditus"
+
+# Against the app.conf that ships with the release: every word of a root command has its commands here, and no command has another word.
+declare -A commands=(
+  [pairing]="--disconnect-all-apps --forget-same-server --link-to-house --pair-offer --withdraw-pairing"
+  [emergency-link]="--emergency-link"
+  [owner-handover]="--move-abort --move-back --move-begin --move-commit --move-export --move-state"
+)
+app_conf="$(dirname "$script")/app.conf"
+listed=" $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$app_conf") "
+for word in "${!commands[@]}"; do
+  [[ "$listed" == *" $word "* ]] || fail "app.conf does not list $word"
+  forwarded="$(grep -E "^  --[a-z|-]+\).*release_word=\"$word\"" "$script" | sed 's/^ *//; s/).*//' | tr '|' '\n' | sort | paste -sd ' ')"
+  [[ "$forwarded" == "${commands[$word]}" ]] || fail "$word forwards '$forwarded'"
+  for switch in ${commands[$word]}; do
+    case "$switch" in
+      --pair-offer) arguments=("$switch" auditus --return-origin https://a.example.org) ;;
+      --withdraw-pairing|--move-commit|--move-abort) arguments=("$switch" "$number") ;;
+      *) arguments=("$switch") ;;
+    esac
+    server
+    cp "$app_conf" "$work/opt/auditus/current/deploy/app.conf"
+    ANSWER='link-to-house=done\n' piped code "${arguments[@]}"
+    passed_on "$switch passes on for the shipped app.conf" "${arguments[@]}"
+  done
+done
+[[ "$(grep -o 'release_word="[a-z-]*"' "$script" | sed 's/.*="//; s/"$//' | sort -u | paste -sd ' ')" == "emergency-link owner-handover pairing" ]] \
+  || fail "the script knows a release word this test does not"
 
 echo "ok: auditus-owner"

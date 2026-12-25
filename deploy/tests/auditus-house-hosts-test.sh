@@ -21,7 +21,7 @@ printf '#!/usr/bin/env bash\necho "$*" >> "$CALLS"\n[[ "$1" != is-active || -z "
 printf '#!/usr/bin/env bash\nexit 0\n' > "$work/stubs/sleep"
 chmod +x "$work/stubs/systemctl" "$work/stubs/sleep"
 sed -e "s|/etc/auditus|$work/etc/auditus|g" -e "s|/etc/systemd|$work/etc/systemd|g" -e "s|/etc/nsswitch.conf|$work/etc/nsswitch.conf|g" \
-  -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' -e 's| -o root -g root||g' "$script" > "$work/auditus-house-hosts"
+  -e "s|/run/kc|$work/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' -e 's| -o root -g root||g' -e 's|^chown root:root .*|true|' "$script" > "$work/auditus-house-hosts"
 export PATH="$work/stubs:$PATH" CALLS="$work/calls"
 unset KC_LOCK_HELD INACTIVE
 

@@ -124,6 +124,7 @@ install -m 0755 "$here/backup.sh" /usr/local/sbin/auditus-backup
 install -m 0755 "$here/auditus-reset-owner" /usr/local/sbin/auditus-reset-owner
 install -m 0755 "$here/auditus-restore" /usr/local/sbin/auditus-restore
 install -m 0755 "$here/auditus-owner" /usr/local/sbin/auditus-owner
+install -m 0755 "$here/auditus-house-hosts" /usr/local/sbin/auditus-house-hosts
 install -m 0755 "$here/auditus-setup-link" /usr/local/sbin/auditus-setup-link
 install -m 0755 "$here/install-release.sh" /usr/local/sbin/auditus-install-release
 install -m 0755 "$here/fetch-serve.sh" /usr/local/sbin/auditus-fetch-serve
