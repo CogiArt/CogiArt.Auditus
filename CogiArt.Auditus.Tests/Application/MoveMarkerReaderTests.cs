@@ -78,7 +78,14 @@ public class MoveMarkerReaderTests
     [Category(LinuxServerCategory.Name)]
     public void A_link_whose_target_is_gone_is_invalid()
     {
-        File.CreateSymbolicLink(_marker, Path.Combine(_folder, "gone"));
+        try
+        {
+            File.CreateSymbolicLink(_marker, Path.Combine(_folder, "gone"));
+        }
+        catch (IOException) when (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("This Windows account has no right to create a symbolic link; the test runs on Linux.");
+        }
 
         MoveMarkerReader.Read(_marker).ShouldBe(MoveMarker.Invalid);
     }
