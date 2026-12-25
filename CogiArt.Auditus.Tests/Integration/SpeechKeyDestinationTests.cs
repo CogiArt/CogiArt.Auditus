@@ -374,6 +374,7 @@ public class SpeechKeyDestinationTests
 
     private static async Task<SpeechModelInstallState> InstallOnceAsync(AuditusApiFactory factory)
     {
+        factory.Services.GetRequiredService<SpeechModelInstallStatus>().Request([SpeechModelIds.Recognition, SpeechModelIds.Voice]);
         using var scope = factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<SpeechModelInstaller>().RunOnceAsync(CancellationToken.None);
     }

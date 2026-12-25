@@ -7,7 +7,9 @@ import { answerChannelPluginReads } from '../../../testing/channel-plugins.testi
 import { answerMcpReads } from '../../../testing/mcp.testing';
 import { answerVaultReads } from '../../../testing/vault.testing';
 import { TestBed } from '@angular/core/testing';
-import { missingRequiredAppKeys } from '@cogiart/common/core';
+import { importProvidersFrom } from '@angular/core';
+import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
+import { kcTranslateLoader, missingRequiredAppKeys } from '@cogiart/common/core';
 import { KcHouseNavService } from '@cogiart/common/frame';
 import { SPEECH_REQUIRED_APP_KEYS } from '@cogiart/common/speech';
 import { provideRouter, Router } from '@angular/router';
@@ -17,6 +19,7 @@ import { briefingSettingsOf, modelOf, pollingSettingsOf, providerOf, settingsOf 
 import { dashboardStatus } from '../../../testing/dashboard.testing';
 import { ownerNotificationSettingsOf } from '../../../testing/owner-notifications.testing';
 import { settle, textOf } from '../../../testing/dom.testing';
+import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
@@ -49,6 +52,8 @@ describe('SettingsComponent', () => {
   let host: HTMLElement;
   let http: HttpTestingController;
   let scrolled: Element[];
+  let speechStatus: object;
+  let translation = englishTranslation();
 
   const answer = (): void => {
     http.expectOne('/api/llm/providers').flush([providerOf()]);
@@ -67,7 +72,7 @@ describe('SettingsComponent', () => {
     for (const request of http.match(SPEECH_SETTINGS)) request.flush(stored);
     const statusRequests = http.match(SPEECH_STATUS);
     expect(statusRequests.length).toBe(2);
-    for (const request of statusRequests) request.flush({ engine: 'LocalStt', ready: true, reason: null });
+    for (const request of statusRequests) request.flush(speechStatus);
     http.expectOne(SPEECH_VOICE).flush({ ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1' });
     http.expectOne(SPEECH_GLOSSARY).flush({ builtIn: [], own: [] });
     http.expectOne(NOTIFICATION_SETTINGS).flush(ownerNotificationSettingsOf());
@@ -87,7 +92,7 @@ describe('SettingsComponent', () => {
           { path: 'settings', component: SettingsComponent },
           { path: 'dashboard', children: [] },
         ]),
-        englishTranslation(),
+        translation,
       ],
     });
     useEnglish();
@@ -111,6 +116,8 @@ describe('SettingsComponent', () => {
 
   beforeEach(() => {
     scrolled = [];
+    speechStatus = { engine: 'LocalStt', ready: true, reason: null };
+    translation = englishTranslation();
     Element.prototype.scrollIntoView = function (this: Element): void {
       scrolled.push(this);
     };
@@ -323,6 +330,46 @@ describe('SettingsComponent', () => {
 
     expect(host.querySelector('app-accounts-card')?.id).toBe('accounts');
     expect(scrolled).toEqual([]);
+  });
+
+  it('shows the missing speech models with size and source and asks for them only on the button', async () => {
+    const models = [
+      { id: 'parakeet-tdt-0.6b-v3-int8', sizeBytes: 487_638_082, source: 'https://models.example/parakeet', licence: 'CC-BY-4.0 (NVIDIA)', state: 'Missing' },
+      { id: 'supertonic-3-int8', sizeBytes: 128_774_318, source: 'models.example/voice', licence: 'BigScience OpenRAIL-M (Supertone)', state: 'Missing' },
+    ];
+    speechStatus = { engine: 'LocalStt', ready: true, reason: null, missingModels: models };
+    translation = importProvidersFrom(
+      TranslateModule.forRoot({ loader: { provide: TranslateLoader, useFactory: () => kcTranslateLoader(new BundledTranslateLoader(), 'Auditus') } }),
+    );
+    await open();
+    await vi.waitFor(async () => {
+      await settle(harness.fixture);
+      expect(textOf(host.querySelector('#kc-speech-models'))).toContain('These speech models are still missing');
+    });
+
+    const card = textOf(host.querySelector('kc-speech-settings-card #kc-speech-models'));
+    for (const model of models) expect(card).toContain(model.source);
+    expect(card).toMatch(/About \d+ MB from/);
+    const button = host.querySelector('#kc-speech-models-install') as HTMLButtonElement;
+    expect(textOf(button)).toMatch(/^Load models \(\d+ MB\)$/);
+    http.expectNone('/api/speech/models/install');
+
+    button.click();
+    const install = http.expectOne('/api/speech/models/install');
+    expect(install.request.method).toBe('POST');
+    expect(install.request.body).toEqual({ modelIds: models.map((model) => model.id) });
+    speechStatus = { engine: 'LocalStt', ready: true, reason: null };
+    install.flush(null, { status: 202, statusText: 'Accepted' });
+    await settle(harness.fixture);
+    const stored = { engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] };
+    for (let round = 0; round < 3; round++) {
+      for (const request of http.match(SPEECH_SETTINGS)) request.flush(stored);
+      for (const request of http.match(SPEECH_STATUS)) request.flush(speechStatus);
+      for (const request of http.match(SPEECH_VOICE)) request.flush({ ready: true, reason: null, spokenReplies: true, replyVoice: 'supertonic:F1' });
+      await settle(harness.fixture);
+    }
+
+    expect(host.querySelector('#kc-speech-models')).toBeNull();
   });
 
   it('gives the speech card the anchor "speech" and does not scroll without the fragment', async () => {

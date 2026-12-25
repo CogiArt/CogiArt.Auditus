@@ -334,12 +334,14 @@ public class AuditusKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_speech_models_nugget_says_they_install_by_themselves_retry_and_where_the_licences_are()
+    public void The_speech_models_nugget_says_they_are_loaded_only_on_the_owners_yes_and_where_the_licences_are()
     {
         var text = _knowledge.Read(AuditusKnowledgeTopic.SpeechModels);
 
         _knowledge.NameOf(AuditusKnowledgeTopic.SpeechModels).ShouldBe("speech_models");
         text.ShouldContain("Nobody installs them by hand");
+        text.ShouldContain("nothing is downloaded without the owner's yes");
+        text.ShouldContain("Modelle laden");
         text.ShouldContain("menu \"Modell\"");
         text.ShouldContain("Ribbon 1 is by OpenWhispr under AGPL-3.0");
         text.ShouldContain("every recording then leaves the owner's server");
@@ -347,7 +349,7 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("a few minutes");
         text.ShouldContain("Sprachmodelle werden geladen …");
         text.ShouldContain("Without internet");
-        text.ShouldContain("tries again automatically");
+        text.ShouldContain("does not start the download again by itself");
         text.ShouldContain("CC-BY-4.0");
         text.ShouldContain("BigScience OpenRAIL-M");
         text.ShouldContain("use-based restrictions");

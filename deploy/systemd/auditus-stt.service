@@ -2,7 +2,7 @@
 #
 # Klacks.Stt for Auditus (speech input and voice), native, version pinned in deploy/stt-version. Listens on 127.0.0.1:5095 only and
 # needs its key (Stt__ApiKey in /etc/auditus/stt.env, root:auditus-stt 0640; Auditus sends the same value as Auditus__Speech__ApiKey).
-# Models live in /var/lib/auditus-stt/models; Auditus installs them by itself after a start (POST /v1/models/{id}, docs/deployment.md).
+# Models live in /var/lib/auditus-stt/models; Auditus installs them when the owner asks (POST /v1/models/{id}, docs/deployment.md).
 
 [Unit]
 Description=Klacks Stt for Auditus

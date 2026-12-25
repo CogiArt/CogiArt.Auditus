@@ -3,7 +3,7 @@
 /**
  * Page "Licences of the components used", open without a session, written like a document in the card look of the licence
  * page: one numbered section per part (web interface, server, helper programs) with a table of its components (name, version,
- * licence), then the speech models that Auditus installs by itself (with links to the model and to its licence, and the
+ * licence), then the speech models that Auditus has loaded on request (with links to the model and to its licence, and the
  * note on the use-based restrictions of the voice), then every distinct licence text once with the components it applies to. Texts are put into the page by
  * interpolation only, never as markup.
  * @param state - Loading, the catalogue, or failed

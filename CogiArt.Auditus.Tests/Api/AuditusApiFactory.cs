@@ -44,7 +44,7 @@ using Microsoft.Extensions.Logging;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// Starts the real application against the test database with polling, owner notifications and the automatic installation of the
+/// Starts the real application against the test database with polling, owner notifications and the installer of the
 /// speech models switched off, a temporary key ring (the helpers' data folder
 /// is <see cref="HelperDataPath"/> inside it), the in-process fake helper launcher and the fake mail exchanger lookup
 /// <see cref="MailExchangers"/> (no test asks a real DNS server).
@@ -120,7 +120,7 @@ internal sealed class AuditusApiFactory(
     internal FakeHelperLauncher HelperLauncher { get; } = new();
 
     /// <summary>
-    /// The state of the automatic installation of the speech models the application sees: ready unless a test sets another, because
+    /// The state of the installation of the speech models the application sees: ready unless a test sets another, because
     /// the installer itself never runs in these tests.
     /// </summary>
     internal SpeechModelInstallStatus SpeechModels { get; } = ReadyModels.Create();

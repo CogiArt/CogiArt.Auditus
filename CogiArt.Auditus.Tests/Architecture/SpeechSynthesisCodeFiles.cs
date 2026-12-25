@@ -3,7 +3,7 @@
 namespace CogiArt.Auditus.Tests.Architecture;
 
 /// <summary>
-/// The explicit list of the files behind spoken replies, the automatic installation of the speech models and, since slice 2, the
+/// The explicit list of the files behind spoken replies, the installation of the speech models and, since slice 2, the
 /// clients, the post-processing and the logs of speech recognition, shared by the guards of this delivery: the ones Auditus keeps (relative to the API project) and, since slice 2 of the CogiArt.Common adoption, the ones that
 /// moved into the library (relative to its API project in the submodule), so Auditus' rules keep holding for the code it runs.
 /// A list and not a name pattern, so a file that is added later has to be added here on purpose.

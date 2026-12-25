@@ -74,12 +74,14 @@ of Windows does, and so do both scripts on a PC without Git for Windows.)
    `ssh-keygen -t ed25519 -N "" -C auditus-fetch -f C:\SourceCode\Hetzner\auditus_fetch_ed25519`, then the key protection at the top of this section):
    copy only the `.pub` file to the server and write, as root,
    `printf 'restrict,command="/usr/local/sbin/auditus-fetch-serve" %s\n' "$(cat fetch.pub)" > /var/lib/auditus-fetch/.ssh/authorized_keys`.
-5. Speech models: **nothing to do** (owner decision 2026-12-09). After its start Auditus asks Klacks.Stt which models it has and has
-   it download the missing ones (the chosen recognition model first, Parakeet by default, then Supertonic), with its own key; without internet or while Klacks.Stt is not up
-   yet it tries again by itself (30 seconds, doubling up to 6 hours; a restart of `auditus-api` tries at once). The first download takes a few minutes; meanwhile the UI
-   says "Sprachmodelle werden geladen …". `journalctl -u auditus-api` shows one line per installation call, "Speech model install: <model> <ms> ms, outcome Installed" (since
-   slice 2 of the CogiArt.Common adoption the installer is the library's; `outcome NotAllowed` means Klacks.Stt refused the key,
-   `Unreachable` that it was not reachable).
+5. Speech models: **the owner loads them** (owner decision 2026-12-25: no model is downloaded without an explicit yes; before that,
+   from 2026-12-09, Auditus downloaded them by itself). After a fresh installation sign in, open the settings, section "Speech": the
+   card names the missing models (the chosen recognition model, Parakeet by default, and Supertonic) with size, source and licence.
+   The button there has Klacks.Stt download them, with Auditus' own key, which stays on the server. The download takes a few
+   minutes; meanwhile the UI says "Sprachmodelle werden geladen …". A failed download is not repeated by itself: click again.
+   `journalctl -u auditus-api` shows one line per installation call, "Speech model install: <model> <ms> ms, outcome Installed"
+   (`outcome NotAllowed` means Klacks.Stt refused the key, `Unreachable` that it was not reachable). A server that already has the
+   models changes nothing: they are not reported missing and nothing is downloaded, also with an older Parakeet.
    After updating Klacks.Stt by hand restart `auditus-api` too (the deploy does it): a new version may need a newer model file.
    Running Auditus with speech means using the models under their licences: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), Ribbon 1 (OpenWhispr, AGPL-3.0; only when chosen) and
    Supertonic 3 (Supertone, BigScience OpenRAIL-M, with use-based restrictions); the UI lists them on the page of third-party

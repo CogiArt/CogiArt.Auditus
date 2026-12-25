@@ -141,7 +141,7 @@ public class CogiArtCommonSpeechAdoptionTests
     }
 
     [Test]
-    public void Missing_speech_models_are_installed_by_themselves() => Handed(new()).AutoInstallModels.ShouldBeTrue();
+    public void No_speech_model_is_installed_without_the_owners_yes() => Handed(new()).AutoInstallModels.ShouldBeFalse();
 
     [Test]
     public void A_remote_cleanup_address_never_reaches_the_library_and_a_local_one_does()

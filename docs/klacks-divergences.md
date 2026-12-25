@@ -710,8 +710,10 @@ only in this heading.
 
 The commit is on the library's `main`.
 
-- **Speech models.** The library's new switch `AutoInstallModels` is off by default. Auditus switches it on
-  (`AuditusSpeechAddresses`), so missing models are installed by themselves as before.
+- **Speech models.** The library's new switch `AutoInstallModels` is off by default. Auditus leaves it off
+  (owner decision 2026-12-25: no model is downloaded without an explicit yes), which ends the automatic installation of 2026-12-09:
+  the speech card names a missing model with size and source and only its button has it loaded. A server that already has the models
+  changes nothing. Tests: `SpeechModelConsentApiTests`.
 - **New route `POST api/speech/models/install`.** It needs an unrestricted session (neither a recovery code nor an emergency link):
   the library closes it to a restricted session by a check that reads its own sessions, the call starts a large download, and
   choosing the model is refused to such a session already (`SpeechEndpointPolicies`). The library marks it as proven at the other
@@ -720,5 +722,5 @@ The commit is on the library's `main`.
   `RecoveryRefusedRoutesApiTests`, `HouseProofRouteGuardTests`.
 - **No migration.** The only new table of the library belongs to the owner notices, which stay off: Auditus keeps its own
   `IOwnerSecurityNotices`.
-- **Not switched on:** `OwnerNotices`, the MCP client, the key ring check of the library (Auditus has its own `--check-key-ring`, and
+- **Not switched on:** `OwnerNotices`, the MCP client, the key ring start check of the library (its command line check before the pairing and owner commands does run; Auditus has its own `--check-key-ring`, and
   `deploy/app.conf` does not list `key-ring-check`). The server scripts of the library are not used.

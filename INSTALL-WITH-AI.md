@@ -239,8 +239,8 @@ app its own name.
 Erweiterung laden" on the folder with `manifest.json`). After an update download the ZIP again in Auditus' settings, replace the
 folder's contents and press "Neu laden" at the extension. On a local PC pair it with `http://127.0.0.1:5080`.
 
-**"Sprachmodelle werden geladen …" for a while.** Normal on the first start; Auditus downloads the models itself and retries (30 seconds,
-growing to 6 hours) when offline. Do not install them by hand; a restart of `auditus-api` retries at once.
+**No speech yet after a fresh installation.** Expected: no model is downloaded without the owner's yes. The owner opens the settings,
+section "Speech", and clicks the button that loads the missing models. Do not install them by hand; after a failed download click again.
 
 **Docker and the firewall (company server).** Docker publishes ports past UFW, so UFW rules alone do not protect containers; the
 company server publishes only Caddy and adds its own egress rules (`auditus-company-firewall.service`). Do not publish other ports.
