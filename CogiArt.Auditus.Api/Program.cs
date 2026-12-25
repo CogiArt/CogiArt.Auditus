@@ -46,6 +46,7 @@ using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Api.Presentation.Middleware;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Presentation.Vault;
+using CogiArt.Common.Api.AppLink;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Console;
@@ -79,7 +80,8 @@ if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConf
     return await AfterRestoreCommandLine.ListAsync(args, Console.Out, Console.Error);
 }
 
-var hostArguments = AfterRestoreCommandLine.ConfigurationArguments(args);
+// Their arguments are no configuration.
+var hostArguments = KcPairingCommandLine.IsRequested(args) ? [] : AfterRestoreCommandLine.ConfigurationArguments(args);
 if (UnknownSwitchCheck.Find(hostArguments) is { } unknownSwitch)
 {
     await Console.Error.WriteLineAsync(UnknownSwitchCheck.Message(unknownSwitch));
@@ -108,8 +110,9 @@ builder.Services.AddAuditusDatabase(builder.Configuration);
 builder.Services.AddAuditusHealth();
 
 builder.Services.AddAuditusDataProtection(builder.Configuration);
-if (AfterRestoreCommandLine.IsRequested(args))
+if (AfterRestoreCommandLine.IsRequested(args) || KcPairingCommandLine.IsRequested(args))
 {
+    // A command writes no key of its own, and its standard output carries only its result.
     builder.Services.Configure<KeyManagementOptions>(keys => keys.AutoGenerateKeys = false);
     builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
     builder.Services.Configure<ConsoleLoggerOptions>(console => console.LogToStandardErrorThreshold = LogLevel.Trace);
@@ -467,6 +470,15 @@ if (AfterRestoreCommandLine.IsConfirmed(args))
     await using (app)
     {
         return await AfterRestoreCommandLine.ConfirmAsync(app.Services, Console.Out, Console.Error);
+    }
+}
+
+// Before the migration and the start: the command answers for an older database itself.
+if (KcPairingCommandLine.IsRequested(args))
+{
+    await using (app)
+    {
+        return await AuditusPairingCommandLine.RunAsync(app.Services, args, Console.In, Console.Out, Console.Error);
     }
 }
 

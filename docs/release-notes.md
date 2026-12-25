@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Befehle zum Koppeln zweier Apps
+
+- Für dich: nichts ändert sich. Die Befehle führt nur aus, wer den Server verwaltet.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: the program handles the library's pairing commands (`docs/deployment.md`, "Pairing with the app that handles the sign-in"),
+  `RELEASE_COMMANDS=owner-mark pairing`. In the local mode `AppLink.ReturnOrigin` is the canonical local address. No migration.
+
 ### 2026-12-25: Anmeldeseite, Bestätigung und Profil für die gemeinsame Anmeldung
 
 - Für dich: nichts ändert sich, solange die Anmeldung nicht an eine andere App übergeben ist. Danach führt die Anmeldeseite dorthin, und

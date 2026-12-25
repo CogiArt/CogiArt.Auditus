@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Tests.Architecture;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Api;
@@ -12,7 +13,7 @@ namespace CogiArt.Auditus.Tests.Api;
 [TestFixture]
 public class UnknownSwitchCheckTests
 {
-    [TestCase("--pair-offer Ratio", "--pair-offer")]
+    [TestCase("--pair-offers Ratio", "--pair-offers")]
     [TestCase("--app-token issue", "--app-token")]
     [TestCase("--urls http://127.0.0.1:5080 --reset-owner", "--reset-owner")]
     [TestCase("--urls=http://127.0.0.1:5080 --way-back=1", "--way-back")]
@@ -31,6 +32,16 @@ public class UnknownSwitchCheckTests
     [TestCase("--Auditus:Some-Name=1")]
     [TestCase("urls=http://127.0.0.1:5080")]
     public void Configuration_goes_through(string arguments) => UnknownSwitchCheck.Find(arguments.Split(' ')).ShouldBeNull();
+
+    // These have arguments of their own, which the program takes out before it asks this check.
+    [Test]
+    public void The_program_takes_its_commands_out_before_it_looks_for_an_unknown_switch()
+    {
+        var program = File.ReadAllText(Path.Combine(RepositoryPaths.RepositoryRoot(), "CogiArt.Auditus.Api", "Program.cs"));
+        var check = program.IndexOf("UnknownSwitchCheck.Find(", StringComparison.Ordinal);
+
+        program.IndexOf("KcPairingCommandLine.IsRequested(args)", StringComparison.Ordinal).ShouldBeInRange(0, check);
+    }
 
     [Test]
     public void No_arguments_go_through() => UnknownSwitchCheck.Find([]).ShouldBeNull();

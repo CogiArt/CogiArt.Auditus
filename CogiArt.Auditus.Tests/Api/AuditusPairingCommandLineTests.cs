@@ -15,8 +15,9 @@ namespace CogiArt.Auditus.Tests.Api;
 [TestFixture]
 public class AuditusPairingCommandLineTests
 {
-    [Test]
-    public async Task An_installation_in_a_local_network_is_not_paired()
+    [TestCase(KcPairingCommandLine.OfferSwitch)]
+    [TestCase(KcPairingCommandLine.LinkSwitch)]
+    public async Task An_installation_in_a_local_network_is_not_paired(string pairingSwitch)
     {
         var services = new ServiceCollection();
         services.Configure<CogiArtCommonOptions>(options => options.Hosting.AllowLanAccess = true);
@@ -24,7 +25,7 @@ public class AuditusPairingCommandLineTests
         using var error = new StringWriter();
 
         var exitCode = await AuditusPairingCommandLine.RunAsync(
-            provider, [KcPairingCommandLine.LinkSwitch], new StringReader("code"), TextWriter.Null, error);
+            provider, [pairingSwitch], new StringReader("code"), TextWriter.Null, error);
 
         exitCode.ShouldBe(KcPairingCommandLine.NoSuchSideExitCode);
         error.ToString().ShouldContain("local network");

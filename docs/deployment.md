@@ -348,6 +348,15 @@ traffic to Caddy over loopback (an SSH port forward, a tunnel, another local pro
 A caller that is not admitted gets 404 before any other check.
 Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
+## Pairing with the app that handles the sign-in
+
+Root's commands of the program (`RELEASE_COMMANDS` names them as `pairing`): `--pair-offer <app> --return-origin <origin>` and
+`--withdraw-pairing <id>` on the side that handles the sign-in; `--link-to-house` (the pairing code on standard input),
+`--disconnect-all-apps` and `--forget-same-server` (after a copy of the database moved to another server) on the side that hands it
+over. They run before the migration and the start: on an older database `--link-to-house` ends with exit code 4. An installation in a
+local network is not paired (exit code 9). Of the scripts, only `auditus-restore` calls one of them, `--forget-same-server` (see the
+restore).
+
 ## Resetting every way in
 
 While another app handles the sign-in of the installation, the same command keeps the owner: password, authenticator and recovery

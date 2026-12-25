@@ -4,8 +4,10 @@ using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Core;
+using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Infrastructure.Llm;
 using CogiArt.Auditus.Api.Presentation.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -28,6 +30,7 @@ public static class AuditusAppLinkSetup
     private const string SecretPurpose = "CogiArt.Auditus.AppLink.v1";
     private const string SourceName = "Auditus";
     private const string NoAddressPlaceholder = "http://localhost/";
+    private const string AllowedHostsKey = "AllowedHosts";
 
     /// <param name="options">The library's AppLink options</param>
     /// <param name="configuration">The host configuration (deployment section and listeners)</param>
@@ -40,6 +43,14 @@ public static class AuditusAppLinkSetup
         options.SecretPurpose = SecretPurpose;
         options.SourceAddress = EffectiveLinkBaseUrl.Of(deployment) ?? NoAddressPlaceholder;
         options.SourceName = SourceName;
+        // In the internet mode the library takes the public origin of the server itself.
+        options.ReturnOrigin = CanonicalLocalAddress.Of(deployment, AllowedHosts(configuration));
+    }
+
+    private static string[] AllowedHosts(IConfiguration configuration)
+    {
+        var names = DeploymentListeners.Split(configuration[AllowedHostsKey]).ToArray();
+        return names.Length == 0 ? [DeploymentDefaults.AnyHost] : names;
     }
 
     /// <param name="endpoints">The application's route builder</param>
