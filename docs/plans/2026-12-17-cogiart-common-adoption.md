@@ -433,8 +433,8 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
 
 ### Pin of 2026-12-25: status (not deployed)
 
-- Library raised without new functions in Auditus; tests, guards and documents adapted. Needs one additive migration before it can
-  start. Details in `docs/klacks-divergences.md`, the section with this date.
+- Library raised without new functions in Auditus; tests, guards and documents adapted. One additive migration,
+  `AppTokensAndPairing`. Details in `docs/klacks-divergences.md`, the section with this date.
 
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 

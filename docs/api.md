@@ -984,8 +984,8 @@ An outside AI tool (Claude Code, Claude Desktop through `mcp-remote`) can **read
 The token is `auditus_mcp_` (internet mode: `auditus_server_mcp_`) plus 32 random bytes in Base64url; only its SHA-256 is stored (lowercase hex, unique). Its string form, its record `ToString` and the logs never hold it. An expired or revoked token is deleted 30 days after its end (the library's cleanup; before 2026-12-19 Auditus kept them). **Migration `LibraryMcpTokens`** turned Auditus' own table into the library's in place: the scope comes from the old masking (0 → `masked`, 1 → `unmasked`), the columns `kind`, `access_mode`, `masking` and `oauth_grant_id` are gone (a row of another kind or access mode, which Auditus never issued, is revoked first), the hash index is now `ux_mcp_access_token_token_hash`; every existing token keeps working, the call log keeps its rows. Tests: `McpTokensApiTests`, `McpTokenStorageTests`, `McpTokenMigrationTests`, `SecretToStringGuardTests`.
 
 **Tokens issued for an app (library, since the pin of 2026-12-25; not used in Auditus).** The list also has `issuedFor` and
-`renewedUtc`, always null here: only a command of the library that Auditus does not offer fills them. Their columns in
-`mcp_access_token` are `issued_for`, `renewed_utc`, `renewal_hash`, `renewal_suffix`, `renewal_expires_utc` and `renewal_set_utc`; the
+`renewedUtc`, always null here: only a command of the library that Auditus does not offer fills them. The columns behind them in
+`mcp_access_token` (migration `AppTokensAndPairing`) are `issued_for`, `renewed_utc`, `renewal_hash`, `renewal_suffix`, `renewal_expires_utc` and `renewal_set_utc`; the
 table `mcp_app_token_event` records such commands. The cleanup after 30 days leaves rows with `issued_for` alone.
 
 ### What is not part of this delivery

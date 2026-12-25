@@ -2158,6 +2158,17 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_used_utc");
 
+                    b.Property<bool>("PairedByRoot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("paired_by_root");
+
+                    b.Property<string>("PairingAppName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("pairing_app_name");
+
                     b.Property<string>("ProtectedCodeSecret")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -2167,6 +2178,11 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("protected_link_key");
+
+                    b.Property<string>("ReturnOrigin")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("return_origin");
 
                     b.Property<DateTime?>("RevokedUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2217,6 +2233,11 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_utc");
 
+                    b.Property<string>("IssuedFor")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("issued_for");
+
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -2230,6 +2251,28 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer")
                         .HasColumnName("owner_id");
+
+                    b.Property<DateTime?>("RenewalExpiresUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("renewal_expires_utc");
+
+                    b.Property<string>("RenewalHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("renewal_hash");
+
+                    b.Property<DateTime?>("RenewalSetUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("renewal_set_utc");
+
+                    b.Property<string>("RenewalSuffix")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("renewal_suffix");
+
+                    b.Property<DateTime?>("RenewedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("renewed_utc");
 
                     b.Property<DateTime?>("RevokedUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2249,8 +2292,16 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_mcp_access_token");
 
+                    b.HasIndex("IssuedFor")
+                        .IsUnique()
+                        .HasDatabaseName("ux_mcp_access_token_issued_for");
+
                     b.HasIndex("OwnerId")
                         .HasDatabaseName("ix_mcp_access_token_owner_id");
+
+                    b.HasIndex("RenewalHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_mcp_access_token_renewal_hash");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -2262,6 +2313,42 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_mcp_access_token_label", "char_length(label) BETWEEN 1 AND 60");
                         });
+                });
+
+            modelBuilder.Entity("CogiArt.Common.Api.Mcp.Tokens.McpAppTokenEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("App")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("app");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime>("OccurredUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_utc");
+
+                    b.Property<Guid>("TokenId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("token_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mcp_app_token_event");
+
+                    b.HasIndex("OccurredUtc")
+                        .HasDatabaseName("ix_mcp_app_token_event_occurred_utc");
+
+                    b.ToTable("mcp_app_token_event", (string)null);
                 });
 
             modelBuilder.Entity("CogiArt.Common.Api.Preferences.OwnerPreference", b =>

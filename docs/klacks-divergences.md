@@ -676,7 +676,7 @@ only in this heading.
   cannot be read beside a usable one is a warning in the log. When every key has expired, the ring must still be readable; the start
   then writes a new key, and `--check-key-ring` answers `yes` without one. A start that fails after the library's check may already have written
   the first key. Tests: `StartCheckKeyRingTests`, `KeyRingCheckCommandLineTests`.
-- **Migration, additive.** `mcp_access_token` gets `issued_for`, `renewed_utc`, `renewal_hash`, `renewal_suffix`,
+- **Migration `AppTokensAndPairing`, additive.** `mcp_access_token` gets `issued_for`, `renewed_utc`, `renewal_hash`, `renewal_suffix`,
   `renewal_expires_utc` and `renewal_set_utc` (all nullable, unique indexes on `issued_for` and `renewal_hash`); the table
   `mcp_app_token_event` is new; `app_link_client` gets `pairing_app_name` and `return_origin` (nullable) and `paired_by_root` (not null,
   database default `false`). Auditus fills none of them: they belong to tokens the library issues to another app by a command and to
