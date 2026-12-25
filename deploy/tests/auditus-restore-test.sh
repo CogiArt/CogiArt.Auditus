@@ -8,7 +8,7 @@
 # the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
 # an installed unit without the condition or not yet read by systemd, a rename that happens although psql reports an error, a
 # state that cannot be read, a signal to the script while the command runs (also with a command unit that does not end), a held
-# server lock, a command another script left behind and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
+# server lock, a command another script left behind, a release with and without the pairing commands and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -87,6 +87,7 @@ stub late-start 'sleep 5
 if [[ -n "$1" && ! -e "$1" ]]; then echo refused-late >> "$2/calls"; else echo started-late >> "$2/calls"; sed -i "s|^auditus .*|auditus touched|" "$2/databases"; fi'
 stub systemd-run 'echo "systemd-run $*" >> "$ROOT/calls"
 [[ "$*" == *--check-key-ring* ]] && { echo yes; exit "${KEY_EXIT:-0}"; }
+[[ "$*" == *--forget-same-server* ]] && exit "${FORGET_EXIT:-0}"
 case "$CLEANUP_EXIT" in
   0) echo "Ended:"; echo "after-restore=done" ;;
   silent) echo "Ended:"; exit 0 ;;
@@ -120,7 +121,7 @@ server() {
   echo backup > "$root/dump.age"
   tar -C "$root/backup" -cf "$root/keyring.age" keyring
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/var/lib/auditus|$root/var/lib/auditus|g" \
-    -e "s|/root/|$root/root/|g" -e "s|/usr/local/sbin/auditus-backup|$root/sbin/auditus-backup|g" -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
+    -e "s|/root/|$root/root/|g" -e "s|/usr/local/sbin/auditus-backup|$root/sbin/auditus-backup|g" -e "s|/run/kc|$root/run/kc|g" -e "s|/usr/local/lib|$root/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
 }
 
 # restore <exit code of pg_restore> <exit code of the command, or silent, done-but-failed, kill> [number of the rename that fails] [unit file]
@@ -233,6 +234,43 @@ LEFTOVER_EXIT=1 restore 0 0
 [[ $status -ne 0 && "$output" == *"could not be stopped; nothing was changed"* && "$(grep -c . "$root/calls")" == 1 ]] && as_before && ! marker_exists \
   || fail "a leftover command that does not end stops the restore before it changes anything"
 
+# pairing_server <case> <words of RELEASE_COMMANDS>: a server whose installed release lists these commands
+pairing_server() {
+  server "$1"
+  mkdir -p "$root/opt/auditus/current/deploy" "$root/lib/auditus"
+  printf 'RELEASE_COMMANDS=%s\n' "$2" > "$root/opt/auditus/current/deploy/app.conf"
+  : > "$root/lib/auditus/run-command.sh"
+}
+forgets="systemd-run .*--property=Type=oneshot .*/bin/bash .*/run-command.sh /usr/bin/dotnet .* --forget-same-server$"
+
+for code in 0 9; do
+  pairing_server "pairing-$code" "owner-mark pairing"
+  FORGET_EXIT=$code restore 0 0
+  [[ $status -eq 0 && "$output" != *"--forget-same-server was not run"* ]] && restored && ! marker_exists && called "$forgets" \
+    && (( $(line "--after-restore --confirm") < $(line "--forget-same-server") && $(line "--forget-same-server") < $(line "systemctl start auditus-api") )) \
+    || fail "a release with the pairing commands forgets the same server after the restore and before the start ($code)"
+done
+
+for words in "" "owner-mark" "owner-mark pairing-later"; do
+  pairing_server "no-pairing-${words// /-}" "$words"
+  restore 0 0
+  [[ $status -eq 0 && "$output" == *"--forget-same-server was not run"* ]] && restored && ! marker_exists && ! called "--forget-same-server" \
+    || fail "a release without the pairing commands is never asked and the script says so ('$words')"
+done
+
+for code in 1 143; do
+  pairing_server "pairing-fails-$code" "pairing"
+  FORGET_EXIT=$code restore 0 0
+  [[ $status -ne 0 && "$output" != *"Restored."* ]] && as_before && ! marker_exists && called "systemctl start auditus-api" \
+    || fail "when the same server cannot be forgotten the restore is undone ($code)"
+done
+
+pairing_server pairing-no-wrapper "pairing"
+rm "$root/lib/auditus/run-command.sh"
+restore 0 0
+[[ $status -ne 0 && "$output" == *"run-command.sh is missing"* ]] && as_before && ! marker_exists && stopped_leftovers_only \
+  || fail "without run-command.sh a release with the pairing commands changes nothing"
+
 server backup-fails
 BACKUP_EXIT=1 restore 0 0
 [[ $status -eq 0 && "$output" == *"could not be backed up"* ]] && restored || fail "a failed backup of the present state is named"
@@ -317,10 +355,12 @@ output="$(PATH="$work/stubs:$PATH" ROOT="$root" bash "$root/sbin/auditus-backup"
 # auditus-install-release holds the same lock and calls the real backup.sh; the archive is not one, so it ends after the backup.
 server install-takes-backup
 real_backup
+mkdir -p "$root/lib/auditus"
+: > "$root/lib/auditus/run-command.sh"
 : > "$root/calls"
 echo "Auditus__Deployment__PublicOrigin=https://auditus.example.org" > "$root/etc/auditus/auditus.env"
 sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/usr/local/sbin|$root/sbin|g" \
-  -e "s|/run/kc|$root/run/kc|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$here/install-release.sh" > "$root/install-release.sh"
+  -e "s|/run/kc|$root/run/kc|g" -e "s|/usr/local/lib|$root/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$here/install-release.sh" > "$root/install-release.sh"
 chmod +x "$root/sbin/auditus-backup"
 archive="$root/auditus-20000101-000000-aaaaaaaaaa.tar.gz"
 echo "not an archive" > "$archive"

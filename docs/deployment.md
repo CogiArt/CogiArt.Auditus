@@ -472,6 +472,11 @@ if no backup restores: take the state from before the first run (the oldest `aud
 `keyring.before-<time>`), rename and move them back to `auditus` and `keyring` (the statements of "Restore by hand" in the other
 direction), run the `--after-restore --confirm` command shown there, remove the marker, start `auditus-api`.
 
+When the installed release lists `pairing` in `RELEASE_COMMANDS` of its `deploy/app.conf`, the script then runs `--forget-same-server` in
+the same unit behind `/usr/local/lib/auditus/run-command.sh`: a connection to another app no longer counts as one of this server and is
+paired anew. Exit code 0 or 9 (no such side) goes on, any other undoes the restore. Without the word it is not called, because an older
+release would start a server instead; the script says so. By hand the same command follows `--after-restore --confirm`.
+
 `--after-restore` without `--confirm` only lists what would end and changes nothing. Password, authenticator app, the other passkeys
 and the recovery codes stay; change what is out of date and generate new recovery codes, because used ones may be valid again.
 

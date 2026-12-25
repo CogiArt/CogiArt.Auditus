@@ -7,7 +7,9 @@
 # Then the present state is backed up (auditus-backup), /etc/auditus/restore-pending is written to disk, the API stops and both take the place of the present ones, which are kept
 # (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
-# backup brings back. The command runs as the unit auditus-restore-command. When it fails or this script is interrupted, that unit
+# backup brings back. When the installed release lists "pairing" in RELEASE_COMMANDS of its deploy/app.conf, "--forget-same-server" runs
+# next: a connection to another app then no longer counts as one of this server. A release without the word would start a server
+# instead, so it is not called and the script says so. Each command runs as the unit auditus-restore-command. When it fails or this script is interrupted, that unit
 # is stopped first, then both are swapped back according to what is really there, and the API starts as before. When the unit does
 # not end or the state is not clear, nothing is started and the marker stays. While the marker exists
 # auditus-api.service does not start, also after a reboot. If the marker was there already (an earlier run did not finish), a failed
@@ -37,6 +39,9 @@ readonly live_ring="$data/keyring"
 readonly reserve_kb=102400
 readonly command_unit="auditus-restore-command.service"
 readonly backup_command="/usr/local/sbin/auditus-backup"
+readonly run_command="/usr/local/lib/auditus/run-command.sh"
+readonly pairing_word="pairing"
+readonly no_such_side=9
 
 # One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
 # that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
@@ -70,6 +75,17 @@ systemctl cat "$unit.service" | grep -Fx "ConditionPathExists=!$marker" >/dev/nu
   || { echo "systemd has not read the present $unit.service; run 'systemctl daemon-reload' first. Nothing was changed." >&2; exit 1; }
 command_ended \
   || { echo "$command_unit of an earlier run is still running; stop it with 'systemctl stop $command_unit' first. Nothing was changed." >&2; exit 1; }
+
+# Whether the installed release has the pairing commands: the word in RELEASE_COMMANDS of its own deploy/app.conf.
+has_pairing_commands() {
+  local word
+  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$current/deploy/app.conf" 2>/dev/null); do
+    [[ "$word" != "$pairing_word" ]] || return 0
+  done
+  return 1
+}
+! has_pairing_commands || [[ -f "$run_command" ]] \
+  || { echo "$run_command is missing; install it from deploy/run-command.sh (docs/deployment.md). Nothing was changed." >&2; exit 1; }
 
 pg() { (cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' psql -X -v ON_ERROR_STOP=1 -tAq -d postgres "$@"); }
 # With an empty environment: nothing of root's shell reaches a process that runs as the app's user.
@@ -263,11 +279,15 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # The same user, groups, settings and socket folder as auditus-api.service, so the start check of the command sees what a start sees.
+# unit_type and wrapper are for a command without a fixed last word: its exit code alone must tell a finished run from a stopped one.
+unit_type=simple
+wrapper=()
 # What the command prints goes into $work/answer. The script waits for it in a way a signal ends at once.
 as_service() {
   local code=0
   systemd-run --quiet --wait --pipe --collect --unit="$command_unit" \
     --property=ConditionPathExists="$work" \
+    --property=Type="$unit_type" \
     --uid=auditus --gid=auditus-proxy \
     --property=SupplementaryGroups=auditus \
     --property=UMask=0077 \
@@ -280,7 +300,7 @@ as_service() {
     --setenv=HOME=/var/lib/auditus \
     --setenv=Urls=http://unix:/run/auditus/api.sock \
     --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-    /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@" > "$work/answer" 9>&- &
+    "${wrapper[@]}" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@" > "$work/answer" 9>&- &
   client=$!
   wait "$client" || code=$?
   client=""
@@ -299,6 +319,16 @@ result="$(< "$work/answer")"
 [[ -z "$result" ]] || printf '%s\n' "$result"
 [[ "${result##*$'\n'}:$code" == "after-restore=done:0" ]] \
   || { echo "The command after the restore did not finish (exit code $code)." >&2; exit 1; }
+if has_pairing_commands; then
+  unit_type=oneshot
+  wrapper=(/bin/bash "$run_command")
+  code=0
+  as_service --forget-same-server || code=$?
+  (( code == 0 || code == no_such_side )) \
+    || { echo "The connection to another app could not be marked as no longer one of this server (exit code $code)." >&2; exit 1; }
+else
+  echo "The installed release has no pairing commands ($pairing_word is not in RELEASE_COMMANDS of its deploy/app.conf): --forget-same-server was not run. Do not run it by hand with this release." >&2
+fi
 done_well=1
 rm -f "$marker"
 logger -t auditus-restore -p user.warning "Restore finished; the access the backup brought back was ended."
