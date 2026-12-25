@@ -8,7 +8,7 @@
 # the program leads to), one that ends without its last word or with it and a non-zero code, a key ring check with a non-zero code, a swap back that fails, a run that is killed in the middle and the run after it, a failure after such a run,
 # an installed unit without the condition or not yet read by systemd, a rename that happens although psql reports an error, a
 # state that cannot be read, a signal to the script while the command runs (also with a command unit that does not end), a held
-# server lock, a command another script left behind, a release with and without the pairing commands and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
+# server lock, a command another script left behind, a release with and without the pairing commands, a sign-in that is being moved and backup.sh while a restore is unfinished. The run against a real PostgreSQL and systemd is auditus-restore-server.sh.
 #
 # Usage: auditus-restore-test.sh   (Linux, no root, nothing outside its temporary folder is written)
 
@@ -121,7 +121,7 @@ server() {
   echo backup > "$root/dump.age"
   tar -C "$root/backup" -cf "$root/keyring.age" keyring
   sed -e "s|/opt/auditus|$root/opt/auditus|g" -e "s|/etc/auditus|$root/etc/auditus|g" -e "s|/var/lib/auditus|$root/var/lib/auditus|g" \
-    -e "s|/root/|$root/root/|g" -e "s|/usr/local/sbin/auditus-backup|$root/sbin/auditus-backup|g" -e "s|/run/kc|$root/run/kc|g" -e "s|/usr/local/lib|$root/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
+    -e "s|/root/|$root/root/|g" -e "s|/usr/local/sbin/auditus-backup|$root/sbin/auditus-backup|g" -e "s|/usr/local/sbin/auditus-owner|$root/sbin/auditus-owner|g" -e "s|/run/kc|$root/run/kc|g" -e "s|/usr/local/lib|$root/lib|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script" > "$root/auditus-restore"
 }
 
 # restore <exit code of pg_restore> <exit code of the command, or silent, done-but-failed, kill> [number of the rename that fails] [unit file]
@@ -233,6 +233,31 @@ server leftover-does-not-end
 LEFTOVER_EXIT=1 restore 0 0
 [[ $status -ne 0 && "$output" == *"could not be stopped; nothing was changed"* && "$(grep -c . "$root/calls")" == 1 ]] && as_before && ! marker_exists \
   || fail "a leftover command that does not end stops the restore before it changes anything"
+
+# moving_server <case> <answer> <exit code>: the installed release has the commands of the move and answers this
+moving_server() {
+  server "$1"
+  mkdir -p "$root/opt/auditus/current/deploy"
+  printf 'RELEASE_COMMANDS=owner-mark owner-handover\r\n' > "$root/opt/auditus/current/deploy/app.conf"
+  printf '#!/usr/bin/env bash\necho "asked $*" >> "$ROOT/calls"\nprintf "%%b" "%s"\nexit %s\n' "$2" "$3" > "$root/sbin/auditus-owner"
+  chmod +x "$root/sbin/auditus-owner"
+}
+for code in 0 1; do
+  moving_server "moving-$code" 'state=running\\n' "$code"
+  restore 0 0
+  [[ $status -ne 0 && "$output" == *"--move-state"*"--move-back --confirm"* && -e "$root/identity" ]] && as_before && ! marker_exists \
+    && ! called "CREATE DATABASE" && ! called "systemctl stop auditus-api" || fail "while the sign-in is being moved nothing is restored ($code)"
+done
+moving_server moved 'state=moved\\n' 0
+restore 0 0
+[[ $status -eq 0 && "$output" != *"no clear answer"* ]] && restored && called "asked --move-state" || fail "after the move a restore runs"
+moving_server move-unclear '' 1
+restore 0 0
+[[ $status -eq 0 && "$output" == *"no clear answer"* ]] && restored || fail "without a clear answer the restore goes on and says so"
+moving_server move-unfinished 'state=running\\n' 0
+: > "$root/etc/auditus/restore-pending"
+restore 0 0
+[[ $status -eq 0 ]] && restored && ! called "asked" || fail "after an unfinished restore nobody is asked"
 
 # pairing_server <case> <words of RELEASE_COMMANDS>: a server whose installed release lists these commands
 pairing_server() {

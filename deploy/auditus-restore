@@ -3,7 +3,9 @@
 #
 # Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Nothing is
 # overwritten. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock) from the start to its end
-# and first stops commands of Auditus that an interrupted script left behind. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
+# and first stops commands of Auditus that an interrupted script left behind. While the sign-in is being moved to another app it restores
+# nothing: when the installed release lists "owner-handover" in RELEASE_COMMANDS, it is asked first (auditus-owner --move-state); without a
+# clear answer the restore goes on, because it may be what repairs the database. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
 # Then the present state is backed up (auditus-backup), /etc/auditus/restore-pending is written to disk, the API stops and both take the place of the present ones, which are kept
 # (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
@@ -41,6 +43,8 @@ readonly command_unit="auditus-restore-command.service"
 readonly backup_command="/usr/local/sbin/auditus-backup"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
 readonly pairing_word="pairing"
+readonly move_word="owner-handover"
+readonly move_command="/usr/local/sbin/auditus-owner"
 readonly no_such_side=9
 readonly not_ready=4
 
@@ -77,14 +81,30 @@ systemctl cat "$unit.service" | grep -Fx "ConditionPathExists=!$marker" >/dev/nu
 command_ended \
   || { echo "$command_unit of an earlier run is still running; stop it with 'systemctl stop $command_unit' first. Nothing was changed." >&2; exit 1; }
 
-# Whether the installed release has the pairing commands: the word in RELEASE_COMMANDS of its own deploy/app.conf.
-has_pairing_commands() {
+# lists_word <word>: whether RELEASE_COMMANDS of the installed release's own deploy/app.conf has the word
+lists_word() {
   local word
   for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$current/deploy/app.conf" 2>/dev/null); do
-    [[ "$word" != "$pairing_word" ]] || return 0
+    [[ "$word" != "$1" ]] || return 0
   done
   return 1
 }
+has_pairing_commands() { lists_word "$pairing_word"; }
+
+# The other app may hold the account already: a restored database would not know that move. After an unfinished restore nobody can answer.
+refuse_during_move() {
+  lists_word "$move_word" && [[ ! -e "$marker" && ! -L "$marker" ]] || return 0
+  local answer state status=0
+  answer="$("$move_command" --move-state < /dev/null)" || status=$?
+  state="$(sed -n 's/^state=//p' <<< "$answer")"
+  if [[ "$state" == "running" ]]; then
+    echo "The sign-in of this server is being moved to another app; nothing was changed. auditus-owner --move-state shows it. Finish the move, or take the sign-in back at a terminal: auditus-owner --move-back --confirm" >&2
+    exit 1
+  fi
+  [[ $status -eq 0 && ( "$state" == "none" || "$state" == "moved" ) ]] \
+    || echo "The installed version gave no clear answer whether the sign-in is being moved to another app; the restore goes on." >&2
+}
+refuse_during_move
 ! has_pairing_commands || [[ -f "$run_command" ]] \
   || { echo "$run_command is missing; install it from deploy/run-command.sh (docs/deployment.md). Nothing was changed." >&2; exit 1; }
 

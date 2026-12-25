@@ -156,7 +156,8 @@ refuses at once and changes nothing, also the nightly backup, which then fails a
 passes the lock on (the backup before a deployment or a restore). The lock ends with the process; the file stays and is never
 removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: renew them in the order at the top of this section.
 `auditus-owner --move-begin`, `--move-commit` and `--move-abort` take no lock: the script that moves the sign-in calls them and holds
-it. Call them by hand only when no installation or restore is running, because both stop them.
+it. Call them by hand only when no installation or restore is running, because both stop them. While the move runs,
+`auditus-install-release` and `auditus-restore` refuse. After it, a switch to a release without `owner-handover` is allowed with a warning.
 
 **A stopped command is a failure.** systemd counts a command ended by a signal as finished. `auditus-install-release` and
 `auditus-reset-owner` therefore run the program behind `/usr/local/lib/auditus/run-command.sh`, in a unit of `Type=oneshot`.
@@ -204,8 +205,8 @@ time") before the first delivery of a release with the line. A switch by hand, w
 **Access of other apps** (a token issued for another app, a connection paired by root on this server) is limited to that app and to this
 server only by a release with the line `app-access 1` in `RELEASE`. While such a token, connection or pairing code is valid, or when the
 database does not answer, `auditus-install-release` does not switch to a release without the line; after a failed check the new release
-then stays installed. To go back, first sign in to Auditus, revoke the access tokens issued for other apps and disconnect the connected
-apps, then run the command again. The script on the server must be renewed before anything pairs that way.
+then stays installed. To go back, first revoke the access tokens issued for other apps in Auditus and end the paired apps at a terminal
+with `auditus-owner --disconnect-all-apps`, then run the command again. The script on the server must be renewed before anything pairs that way.
 
 **Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
 the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back
