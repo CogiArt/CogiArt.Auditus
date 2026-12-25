@@ -21,6 +21,8 @@
 # says so with a line "derived-sessions" in RELEASE. Before every switch from such a release to one without that line (--rollback, the
 # switch back after a failed check, an older archive) it stops auditus-api and ends the derived sessions in the database, because the
 # other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped.
+# A release that limits a token issued for another app and a connection paired by root on this server says so with a line "app-access" in
+# RELEASE. While such a token or connection is valid, no switch goes to a release without that line, also not back after a failed check.
 # When the running release lists owner-handover there, it is asked first whether the
 # sign-in is being moved to another app (auditus-owner --move-state): while it is, nothing is installed or rolled back; without a clear
 # answer only a release that lists owner-handover too is switched to. A release from before the unix socket does not start with the settings
@@ -43,6 +45,7 @@ readonly setup_link="/usr/local/sbin/auditus-setup-link"
 readonly sign_in_marker="/etc/auditus/sign-in-at-house"
 readonly sign_in_word="owner-mark"
 readonly derived_sessions_line="derived-sessions"
+readonly app_access_line="app-access"
 readonly move_word="owner-handover"
 readonly move_command="/usr/local/sbin/auditus-owner"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
@@ -178,6 +181,49 @@ $$;
 SQL
 }
 
+# Prints how many tokens issued for another app and connections paired by root are valid. A database without a table or a column has none.
+app_access_sql() {
+  cat <<'SQL'
+DO $$
+DECLARE
+  part bigint;
+  total bigint := 0;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_attribute
+      WHERE attrelid = to_regclass('public.mcp_access_token') AND attname = 'issued_for' AND NOT attisdropped) THEN
+    SELECT count(*) INTO part FROM public.mcp_access_token
+      WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now();
+    total := total + part;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_attribute
+      WHERE attrelid = to_regclass('public.app_link_client') AND attname = 'paired_by_root' AND NOT attisdropped) THEN
+    SELECT count(*) INTO part FROM public.app_link_client
+      WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now()));
+    total := total + part;
+  END IF;
+  PERFORM set_config('auditus.app_access', total::text, false);
+END
+$$;
+SELECT current_setting('auditus.app_access');
+SQL
+}
+
+# refuse_while_app_access <release folder> <what happened>: ends the script while access is valid that this release does not limit
+refuse_while_app_access() {
+  local count
+  ! grep -q "^$app_access_line " "$1/RELEASE" 2>/dev/null || return 0
+  [[ -e "$current" || -L "$current" ]] || return 0
+  if ! count="$(cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' \
+      psql -X -v ON_ERROR_STOP=1 -tAq -d auditus -c "$(app_access_sql)")" || [[ ! "$count" =~ ^[0-9]+$ ]]; then
+    echo "The database did not say whether other apps have access that $(basename "$1") does not limit; $2" >&2
+    exit 1
+  fi
+  if [[ "$count" != 0 ]]; then
+    echo "Other apps on this server have valid access ($count) that $(basename "$1") does not limit to them and to this server; $2 First sign in to Auditus, revoke the access tokens issued for other apps and disconnect the connected apps, then run auditus-install-release again." >&2
+    exit 1
+  fi
+}
+
 # Called before the link changes: a failure leaves the release in place that knows these sessions, and the next call tries again.
 end_derived_sessions_before() {
   local left
@@ -207,6 +253,7 @@ if [[ "${1:-}" == "--rollback" ]]; then
   [[ -n "$target" ]] || { echo "No other release to roll back to." >&2; exit 1; }
   knows_sign_in_marker "$target" || refuse_unmarked "$target"
   allowed_without_answer "$target"
+  refuse_while_app_access "$target" "nothing was switched, the running version stays."
   end_derived_sessions_before "$target"
   switch_to "$target"
   restart_services
@@ -234,6 +281,7 @@ chown -R root:root "$target"
 chmod -R go-w "$target"
 knows_sign_in_marker "$target" || refuse_unmarked "$target"
 allowed_without_answer "$target"
+refuse_while_app_access "$target" "nothing was switched, the running version stays."
 helper_sha="$(awk '/^auditus-wa-sha256 /{print $2}' "$target/RELEASE")"
 [[ "$(sha256sum "$target/helpers/auditus-wa" | cut -d' ' -f1)" == "$helper_sha" ]] || { echo "Helper hash differs from RELEASE." >&2; exit 1; }
 sm_sha="$(awk '/^auditus-sm-sha256 /{print $2}' "$target/RELEASE")"
@@ -279,6 +327,7 @@ if ! healthy; then
   # No marker check: this only returns to the release that was just running, and the marker file is only ever written by the handover
   # script, which first requires an installed release that carries owner-mark.
   if [[ -n "$previous" && -d "$previous" ]]; then
+    refuse_while_app_access "$previous" "it is not switched back to, $name stays installed."
     end_derived_sessions_before "$previous"
     switch_to "$previous"
     restart_services

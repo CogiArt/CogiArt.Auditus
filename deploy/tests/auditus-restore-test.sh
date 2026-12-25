@@ -143,6 +143,8 @@ fail() {
 
 marker_exists() { [[ -e "$root/etc/auditus/restore-pending" ]]; }
 called() { grep -q -- "$1" "$root/calls"; }
+# The script stops commands left behind before its other checks; nothing else was called.
+stopped_leftovers_only() { [[ "$(cat "$root/calls")" == "systemctl stop kc-command-auditus-*.service" ]]; }
 database() { sed -n "s/^$1 //p" "$root/databases"; }
 ring() { cat "$root/var/lib/auditus/keyring/key.xml" 2>/dev/null || true; }
 count_databases() { grep -c "^auditus_$1_" "$root/databases" || true; }
@@ -282,7 +284,7 @@ FLOCK_EXIT=1 restore 0 0
 
 server not-reloaded
 RELOAD=yes restore 0 0
-[[ $status -ne 0 && "$output" == *"daemon-reload"* ]] && as_before && ! marker_exists && [[ ! -s "$root/calls" ]] \
+[[ $status -ne 0 && "$output" == *"daemon-reload"* ]] && as_before && ! marker_exists && stopped_leftovers_only \
   || fail "with a unit systemd has not read nothing happens"
 
 real_backup() {
@@ -344,7 +346,7 @@ output="$(PATH="$work/stubs:$PATH" AUDITUS_BACKUP_DIR="$root/backups" bash "$roo
 server old-unit
 grep -v '^ConditionPathExists=' "$unit" > "$work/old.service"
 restore 0 0 0 "$work/old.service"
-[[ $status -ne 0 && "$output" == *"Nothing was changed"* ]] && as_before && ! marker_exists && [[ ! -s "$root/calls" ]] \
+[[ $status -ne 0 && "$output" == *"Nothing was changed"* ]] && as_before && ! marker_exists && stopped_leftovers_only \
   || fail "with a unit that lacks the condition nothing happens"
 
 echo "ok: auditus-restore"

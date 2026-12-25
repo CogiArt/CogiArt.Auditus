@@ -80,6 +80,12 @@ if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConf
 }
 
 var hostArguments = AfterRestoreCommandLine.ConfigurationArguments(args);
+if (UnknownSwitchCheck.Find(hostArguments) is { } unknownSwitch)
+{
+    await Console.Error.WriteLineAsync(UnknownSwitchCheck.Message(unknownSwitch));
+    return UnknownSwitchCheck.WrongCallExitCode;
+}
+
 var builder = WebApplication.CreateBuilder(
     WindowsServiceHosting.CreateOptions(hostArguments, WindowsServiceHosting.IsWindowsService(), AppContext.BaseDirectory));
 builder.Services.AddWindowsService();

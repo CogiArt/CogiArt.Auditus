@@ -201,6 +201,12 @@ older archive), it stops `auditus-api` and ends them in the database. When the d
 stays stopped: repair the database and run the command again. The script on the server must be renewed (see "One server script at a
 time") before the first delivery of a release with the line. A switch by hand, without the script, ends nothing.
 
+**Access of other apps** (a token issued for another app, a connection paired by root on this server) is limited to that app and to this
+server only by a release with the line `app-access 1` in `RELEASE`. While such a token, connection or pairing code is valid, or when the
+database does not answer, `auditus-install-release` does not switch to a release without the line; after a failed check the new release
+then stays installed. To go back, first sign in to Auditus, revoke the access tokens issued for other apps and disconnect the connected
+apps, then run the command again. The script on the server must be renewed before anything pairs that way.
+
 **Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
 the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back
 the previous release has to keep running on the new database.

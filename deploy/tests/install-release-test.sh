@@ -5,8 +5,9 @@
 # check is removed) and every command that would touch the system is a stub. Cases: first installation with a passing and with a
 # failing health check, an update with an empty key ring, the answers "no" and none, a check that systemd-run cannot run or that
 # ends badly after its answer, an update with a failing health check, an update after a failed first installation, an installation beside a "current" link that leads nowhere,
-# a switch to a release that does not know derived sessions (stop, end them, switch, start; nothing starts when that fails). The
-# SQL itself runs against a real database in DerivedSessionReleaseSwitchTests. The
+# a switch to a release that does not know derived sessions (stop, end them, switch, start; nothing starts when that fails), a switch to
+# a release that does not limit the access of other apps while such access is valid. The
+# SQL itself runs against a real database in DerivedSessionReleaseSwitchTests and AppAccessReleaseSwitchTests. The
 # properties of the real systemd-run call are tested by key-ring-check-systemd.sh.
 #
 # Usage: install-release-test.sh   (Linux, no root, nothing outside its temporary folder is written)
@@ -50,6 +51,10 @@ case "$KEY_RING_ANSWER" in
 esac'
 stub curl 'exit "$HEALTH_EXIT"'
 stub runuser '[[ "$2" != caddy ]] || exit "$HEALTH_EXIT"
+if [[ "$*" == *"-d auditus -c"*"auditus.app_access"* ]]; then
+  echo "${ACCESS_ANSWER-0}"
+  exit "${ACCESS_EXIT:-0}"
+fi
 [[ "$*" == *"-d auditus -c"*"UPDATE public.owner_session"* ]] || exit 1
 echo "sessions ended while current is $(basename "$(readlink "$CURRENT")")" >> "$CALLS"
 exit "$SQL_EXIT"'
@@ -278,6 +283,41 @@ release_lines="$knows_derived"
 install_release "$third" yes 1
 [[ $status -ne 0 && "$output" == *"Switched back to $second."* && "$(calls)" == *"sessions ended while current is $third"*"restart auditus-api" ]] \
   && current_is "$second" || fail "a failed update ends the derived sessions before the earlier release starts"
+
+# A release that limits tokens of other apps and connections paired by root says so in RELEASE; while such access is valid no switch goes to
+# one that does not.
+readonly limits_access='derived-sessions 1\napp-access 1\n'
+
+derived_server access-rollback "$knows_derived" "$limits_access"
+ACCESS_ANSWER=2 roll_back
+[[ $status -ne 0 && "$output" == *"revoke the access tokens"*"disconnect the connected apps"* && -z "$(calls)" ]] && current_is "$second" \
+  || fail "a rollback is refused while other apps have access and says what to do first"
+for answer in "" "ERROR"; do
+  ACCESS_ANSWER="$answer" roll_back
+  [[ $status -ne 0 && "$output" == *"The database did not say"* && -z "$(calls)" ]] && current_is "$second" \
+    || fail "a rollback is refused when the database gives no number"
+done
+ACCESS_EXIT=2 roll_back
+[[ $status -ne 0 && "$output" == *"The database did not say"* && -z "$(calls)" ]] && current_is "$second" \
+  || fail "a rollback is refused when the question about access fails"
+roll_back
+[[ $status -eq 0 && "$(calls)" == "$started" ]] && current_is "$first" || fail "a rollback goes on once no access is valid"
+
+derived_server access-known "$limits_access" "$limits_access"
+ACCESS_ANSWER=2 roll_back
+[[ $status -eq 0 ]] && current_is "$first" || fail "a release that limits access is switched to while it is valid"
+
+derived_server access-older-archive "$limits_access" "$limits_access"
+release_lines="$knows_derived"
+ACCESS_ANSWER=1 install_release "$third" yes 0
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && -z "$(calls)" && ! -e "$root/opt/auditus/releases/$third" ]] \
+  && current_is "$second" || fail "an archive that does not limit access is not installed while it is valid"
+
+derived_server access-switch-back "" "$knows_derived"
+release_lines="$limits_access"
+ACCESS_ANSWER=1 install_release "$third" yes 1
+[[ $status -ne 0 && "$output" == *"$third stays installed"* && "$output" != *"Switched back"* && "$(calls)" == "$started" ]] \
+  && current_is "$third" || fail "a failed update does not switch back while access is valid"
 
 # While the sign-in is being moved to another app neither an install nor a rollback switches. The running release is asked only when it
 # lists the word.

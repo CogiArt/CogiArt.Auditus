@@ -80,6 +80,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   New column `owner_account.move_number` and table `owner_move_used` (their migration is still missing). While the mark is
   `move-running`, no passkey signs in and none is added or removed. The sign-in is handed over only with a release that opens sessions
   with an emergency link and while the other app confirms the connection; no release does the first yet, so no move begins.
+  `RELEASE` has the line `app-access 1`: while a token issued for another app or a connection paired by root is valid, the renewed
+  `auditus-install-release` does not switch to a release without it. An unknown `--` switch ends the process with exit code 2.
   With `own_door_mark = at-house` the reset ends every access and keeps the owner row; with every other value it refuses.
   Ending a session and every change of the access data now delete a waiting link code; connected apps stay.
   `auditus-reset-owner --confirm` takes the shared lock of `auditus-install-release`, `auditus-restore` and `auditus-backup`; copy
