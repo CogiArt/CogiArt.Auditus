@@ -744,3 +744,21 @@ The commit is the head of the library's branch `feat/app-switcher`, not yet on i
 - **A page that stays open loads a new version by itself.** It waits for what the page shows; Auditus says what else it holds (below).
 - **Not used:** the overview blocks, the server scripts and the changes of the library's own sessions.
 - **No migration.** No switch is turned on; `AutoInstallModels` stays off.
+
+### Adoption of the switcher between the apps (2026-12-25, pin 8c2d8700)
+
+- **Kind of the session.** `SessionService` tells the library the kind of the session (`setKind`), because Auditus reads its session
+  itself; without it the frame shows no other apps.
+- **Sessions the library is told about.** `ISignInAppSessions.CurrentSessionAsync` answers for every owner session, derived or own,
+  and for that of an emergency link always as restricted.
+- **New routes.** `GET api/app-link/sign-in/apps` is anonymous for the framework and checks the session itself (401 without one, 403 to
+  a restricted one). `GET api/app-link/sections/apps` takes a link token only and answers "not offered", and
+  `GET api/app-link/clients/apps` answers an empty list, because Auditus offers no sign-in to other apps.
+- **Owner list for unrestricted sessions.** `GET api/app-link/clients/apps` is for unrestricted sessions; Auditus applies its own
+  session rule to the route (`AuditusAppLinkSetup`).
+- **The name for the icon.** Auditus gives the other app the name `auditus` (the pairing code is bound to it); the role of an app is
+  looked up there without regard to case.
+- **What a page holds.** The running turn, a running card action and an open action card are held against loading the page again
+  (`AssistantTurnService`), and leaving for another app asks first while anything is held (`KC_HELD_ON_APP_SWITCH`, `app.config.ts`).
+- **Own profile page.** In a plain browser under the shared sign-in gear and picture lead to the house, and the switcher opens an app at
+  its start page or its settings; the profile page of Auditus is then reached by its address only.

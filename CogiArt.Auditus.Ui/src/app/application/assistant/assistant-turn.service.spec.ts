@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { provideHttpClient } from '@angular/common/http';
+import { KcPageHoldService } from '@cogiart/common/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
@@ -81,6 +82,25 @@ describe('AssistantTurnService', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('holds the page against loading again while a turn runs or an action card waits, and lets go afterwards', async () => {
+    const holds = TestBed.inject(KcPageHoldService);
+    expect(holds.held()).toBe(false);
+
+    const turn = service.send('Block them');
+    await fake.push({ kind: 'start' });
+    expect(holds.held()).toBe(true);
+
+    await fake.push({ kind: 'action-proposed', card: proposedCard('p-1') }, { kind: 'done' }, null);
+    await turn;
+    expect(service.running()).toBe(false);
+    expect(holds.held()).toBe(true);
+
+    service.reset();
+    expect(holds.held()).toBe(false);
+    service.actionBusy.set(true);
+    expect(holds.held()).toBe(true);
+  });
 
   describe('a turn', () => {
     it('adds the question, opens the overlay, grows one answer from the content events and ends on done', async () => {

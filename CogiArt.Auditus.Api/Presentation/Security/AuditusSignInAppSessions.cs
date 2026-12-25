@@ -15,7 +15,8 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// Auditus' own sessions for the shared sign-in of the library. A derived session is an owner session with the method
 /// <see cref="OwnerAuthMethod.House"/>, every other method makes an own one; the owner's stamp is the credential version. A proof of the
 /// owner given at the other app renews the freshness of an unrestricted session. The session of an emergency link is a restricted owner session with the
-/// method <see cref="OwnerAuthMethod.EmergencyLink"/>, neither derived nor own.
+/// method <see cref="OwnerAuthMethod.EmergencyLink"/>, neither derived nor own. The library is told the current session, derived or own, and that of an emergency link always as
+/// restricted; every unrestricted one is named the other apps of the shared sign-in.
 /// Calls without a request come from the library's background work, so their rows of the sign-in log name no device.
 /// </summary>
 /// <param name="owners">The owner row with the credential version and the mark of the own door</param>
@@ -74,7 +75,7 @@ public sealed class AuditusSignInAppSessions(
 
     public Task<SignInAppSession?> CurrentSessionAsync(HttpContext http, CancellationToken cancellationToken) =>
         Task.FromResult(OwnerSessionFeature.Of(http) is { } session
-            ? new SignInAppSession(session.Id, session.RecoveryRestricted)
+            ? new SignInAppSession(session.Id, session.RecoveryRestricted || session.AuthMethod == OwnerAuthMethod.EmergencyLink)
             : null);
 
     public Task<bool> ConfirmAtSourceAsync(Guid sessionId, DateTime confirmedUtc) =>

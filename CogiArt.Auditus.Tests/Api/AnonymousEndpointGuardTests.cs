@@ -15,7 +15,9 @@ namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
 /// Every endpoint needs the owner session unless it is on the short allow-list below. A new anonymous endpoint fails the first test;
-/// an endpoint that answers anything but 401 without a session fails the second. The factory runs with a UI build, so the UI fallback
+/// an endpoint that answers anything but 401 without a session fails the second. <c>api/app-link/sign-in/apps</c> is anonymous for the
+/// framework only: the route asks for the session itself and answers 401
+/// without one and 403 to a restricted one (<see cref="AppSwitcherRoutesApiTests"/>). The factory runs with a UI build, so the UI fallback
 /// (the only anonymous endpoint outside the session routes) and the protected <c>api/{**path}</c> fallback are part of the sweep. The
 /// MCP endpoint (exactly one, marked with <see cref="McpEndpointMetadata"/>) is not anonymous but needs its own token instead of
 /// the session and answers 404 while MCP is off, so the 401 sweep counts and skips it; <see cref="McpEndpointAuthTests"/> and
@@ -49,6 +51,7 @@ public partial class AnonymousEndpointGuardTests
         "POST api/app-link/sign-in/fresh/start",
         "POST api/app-link/sign-in/once",
         "GET api/app-link/sign-in/source",
+        "GET api/app-link/sign-in/apps",
         "GET health",
         "HEAD health",
         "GET {*path:nonfile}",

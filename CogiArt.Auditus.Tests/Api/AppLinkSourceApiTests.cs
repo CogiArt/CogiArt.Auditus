@@ -93,6 +93,22 @@ public class AppLinkSourceApiTests
     }
 
     [Test]
+    public async Task A_link_token_opens_the_section_of_the_other_apps_which_Auditus_does_not_offer()
+    {
+        var code = AppLinkCode.Parse(await CreateCodeAsync()).ShouldNotBeNull();
+        var linked = new AppLinkSourceClient(BareClients());
+        var grant = (await linked.ExchangeAsync(code, LinkedAppName, returnOrigin: null, thisMachineOnly: false, CancellationToken.None)).Grant.ShouldNotBeNull();
+
+        var fetched = await linked.FetchSectionAsync(
+            code.Address, grant.Token, grant.LinkId, grant.LinkKey, AppLinkProtocol.AppsSection, null, thisMachineOnly: false,
+            CancellationToken.None);
+
+        var answer = fetched.Answer.ShouldNotBeNull();
+        answer.State.ShouldBe(AppLinkAnswerStates.NotOffered);
+        answer.Content.ShouldBeNull();
+    }
+
+    [Test]
     public async Task An_old_sign_in_gets_no_code()
     {
         await ExecuteAsync("UPDATE owner_session SET authenticated_utc = created_utc - interval '1 day', created_utc = created_utc - interval '1 day'");

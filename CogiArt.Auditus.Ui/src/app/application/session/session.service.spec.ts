@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { kcSessionKind } from '@cogiart/common/core';
 import { SessionService } from './session.service';
 
 describe('SessionService', () => {
@@ -82,6 +83,17 @@ describe('SessionService', () => {
     session.refresh().subscribe();
     http.expectOne('/api/session').flush({ state: 'SetupRequired', passwordMinLength: 14, passwordMaxLength: 100, setupCodeRequired: true });
     expect(session.setupCodeSource()).toBeNull();
+  });
+
+  it.each([
+    [{}, 'Own'],
+    [{ signInAtHouse: true }, 'House'],
+    [{ signInAtHouse: true, signedInVia: 'EmergencyLink' }, 'EmergencyLink'],
+  ])('tells the library the kind of the session from %o', (answer, expected) => {
+    session.refresh().subscribe();
+    http.expectOne('/api/session').flush({ state: 'SignedIn', passwordMinLength: 14, passwordMaxLength: 100, ...answer });
+
+    expect(kcSessionKind()).toBe(expected);
   });
 
   it('treats a server error of the state request like an unreachable API', () => {

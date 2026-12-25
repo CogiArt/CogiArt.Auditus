@@ -19,7 +19,8 @@
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
-import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideCogiArtCommon } from '@cogiart/common/core';
+import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, KcPageHoldService, provideCogiArtCommon } from '@cogiart/common/core';
+import { KC_HELD_ON_APP_SWITCH } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import { kcReloadOnChunkError } from '@cogiart/common/reload';
 import { ThemeService } from '@cogiart/common/theme';
@@ -53,6 +54,12 @@ const speechSettingsOpener = (): (() => void) => {
   return () => opener.open();
 };
 
+/** Leaving for another app asks first while the page holds what loading it again would lose. */
+function heldOnAppSwitch(): () => boolean {
+  const holds = inject(KcPageHoldService);
+  return () => holds.held();
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler(kcReloadOnChunkError)),
@@ -69,6 +76,7 @@ export const appConfig: ApplicationConfig = {
     { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: AssistantTurnService, useFactory: assistantTurnServiceFactory },
+    { provide: KC_HELD_ON_APP_SWITCH, useFactory: heldOnAppSwitch },
     importProvidersFrom(
       TranslateModule.forRoot({
         loader: { provide: TranslateLoader, useFactory: createTranslateLoader },

@@ -304,22 +304,35 @@ public class SharedSignInSessionsApiTests
         await WithSessionsAsync(async sessions => (await sessions.OwnerComesFromHouseAsync(CancellationToken.None)).ShouldBe(expected));
     }
 
-    // The library checks this for derived sessions only; an own session opened with a recovery code must say it too.
+    // The library is told about every session, derived or own, and about that of an emergency link as a restricted one.
+    [TestCase(OwnerAuthMethod.Password, false, false)]
+    [TestCase(OwnerAuthMethod.Password, true, true)]
+    [TestCase(OwnerAuthMethod.House, false, false)]
+    [TestCase(OwnerAuthMethod.House, true, true)]
+    [TestCase(OwnerAuthMethod.EmergencyLink, true, true)]
+    [TestCase(OwnerAuthMethod.EmergencyLink, false, true)]
+    public async Task The_current_session_is_named_with_its_restriction(
+        OwnerAuthMethod method, bool recoveryRestricted, bool namedRestricted)
+    {
+        await using var context = TestDatabase.CreateContext();
+        var row = await context.OwnerSessions.AsNoTracking().SingleAsync();
+        var request = new DefaultHttpContext();
+        request.Features.Set(new OwnerSessionFeature(new ValidatedOwnerSession(
+            row.Id, row.AuthenticatedUtc, method, row.PasskeyVerifiedUtc, recoveryRestricted)));
+
+        await WithSessionsAsync(async sessions =>
+            (await sessions.CurrentSessionAsync(request, CancellationToken.None)).ShouldBe(new SignInAppSession(row.Id, namedRestricted)));
+    }
+
+    // An own session opened with a recovery code is never confirmed by the other app.
     [Test]
     public async Task An_own_session_restricted_to_the_recovery_way_is_never_confirmed_by_the_other_app()
     {
         await using var context = TestDatabase.CreateContext();
         await context.OwnerSessions.ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RecoveryRestricted, true));
         var row = await context.OwnerSessions.AsNoTracking().SingleAsync();
-        var request = new DefaultHttpContext();
-        request.Features.Set(new OwnerSessionFeature(new ValidatedOwnerSession(
-            row.Id, row.AuthenticatedUtc, row.AuthMethod, row.PasskeyVerifiedUtc, row.RecoveryRestricted)));
 
-        await WithSessionsAsync(async sessions =>
-        {
-            (await sessions.CurrentSessionAsync(request, CancellationToken.None)).ShouldBe(new SignInAppSession(row.Id, true));
-            (await sessions.ConfirmAtSourceAsync(row.Id, DateTime.UtcNow)).ShouldBeFalse();
-        });
+        await WithSessionsAsync(async sessions => (await sessions.ConfirmAtSourceAsync(row.Id, DateTime.UtcNow)).ShouldBeFalse());
     }
 
     private async Task WithSessionsAsync(Func<ISignInAppSessions, Task> action)

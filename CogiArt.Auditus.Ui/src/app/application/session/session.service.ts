@@ -19,8 +19,13 @@
  * @param passkeysEnabled - True when the API offers passkeys (internet mode only)
  * @param signInAtHouse - True once the sign-in was handed over to another app; the own password ways are closed then
  * @param derivedSession - True when this session came from a sign-in at another app
+ *
+ * Every answer also tells the CogiArt.Common library the kind of the session (KcSessionRestrictionService.setKind): Auditus reads
+ * its session itself, and without it the frame offers no other apps of the shared sign-in and library texts name the wrong reason.
  */
 import { inject, Injectable, signal } from '@angular/core';
+import { kcSessionKindOf } from '@cogiart/common/auth';
+import { KcSessionRestrictionService } from '@cogiart/common/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { SIGNED_IN_VIA_EMERGENCY_LINK } from '../../domain/constants/recovery-restriction.constants';
 import { ChangePasswordRequest } from '../../domain/models/session/change-password-request.interface';
@@ -55,6 +60,7 @@ export class SessionService {
   readonly signInAtHouse = signal(false);
   readonly derivedSession = signal(false);
   private readonly kind = inject(SessionKindStateService);
+  private readonly restriction = inject(KcSessionRestrictionService);
 
   refresh(): Observable<SessionState | null> {
     return this.api.getSession().pipe(
@@ -158,6 +164,7 @@ export class SessionService {
     this.derivedSession.set(info.derivedSession ?? false);
     this.kind.houseSession.set(info.derivedSession ?? false);
     this.kind.emergencyLinkSession.set(info.signedInVia === SIGNED_IN_VIA_EMERGENCY_LINK);
+    this.restriction.setKind(kcSessionKindOf(info));
     this.acceptProfilePicture(info);
   }
 }

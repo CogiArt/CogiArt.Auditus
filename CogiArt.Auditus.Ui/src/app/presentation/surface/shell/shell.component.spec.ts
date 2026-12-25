@@ -10,7 +10,7 @@ import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { KcAppFrameComponent, KcHouseNavService } from '@cogiart/common/frame';
 import { documentWithShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
-import { KcShellBridgeService } from '@cogiart/common/core';
+import { KcSessionKindValue, KcSessionRestrictionService, KcShellBridgeService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { By } from '@angular/platform-browser';
 import { LanguageService } from '@cogiart/common/language';
@@ -193,6 +193,28 @@ describe('ShellComponent', () => {
     expect(host.querySelector('kc-app-frame footer.kc-frame-footer')).not.toBeNull();
     expect(host.querySelector('.kc-bar-role-listen')).not.toBeNull();
     expect(host.querySelector('kc-app-frame')?.hasAttribute('role')).toBe(false);
+  });
+
+  it('shows the other apps of the shared sign-in in its head once the owner signs in at the house', async () => {
+    configure();
+    TestBed.inject(KcSessionRestrictionService).setKind(KcSessionKindValue.HOUSE);
+    const host = await open();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/app-link/sign-in/apps')
+      .flush({
+        apps: [
+          { name: 'Dictor', role: 'write', origin: 'https://dictor.example' },
+          { name: 'Ianus', role: 'house', origin: 'https://house.example' },
+        ],
+      });
+    shown?.detectChanges();
+
+    const signs = Array.from(host.querySelectorAll('header .kc-app-switcher-sign'));
+    expect(signs.map((sign) => sign.getAttribute('href'))).toEqual([null, 'https://dictor.example/', 'https://house.example/settings']);
+    expect(signs[0].getAttribute('aria-label')).toContain('Auditus');
+    expect(host.querySelector('#kc-frame-nav-settings')?.getAttribute('href')).toBe('https://house.example/settings');
+    expect(host.querySelector('#kc-frame-nav-profile')?.getAttribute('href')).toBe('https://house.example/profile');
   });
 
   it('starts reading the open notifications once, for the bell in the header', async () => {

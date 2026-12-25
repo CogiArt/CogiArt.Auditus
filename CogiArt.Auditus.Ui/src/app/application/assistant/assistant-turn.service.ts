@@ -17,6 +17,7 @@
  * that asks for help where a setup playbook ends, marked as setup help (it carries no card to confirm); text that another app's bar
  * handed over is sent with mayConfirm false, so it never confirms a card either; it answers false while
  * another turn runs. askNotificationHelp sends the fixed question of the notification card.
+ * While a turn or a card action runs, or a card is open, the page is held against loading a new version by itself (KcPageHoldService).
  * @param barAvailable - A turn can be asked: always here, in a mirror only while the input bar is shown
  * @param speechFailureKey - In a mirror: why the last spoken reply of the input bar failed; null here
  * @param messages - The lines of the thread, oldest first
@@ -53,6 +54,7 @@ import { DataAssistantHistoryService } from '../../infrastructure/api/data-assis
 import { DataAssistantStreamService } from '../../infrastructure/api/data-assistant-stream.service';
 import { CLOCK } from '../polling/clock.token';
 import { LanguageService } from '@cogiart/common/language';
+import { KcPageHoldService } from '@cogiart/common/core';
 import { SessionExpiryService } from '../session/session-expiry.service';
 import { statusOf } from '../shared/http-status.helper';
 
@@ -101,6 +103,10 @@ export class AssistantTurnService {
   private localCounter = 0;
   private loading: Subscription | null = null;
   private clearingRequest: Subscription | null = null;
+
+  constructor() {
+    inject(KcPageHoldService).hold(() => this.running() || this.actionBusy() || this.openCard() !== null);
+  }
 
   async send(text: string, setupHelp = false, mayConfirm = true): Promise<boolean> {
     const message = text.trim();

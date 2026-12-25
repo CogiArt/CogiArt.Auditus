@@ -11,6 +11,7 @@ using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Infrastructure.Llm;
 using CogiArt.Auditus.Api.Presentation.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
@@ -56,6 +57,16 @@ public static class AuditusAppLinkSetup
         return names.Length == 0 ? [DeploymentDefaults.AnyHost] : names;
     }
 
+    // This list is for unrestricted sessions; Auditus applies its own session rule to the route.
+    private static void CloseListOfAppsToRestrictedSessions(EndpointBuilder builder)
+    {
+        if (builder is RouteEndpointBuilder route
+            && string.Equals(route.RoutePattern.RawText?.TrimStart('/'), AppLinkRoutes.ClientApps, StringComparison.Ordinal))
+        {
+            builder.Metadata.Add(new AuthorizeAttribute(UnrestrictedSessionRequirement.SessionPolicyName));
+        }
+    }
+
     /// <param name="endpoints">The application's route builder</param>
     public static IEndpointRouteBuilder MapAuditusAppLink(this IEndpointRouteBuilder endpoints)
     {
@@ -81,6 +92,7 @@ public static class AuditusAppLinkSetup
     private static void Configure(RouteHandlerBuilder endpoint, KcEndpointKind kind)
     {
         KcEndpointKindPolicies.Apply(endpoint, kind);
+        endpoint.Add(CloseListOfAppsToRestrictedSessions);
         if (kind == KcEndpointKind.SecretWrite)
         {
             endpoint.AddEndpointFilter<LinkCodeSessionRecheckFilter>();
