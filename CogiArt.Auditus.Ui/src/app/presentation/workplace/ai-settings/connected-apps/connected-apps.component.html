@@ -1,4 +1,7 @@
 <kc-app-link-clients-card (click)="noteCodeRequest($event)" />
+@if (atHouse()) {
+  <p class="text-body-secondary">{{ 'ai-settings.connected-apps.at-house' | translate }}</p>
+}
 @if (codeAsked() && settings()?.securityAlertsReach === false) {
   <p class="alert alert-warning" role="status">
     {{ 'ai-settings.connected-apps.no-alert-recipient' | translate }}

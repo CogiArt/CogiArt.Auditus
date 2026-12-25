@@ -61,6 +61,7 @@
   "ai-settings.briefing.switch-hint": "Activé, l'IA écrit une courte phrase pour l'aperçu en synthétisant chaque nouvelle note. Désactivé, l'aperçu montre le titre de la note. Le changement est enregistré aussitôt et vaut dès la prochaine note synthétisée.",
   "ai-settings.briefing.switch-hint-title": "Ce que fait le commutateur",
   "ai-settings.briefing.title": "Aperçu",
+  "ai-settings.connected-apps.at-house": "Les nouveaux codes de liaison se créent dans l’application par laquelle vous vous connectez.",
   "ai-settings.connected-apps.no-alert-recipient": "Aucune alerte de sécurité ne vous parvient : vous ne saurez pas qu'une application s'est connectée.",
   "ai-settings.connected-apps.set-up-notifications": "Configurer les notifications",
   "ai-settings.general.budget": "Limite journalière (tokens)",

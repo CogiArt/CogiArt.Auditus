@@ -61,6 +61,7 @@
   "ai-settings.briefing.switch-hint": "Eingeschaltet schreibt die KI beim Verdichten jeder neuen Notiz einen kurzen Satz für den Überblick. Ausgeschaltet zeigt der Überblick den Titel der Notiz. Das Umschalten wird sofort gespeichert und gilt ab der nächsten verdichteten Notiz.",
   "ai-settings.briefing.switch-hint-title": "Was der Schalter tut",
   "ai-settings.briefing.title": "Überblick",
+  "ai-settings.connected-apps.at-house": "Neue Verknüpfungscodes erstellst du in der App, über die du dich anmeldest.",
   "ai-settings.connected-apps.no-alert-recipient": "Für Sicherheitsmeldungen gibt es keinen Empfänger. Du erfährst also nicht, wenn sich eine App verbindet.",
   "ai-settings.connected-apps.set-up-notifications": "Benachrichtigungen einrichten",
   "ai-settings.general.budget": "Tageslimit (Tokens)",

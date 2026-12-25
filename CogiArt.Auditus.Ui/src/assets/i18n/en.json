@@ -61,6 +61,7 @@
   "ai-settings.briefing.switch-hint": "Switched on, the AI writes one short sentence for the overview while it distills each new note. Switched off, the overview shows the title of the note. The switch is stored at once and counts from the next distilled note on.",
   "ai-settings.briefing.switch-hint-title": "What the switch does",
   "ai-settings.briefing.title": "Overview",
+  "ai-settings.connected-apps.at-house": "New link codes are created in the app that handles your sign-in.",
   "ai-settings.connected-apps.no-alert-recipient": "No security alert reaches you, so you will not learn that an app connected.",
   "ai-settings.connected-apps.set-up-notifications": "Set up notifications",
   "ai-settings.general.budget": "Daily limit (tokens)",

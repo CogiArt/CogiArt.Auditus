@@ -61,6 +61,7 @@
   "ai-settings.briefing.switch-hint": "Se attivo, l’IA scrive una breve frase per la panoramica mentre sintetizza ogni nuova nota. Se disattivo, la panoramica mostra il titolo della nota. La modifica viene salvata subito e vale dalla prossima nota sintetizzata.",
   "ai-settings.briefing.switch-hint-title": "Che cosa fa l’interruttore",
   "ai-settings.briefing.title": "Panoramica",
+  "ai-settings.connected-apps.at-house": "I nuovi codici di collegamento si creano nell’app con cui accedi.",
   "ai-settings.connected-apps.no-alert-recipient": "Nessun avviso di sicurezza ti raggiunge: non saprai che un'app si è collegata.",
   "ai-settings.connected-apps.set-up-notifications": "Configura le notifiche",
   "ai-settings.general.budget": "Limite giornaliero (token)",
