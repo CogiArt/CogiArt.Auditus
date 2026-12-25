@@ -583,8 +583,8 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
 - While a restore is not finished (`/etc/auditus/restore-pending`) or another server script holds the lock `/run/kc/auditus.lock`
   (`auditus-backup`, `auditus-install-release`, `auditus-restore`), `auditus-backup` fails and neither writes nor removes a backup.
 - Always restore a backup with `auditus-restore`, never by hand or only as an image.
-- Restore by hand (on the server, as root, with the private key brought from the password manager into `/root/identity.txt`). Prefer
-  `auditus-restore` below; these are its steps. Nothing is overwritten: the backup goes into a new database and a new key ring folder,
+- The steps `auditus-restore` runs (below), to understand and check it (on the server, as root, with the private key brought from the
+  password manager into `/root/identity.txt`). Nothing is overwritten: the backup goes into a new database and a new key ring folder,
   which then take the place of the present ones.
   ```
   cd /root
@@ -656,7 +656,7 @@ While the marker exists `auditus-api.service` does not start (`ConditionPathExis
 the same backup. When such a second run fails too, the marker stays and the API stays stopped, because what was there before that run
 may be a restored state whose sign-ins were not ended. **When the swap back fails**, the unit does not stop or the state cannot be read, the marker stays as well. The way out by hand,
 if no backup restores: take the state from before the first run (the oldest `auditus_before_<time>` of these runs and its
-`keyring.before-<time>`), rename and move them back to `auditus` and `keyring` (the statements of "Restore by hand" in the other
+`keyring.before-<time>`), rename and move them back to `auditus` and `keyring` (the statements of the restore steps above, in the other
 direction), run the `--after-restore --confirm` command shown there, remove the marker, start `auditus-api`.
 
 When the installed release lists `pairing` in `RELEASE_COMMANDS` of its `deploy/app.conf`, the script then runs `--forget-same-server` in
