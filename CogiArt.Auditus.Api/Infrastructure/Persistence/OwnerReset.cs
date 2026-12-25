@@ -82,13 +82,7 @@ public sealed class OwnerReset(AuditusDbContext context)
                 cancellationToken);
         }
 
-        await context.Database.ExecuteSqlAsync(
-            $"""
-            WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference)
-            INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc)
-            SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, {occurredUtc} FROM ended
-            """,
-            cancellationToken);
+        await context.SignOffDerivedSessionsAsync(occurredUtc, cancellationToken);
         await context.EndEmergencyLinksAsync(occurredUtc, cancellationToken);
         await context.Database.ExecuteSqlAsync($"DELETE FROM app_link_client WHERE state = 'Waiting'", cancellationToken);
         await context.ChannelVaults

@@ -2,7 +2,8 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Restore of the Auditus server (docs/deployment.md, "Backups and restore"), installed as /usr/local/sbin/auditus-restore. Nothing is
-# overwritten. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock) from the start to its end. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
+# overwritten. It holds the lock of the Auditus server scripts (/run/kc/auditus.lock) from the start to its end
+# and first stops commands of Auditus that an interrupted script left behind. While the API keeps running, the dump goes into a NEW database and the key ring of the same backup into a new folder.
 # Then the present state is backed up (auditus-backup), /etc/auditus/restore-pending is written to disk, the API stops and both take the place of the present ones, which are kept
 # (auditus_before_<time>, keyring.before-<time>). The installed release then says whether it can use that key ring and runs its
 # command "--after-restore --confirm", which ends every sign-in, token of an AI tool, connected app and browser extension device the
@@ -49,6 +50,10 @@ take_server_lock() {
 }
 
 take_server_lock
+
+# A command that an interrupted script left behind must not work on the database beside a restore.
+systemctl stop "kc-command-auditus-*.service" \
+  || { echo "A command of Auditus could not be stopped; nothing was changed. See: systemctl list-units --all 'kc-command-auditus-*'" >&2; exit 1; }
 
 command_ended() {
   local state

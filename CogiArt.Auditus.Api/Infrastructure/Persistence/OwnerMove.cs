@@ -1,11 +1,13 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Common.Api.Mcp;
 using Microsoft.EntityFrameworkCore;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -14,7 +16,9 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// Moves the sign-in to another app and back, each step in one transaction that first locks the owner row and then reads it again, so a
 /// password change or a sign-in on its way either commits before or sees the new state and writes nothing. A used number is kept in
 /// <c>owner_move_used</c>, outside the owner row. Without an owner row there is nothing to lock: then the lock of the server scripts and
-/// the primary key of that table keep two runs apart.
+/// the primary key of that table keep two runs apart. The other app is asked before the transaction, so no answer is awaited under the
+/// lock. Taking the sign-in back locks the MCP token table before the owner row, like <see cref="OwnerReset"/>, because removing the owner
+/// removes the tokens.
 /// </summary>
 /// <param name="context">The database of the installation</param>
 public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
@@ -35,8 +39,10 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
     public Task<bool> IsUsedAsync(Guid number, CancellationToken cancellationToken) =>
         context.OwnerMovesUsed.AnyAsync(used => used.Number == number, cancellationToken);
 
-    public async Task<OwnerMoveBeginning> BeginAsync(OwnerMoveConditions conditions, DateTime nowUtc, CancellationToken cancellationToken)
+    public async Task<OwnerMoveBeginning> BeginAsync(
+        OwnerMoveConditions conditions, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken)
     {
+        var readiness = await check.CheckAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var owner = await LockOwnerAsync(cancellationToken);
         if (owner is not null && OwnDoor.IsMoving(owner))
@@ -44,7 +50,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             return new OwnerMoveBeginning(owner.MoveNumber, null);
         }
 
-        if (await FindRefusalAsync(owner, conditions, nowUtc, cancellationToken) is { } refusal)
+        if (await FindRefusalAsync(owner, conditions, readiness, nowUtc, cancellationToken) is { } refusal)
         {
             return new OwnerMoveBeginning(null, refusal);
         }
@@ -79,12 +85,23 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         return new RunningOwnerMove(number, owner, codes);
     }
 
-    public Task<bool> CommitAsync(Guid number, MoveMarker marker, DateTime nowUtc, CancellationToken cancellationToken) =>
-        HandOverAsync(number, owner => OwnDoor.IsMoving(owner) && owner.MoveNumber == number && marker.Number == number, nowUtc, cancellationToken);
+    public async Task<OwnerMoveHandOver> CommitAsync(
+        Guid number, MoveMarker marker, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken) =>
+        await HandOverAsync(
+            number,
+            owner => OwnDoor.IsMoving(owner) && owner.MoveNumber == number && marker.Number == number,
+            await check.CheckAsync(cancellationToken),
+            nowUtc,
+            cancellationToken);
 
-    public Task<bool> CatchUpAsync(Guid number, DateTime nowUtc, CancellationToken cancellationToken) =>
+    public Task<OwnerMoveHandOver> CatchUpAsync(
+        Guid number, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken) =>
         HandOverAsync(
-            number, owner => OwnDoor.IsOpen(owner) || (OwnDoor.IsMoving(owner) && owner.MoveNumber == number), nowUtc, cancellationToken);
+            number,
+            owner => OwnDoor.IsOpen(owner) || (OwnDoor.IsMoving(owner) && owner.MoveNumber == number),
+            check.AcceptsEmergencyLink ? SignInHandOverReadiness.Ready : SignInHandOverReadiness.NoEmergencyLink,
+            nowUtc,
+            cancellationToken);
 
     public async Task<bool> AbortAsync(Guid number, bool markerPresent, DateTime nowUtc, CancellationToken cancellationToken)
     {
@@ -126,6 +143,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync(McpTables.LockSql, cancellationToken);
         var owner = await LockOwnerAsync(cancellationToken);
         if (owner is null || OwnDoor.IsOpen(owner))
         {
@@ -150,6 +168,8 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             await UseUpAsync(number, OwnerMoveEnd.MovedBack, nowUtc, cancellationToken);
         }
 
+        await context.SignOffDerivedSessionsAsync(nowUtc, cancellationToken);
+        await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);
         await context.OwnerAccounts.ExecuteDeleteAsync(cancellationToken);
         await context.AuthThrottles.ExecuteDeleteAsync(cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
@@ -167,24 +187,35 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         return OwnerMoveBack.Done;
     }
 
-    private async Task<bool> HandOverAsync(
-        Guid number, Func<OwnerAccount, bool> isReady, DateTime nowUtc, CancellationToken cancellationToken)
+    private async Task<OwnerMoveHandOver> HandOverAsync(
+        Guid number,
+        Func<OwnerAccount, bool> isThisMove,
+        SignInHandOverReadiness readiness,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var owner = await LockOwnerAsync(cancellationToken);
         if (owner is null)
         {
-            return false;
+            return OwnerMoveHandOver.NotThisMove;
         }
 
         if (owner.OwnDoorMark == OwnDoorMarks.AtHouse && owner.MoveNumber == number)
         {
-            return true;
+            return OwnerMoveHandOver.Done;
         }
 
-        if (!isReady(owner) || await IsUsedAsync(number, cancellationToken))
+        if (!isThisMove(owner) || await IsUsedAsync(number, cancellationToken))
         {
-            return false;
+            return OwnerMoveHandOver.NotThisMove;
+        }
+
+        if (readiness != SignInHandOverReadiness.Ready)
+        {
+            return readiness == SignInHandOverReadiness.NoEmergencyLink
+                ? OwnerMoveHandOver.NoEmergencyLink
+                : OwnerMoveHandOver.HouseNotConfirmed;
         }
 
         await context.OwnerAccounts.ExecuteUpdateAsync(
@@ -203,11 +234,15 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, nowUtc), cancellationToken);
         await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return OwnerMoveHandOver.Done;
     }
 
     private async Task<OwnerMoveRefusal?> FindRefusalAsync(
-        OwnerAccount? owner, OwnerMoveConditions conditions, DateTime nowUtc, CancellationToken cancellationToken)
+        OwnerAccount? owner,
+        OwnerMoveConditions conditions,
+        SignInHandOverReadiness readiness,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
         if (owner is null)
         {
@@ -244,7 +279,12 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
             return OwnerMoveRefusal.AuthenticatorMissing;
         }
 
-        return conditions.ConnectionStands ? null : OwnerMoveRefusal.NotConnected;
+        return readiness switch
+        {
+            SignInHandOverReadiness.Ready => null,
+            SignInHandOverReadiness.NoEmergencyLink => OwnerMoveRefusal.NoEmergencyLink,
+            _ => OwnerMoveRefusal.NotConnected,
+        };
     }
 
     private async Task<OwnerAccount?> LockOwnerAsync(CancellationToken cancellationToken)

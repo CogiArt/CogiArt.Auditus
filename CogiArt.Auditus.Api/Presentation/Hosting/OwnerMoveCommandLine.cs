@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// The commands that move the sign-in to another app and back (<see cref="IOwnerMove"/>), called on a Linux server by
 /// <c>deploy/auditus-owner</c>. Standard output carries only the words a script reads, after the change is stored; refusals and failures go
 /// to standard error, and a failure names only its type. Nothing is logged. The export writes the message only into a pipe and checks that
-/// before it reads any setting. No command migrates, listens on a port or starts a background service. Any argument that starts with
+/// before it reads any setting. Only the beginning, the commit and the question to the other app load the connection and the key ring,
+/// so an abort and the way back work with a damaged key ring too. No command migrates, listens on a port or starts a background service. Any argument that starts with
 /// <see cref="SwitchPrefix"/> counts as a request, so a mistyped command never starts the web server. After the command only settings of
 /// the form <c>--name=value</c> are accepted.
 /// </summary>
@@ -61,6 +63,12 @@ public static class OwnerMoveCommandLine
     private const string NoMoveRunningMessage = "No move of the sign-in is running; nothing was written.";
     private const string SecretClosedMessage = "The authenticator secret cannot be opened with the key ring of this installation; nothing was written.";
     private const string LimitMessage = "The stored sign-in data breaks a limit of the message; nothing was written.";
+    private const string NoEmergencyLinkReason =
+        "Refused: this release opens no session with an emergency link, so the owner could be locked out while the other app does not answer.";
+
+    private const string NotConfirmedReason =
+        "Refused: the app that is to handle the sign-in is not connected on this server or did not confirm the connection just now.";
+
     private const string CommitRefusedMessage =
         "Refused: no move with this number is running, or the marker file is missing or names another number. Nothing was changed.";
 
@@ -119,7 +127,8 @@ public static class OwnerMoveCommandLine
 
         try
         {
-            await using var app = BuildHost(settings, withKeyRing: command == ExportSwitch);
+            var asksHouse = command is BeginSwitch or CommitSwitch || option == AskHouseSwitch;
+            await using var app = BuildHost(settings, withKeyRing: asksHouse || command == ExportSwitch, asksHouse);
             await using var scope = app.Services.CreateAsyncScope();
             var services = scope.ServiceProvider;
             var database = services.GetRequiredService<AuditusDbContext>().Database;
@@ -200,10 +209,9 @@ public static class OwnerMoveCommandLine
     {
         var configuration = services.GetRequiredService<IConfiguration>();
         var deployment = configuration.GetSection(DeploymentOptions.SectionName).Get<DeploymentOptions>() ?? new DeploymentOptions();
-        var connection = await services.GetRequiredService<IHouseConnection>().AskAsync(CancellationToken.None);
-        var conditions = new OwnerMoveConditions(
-            AuthenticatorRequired: deployment.IsInternet, ConnectionStands: connection.Stands, MarkerPresent: IsMarkerPresent(surroundings));
-        var beginning = await services.GetRequiredService<IOwnerMove>().BeginAsync(conditions, Now(services), CancellationToken.None);
+        var conditions = new OwnerMoveConditions(AuthenticatorRequired: deployment.IsInternet, MarkerPresent: IsMarkerPresent(surroundings));
+        var beginning = await services.GetRequiredService<IOwnerMove>().BeginAsync(
+            conditions, services.GetRequiredService<SignInHandOverCheck>(), Now(services), CancellationToken.None);
         return beginning.Number is { } number
             ? await EndAsync(surroundings.Output, NumberWord + MoveNumber.Text(number), SucceededExitCode)
             : await EndAsync(surroundings.Error, RefusalText(beginning.Refusal), RefusedExitCode);
@@ -217,7 +225,8 @@ public static class OwnerMoveCommandLine
         OwnerMoveRefusal.PasskeyWaiting => "Refused: a new passkey is still in its waiting time; wait or remove it first.",
         OwnerMoveRefusal.RecoverySessionActive => "Refused: a session signed in with a recovery code is still open; finish the recovery or sign out first.",
         OwnerMoveRefusal.AuthenticatorMissing => "Refused: no authenticator app is set up; set one up in the settings first.",
-        OwnerMoveRefusal.NotConnected => "Refused: there is no working connection to the app that is to handle the sign-in.",
+        OwnerMoveRefusal.NoEmergencyLink => NoEmergencyLinkReason,
+        OwnerMoveRefusal.NotConnected => NotConfirmedReason,
         OwnerMoveRefusal.MarkerPresent => "Refused: the marker file of an earlier move still exists.",
         _ => "Refused.",
     };
@@ -254,9 +263,22 @@ public static class OwnerMoveCommandLine
     private static async Task<int> CommitAsync(IServiceProvider services, Guid number, OwnerMoveSurroundings surroundings)
     {
         var marker = MoveMarkerReader.Read(surroundings.MarkerPath);
-        return await services.GetRequiredService<IOwnerMove>().CommitAsync(number, marker, Now(services), CancellationToken.None)
-            ? await EndAsync(surroundings.Output, CommitDone, SucceededExitCode)
-            : await EndAsync(surroundings.Error, CommitRefusedMessage, RefusedExitCode);
+        var outcome = await services.GetRequiredService<IOwnerMove>().CommitAsync(
+            number, marker, services.GetRequiredService<SignInHandOverCheck>(), Now(services), CancellationToken.None);
+        return outcome switch
+        {
+            OwnerMoveHandOver.Done => await EndAsync(surroundings.Output, CommitDone, SucceededExitCode),
+            OwnerMoveHandOver.NoEmergencyLink => await EndAsync(surroundings.Error, StillRunning(NoEmergencyLinkReason, number), RefusedExitCode),
+            OwnerMoveHandOver.HouseNotConfirmed => await EndAsync(surroundings.Error, StillRunning(NotConfirmedReason, number), RefusedExitCode),
+            _ => await EndAsync(surroundings.Error, CommitRefusedMessage, RefusedExitCode),
+        };
+    }
+
+    private static string StillRunning(string reason, Guid number)
+    {
+        var text = MoveNumber.Text(number);
+        return $"{reason} Nothing was changed and the move still runs. Either remove the cause and run auditus-owner {CommitSwitch} {text} again, "
+            + $"or end the move: delete {SignInAtHouseMarker.FilePath}, then run auditus-owner {AbortSwitch} {text}.";
     }
 
     private static async Task<int> AbortAsync(IServiceProvider services, Guid number, OwnerMoveSurroundings surroundings) =>
@@ -296,7 +318,7 @@ public static class OwnerMoveCommandLine
         return exitCode;
     }
 
-    private static WebApplication BuildHost(string[] settings, bool withKeyRing)
+    private static WebApplication BuildHost(string[] settings, bool withKeyRing, bool asksHouse)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = settings });
         builder.Configuration.AddAuditusSecretFiles();
@@ -304,7 +326,6 @@ public static class OwnerMoveCommandLine
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddAuditusDatabase(builder.Configuration);
         builder.Services.AddScoped<IOwnerMove, OwnerMove>();
-        builder.Services.AddSingleton<IHouseConnection, NoHouseConnection>();
         if (withKeyRing)
         {
             builder.Services.AddAuditusDataProtection(builder.Configuration);
@@ -312,6 +333,24 @@ public static class OwnerMoveCommandLine
             builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         }
 
+        if (asksHouse)
+        {
+            AddHouseQuestion(builder);
+        }
+
         return builder.Build();
+    }
+
+    // The library registers more than this command registers the needs of, so only what is asked for is resolved, nothing is validated ahead.
+    private static void AddHouseQuestion(WebApplicationBuilder builder)
+    {
+        builder.Host.UseDefaultServiceProvider(options => options.ValidateOnBuild = false);
+        builder.Services.AddScoped<IOwnerAccountRepository, OwnerAccountRepository>();
+        builder.Services.AddScoped<IOwnerSessionRepository, OwnerSessionRepository>();
+        builder.Services.AddScoped<ISignInEventRepository, SignInEventRepository>();
+        builder.Services.AddScoped<SignInEventRecorder>();
+        builder.Services.AddScoped<DerivedOwnerSessionIssuer>();
+        builder.Services.AddScoped<IHouseConnection, HouseConnection>();
+        builder.Services.AddAuditusCogiArtCommon(builder.Configuration, builder.Environment.IsDevelopment());
     }
 }

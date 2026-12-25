@@ -123,6 +123,7 @@ builder.Services.AddScoped<IOwnerSecondFactorRepository, OwnerSecondFactorReposi
 builder.Services.AddScoped<IOwnerMove, OwnerMove>();
 builder.Services.AddScoped(provider => new SignInAtHouseStartCheck(
     provider.GetRequiredService<IOwnerMove>(),
+    provider.GetRequiredService<SignInHandOverCheck>(),
     provider.GetRequiredService<TimeProvider>(),
     provider.GetRequiredService<ILogger<SignInAtHouseStartCheck>>(),
     MoveMarkerReader.PathOfThisPlatform()));

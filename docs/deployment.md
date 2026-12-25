@@ -151,11 +151,12 @@ restarts `auditus-stt` and `auditus-api` and checks both (Stt on 127.0.0.1, the 
 
 **One server script at a time.** `auditus-install-release`, `auditus-restore`, `auditus-backup` and
 `auditus-reset-owner --confirm` take the lock `/run/kc/auditus.lock` before their first change. While one of them runs, another one
-refuses at once and changes nothing, also the nightly backup, which then fails and writes nothing. A script that calls another one
+refuses at once and changes nothing, also the nightly backup, which then fails and writes nothing. After the lock
+`auditus-install-release` and `auditus-restore` first stop commands an interrupted script left behind. A script that calls another one
 passes the lock on (the backup before a deployment or a restore). The lock ends with the process; the file stays and is never
 removed. All four are copies in `/usr/local/sbin`, which a delivery does not renew: renew them in the order at the top of this section.
 `auditus-owner --move-begin`, `--move-commit` and `--move-abort` take no lock: the script that moves the sign-in calls them and holds
-it. Call them by hand only when no installation is running, because an installation stops them.
+it. Call them by hand only when no installation or restore is running, because both stop them.
 
 **A stopped command is a failure.** systemd counts a command ended by a signal as finished. `auditus-install-release` and
 `auditus-reset-owner` therefore run the program behind `/usr/local/lib/auditus/run-command.sh`, in a unit of `Type=oneshot`.

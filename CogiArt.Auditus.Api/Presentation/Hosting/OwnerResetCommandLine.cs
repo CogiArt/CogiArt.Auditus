@@ -2,6 +2,8 @@
 
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Security;
@@ -18,7 +20,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// It runs only when the first argument is exactly <see cref="ResetSwitch"/>; it reads the same configuration as the API (so the same
 /// database), but never migrates, starts a background service or listens on a port. Access to the server is the proof of ownership.
 /// While another app handles the sign-in (<see cref="OwnerReset.IsSignInAtHouseAsync"/>) it ends the accesses, paired browser extensions among them, and keeps the owner row;
-/// with any other mark it says so and changes nothing (a confirmed run ends with the failure code).
+/// with any other mark it says so and changes nothing (a confirmed run ends with the failure code). So it does beside a marker file
+/// (<see cref="MoveMarkerReader"/>) with an empty mark: the next start would hand the sign-in over or refuse, so a new setup would be lost.
 /// It first names the database and its host (never a password); nothing it prints names a password or a code. A confirmed reset first
 /// deletes the setup code file (<see cref="SetupCodeFile.TryDelete"/>), so the next start makes a new code (internet mode, or the local mode of the Windows installation) and an older
 /// setup link stops working; when the file cannot be deleted nothing is reset (fail-closed). It names that file.
@@ -37,6 +40,9 @@ public static class OwnerResetCommandLine
 
     public const string SignInElsewhereNotice =
         "Sign-in for this installation is handled by another app or is being moved to it, so it cannot be reset here. Nothing was changed.";
+
+    public const string MarkerNotice =
+        "The marker file " + SignInAtHouseMarker.FilePath + " says that another app handles the sign-in, but the database does not. Nothing was changed. Take the sign-in back first: auditus-owner --move-back --confirm. It removes the owner and that file.";
 
     public const string AccessEndedNotice =
         "Password and authenticator are not reset here: the app that handles the sign-in resets them.";
@@ -66,9 +72,14 @@ public static class OwnerResetCommandLine
 
     /// <param name="args">The command line arguments, the reset switch first</param>
     /// <returns>The exit code of the process</returns>
-    public static async Task<int> RunAsync(string[] args)
+    public static Task<int> RunAsync(string[] args) => RunAsync(args, MoveMarkerReader.PathOfThisPlatform());
+
+    /// <param name="args">The command line arguments, the reset switch first</param>
+    /// <param name="markerPath">The marker file; null where this platform has none</param>
+    /// <returns>The exit code of the process</returns>
+    public static async Task<int> RunAsync(string[] args, string? markerPath)
     {
-        var exitCode = await ResetAsync(args);
+        var exitCode = await ResetAsync(args, markerPath);
         if (exitCode == SucceededExitCode && IsConfirmed(args))
         {
             Console.WriteLine(DoneLine);
@@ -77,7 +88,7 @@ public static class OwnerResetCommandLine
         return exitCode;
     }
 
-    private static async Task<int> ResetAsync(string[] args)
+    private static async Task<int> ResetAsync(string[] args, string? markerPath)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ConfigurationArguments(args) });
         builder.Configuration.AddAuditusSecretFiles();
@@ -92,10 +103,15 @@ public static class OwnerResetCommandLine
             var reset = scope.ServiceProvider.GetRequiredService<OwnerReset>();
             if (await reset.IsRefusedAsync(CancellationToken.None))
             {
-                return Refuse(IsConfirmed(args));
+                return Refuse(SignInElsewhereNotice, IsConfirmed(args));
             }
 
             var atHouse = await reset.IsSignInAtHouseAsync(CancellationToken.None);
+            if (!atHouse && MoveMarkerReader.Read(markerPath).State != MoveMarkerState.Absent)
+            {
+                return Refuse(MarkerNotice, IsConfirmed(args));
+            }
+
             if (!IsConfirmed(args) && atHouse)
             {
                 Console.WriteLine($"An owner exists and another app handles the sign-in. Run again with {ConfirmSwitch} to end every session, passkey, MCP token, announced change, app connection and paired browser extension, and to lift every lock; add {ClearRecipientSwitch} after it to remove the notification recipient (bot and chat) as well.");
@@ -124,7 +140,7 @@ public static class OwnerResetCommandLine
             var outcome = await reset.ResetAsync(TimeProvider.System.GetUtcNow().UtcDateTime, clearRecipient, CancellationToken.None);
             if (outcome == OwnerResetOutcome.Refused)
             {
-                return Refuse(confirmed: true);
+                return Refuse(SignInElsewhereNotice, confirmed: true);
             }
 
             var kept = outcome == OwnerResetOutcome.AccessEnded;
@@ -154,9 +170,9 @@ public static class OwnerResetCommandLine
         }
     }
 
-    private static int Refuse(bool confirmed)
+    private static int Refuse(string notice, bool confirmed)
     {
-        (confirmed ? Console.Error : Console.Out).WriteLine(SignInElsewhereNotice);
+        (confirmed ? Console.Error : Console.Out).WriteLine(notice);
         return confirmed ? FailedExitCode : SucceededExitCode;
     }
 

@@ -12,7 +12,7 @@
 # opened, 7 refused, 8 the database is older than the release.
 #
 # --move-begin, --move-commit and --move-abort take no lock: the script that moves the sign-in calls them and holds it. By hand only
-# when no installation is running, because an installation stops them.
+# when no installation or restore is running, because both stop them.
 #
 # --move-back is for a person at a terminal, never for a script. With --confirm it holds the lock of the Auditus server scripts and
 # deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
@@ -59,6 +59,7 @@ take_server_lock() {
 }
 
 # The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
+# Urls is the listener of auditus-api.service: the program tells the kind of installation by it, but opens no listener.
 readonly command_unit="kc-command-auditus-$$-$RANDOM.service"
 command=(systemd-run --quiet --wait --pipe --collect
   --unit="$command_unit"
@@ -71,6 +72,7 @@ command=(systemd-run --quiet --wait --pipe --collect
   --property=WorkingDirectory="$current/api"
   --setenv=ASPNETCORE_ENVIRONMENT=Production
   --setenv=HOME=/var/lib/auditus
+  --setenv=Urls=http://unix:/run/auditus/api.sock
   --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1)
 program=(/bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
 

@@ -54,16 +54,24 @@ a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends th
 
 **Handing the sign-in over.** The mark `at-house` may be written only after `SignInHandOverCheck` answered `Ready`: this release opens a
 session with an emergency link, the other app is connected on this server, and it confirms the connection at that moment. No release
-opens such a session yet, so the check refuses today.
+opens such a session yet, so the check refuses today. `auditus-owner --move-begin` and `--move-commit` ask it before they change anything
+(exit code 7). A refused commit leaves `move-running`: remove the cause and repeat it, or delete the marker file and run
+`auditus-owner --move-abort <number>`. Beginning and handing over raise `credential_version` and end sessions in one transaction (the
+beginning every one no passkey signed in, the hand-over all); MCP tokens, paired browser extensions, connected apps and emergency links
+stay. `--move-back --confirm` removes the owner with its MCP tokens, turns the rows of derived sessions into sign-offs and ends the
+emergency links; extensions, connected apps and the connection to the other app stay.
 
 On Linux the start also reads `/etc/auditus/sign-in-at-house`, one line with the number of a move, and brings the database to it. With an
 open own door, or while the move with this number runs, the start hands the sign-in over: password, authenticator and recovery codes are
 emptied, every session ends and the mark becomes `at-house` (a database restored from an older backup). A number in `owner_move_used`
-(aborted or taken back) is only reported. The API does not start when the file cannot be read or names no number while the own door is
+(aborted or taken back) is only reported. The start does not ask the other app, but while this release opens no session with an emergency
+link it hands nothing over: with an open own door the API does not start, while the move runs it starts closed, and both messages name
+`auditus-owner --move-back --confirm`. The API does not start either when the file cannot be read or names no number while the own door is
 open or no owner exists, when it names a number and no owner exists, or when the hand-over fails. With a closed own door and a missing,
 damaged or other file it starts closed and logs a warning. The file is
 readable for the service and writable only by root. Windows has no such file yet. While it exists,
-`auditus-install-release` switches only to a release that lists `owner-mark`.
+`auditus-install-release` switches only to a release that lists `owner-mark`, and with an empty mark `auditus-reset-owner` resets nothing
+and names `auditus-owner --move-back --confirm`. A link whose target is gone counts as the file, for the API and for the scripts.
 
 | Method | Route | Request | Responses |
 |---|---|---|---|

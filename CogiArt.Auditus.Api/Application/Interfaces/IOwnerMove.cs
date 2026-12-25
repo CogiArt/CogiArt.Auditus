@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 
@@ -20,11 +21,14 @@ public interface IOwnerMove
 
     /// <summary>
     /// Begins a move: sets the mark and a new number, raises the credential version, deletes the waiting link codes and ends every session
-    /// no passkey signed in. While a move runs already, its number is answered and nothing is checked or changed.
+    /// no passkey signed in. Tokens of AI tools, paired browser extensions and connected apps stay. While a move runs already, its number is
+    /// answered and nothing changes.
     /// </summary>
     /// <param name="conditions">What was read outside the database before</param>
+    /// <param name="check">Whether the owner will get in afterwards; asked before the owner row is locked</param>
     /// <param name="nowUtc">The moment of the beginning</param>
-    Task<OwnerMoveBeginning> BeginAsync(OwnerMoveConditions conditions, DateTime nowUtc, CancellationToken cancellationToken);
+    Task<OwnerMoveBeginning> BeginAsync(
+        OwnerMoveConditions conditions, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken);
 
     /// <summary>What the other app takes over, read in one moment; changes nothing.</summary>
     /// <returns>Null while no move runs</returns>
@@ -32,22 +36,27 @@ public interface IOwnerMove
 
     /// <summary>
     /// Hands the sign-in over: empties the password, the authenticator and the recovery codes, sets the mark and ends every session. Done
-    /// before with this number counts as done, whatever the marker file says.
+    /// before with this number counts as done, whatever the marker file and the check say. Tokens of AI tools, paired browser extensions,
+    /// connected apps and emergency links stay.
     /// </summary>
     /// <param name="number">The number of the running move</param>
     /// <param name="marker">The marker file; it must name the same number</param>
+    /// <param name="check">Whether the owner will get in afterwards; asked before the owner row is locked</param>
     /// <param name="nowUtc">The moment, also the revocation time of the sessions</param>
-    /// <returns>False, and nothing changed, when no move with this number runs, the number is used up or the file does not name it</returns>
-    Task<bool> CommitAsync(Guid number, MoveMarker marker, DateTime nowUtc, CancellationToken cancellationToken);
+    /// <returns>With every answer but <see cref="OwnerMoveHandOver.Done"/> nothing changed and a running move goes on</returns>
+    Task<OwnerMoveHandOver> CommitAsync(
+        Guid number, MoveMarker marker, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken);
 
     /// <summary>
     /// The same change as <see cref="CommitAsync"/> for the start of the application, which finds a marker file: also from an open door,
-    /// because a database restored from an older backup does not know that the sign-in moved.
+    /// because a database restored from an older backup does not know that the sign-in moved. The other app is not asked.
     /// </summary>
     /// <param name="number">The number the marker file names</param>
+    /// <param name="check">Whether this release opens a session with an emergency link</param>
     /// <param name="nowUtc">The moment, also the revocation time of the sessions</param>
-    /// <returns>False, and nothing changed, when there is no owner, the row carries another mark or number, or the number is used up</returns>
-    Task<bool> CatchUpAsync(Guid number, DateTime nowUtc, CancellationToken cancellationToken);
+    /// <returns><see cref="OwnerMoveHandOver.NotThisMove"/> when there is no owner, the row carries another mark or number, or the number
+    /// is used up; with every answer but <see cref="OwnerMoveHandOver.Done"/> nothing changed</returns>
+    Task<OwnerMoveHandOver> CatchUpAsync(Guid number, SignInHandOverCheck check, DateTime nowUtc, CancellationToken cancellationToken);
 
     /// <summary>
     /// Ends a running move without a change of the password, the authenticator and the recovery codes: the number is used up, the mark is
@@ -61,7 +70,8 @@ public interface IOwnerMove
 
     /// <summary>
     /// Takes the sign-in back: uses up the number of the database and the one of the marker file, removes the owner row, lifts every lock,
-    /// deletes the waiting link codes and logs one reset. The next start then asks for the setup. Connected apps stay.
+    /// deletes the waiting link codes, signs derived sessions off, ends the emergency links and logs one reset. The next start then asks for
+    /// the setup. Connected apps, paired browser extensions and the connection to the app that handled the sign-in stay.
     /// With an open door it does so only for a marker file whose number is not used up; a used one means that this was done before.
     /// A file that exists and names no number is refused first, whatever the row says: its number could not be used up, so once it is
     /// readable again the next start would hand the sign-in over that was just taken back.
