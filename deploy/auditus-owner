@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
-# The commands that move the sign-in of this installation to another app and back, installed as /usr/local/sbin/auditus-owner. It runs
-# the API's own --move-* commands as the service user with exactly the environment of auditus-api.service, in a transient systemd unit
-# behind /usr/local/lib/auditus/run-command.sh, so a stopped or hung command is never taken for a finished one. Standard input and
-# output are handed over as they are: --move-export writes only into a pipe. The time limit is 15 minutes, or KC_COMMAND_SECONDS.
+# Root's commands on the sign-in of this installation, installed as /usr/local/sbin/auditus-owner: moving it to another app and back
+# (--move-*), pairing with that app, and the emergency link. It runs the API's own command as the service user with exactly the
+# environment of auditus-api.service, in a transient systemd unit behind /usr/local/lib/auditus/run-command.sh, so a stopped or hung
+# command is never taken for a finished one. When /etc/auditus/hosts exists (deploy/auditus-house-hosts), the unit sees it as
+# /etc/hosts, like the service. Standard input and output are handed over as they are: --move-export and --pair-offer write only into a
+# pipe, --link-to-house takes its code from one. The time limit is 15 minutes, or KC_COMMAND_SECONDS.
 #
-# It passes on only the commands below, and only to a release whose deploy/app.conf lists owner-handover in RELEASE_COMMANDS: an older
-# one does not know them and would start as a second server. --move-begin refuses while a restore is unfinished
-# (/etc/auditus/restore-pending). Exit codes of the commands: 0 done, 1 failed, 2 wrong call, 4 the authenticator secret cannot be
-# opened, 7 refused, 8 the database is older than the release.
+# It passes on only the commands below with exactly these arguments, and only to a release whose deploy/app.conf lists the word of the
+# command's group in RELEASE_COMMANDS (owner-handover, pairing, emergency-link): an older one does not know them and would start as a
+# second server. --move-begin, --link-to-house and --pair-offer refuse while a restore is unfinished (/etc/auditus/restore-pending).
+# Exit codes of the commands: 0 done, 1 failed, 2 wrong call, 4 not possible now, 7 refused, 8 the database is older than the release.
 #
 # --move-begin, --move-commit and --move-abort take no lock: the script that moves the sign-in calls them and holds it. By hand only
-# when no installation or restore is running, because both stop them.
+# when no installation or restore is running, because both stop them. The pairing commands hold the lock of the Auditus server scripts.
 #
-# --move-back is for a person at a terminal, never for a script. With --confirm it holds the lock of the Auditus server scripts and
-# deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
-# moved-back=done. A signal stops the command and waits for its end. Stopped in between, the same call again makes up for it and asks
-# for no new password.
+# --move-back is for a person at a terminal, never for a script, and so is a new emergency link. With --confirm --move-back holds the
+# lock and deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
+# moved-back=done; a pairing counts only with 0 and the last line link-to-house=done. A signal stops either command and waits for its
+# end. A way back stopped in between is completed by the same call, which then asks for no new password.
 #
 # Usage (as root): auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number>
-#                  | --move-abort <number> | --move-back [--confirm]
+#                  | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server
+#                  | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps
+#                  | --emergency-link [revoke-all]
 
 set -euo pipefail
 
@@ -28,13 +32,21 @@ readonly current="/opt/auditus/current"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
 readonly marker="/etc/auditus/sign-in-at-house"
 readonly restore_pending="/etc/auditus/restore-pending"
-readonly release_word="owner-handover"
-readonly done_line="moved-back=done"
+readonly hosts="/etc/auditus/hosts"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
+usage() {
+  echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps | --emergency-link [revoke-all]" >&2
+  exit 2
+}
+# Anything more than a command's own arguments would reach the program as settings of the unit.
 case "${1:-}" in
-  --move-state|--move-begin|--move-export|--move-commit|--move-abort|--move-back) ;;
-  *) echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm]" >&2; exit 2 ;;
+  --move-state|--move-begin|--move-export|--move-commit|--move-abort|--move-back) release_word="owner-handover" ;;
+  --link-to-house|--forget-same-server|--disconnect-all-apps) [[ $# -eq 1 ]] || usage; release_word="pairing" ;;
+  --pair-offer) [[ $# -eq 4 && "$3" == "--return-origin" ]] || usage; release_word="pairing" ;;
+  --withdraw-pairing) [[ $# -eq 2 ]] || usage; release_word="pairing" ;;
+  --emergency-link) [[ $# -eq 1 || ( $# -eq 2 && "$2" == "revoke-all" ) ]] || usage; release_word="emergency-link" ;;
+  *) usage ;;
 esac
 
 lists_release_word() {
@@ -74,18 +86,34 @@ command=(systemd-run --quiet --wait --pipe --collect
   --setenv=HOME=/var/lib/auditus
   --setenv=Urls=http://unix:/run/auditus/api.sock
   --setenv=DOTNET_CLI_TELEMETRY_OPTOUT=1)
+# The service reaches the other app on this server through this file, so its commands need it too.
+[[ ! -f "$hosts" ]] || command+=(--property=BindReadOnlyPaths="$hosts:/etc/hosts")
 program=(/bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
 
-if [[ "$1" == "--move-begin" && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
-  echo "A restore of Auditus is unfinished ($restore_pending exists); no move was begun. Finish the restore first." >&2
+if [[ ( "$1" == "--move-begin" || "$1" == "--link-to-house" || "$1" == "--pair-offer" ) && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
+  echo "A restore of Auditus is unfinished ($restore_pending exists); nothing was started. Finish the restore first." >&2
   exit 1
 fi
 
 if [[ "$1" == "--move-back" ]]; then
   [[ -t 0 && -t 1 ]] || { echo "--move-back is for a person at a terminal; nothing was changed." >&2; exit 2; }
 fi
+if [[ "$1" == "--emergency-link" && $# -eq 1 ]]; then
+  [[ -t 1 ]] || { echo "The link is written to a terminal only, not into a pipe or a file; nothing was created." >&2; exit 2; }
+fi
+if [[ "$1" == "--link-to-house" ]]; then
+  [[ -p /dev/stdin ]] || { echo "The pairing code comes through a pipe only: <other app>-owner --pair-offer auditus --return-origin <origin> | auditus-owner --link-to-house. Nothing was changed." >&2; exit 2; }
+fi
 
-if [[ "$1" != "--move-back" || "${2:-}" != "--confirm" ]]; then
+case "$1" in
+  --link-to-house) done_line="link-to-house=done" aborted_text="The pairing was aborted. Whether this app was paired is open: auditus-owner --move-state --ask-house shows it." ;;
+  --move-back)
+    done_line="moved-back=done"
+    aborted_text="The way back was aborted. Whether the sign-in was still taken back is open; $marker was not touched. auditus-owner --move-state shows it: running or moved means not done. Before Auditus is restarted, run auditus-owner --move-back --confirm again: it completes what is left, or says that there is nothing to take back." ;;
+  --forget-same-server|--pair-offer|--withdraw-pairing|--disconnect-all-apps) take_server_lock ;;
+esac
+
+if [[ "$1" != "--link-to-house" && ( "$1" != "--move-back" || "${2:-}" != "--confirm" ) ]]; then
   exec "${command[@]}" "${program[@]}"
 fi
 
@@ -107,7 +135,7 @@ aborted() { # <exit code>
   wait
   command_ended || systemctl stop "$command_unit"
   command_ended || echo "The command could not be stopped; do it by hand: systemctl stop $command_unit" >&2
-  echo "The way back was aborted. Whether the sign-in was still taken back is open; $marker was not touched. auditus-owner --move-state shows it: running or moved means not done. Before Auditus is restarted, run auditus-owner --move-back --confirm again: it completes what is left, or says that there is nothing to take back." >&2
+  echo "$aborted_text" >&2
   exit "$1"
 }
 trap 'rm -rf -- "$work"' EXIT
@@ -124,8 +152,16 @@ trap '' HUP INT TERM
 output="$(< "$work/answer")"
 if [[ $status -ne 0 || "${output##*$'\n'}" != "$done_line" ]]; then
   [[ -z "$output" ]] || printf '%s\n' "$output"
-  echo "The way back did not report success (exit code $status, last line $done_line expected); $marker was not touched." >&2
+  if [[ "$1" == "--move-back" ]]; then
+    echo "The way back did not report success (exit code $status, last line $done_line expected); $marker was not touched." >&2
+  else
+    echo "The pairing did not report success (exit code $status, last line $done_line expected)." >&2
+  fi
   exit $(( status != 0 ? status : 1 ))
+fi
+if [[ "$1" == "--link-to-house" ]]; then
+  printf '%s\n' "$output"
+  exit 0
 fi
 
 if ! rm -f -- "$marker"; then
