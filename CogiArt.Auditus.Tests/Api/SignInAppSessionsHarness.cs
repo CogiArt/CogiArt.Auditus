@@ -1,0 +1,197 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Auditus.Api.Application.Commands;
+using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
+using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Api.Infrastructure.Mediator;
+using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CogiArt.Auditus.Tests.Api;
+
+/// <summary>
+/// What the library's contract needs of Auditus: the running application in the local mode on the real database, its own handlers for
+/// every way of the own door. The two marks are the stored one and the marker file of the start check: with the file alone the
+/// application does not start, so no way lets the owner through. The local mode has no passkeys. In the internet mode a passkey stays a
+/// way in under the mark, which the contract does not allow an app without a door of its own; it is therefore not run there.
+/// </summary>
+/// <param name="factory">The running application; an owner with <see cref="AuditusApiFactory.TestOwnerPassword"/> exists</param>
+/// <param name="scope">The scope the sessions under test come from</param>
+/// <param name="markerPath">An existing file that stands for the marker file</param>
+/// <param name="hasOwnDoor">True to let the contract also ask whether the derived sessions use up tries of the own sign-in</param>
+internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServiceScope scope, string markerPath, bool hasOwnDoor)
+    : ISignInAppSessionsHarness
+{
+    private const string WrongPassword = "not-the-password-of-the-owner";
+    private const string StoredSecret = "stored-authenticator-secret";
+
+    private static readonly SignInDevice Device = new(DevicePlatform.Unknown, DeviceBrowser.Other, null);
+
+    private bool _setting;
+    private bool _row;
+
+    public ISignInAppSessions Sessions { get; } = scope.ServiceProvider.GetRequiredService<ISignInAppSessions>();
+
+    public int SessionLimit => OwnerSessionDefaults.MaxActive;
+
+    public bool HasOwnDoor => hasOwnDoor;
+
+    public HttpContext NewRequest() => new DefaultHttpContext();
+
+    public async Task<Guid> OpenOwnAsync()
+    {
+        await using var own = factory.Services.CreateAsyncScope();
+        var owner = await own.ServiceProvider.GetRequiredService<IOwnerAccountRepository>().FindAsync(CancellationToken.None);
+        var opened = await own.ServiceProvider.GetRequiredService<OwnerSessionIssuer>().OpenAsync(
+            owner!.CredentialVersion, OwnerAuthMethod.Password, Device, null, false, CancellationToken.None);
+        return opened!.Id;
+    }
+
+    public async Task<bool> IsFreshAsync(Guid sessionId) =>
+        OwnerSession.IsFresh((await ReadAsync(sessionId)).AuthenticatedUtc, DateTime.UtcNow);
+
+    public async Task<DateTime> EndsAtAsync(Guid sessionId) => (await ReadAsync(sessionId)).AbsoluteExpiresUtc;
+
+    public async Task<bool> IsRestrictedAsync(Guid sessionId) => (await ReadAsync(sessionId)).RecoveryRestricted;
+
+    public async Task<bool> OwnSignInIsCheckedAsync()
+    {
+        await SetHouseMarksAsync(setting: false, row: false);
+        return await SignInAsync();
+    }
+
+    public SignInOwnWayState OwnWay(SignInOwnWay way) =>
+        way == SignInOwnWay.Passkey ? SignInOwnWayState.Absent : SignInOwnWayState.Shut;
+
+    public async Task SetHouseMarksAsync(bool setting, bool row)
+    {
+        _setting = setting;
+        _row = row;
+        await StoreMarkAsync(row);
+    }
+
+    public async Task<bool> OwnDoorAcceptsAsync(SignInOwnWay way)
+    {
+        if (_setting && !await StartsWithMarkerFileAsync())
+        {
+            return false;
+        }
+
+        return way switch
+        {
+            SignInOwnWay.SignIn => await SignInAsync(),
+            SignInOwnWay.Proof => await ProveAsync(),
+            SignInOwnWay.RecoveryCode => await SignInWithRecoveryCodeAsync(),
+            SignInOwnWay.Setup => await SetUpAsync(),
+            _ => throw new ArgumentOutOfRangeException(nameof(way), way, null),
+        };
+    }
+
+    public async Task<bool> WrongProofIsCheckedAsync(Guid sessionId) =>
+        await StepUpAsync(sessionId, WrongPassword) == SecondFactorResult.Refused;
+
+    private async Task<bool> StartsWithMarkerFileAsync()
+    {
+        await using var start = factory.Services.CreateAsyncScope();
+        try
+        {
+            await new SignInAtHouseStartCheck(start.ServiceProvider.GetRequiredService<IOwnerAccountRepository>(), markerPath)
+                .RunAsync(CancellationToken.None);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> SignInAsync(string? recoveryCode = null) =>
+        (await SendAsync(new LoginOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device, recoveryCode: recoveryCode))).Result
+            == OwnerLoginResult.SignedIn;
+
+    // The session has to be an own one, which opens only without the stored mark.
+    private async Task<bool> ProveAsync()
+    {
+        await StoreMarkAsync(false);
+        var session = await OpenOwnAsync();
+        await StoreMarkAsync(_row);
+        return await StepUpAsync(session, AuditusApiFactory.TestOwnerPassword) == SecondFactorResult.Done;
+    }
+
+    // Without an authenticator the local mode signs in with the password alone and never looks at the code.
+    private async Task<bool> SignInWithRecoveryCodeAsync()
+    {
+        var code = RecoveryCodes.Generate()[0];
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.OwnerRecoveryCodes.Add(new OwnerRecoveryCode
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = SingleRowIds.OwnerAccount,
+                CodeHash = factory.Services.GetRequiredService<IOwnerPasswordHasher>().Hash(RecoveryCodes.Normalize(code)!),
+                CreatedUtc = DateTime.UtcNow,
+            });
+            await context.SaveChangesAsync();
+            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters
+                .SetProperty(owner => owner.ProtectedTotpSecret, StoredSecret)
+                .SetProperty(owner => owner.TotpEnrolledUtc, DateTime.UtcNow));
+        }
+
+        var accepted = await SignInAsync(code);
+        await TestDatabase.ClearSecondFactorAsync();
+        return accepted;
+    }
+
+    // With the stored mark there is an owner row, which carries it; without it the setup has to find none.
+    private async Task<bool> SetUpAsync()
+    {
+        if (_row)
+        {
+            return await SendSetupAsync();
+        }
+
+        await using var context = TestDatabase.CreateContext();
+        var owner = await context.OwnerAccounts.AsNoTracking().SingleAsync();
+        var sessions = await context.OwnerSessions.AsNoTracking().ToListAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        var accepted = await SendSetupAsync();
+        await TestDatabase.RemoveOwnerAsync();
+        context.Add(owner);
+        context.AddRange(sessions);
+        await context.SaveChangesAsync();
+        return accepted;
+    }
+
+    private async Task<bool> SendSetupAsync() =>
+        (await SendAsync(new SetupOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device))).Result == SetupOwnerResult.Created;
+
+    private async Task<SecondFactorResult> StepUpAsync(Guid sessionId, string password) =>
+        (await SendAsync(new StepUpOwnerCommand(password, null, sessionId, (await ReadAsync(sessionId)).AuthMethod, Device))).Result;
+
+    private async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
+    {
+        await using var handling = factory.Services.CreateAsyncScope();
+        return await handling.ServiceProvider.GetRequiredService<IMediator>().Send(request, CancellationToken.None);
+    }
+
+    private static async Task StoreMarkAsync(bool marked)
+    {
+        var mark = marked ? OwnDoorMarks.AtHouse : null;
+        await using var context = TestDatabase.CreateContext();
+        await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, mark));
+    }
+
+    private static async Task<OwnerSession> ReadAsync(Guid sessionId)
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await context.OwnerSessions.AsNoTracking().SingleAsync(session => session.Id == sessionId);
+    }
+}
