@@ -112,7 +112,7 @@ internal sealed class SignInAppSessionsHarness(
         await using var start = factory.Services.CreateAsyncScope();
         try
         {
-            await new SignInAtHouseStartCheck(start.ServiceProvider.GetRequiredService<IOwnerAccountRepository>(), markerPath)
+            await ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(start.ServiceProvider, markerPath)
                 .RunAsync(CancellationToken.None);
             return true;
         }
@@ -227,12 +227,7 @@ internal sealed class SignInAppSessionsHarness(
         return await handling.ServiceProvider.GetRequiredService<IMediator>().Send(request, CancellationToken.None);
     }
 
-    private static async Task StoreMarkAsync(bool marked)
-    {
-        var mark = marked ? OwnDoorMarks.AtHouse : null;
-        await using var context = TestDatabase.CreateContext();
-        await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, mark));
-    }
+    private static Task StoreMarkAsync(bool marked) => OwnerMoveMark.SetAsync(marked ? OwnDoorMarks.AtHouse : null);
 
     private static async Task<OwnerSession> ReadAsync(Guid sessionId)
     {

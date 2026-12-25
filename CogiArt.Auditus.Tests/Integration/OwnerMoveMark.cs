@@ -10,6 +10,10 @@ namespace CogiArt.Auditus.Tests.Integration;
 /// </summary>
 internal static class OwnerMoveMark
 {
+    /// <summary>Sets a mark with a number of its own; an open door has none.</summary>
+    /// <param name="mark">The mark; null opens the door</param>
+    internal static Task SetAsync(string? mark) => SetAsync(mark, mark is null ? null : Guid.NewGuid());
+
     /// <param name="mark">The mark; null opens the door</param>
     /// <param name="number">The number of the move; null for a mark without one</param>
     internal static async Task SetAsync(string? mark, Guid? number)

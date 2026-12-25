@@ -57,7 +57,7 @@ public class ResetScriptPsqlTests
         context.OwnerAccounts.Add(new OwnerAccount
         {
             Id = SingleRowIds.OwnerAccount, PasswordHash = "stored-hash", CreatedUtc = Now, PasswordChangedUtc = Now,
-            OwnDoorMark = mark,
+            OwnDoorMark = mark, MoveNumber = mark is null ? null : Guid.NewGuid(),
         });
         context.VaultDevices.Add(new VaultDevice
         {

@@ -45,10 +45,7 @@ public class VaultPairingCodeResetApiTests
     [TestCase(OwnDoorMarks.AtHouse)]
     public async Task A_code_asked_for_while_a_reset_runs_is_neither_stored_nor_answered(string? mark)
     {
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
-        }
+        await OwnerMoveMark.SetAsync(mark);
 
         await using var holding = TestDatabase.CreateContext();
         await using var hold = await holding.Database.BeginTransactionAsync();

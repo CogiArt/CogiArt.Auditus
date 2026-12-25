@@ -58,10 +58,7 @@ public class OwnerResetRaceTests
     {
         await SeedOwnerAsync();
         await SeedWaitingCodeAsync();
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
-        }
+        await OwnerMoveMark.SetAsync(mark);
 
         await using var resetting = TestDatabase.CreateContext();
         await Should.ThrowAsync<PostgresException>(() => RunScriptResetAsync(resetting));
@@ -78,10 +75,7 @@ public class OwnerResetRaceTests
         await SeedOwnerAsync();
         await SeedWaitingCodeAsync();
         await ActingSession.SeedAsync(Now);
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {OwnDoorMarks.AtHouse}");
-        }
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
 
         await using var resetting = TestDatabase.CreateContext();
         await RunScriptResetAsync(resetting);

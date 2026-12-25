@@ -127,10 +127,7 @@ public class SharedSignInSessionsApiTests
     [TestCase(OwnDoorMarks.AtHouse, true)]
     public async Task The_owner_comes_from_the_other_app_only_after_the_move(string? mark, bool expected)
     {
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters.SetProperty(owner => owner.OwnDoorMark, mark));
-        }
+        await OwnerMoveMark.SetAsync(mark);
 
         await WithSessionsAsync(async sessions => (await sessions.OwnerComesFromHouseAsync(CancellationToken.None)).ShouldBe(expected));
     }

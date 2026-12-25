@@ -80,8 +80,8 @@ public class McpTokenSessionRecheckApiTests
     {
         _inBetween = async () =>
         {
+            await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
             await using var context = TestDatabase.CreateContext();
-            await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {OwnDoorMarks.AtHouse}");
             await new OwnerReset(context).ResetAsync(DateTime.UtcNow, false, CancellationToken.None);
         };
 
@@ -107,10 +107,7 @@ public class McpTokenSessionRecheckApiTests
         Task? reset = null;
         _inBetween = async () =>
         {
-            await using (var context = TestDatabase.CreateContext())
-            {
-                await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
-            }
+            await OwnerMoveMark.SetAsync(mark);
 
             _holding = TestDatabase.CreateContext();
             await _holding.Database.BeginTransactionAsync();

@@ -50,7 +50,7 @@ public class VaultPairingResetRaceTests
             context.OwnerAccounts.Add(new OwnerAccount
             {
                 Id = SingleRowIds.OwnerAccount, PasswordHash = "pairing-race-hash", CreatedUtc = now, PasswordChangedUtc = now,
-                OwnDoorMark = mark,
+                OwnDoorMark = mark, MoveNumber = mark is null ? null : Guid.NewGuid(),
             });
             await context.SaveChangesAsync();
             await new ChannelVaultRepository(context).SetPairingCodeAsync(

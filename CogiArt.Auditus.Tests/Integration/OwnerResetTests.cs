@@ -449,7 +449,7 @@ public class OwnerResetTests
     private static async Task MarkAsync(string mark)
     {
         await using var context = TestDatabase.CreateContext();
-        await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}");
+        await context.Database.ExecuteSqlAsync($"UPDATE owner_account SET own_door_mark = {mark}, move_number = {Guid.NewGuid()}");
     }
 
     private static AppLinkClient Link(
