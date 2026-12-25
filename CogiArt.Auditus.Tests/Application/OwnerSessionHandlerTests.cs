@@ -92,6 +92,31 @@ public class OwnerSessionHandlerTests
         state.State.ShouldBe(expected);
     }
 
+    [TestCase(null, false)]
+    [TestCase(OwnDoorMarks.MoveRunning, false)]
+    [TestCase(OwnDoorMarks.AtHouse, true)]
+    public async Task The_sign_in_page_learns_that_the_sign_in_is_at_the_other_app_only_after_the_hand_over(string? mark, bool expected)
+    {
+        await SetupAsync();
+        _repository.Owner!.OwnDoorMark = mark;
+
+        var state = await NewStateHandler().Handle(new GetSessionStateQuery(false), CancellationToken.None);
+
+        state.SignInAtHouse.ShouldBe(expected);
+    }
+
+    [TestCase(true, true, true)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    public async Task Only_a_signed_in_session_is_named_as_derived(bool authenticated, bool derived, bool expected)
+    {
+        await SetupAsync();
+
+        var state = await NewStateHandler().Handle(new GetSessionStateQuery(authenticated, derived), CancellationToken.None);
+
+        state.DerivedSession.ShouldBe(expected);
+    }
+
     [Test]
     public async Task A_signed_in_session_without_a_picture_has_no_picture_and_no_version()
     {
