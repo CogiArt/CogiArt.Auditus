@@ -12,8 +12,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// A waiting link code ends with every change that ends a session or raises the credential version, on the real database. A connected
-/// app stays. Password change and sign out everywhere are covered by the repository tests of those changes.
+/// A waiting link code and a waiting pairing code of the browser extension end with every change that ends a session or raises the
+/// credential version, on the real database. A connected app and a paired browser extension stay.
 /// </summary>
 [TestFixture]
 public class WaitingAppLinkCodeVoidTests
@@ -138,6 +138,31 @@ public class WaitingAppLinkCodeVoidTests
         await ShouldHaveOnlyTheConnectedAppAsync();
     }
 
+    [Test]
+    public async Task Signing_out_everywhere_ends_the_waiting_codes()
+    {
+        await SeedLinksAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await new OwnerSessionRepository(context).RevokeAllAsync(Later, CancellationToken.None);
+        }
+
+        await ShouldHaveOnlyTheConnectedAppAsync();
+    }
+
+    [Test]
+    public async Task A_password_change_ends_the_waiting_codes()
+    {
+        await SeedLinksAsync();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            (await new OwnerAccountRepository(context).SavePasswordAsync(
+                "another-hash", Later, _sessionId, await ActingSession.VersionAsync(), CancellationToken.None)).ShouldBeTrue();
+        }
+
+        await ShouldHaveOnlyTheConnectedAppAsync();
+    }
+
     private async Task EnableAsync()
     {
         await using var context = TestDatabase.CreateContext();
@@ -160,12 +185,20 @@ public class WaitingAppLinkCodeVoidTests
                 Id = Guid.NewGuid(), Label = Connected, State = AppLinkClientState.Active, TokenHash = new string('b', 64),
                 ProtectedLinkKey = "protected-link-key", AllowedSections = "ai-providers", CreatedUtc = Now,
             });
+        context.VaultDevices.Add(new VaultDevice
+        {
+            Id = Guid.NewGuid(), Name = Connected, TokenHash = new string('c', 64), Origin = "chrome-extension://" + new string('a', 32),
+            CreatedUtc = Now,
+        });
         await context.SaveChangesAsync();
+        await new ChannelVaultRepository(context).SetPairingCodeAsync(new string('d', 64), Later.AddMinutes(10), Now, CancellationToken.None);
     }
 
     private static async Task ShouldHaveOnlyTheConnectedAppAsync()
     {
         await using var context = TestDatabase.CreateContext();
         (await context.Set<AppLinkClient>().AsNoTracking().Select(link => link.Label).ToListAsync()).ShouldBe([Connected]);
+        (await context.ChannelVaults.Select(vault => vault.PairingCodeHash).SingleAsync()).ShouldBeNull();
+        (await context.VaultDevices.CountAsync(device => device.RevokedUtc == null)).ShouldBe(1);
     }
 }

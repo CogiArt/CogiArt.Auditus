@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Common.Api.AppLink.Source;
+using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -11,7 +12,8 @@ using Npgsql;
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// Ends the access a restore brings back: in one transaction, the owner row locked first, it revokes every session, token of an AI
+/// Ends the access a restore brings back: in one transaction, the MCP token table and then the owner row
+/// locked first (the order of a new token), it revokes every session, token of an AI
 /// tool, connected app and browser extension device, deletes waiting link and pairing codes, announced changes and the passkeys that
 /// were still in their wait, and raises the credential version. Password, authenticator, the other passkeys and the recovery codes
 /// stay. A passkey counts as waiting when its wait ended after the newest row of the sign-in log: that row is never newer than the
@@ -59,6 +61,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
     public async Task<AfterRestoreAccess> EndAsync(DateTime nowUtc, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync(McpTables.LockSql, cancellationToken);
         await context.Database
             .SqlQueryRaw<string>(OwnerSessionCheckConstraints.OwnerRowLockSql, SingleRowIds.OwnerAccount)
             .ToListAsync(cancellationToken);
@@ -71,6 +74,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         var tokens = await context.Set<McpAccessToken>()
             .Where(token => token.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedUtc, nowUtc), cancellationToken);
+        var pairingCodes = await context.VoidWaitingPairingCodeAsync(nowUtc, cancellationToken);
         var codes = await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         var apps = await context.Set<AppLinkClient>()
             .Where(link => link.State == AppLinkClientState.Active)
@@ -82,15 +86,6 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         var devices = await context.VaultDevices
             .Where(device => device.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(device => device.RevokedUtc, nowUtc), cancellationToken);
-        var pairingCodes = await context.ChannelVaults
-            .Where(vault => vault.PairingCodeHash != null)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(vault => vault.PairingCodeHash, (string?)null)
-                    .SetProperty(vault => vault.PairingCodeExpiresUtc, (DateTime?)null)
-                    .SetProperty(vault => vault.PairingCodeFailures, 0)
-                    .SetProperty(vault => vault.UpdatedUtc, nowUtc),
-                cancellationToken);
         await context.OwnerAccounts
             .Where(owner => owner.Id == SingleRowIds.OwnerAccount)
             .ExecuteUpdateAsync(
