@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-25: Notfall-Link für die gemeinsame Anmeldung
+
+- Für dich: ist die Anmeldung an eine andere App übergeben und diese nicht erreichbar, kann die Person, die den Server verwaltet, einen
+  Link erstellen, der Auditus einmal für höchstens vier Stunden öffnet, mit eingeschränkten Rechten.
+- Dodi: ja, der Wissenstext zur Anmeldung beschreibt das.
+- Technical: sign-in method `EmergencyLink` (5), log kind `EmergencyLinkCreated` (28), table `emergency_link` (migrations
+  `SharedSignIn` and `OwnerMove`). `RELEASE_COMMANDS` names `emergency-link`. `GET /api/session` has `signedInVia`. No page lists the used links.
+
 ### 2026-12-25: Befehle zum Koppeln zweier Apps
 
 - Für dich: nichts ändert sich. Die Befehle führt nur aus, wer den Server verwaltet.
@@ -105,7 +113,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   New column `owner_account.move_number` and table `owner_move_used`; the values `EmergencyLink` (5) of the sign-in method and
   `EmergencyLinkCreated` (28) of the sign-in log widen three checks. Nothing writes them yet (migration `OwnerMove`). While the mark is
   `move-running`, no passkey signs in and none is added or removed. The sign-in is handed over only with a release that opens sessions
-  with an emergency link and while the other app confirms the connection; no release does the first yet, so no move begins.
+  with an emergency link and while the other app confirms the connection.
   The beginning ends every session, and while the move runs no passkey confirms one. Taking the sign-in back also ends the connection to
   the other app. `auditus-restore` refuses while the move runs; copy it to the server again. Five new kinds of the sign-in log (29 to
   33) record the steps, three of them are alerts. Migration `SignInMoveEvents`.

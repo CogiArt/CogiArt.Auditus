@@ -2188,6 +2188,7 @@
   "profile.sign-ins.kind.totp-disabled": "Authenticator app removed",
   "profile.sign-ins.kind.totp-enabled": "Authenticator app connected",
   "profile.sign-ins.kind.unknown": "Other step",
+  "profile.sign-ins.method.emergency-link": "Emergency link",
   "profile.sign-ins.method.house": "Sign-in at another app",
   "profile.sign-ins.method.passkey": "with passkey",
   "profile.sign-ins.method.recovery-code": "with recovery code",

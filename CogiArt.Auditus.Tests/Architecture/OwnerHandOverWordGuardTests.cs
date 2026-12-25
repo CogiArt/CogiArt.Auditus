@@ -47,6 +47,7 @@ public partial class OwnerHandOverWordGuardTests
             Substitute.For<IOwnerAccountRepository>(),
             sessions,
             new DerivedOwnerSessionIssuer(sessions, TimeProvider.System),
+            new EmergencyOwnerSessionIssuer(sessions, TimeProvider.System),
             new SignInEventRecorder(Substitute.For<ISignInEventRepository>(), TimeProvider.System, NullLogger<SignInEventRecorder>.Instance),
             TimeProvider.System);
     }

@@ -353,6 +353,7 @@ public static class OwnerMoveCommandLine
         builder.Services.AddScoped<ISignInEventRepository, SignInEventRepository>();
         builder.Services.AddScoped<SignInEventRecorder>();
         builder.Services.AddScoped<DerivedOwnerSessionIssuer>();
+        builder.Services.AddScoped<EmergencyOwnerSessionIssuer>();
         builder.Services.AddScoped<IHouseConnection, HouseConnection>();
         builder.Services.AddAuditusCogiArtCommon(builder.Configuration, builder.Environment.IsDevelopment());
     }

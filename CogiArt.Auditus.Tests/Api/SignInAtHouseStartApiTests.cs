@@ -86,7 +86,7 @@ public class SignInAtHouseStartApiTests
     }
 
     [Test]
-    public async Task This_release_does_not_hand_an_older_database_over_and_does_not_open_it()
+    public async Task A_release_without_an_emergency_link_does_not_hand_an_older_database_over_and_does_not_open_it()
     {
         using (var before = new AuditusApiFactory())
         using (var setup = before.CreateGuardedClient())
@@ -96,7 +96,7 @@ public class SignInAtHouseStartApiTests
 
         await File.WriteAllTextAsync(_marker, $"{Guid.NewGuid()}\n");
         using var factory = new AuditusApiFactory(services => services.AddScoped(
-            provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, _marker)));
+            provider => ActivatorUtilities.CreateInstance<SignInAtHouseStartCheck>(provider, HandOverChecks.Of(emergencyLink: false), _marker)));
 
         Should.Throw<Exception>(() => factory.CreateClient()).ToString().ShouldContain(SignInAtHouseStartCheck.NoEmergencyLinkProblem);
 

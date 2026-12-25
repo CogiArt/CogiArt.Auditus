@@ -24,7 +24,7 @@ public sealed class AuditusHouseProofGate(SignInSessionKeeper keeper, TimeProvid
     /// <returns>The status of the refusal; null when the step may go on</returns>
     public async Task<int?> RefusalAsync(HttpContext http)
     {
-        if (OwnerSessionFeature.Of(http) is not { AuthMethod: OwnerAuthMethod.House } session)
+        if (OwnerSessionFeature.Of(http) is not { AuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink } session)
         {
             return null;
         }

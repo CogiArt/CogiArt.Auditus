@@ -357,6 +357,14 @@ over. They run before the migration and the start: on an older database `--link-
 local network is not paired (exit code 9). Of the scripts, only `auditus-restore` calls one of them, `--forget-same-server` (see the
 restore).
 
+## Emergency link
+
+Once the sign-in is handed over, root can create a link that opens Auditus without the other app: the program's `--emergency-link`
+(written to a terminal only) or `--emergency-link revoke-all` (ends every open link and the session of a used one; before going back to
+an older release and after a restore). The link is valid for ten minutes and one use; its session is restricted, is never confirmed,
+takes no place of the other sessions and ends after four hours or with the next own sign-in. Creating and using it is written to the
+sign-in log and reported like any security event. Before the sign-in is handed over the command creates nothing.
+
 ## Resetting every way in
 
 While another app handles the sign-in of the installation, the same command keeps the owner: password, authenticator and recovery

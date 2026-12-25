@@ -26,6 +26,7 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// <param name="SignInAtHouse">True once the sign-in was handed over to another app: the sign-in page leads there and offers no
 /// password</param>
 /// <param name="DerivedSession">True only for a signed-in session that came from a sign-in at another app</param>
+/// <param name="SignedInVia"><c>EmergencyLink</c> for a signed-in session of an emergency link; otherwise null</param>
 public sealed record SessionStateResponse(
     SessionState State,
     int PasswordMinLength,
@@ -37,4 +38,5 @@ public sealed record SessionStateResponse(
     bool PasskeysEnabled,
     SetupCodeSource? SetupCodeSource,
     bool SignInAtHouse,
-    bool DerivedSession);
+    bool DerivedSession,
+    string? SignedInVia = null);

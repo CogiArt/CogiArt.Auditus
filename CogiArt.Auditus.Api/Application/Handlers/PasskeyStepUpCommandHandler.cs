@@ -65,7 +65,7 @@ public sealed class PasskeyStepUpCommandHandler(
             return new PasskeyOutcome(PasskeyResult.Refused);
         }
 
-        if (request is { RecoveryRestricted: true, SessionAuthMethod: OwnerAuthMethod.House })
+        if (request is { RecoveryRestricted: true, SessionAuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink })
         {
             logger.LogWarning("Step-up refused: a restricted session of the other app is never confirmed");
             await events.RecordAsync(

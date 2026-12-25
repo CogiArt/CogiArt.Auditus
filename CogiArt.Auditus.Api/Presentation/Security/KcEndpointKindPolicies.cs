@@ -13,7 +13,8 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// (<see cref="UnrestrictedSessionRequirement.PolicyName"/>), <see cref="KcEndpointKind.Destructive"/> an unrestricted session
 /// (<see cref="UnrestrictedSessionRequirement.SessionPolicyName"/>). A kind this version does not know gets the strictest policy.
 /// A route the library marks as needing the owner's proof at the other app also takes the proof step
-/// (<see cref="HouseProofEndpointFilter"/>): the library's own check of that mark reads its own sessions and does nothing here.
+/// (<see cref="HouseProofEndpointFilter"/>): the library's own check of that mark reads its own sessions and does nothing here. For the
+/// same reason every route refuses the session of an emergency link where the library closes it (<see cref="EmergencyLinkRouteFilter"/>).
 /// </summary>
 public static class KcEndpointKindPolicies
 {
@@ -21,6 +22,8 @@ public static class KcEndpointKindPolicies
     {
         endpoint.Add(builder =>
         {
+            builder.Metadata.Add(new EmergencyLinkRouteMetadata());
+            builder.FilterFactories.Add((_, next) => context => EmergencyLinkRouteFilter.InvokeAsync(context, next));
             if (builder.Metadata.OfType<KcProvenAtHouseMetadata>().Any())
             {
                 builder.Metadata.Add(new HouseProofStepMetadata());

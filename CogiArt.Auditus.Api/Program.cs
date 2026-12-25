@@ -81,7 +81,9 @@ if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConf
 }
 
 // Their arguments are no configuration.
-var hostArguments = KcPairingCommandLine.IsRequested(args) ? [] : AfterRestoreCommandLine.ConfigurationArguments(args);
+var hostArguments = KcPairingCommandLine.IsRequested(args) || AuditusEmergencyLinkCommandLine.IsRequested(args)
+    ? []
+    : AfterRestoreCommandLine.ConfigurationArguments(args);
 if (UnknownSwitchCheck.Find(hostArguments) is { } unknownSwitch)
 {
     await Console.Error.WriteLineAsync(UnknownSwitchCheck.Message(unknownSwitch));
@@ -110,7 +112,8 @@ builder.Services.AddAuditusDatabase(builder.Configuration);
 builder.Services.AddAuditusHealth();
 
 builder.Services.AddAuditusDataProtection(builder.Configuration);
-if (AfterRestoreCommandLine.IsRequested(args) || KcPairingCommandLine.IsRequested(args))
+if (AfterRestoreCommandLine.IsRequested(args) || KcPairingCommandLine.IsRequested(args)
+    || AuditusEmergencyLinkCommandLine.IsRequested(args))
 {
     // A command writes no key of its own, and its standard output carries only its result.
     builder.Services.Configure<KeyManagementOptions>(keys => keys.AutoGenerateKeys = false);
@@ -479,6 +482,14 @@ if (KcPairingCommandLine.IsRequested(args))
     await using (app)
     {
         return await AuditusPairingCommandLine.RunAsync(app.Services, args, Console.In, Console.Out, Console.Error);
+    }
+}
+
+if (AuditusEmergencyLinkCommandLine.IsRequested(args))
+{
+    await using (app)
+    {
+        return await AuditusEmergencyLinkCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
     }
 }
 

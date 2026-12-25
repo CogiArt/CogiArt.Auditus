@@ -11,7 +11,6 @@ using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
-using CogiArt.Common.Api.AppLink.SignIn;
 using CogiArt.Common.Api.AppLink.SignIn.Emergency;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using Microsoft.AspNetCore.Authorization;
@@ -149,14 +148,13 @@ internal sealed class SignInAppSessionsHarness(
 
     public IEnumerable<Endpoint> Endpoints => factory.Services.GetRequiredService<EndpointDataSource>().Endpoints;
 
-    // The session of an emergency link is restricted and never fresh: a policy that asks for either refuses it before the route. The
-    // notices of used links are refused by the library's own filter, which asks the sessions under test (checked above).
+    // The session of an emergency link is restricted and never fresh: a policy that asks for either refuses it before the route, and on
+    // the library's routes the app's own filter does where the library closes them. No request is sent: the filter is asked what it closes.
     public Task<bool> IsRefusedAsync(Guid sessionId, Endpoint endpoint) => Task.FromResult(
         endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => data.Policy
             is UnrestrictedSessionRequirement.PolicyName or UnrestrictedSessionRequirement.SessionPolicyName
             or FreshSignInRequirement.PolicyName)
-        || (endpoint is RouteEndpoint route
-            && route.RoutePattern.RawText?.Contains(SignInRoutes.OnceNotices, StringComparison.Ordinal) == true));
+        || (endpoint.Metadata.GetMetadata<EmergencyLinkRouteMetadata>() is not null && EmergencyLinkRouteFilter.Closes(endpoint)));
 
     public async Task<bool> OwnSignInEndsEmergencyLinksAsync()
     {

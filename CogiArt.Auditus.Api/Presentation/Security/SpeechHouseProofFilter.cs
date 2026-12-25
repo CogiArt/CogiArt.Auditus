@@ -20,7 +20,7 @@ public static class SpeechHouseProofFilter
     public static async ValueTask<object?> SettingsAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        if (OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.House } && await SendsAnewAsync(http)
+        if (OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink } && await SendsAnewAsync(http)
             && await RefusalAsync(http) is { } refused)
         {
             return refused;

@@ -112,6 +112,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("models/sync")]
+    [RefusedToEmergencyLink]
     public async Task<IActionResult> SyncModels(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SyncLlmModelsCommand(), cancellationToken);
@@ -119,6 +120,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("providers/{providerId}/models/sync")]
+    [RefusedToEmergencyLink]
     public async Task<IActionResult> SyncProviderModels(string providerId, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SyncLlmModelsCommand(providerId), cancellationToken);

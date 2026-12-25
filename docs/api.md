@@ -77,8 +77,8 @@ step is one row of the sign-in log; handing over and taking back are alerts.
 On Linux the start also reads `/etc/auditus/sign-in-at-house`, one line with the number of a move, and brings the database to it. With an
 open own door, or while the move with this number runs, the start hands the sign-in over: password, authenticator and recovery codes are
 emptied, every session ends and the mark becomes `at-house` (a database restored from an older backup). A number in `owner_move_used`
-(aborted or taken back) is only reported. The start does not ask the other app, but while this release opens no session with an emergency
-link it hands nothing over: with an open own door the API does not start, while the move runs it starts closed, and both messages name
+(aborted or taken back) is only reported. The start does not ask the other app, but a release that opens no session with an emergency
+link hands nothing over: with an open own door the API does not start, while the move runs it starts closed, and both messages name
 `auditus-owner --move-back --confirm`. The API does not start either when the file cannot be read or names no number while the own door is
 open or no owner exists, when it names a number and no owner exists, or when the hand-over fails. With a closed own door and a missing,
 damaged or other file it starts closed and logs a warning. The file is

@@ -43,6 +43,7 @@ public partial class OwnDoorGuardTests
     // Files that name a type of the library's Auth namespaces which signs nobody in.
     private static readonly Dictionary<string, string> TypesOfTheLibraryWithoutASignIn = new(StringComparer.Ordinal)
     {
+        ["AuditusEmergencyLinkCommandLine.cs"] = "using CogiArt.Common.Api.Auth.Maintenance;",
         ["AuditusHouseProofGate.cs"] = "using CogiArt.Common.Api.Auth.Sessions;",
         ["KcEndpointKindPolicies.cs"] = "using CogiArt.Common.Api.Auth;",
     };

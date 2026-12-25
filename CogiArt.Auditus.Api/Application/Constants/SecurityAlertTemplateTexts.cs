@@ -69,6 +69,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.SignInHandedOver] = "Die Anmeldung von Auditus wurde an eine andere App übergeben; alle Geräte wurden abgemeldet",
                     [SignInEventKind.SignInHandedOverAtStart] = "Die Anmeldung von Auditus wurde beim Start an eine andere App übergeben; alle Geräte wurden abgemeldet",
                     [SignInEventKind.SignInTakenBack] = "Die Anmeldung von Auditus wurde auf dem Server zurückgeholt; Auditus muss neu eingerichtet werden",
+                    [SignInEventKind.EmergencyLinkCreated] = "Für Auditus wurde auf dem Server ein Notfall-Link erstellt; er öffnet Auditus ohne die gemeinsame Anmeldung",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Sicherheitsereignis bei Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -152,6 +153,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.SignInHandedOver] = "The sign-in of Auditus was handed over to another app; every device was signed out",
                     [SignInEventKind.SignInHandedOverAtStart] = "The sign-in of Auditus was handed over to another app at the start; every device was signed out",
                     [SignInEventKind.SignInTakenBack] = "The sign-in of Auditus was taken back on the server; Auditus has to be set up again",
+                    [SignInEventKind.EmergencyLinkCreated] = "An emergency link for Auditus was created on the server; it opens Auditus without the shared sign-in",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Security event at Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -235,6 +237,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.SignInHandedOver] = "La connexion à Auditus a été confiée à une autre application ; tous les appareils ont été déconnectés",
                     [SignInEventKind.SignInHandedOverAtStart] = "La connexion à Auditus a été confiée à une autre application au démarrage ; tous les appareils ont été déconnectés",
                     [SignInEventKind.SignInTakenBack] = "La connexion à Auditus a été reprise sur le serveur ; Auditus doit être configuré à nouveau",
+                    [SignInEventKind.EmergencyLinkCreated] = "Un lien d'urgence pour Auditus a été créé sur le serveur ; il ouvre Auditus sans la connexion commune",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Événement de sécurité chez Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>
@@ -318,6 +321,7 @@ public static class SecurityAlertTemplateTexts
                     [SignInEventKind.SignInHandedOver] = "L'accesso ad Auditus è stato affidato a un'altra app; tutti i dispositivi sono stati disconnessi",
                     [SignInEventKind.SignInHandedOverAtStart] = "L'accesso ad Auditus è stato affidato a un'altra app all'avvio; tutti i dispositivi sono stati disconnessi",
                     [SignInEventKind.SignInTakenBack] = "L'accesso ad Auditus è stato ripreso sul server; Auditus deve essere configurato di nuovo",
+                    [SignInEventKind.EmergencyLinkCreated] = "Sul server è stato creato un link di emergenza per Auditus; apre Auditus senza l’accesso comune",
                 }.ToFrozenDictionary(),
                 FallbackTitle: "Evento di sicurezza in Auditus",
                 Methods: new Dictionary<OwnerAuthMethod, string>

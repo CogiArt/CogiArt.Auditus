@@ -2188,6 +2188,7 @@
   "profile.sign-ins.kind.totp-disabled": "App di autenticazione rimossa",
   "profile.sign-ins.kind.totp-enabled": "App di autenticazione collegata",
   "profile.sign-ins.kind.unknown": "Altro passaggio",
+  "profile.sign-ins.method.emergency-link": "Link di emergenza",
   "profile.sign-ins.method.house": "Accesso tramite un’altra app",
   "profile.sign-ins.method.passkey": "con passkey",
   "profile.sign-ins.method.recovery-code": "con codice di recupero",

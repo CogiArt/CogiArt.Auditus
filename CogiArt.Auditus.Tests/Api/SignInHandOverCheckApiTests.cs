@@ -13,8 +13,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// The condition of the hand-over in the running application: this release opens no session with an emergency link, so it never holds,
-/// and a house that is not connected on this server or does not answer confirms nothing.
+/// The condition of the hand-over in the running application: this release opens a session with an emergency link, so it hangs on the
+/// connection alone, and a house that is not connected on this server or does not answer confirms nothing.
 /// </summary>
 [TestFixture]
 [NonParallelizable]
@@ -37,12 +37,12 @@ public class SignInHandOverCheckApiTests
     }
 
     [Test]
-    public async Task Without_an_emergency_link_the_sign_in_is_not_handed_over()
+    public async Task Without_a_connection_the_sign_in_is_not_handed_over()
     {
         await using var scope = _factory.Services.CreateAsyncScope();
 
         (await scope.ServiceProvider.GetRequiredService<SignInHandOverCheck>().CheckAsync(CancellationToken.None))
-            .ShouldBe(SignInHandOverReadiness.NoEmergencyLink);
+            .ShouldBe(SignInHandOverReadiness.HouseNotConfirmed);
     }
 
     [Test]

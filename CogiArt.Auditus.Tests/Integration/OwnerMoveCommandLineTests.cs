@@ -139,12 +139,12 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
-    public async Task This_release_opens_no_session_with_an_emergency_link_so_no_move_begins()
+    public async Task Without_a_connection_no_move_begins()
     {
         (await RunAsync("--move-begin")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode, _error);
 
         _output.ShouldBeEmpty();
-        _error.ShouldContain("emergency link");
+        _error.ShouldContain("not connected");
         (await ReadMarkAsync()).ShouldBeNull();
     }
 
@@ -172,7 +172,7 @@ public class OwnerMoveCommandLineTests
         (await RunAsync("--move-commit", $"{number}")).ShouldBe(OwnerMoveCommandLine.RefusedExitCode, _error);
 
         _output.ShouldBeEmpty();
-        _error.ShouldContain("emergency link");
+        _error.ShouldContain("not connected");
         _error.ShouldContain($"auditus-owner --move-commit {number}");
         _error.ShouldContain("auditus-owner --move-back --confirm");
         _error.ShouldContain("restart");

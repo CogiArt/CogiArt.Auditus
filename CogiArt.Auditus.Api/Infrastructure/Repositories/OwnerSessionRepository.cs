@@ -23,7 +23,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// same transaction; a session restricted to the recovery way only ever pushes out restricted sessions, and is refused (nothing written)
 /// when every place is taken by unrestricted ones, so repeated sign-ins on the recovery way never sign the owner's own devices out.
 /// A derived session (<see cref="OwnerAuthMethod.House"/>) comes in through <see cref="AddDerivedAsync"/> only, without the own door, and
-/// only ever pushes out derived ones. A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
+/// only ever pushes out derived ones. The session of an emergency link (<see cref="OwnerAuthMethod.EmergencyLink"/>) comes in through
+/// <see cref="AddEmergencyAsync"/> only, takes no place of the limit, is never pushed out, never renewed and ended early only by
+/// <see cref="RevokeEmergencyAsync"/>, by its id or with every session; a new own session ends every emergency link and its session.
+/// A lookup by hash returns only a session active by <see cref="OwnerSession.ActiveAt"/>. Revocations write the time
 /// once; only <see cref="DeleteEndedBeforeAsync"/> deletes rows. <see cref="RevokeAllAsync"/> locks the owner row, raises the credential
 /// version, revokes and ends the emergency links in one transaction.
 /// </summary>
@@ -33,7 +36,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
     public async Task<bool> AddAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, Guid? replacedSessionId, CancellationToken cancellationToken)
     {
-        if (session.AuthMethod == OwnerAuthMethod.House)
+        if (session.AuthMethod is OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink)
         {
             throw new ArgumentException("A derived session is opened with AddDerivedAsync.", nameof(session));
         }
@@ -64,10 +67,41 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
             return false;
         }
 
+        await context.EndEmergencyLinksAsync(now, cancellationToken);
+        await context.OwnerSessions
+            .Where(row => row.AuthMethod == OwnerAuthMethod.EmergencyLink && row.RevokedUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.RevokedUtc, now), cancellationToken);
         await StoreAsync(session, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> AddEmergencyAsync(OwnerSession session, long verifiedCredentialVersion, CancellationToken cancellationToken)
+    {
+        if (session.AuthMethod != OwnerAuthMethod.EmergencyLink || !session.RecoveryRestricted)
+        {
+            throw new ArgumentException("The session of an emergency link is a restricted one of its own method.", nameof(session));
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (!await LockOwnerAtVersionAsync(session.OwnerId, verifiedCredentialVersion, cancellationToken))
+        {
+            return false;
+        }
+
+        await StoreAsync(session, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task RevokeEmergencyAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken) =>
+        await context.OwnerSessions
+            .Where(session => session.Id == id && session.AuthMethod == OwnerAuthMethod.EmergencyLink && session.RevokedUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.RevokedUtc, revokedUtc), cancellationToken);
+
+    public Task<bool> IsEmergencyAsync(Guid id, CancellationToken cancellationToken) =>
+        context.OwnerSessions.AnyAsync(
+            session => session.Id == id && session.AuthMethod == OwnerAuthMethod.EmergencyLink, cancellationToken);
 
     public async Task<bool> AddDerivedAsync(
         OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken)
@@ -130,6 +164,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
     public Task<int> EndOwnOpenedUntilAsync(DateTime untilUtc, DateTime endedUtc, CancellationToken cancellationToken) =>
         EndAsync(
             session => session.AuthMethod != OwnerAuthMethod.House
+                && session.AuthMethod != OwnerAuthMethod.EmergencyLink
                 && session.CreatedUtc <= untilUtc
                 && !context.Set<EmergencyLink>().Any(link => link.SessionId == session.Id),
             endedUtc,
@@ -151,7 +186,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
 
         var renewed = await context.OwnerSessions
             .Where(OwnerSession.ActiveAt(authenticatedUtc))
-            .Where(session => session.Id == id)
+            .Where(session => session.Id == id && session.AuthMethod != OwnerAuthMethod.EmergencyLink)
             .ExecuteUpdateAsync(
                 setters => setters
                     .SetProperty(session => session.AuthenticatedUtc, authenticatedUtc)
@@ -225,6 +260,7 @@ public sealed class OwnerSessionRepository(AuditusDbContext context) : IOwnerSes
         var now = session.CreatedUtc;
         var active = await context.OwnerSessions
             .Where(OwnerSession.ActiveAt(now))
+            .Where(row => row.AuthMethod != OwnerAuthMethod.EmergencyLink)
             .OrderBy(row => row.LastSeenUtc)
             .ThenBy(row => row.CreatedUtc)
             .Select(row => new { row.Id, row.RecoveryRestricted, row.AuthMethod })

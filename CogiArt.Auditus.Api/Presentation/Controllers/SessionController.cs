@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
@@ -67,7 +68,9 @@ public sealed class SessionController(
     public Task<SessionStateResponse> GetState(CancellationToken cancellationToken) =>
         mediator.Send(
             new GetSessionStateQuery(
-                User.Identity?.IsAuthenticated == true, OwnerSessionFeature.Of(HttpContext)?.AuthMethod == OwnerAuthMethod.House),
+                User.Identity?.IsAuthenticated == true,
+                OwnerSessionFeature.Of(HttpContext)?.AuthMethod == OwnerAuthMethod.House,
+                SessionOrigins.Of(OwnerSessionFeature.Of(HttpContext)?.AuthMethod)),
             cancellationToken);
 
     [AllowAnonymous]

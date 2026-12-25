@@ -34,7 +34,7 @@ public static class OwnDoor
     /// <param name="owner">The stored owner row</param>
     /// <param name="sessionAuthMethod">How the session of the request was opened</param>
     public static bool IsOpen(OwnerAccount owner, OwnerAuthMethod sessionAuthMethod) =>
-        sessionAuthMethod != OwnerAuthMethod.House && IsOpen(owner);
+        sessionAuthMethod is not (OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink) && IsOpen(owner);
 
     /// <summary>Whether the authenticator app is a way in, so that the last trusted passkey may go: only with the app set up on a row
     /// whose door is open.</summary>

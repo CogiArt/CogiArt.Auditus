@@ -86,6 +86,17 @@ public interface IOwnerSessionRepository
     /// <param name="nowUtc">The moment the expiry is checked against</param>
     Task<bool> IsActiveAsync(Guid id, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>Stores the session of an emergency link in one transaction that locks the owner row at the verified version. It takes no
+    /// place of the limit and revokes nothing.</summary>
+    /// <returns>False when the credential version changed meanwhile; then nothing is written</returns>
+    Task<bool> AddEmergencyAsync(OwnerSession session, long verifiedCredentialVersion, CancellationToken cancellationToken);
+
+    /// <summary>Ends the session of an emergency link, also one whose time has passed; never another kind.</summary>
+    Task RevokeEmergencyAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);
+
+    /// <returns>True for a stored session of an emergency link, ended or not</returns>
+    Task<bool> IsEmergencyAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Like <see cref="RevokeAsync"/>, for a derived session only (<see cref="Domain.Enums.OwnerAuthMethod.House"/>).</summary>
     /// <returns>False when no such active derived session exists</returns>
     Task<bool> RevokeDerivedAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken);

@@ -48,6 +48,27 @@ internal sealed class InMemoryOwnerSessionRepository : IOwnerSessionRepository
         OwnerSession session, long verifiedCredentialVersion, int maxActive, CancellationToken cancellationToken) =>
         Task.FromResult(StoredCredentialVersion() == verifiedCredentialVersion && Store(session, maxActive, null));
 
+    public Task<bool> AddEmergencyAsync(OwnerSession session, long verifiedCredentialVersion, CancellationToken cancellationToken)
+    {
+        if (StoredCredentialVersion() != verifiedCredentialVersion)
+        {
+            return Task.FromResult(false);
+        }
+
+        Rows.Add(session);
+        return Task.FromResult(true);
+    }
+
+    public Task RevokeEmergencyAsync(Guid id, DateTime revokedUtc, CancellationToken cancellationToken)
+    {
+        Rows.Where(row => row.Id == id && row.AuthMethod == OwnerAuthMethod.EmergencyLink && row.RevokedUtc is null).ToList()
+            .ForEach(row => row.RevokedUtc = revokedUtc);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IsEmergencyAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Rows.Any(row => row.Id == id && row.AuthMethod == OwnerAuthMethod.EmergencyLink));
+
     private bool Store(OwnerSession session, int maxActive, Guid? replacedSessionId)
     {
         var active = Rows

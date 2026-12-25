@@ -42,6 +42,7 @@ public static class SecurityAlertTriggers
         SignInEventKind.SignInHandedOver,
         SignInEventKind.SignInHandedOverAtStart,
         SignInEventKind.SignInTakenBack,
+        SignInEventKind.EmergencyLinkCreated,
     ];
 
     private static readonly SignInEventKind[] LockKindList =
@@ -101,7 +102,8 @@ public static class SecurityAlertTriggers
     public static bool IsRecoveryWay(SignInEventKind kind, SignInEventOutcome outcome, OwnerAuthMethod? method) =>
         outcome is SignInEventOutcome.Announced or SignInEventOutcome.Reminder
         || kind is SignInEventKind.PasskeyAdded or SignInEventKind.PendingChangesCancelled or SignInEventKind.AppConnected
-        || (kind == SignInEventKind.SignIn && method == OwnerAuthMethod.PasswordRecoveryCode);
+            or SignInEventKind.EmergencyLinkCreated
+        || (kind == SignInEventKind.SignIn && method is OwnerAuthMethod.PasswordRecoveryCode or OwnerAuthMethod.EmergencyLink);
 
     /// <summary>The replacement or removal of the notification recipient, which has a limit of its own.</summary>
     /// <param name="kind">What the row records</param>

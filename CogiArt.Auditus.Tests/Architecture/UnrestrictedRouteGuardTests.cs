@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Presentation.Controllers;
+using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Application.Constants;
 using Shouldly;
 
@@ -43,7 +45,7 @@ public sealed class UnrestrictedRouteGuardTests
         "consent to a cloud speech service; only a linked app keeps consents, so in Auditus nothing ever waits or can be taken back";
 
     private const string NoEmergencyLink =
-        "confirms the notice of a used emergency link; Auditus gives none, so the library's endpoint filter refuses every session (403)";
+        "confirms the notice of a used emergency link; the library's endpoint filter refuses a restricted session and that of an emergency link";
 
     private static readonly Dictionary<string, string> AllowList = new(StringComparer.Ordinal)
     {
@@ -147,6 +149,91 @@ public sealed class UnrestrictedRouteGuardTests
         ["PUT api/speech/voice/spoken-replies"] = SwitchingOffOnly,
     };
 
+    private static readonly string[] OpenToEmergencySessions =
+    [
+        "DELETE api/session/pending-changes/notice",
+        "POST api/session/step-up",
+        "POST api/session/step-up/passkey/options",
+        "POST api/session/step-up/passkey",
+        "POST api/notes/done",
+        "POST api/briefing/seen",
+        "PUT api/notes/{messageRefId:guid}/done",
+        "DELETE api/notes/{messageRefId:guid}/done",
+        "PUT api/notes/{messageRefId:guid}/kept-open",
+        "DELETE api/notes/{messageRefId:guid}/kept-open",
+        "POST api/notes/{messageRefId:guid}/open-link",
+        "POST api/notes/{messageRefId:guid}/recheck",
+        "PUT api/source-accounts/{id:guid}/display-name",
+        "PUT api/source-accounts/{id:guid}/icon",
+        "POST api/source-accounts/{id:guid}/test",
+        "POST api/source-accounts/{id:guid}/sign-in-halt/release",
+        "POST api/assistant/turns",
+        "POST api/assistant/welcome",
+        "POST api/assistant/actions/{pendingId:guid}/confirm",
+        "DELETE api/assistant/actions/{pendingId:guid}",
+        "POST api/assistant/actions/log/{logId:guid}/undo",
+        "POST api/channel-setup/auto-open",
+        "POST api/channel-setup/choose",
+        "POST api/channel-setup/skip/{kind}",
+        "POST api/channel-setup/postpone",
+        "POST api/channel-setup/finish",
+        "POST api/channel-setup/discard",
+        "POST api/setup-playbook/run",
+        "DELETE api/setup-playbook/run",
+        "POST api/setup-playbook/run/provider",
+        "POST api/speech/transcribe",
+        "POST api/speech/synthesize",
+        "POST api/speech/glossary",
+        "POST api/pipeline/start",
+        "POST api/pipeline/run",
+        "POST api/owner-notifications/test",
+        "POST api/mailbox-settings/proposal",
+        "POST api/llm/providers/discover",
+        "POST api/llm/models",
+        "POST api/source-accounts",
+        "POST api/hacker-news-accounts",
+        "POST api/mastodon-accounts",
+        "POST api/plugin-accounts",
+        "POST api/channel-plugins/preview",
+        "POST api/slack-accounts",
+        "POST api/linked-device-links",
+        "POST api/discourse-accounts/authorisations",
+        "POST api/discourse-accounts/authorisations/{attemptId:guid}/poll",
+        "DELETE api/discourse-accounts/authorisations/{attemptId:guid}",
+        "POST api/misskey-accounts/authorisations",
+        "POST api/misskey-accounts/authorisations/{attemptId:guid}/poll",
+        "DELETE api/misskey-accounts/authorisations/{attemptId:guid}",
+        "POST api/microsoft-sign-ins",
+        "POST api/microsoft-sign-ins/{signInId:guid}/complete",
+        "POST api/telegram-sign-ins",
+        "POST api/telegram-sign-ins/{signInId:guid}/code",
+        "POST api/telegram-sign-ins/{signInId:guid}/code/resend",
+        "POST api/telegram-sign-ins/{signInId:guid}/password",
+        "POST api/telegram-sign-ins/{signInId:guid}/cancel",
+        "PUT api/settings",
+        "PUT api/settings/note-language/ui-language",
+        "PUT api/preferences/theme",
+        "PUT api/preferences/language",
+        "PUT api/speech/voice/spoken-replies",
+    ];
+
+    private static readonly string[] RefusedToEmergencySessionsOnly =
+    [
+        "POST api/session/password",
+        "POST api/session/totp/enrolment",
+        "POST api/session/totp",
+        "POST api/session/totp/disable",
+        "POST api/session/recovery-codes",
+        "POST api/session/passkeys/options",
+        "POST api/session/passkeys",
+        "DELETE api/session/passkeys/{id:guid}",
+        "POST api/app-link/sign-in/once/notices/{id:guid}/seen",
+        "POST api/llm/models/sync",
+        "POST api/llm/providers/{providerId}/models/sync",
+        "POST api/speech/settings/cloud-consent",
+        "DELETE api/speech/settings/cloud-consent",
+    ];
+
     private const string DecisionNote = "decided by the project lead 2026-12-24, owner informed";
 
     private static readonly string[] SettingRoutes =
@@ -156,6 +243,21 @@ public sealed class UnrestrictedRouteGuardTests
         "PUT api/speech/settings",
         "PUT api/profile/picture",
     ];
+
+    [Test]
+    public void Every_write_route_a_restricted_session_may_use_is_decided_for_the_session_of_an_emergency_link()
+    {
+        var restricted = AllowList.Where(entry => entry.Value is not (Anonymous or DeviceToken or LinkToken or McpToken))
+            .Select(entry => entry.Key);
+
+        restricted.ShouldBe(OpenToEmergencySessions.Concat(RefusedToEmergencySessionsOnly), ignoreOrder: true);
+    }
+
+    [Test]
+    public void The_model_sync_refuses_the_session_of_an_emergency_link() =>
+        new[] { nameof(LlmSettingsController.SyncModels), nameof(LlmSettingsController.SyncProviderModels) }
+            .ShouldAllBe(action => typeof(LlmSettingsController).GetMethod(action)!
+                .GetCustomAttributes(typeof(RefusedToEmergencyLinkAttribute), false).Length == 1);
 
     [Test]
     public void The_setting_routes_need_an_unrestricted_session()

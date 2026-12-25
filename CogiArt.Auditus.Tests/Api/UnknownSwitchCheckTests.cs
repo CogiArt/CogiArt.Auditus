@@ -41,6 +41,7 @@ public class UnknownSwitchCheckTests
         var check = program.IndexOf("UnknownSwitchCheck.Find(", StringComparison.Ordinal);
 
         program.IndexOf("KcPairingCommandLine.IsRequested(args)", StringComparison.Ordinal).ShouldBeInRange(0, check);
+        program.IndexOf("AuditusEmergencyLinkCommandLine.IsRequested(args)", StringComparison.Ordinal).ShouldBeInRange(0, check);
     }
 
     [Test]

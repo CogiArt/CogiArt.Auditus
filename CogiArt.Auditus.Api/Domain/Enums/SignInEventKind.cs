@@ -13,8 +13,9 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// entry added, changed or removed). <c>ChannelPluginsChanged</c> records that a channel plugin was installed, updated, switched on or
 /// off, or removed: foreign code that reads messages. <c>AppConnected</c> records that another app connected with a link code and
 /// pulls the AI providers with their keys from then on. <c>OwnSessionsKept</c> records that the owner signed out everywhere at the app
-/// that handles the sign-in, again within a day, and the own sessions here stayed open. <c>EmergencyLinkCreated</c> records that root made an
-/// emergency link on the server; nothing writes it yet. <c>SignInMoveBegun</c> and <c>SignInMoveAborted</c> record that root began to move
+/// that handles the sign-in, again within a day, and the own sessions here stayed open. <c>EmergencyLinkCreated</c> records that
+/// root created a link that opens this app once while that other app cannot; its use is a <c>SignIn</c> with the method
+/// <c>EmergencyLink</c>. <c>SignInMoveBegun</c> and <c>SignInMoveAborted</c> record that root began to move
 /// the sign-in to another app and ended that without a change, <c>SignInHandedOver</c> that the other app handles it from then on,
 /// <c>SignInHandedOverAtStart</c> the same step done by the start because of the marker file, and <c>SignInTakenBack</c> that root took the
 /// sign-in back and removed the owner.

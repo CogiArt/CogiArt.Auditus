@@ -50,6 +50,7 @@ public sealed class GetSessionStateQueryHandler(
             deployment.Value.IsInternet,
             state == SessionState.SetupRequired ? setupCode.Source : null,
             owner?.OwnDoorMark == OwnDoorMarks.AtHouse,
-            state == SessionState.SignedIn && request.IsDerivedSession);
+            state == SessionState.SignedIn && request.IsDerivedSession,
+            state == SessionState.SignedIn ? request.SignedInVia : null);
     }
 }
