@@ -20,6 +20,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   migration covers them. `RELEASE` has the line `derived-sessions 1`.
 - Technical: the library's security notices become Telegram security alerts (`docs/api.md`, "Notices of the shared sign-in"). New table
   `owner_security_notice`, covered by the same missing migration.
+- Technical: `auditus-reset-owner --confirm` and `reset-password.ps1` turn the library's rows of derived sessions into sign-offs.
 
 ### 2026-12-25: Die Sprechpause gilt erst, wenn der Server sie gespeichert hat
 

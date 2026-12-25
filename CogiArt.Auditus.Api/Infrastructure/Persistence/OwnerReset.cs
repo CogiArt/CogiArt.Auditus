@@ -12,7 +12,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// The server reset of every way in (login design §7.1), the same statements as <c>scripts/reset-password.ps1</c>, in one transaction:
 /// the MCP token table is locked first and then the owner row, the order in which a new token takes them, so the two cannot deadlock;
 /// the owner row is locked before anything is written, as every change that ends sessions does, so the two never wait for each other's rows; then
-/// the waiting link codes are deleted, the waiting pairing code of the browser extension is cleared and then, by a statement of its own,
+/// the library's rows of sessions from another app become sign-offs, the waiting link codes are deleted, the waiting pairing code of
+/// the browser extension is cleared and then, by a statement of its own,
 /// every paired extension is revoked; a last statement removes the owner row (with it the password hash, the authenticator,
 /// and by cascading foreign keys the recovery codes, the passkeys, the sessions and the MCP tokens), revokes every active app link,
 /// lifts every lock of the sign-in brake and writes one <c>SignInReset</c> row to the sign-in log. Mailboxes, notes,
@@ -46,7 +47,8 @@ public sealed class OwnerReset(AuditusDbContext context)
     /// <summary>Removes the owner, lifts every lock, disconnects every connected app and paired browser extension and logs the reset, in one transaction; on request
     /// removes the recipient first. A waiting link code has no app yet and is deleted; an active link stays as a revoked row, so the app is
     /// told and drops its copy. The codes are deleted by a statement of their own: it waits for an exchange that holds a code, so the
-    /// statement after it sees the app that exchange connected and revokes it.</summary>
+    /// statement after it sees the app that exchange connected and revokes it. A session that came from another app goes with the owner
+    /// like every session; the library's row of it, which no foreign key ties to it, becomes a sign-off, so that app learns it ended.</summary>
     /// <param name="occurredUtc">The time of the reset for the sign-in log</param>
     /// <param name="clearRecipient">True to remove the bot and the paired chat of the notifications too</param>
     /// <param name="cancellationToken">Cancels the statements</param>
@@ -78,6 +80,13 @@ public sealed class OwnerReset(AuditusDbContext context)
                 cancellationToken);
         }
 
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference)
+            INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc)
+            SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, {occurredUtc} FROM ended
+            """,
+            cancellationToken);
         await context.Database.ExecuteSqlAsync($"DELETE FROM app_link_client WHERE state = 'Waiting'", cancellationToken);
         await context.ChannelVaults
             .Where(vault => vault.PairingCodeHash != null)

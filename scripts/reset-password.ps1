@@ -41,6 +41,9 @@ $otherBrowser = 0
 $deleteSql = "LOCK TABLE mcp_access_token IN SHARE ROW EXCLUSIVE MODE; " +
     "SELECT id FROM owner_account FOR UPDATE; " +
     "DO 'BEGIN IF EXISTS (SELECT 1 FROM owner_account WHERE own_door_mark IS NOT NULL AND own_door_mark <> ''at-house'') THEN RAISE EXCEPTION ''sign-in elsewhere''; END IF; END'; " +
+    "WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference) " +
+    "INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc) " +
+    "SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, now() FROM ended; " +
     "DELETE FROM app_link_client WHERE state = 'Waiting'; " +
     "UPDATE channel_vault SET pairing_code_hash = NULL, pairing_code_expires_utc = NULL, pairing_code_failures = 0, updated_utc = now() WHERE pairing_code_hash IS NOT NULL; " +
     "UPDATE vault_device SET revoked_utc = now() WHERE revoked_utc IS NULL; " +

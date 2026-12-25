@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
@@ -12,6 +13,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Hosting;
+using CogiArt.Auditus.Tests.Api;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 
@@ -60,6 +62,24 @@ public class OwnerResetTests
         logged.Outcome.ShouldBe(SignInEventOutcome.Succeeded);
         logged.OccurredUtc.ShouldBe(Now);
         logged.Ip.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_session_from_another_app_ends_with_the_owner_and_that_app_is_still_told()
+    {
+        await SeedOwnerWithSessionAndLockAsync();
+        await using var context = TestDatabase.CreateContext();
+        await HouseSignInRows.SeedAsync((await context.OwnerSessions.AsNoTracking().SingleAsync()).Id, Now);
+        var row = await context.Set<SignInDerivedSession>().AsNoTracking().SingleAsync();
+
+        await new OwnerReset(context).ResetAsync(Now, false, CancellationToken.None);
+
+        await using var check = TestDatabase.CreateContext();
+        (await check.OwnerSessions.CountAsync()).ShouldBe(0);
+        (await check.Set<SignInDerivedSession>().CountAsync()).ShouldBe(0);
+        var signOff = await check.Set<SignInPendingSignOff>().AsNoTracking().SingleAsync();
+        (signOff.LinkId, signOff.AttemptId, signOff.Kind, signOff.ProtectedReference, signOff.CreatedUtc)
+            .ShouldBe((row.LinkId, row.AttemptId, row.Kind, row.ProtectedReference, Now));
     }
 
     [Test]

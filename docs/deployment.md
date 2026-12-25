@@ -341,7 +341,7 @@ connections, paired browser extensions and locks. While the sign-in is being mov
 
 ```
 auditus-reset-owner            # only says whether an owner exists, and which database it would touch
-auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; disconnects connected apps and browser extensions; lifts every lock
+auditus-reset-owner --confirm  # removes password, authenticator, recovery codes, passkeys, sessions, MCP tokens, announced changes; disconnects connected apps and browser extensions; tells the app that handles the sign-in that its sessions here ended; lifts every lock
 auditus-reset-owner --confirm --clear-recipient  # the same, and removes the notification recipient (bot and paired chat)
 systemctl restart auditus-api  # --confirm deleted the old setup code file; the start writes a new code to /var/lib/auditus/setup-code.txt
 auditus-setup-link             # shows the new setup link

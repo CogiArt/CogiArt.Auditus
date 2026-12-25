@@ -65,6 +65,23 @@ public class ResetScriptSignInLogGuardTests
     }
 
     [Test]
+    public void Both_resets_turn_the_rows_of_derived_sessions_into_sign_offs_before_the_owner_goes()
+    {
+        var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
+        var source = File.ReadAllText(Path.Combine(RepositoryPaths.ApiRoot(), OwnerResetFolder, OwnerResetFile));
+
+        foreach (var statement in new[] { script, source })
+        {
+            var ended = statement.IndexOf(
+                "WITH ended AS (DELETE FROM app_sign_in_session RETURNING link_id, attempt_id, kind, protected_reference)", StringComparison.Ordinal);
+            ended.ShouldBeGreaterThanOrEqualTo(0);
+            statement.IndexOf("DELETE FROM owner_account", StringComparison.Ordinal).ShouldBeGreaterThan(ended);
+            statement.ShouldContain("INSERT INTO app_sign_in_sign_off (id, link_id, attempt_id, kind, protected_reference, created_utc)");
+            statement.ShouldContain("SELECT gen_random_uuid(), link_id, attempt_id, kind, protected_reference, ");
+        }
+    }
+
+    [Test]
     public void Both_resets_refuse_a_mark_other_than_the_house()
     {
         var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(RepositoryPaths.ApiRoot())!, ScriptsFolder, ScriptName));
