@@ -18,16 +18,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CogiArt.Auditus.Tests.Api;
 
 /// <summary>
-/// What the library's contract needs of Auditus: the running application in the local mode on the real database, its own handlers for
-/// every way of the own door. The two marks are the stored one and the marker file of the start check: with the file alone the
-/// application does not start, so no way lets the owner through. The local mode has no passkeys. In the internet mode a passkey stays a
-/// way in under the mark, which the contract does not allow an app without a door of its own; it is therefore not run there.
+/// What the library's contract needs of Auditus: the running application on the real database, its own handlers for every way of the own
+/// door. The two marks are the stored one and the marker file of the start check: with the file alone the application does not start, so
+/// no way lets the owner through. The local mode has no passkeys. In the internet mode a passkey stays a way in under the mark, so Auditus
+/// keeps a door of its own there and declares that way open; every way with password or code is shut in both modes.
 /// </summary>
 /// <param name="factory">The running application; an owner with <see cref="AuditusApiFactory.TestOwnerPassword"/> exists</param>
 /// <param name="scope">The scope the sessions under test come from</param>
 /// <param name="markerPath">An existing file that stands for the marker file</param>
 /// <param name="hasOwnDoor">True to let the contract also ask whether the derived sessions use up tries of the own sign-in</param>
-internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServiceScope scope, string markerPath, bool hasOwnDoor)
+/// <param name="internet">The owner's authenticator in the internet mode; null in the local mode, whose owner has none</param>
+internal sealed class SignInAppSessionsHarness(
+    AuditusApiFactory factory, IServiceScope scope, string markerPath, bool hasOwnDoor, InternetOwnerProof? internet = null)
     : ISignInAppSessionsHarness
 {
     private const string WrongPassword = "not-the-password-of-the-owner";
@@ -51,7 +53,7 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
         await using var own = factory.Services.CreateAsyncScope();
         var owner = await own.ServiceProvider.GetRequiredService<IOwnerAccountRepository>().FindAsync(CancellationToken.None);
         var opened = await own.ServiceProvider.GetRequiredService<OwnerSessionIssuer>().OpenAsync(
-            owner!.CredentialVersion, OwnerAuthMethod.Password, Device, null, false, CancellationToken.None);
+            owner!.CredentialVersion, internet is null ? OwnerAuthMethod.Password : OwnerAuthMethod.PasswordTotp, Device, null, false, CancellationToken.None);
         return opened!.Id;
     }
 
@@ -68,8 +70,15 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
         return await SignInAsync();
     }
 
-    public SignInOwnWayState OwnWay(SignInOwnWay way) =>
-        way == SignInOwnWay.Passkey ? SignInOwnWayState.Absent : SignInOwnWayState.Shut;
+    public SignInOwnWayState OwnWay(SignInOwnWay way)
+    {
+        if (way != SignInOwnWay.Passkey)
+        {
+            return SignInOwnWayState.Shut;
+        }
+
+        return internet is null ? SignInOwnWayState.Absent : SignInOwnWayState.Open;
+    }
 
     public async Task SetHouseMarksAsync(bool setting, bool row)
     {
@@ -113,9 +122,14 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
         }
     }
 
-    private async Task<bool> SignInAsync(string? recoveryCode = null) =>
-        (await SendAsync(new LoginOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device, recoveryCode: recoveryCode))).Result
+    private async Task<bool> SignInAsync(string? recoveryCode = null)
+    {
+        var totpCode = recoveryCode is null ? await NextCodeAsync() : null;
+        return (await SendAsync(new LoginOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device, null, totpCode, recoveryCode))).Result
             == OwnerLoginResult.SignedIn;
+    }
+
+    private async Task<string?> NextCodeAsync() => internet is null ? null : await internet.NextCodeAsync();
 
     // The session has to be an own one, which opens only without the stored mark.
     private async Task<bool> ProveAsync()
@@ -126,7 +140,8 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
         return await StepUpAsync(session, AuditusApiFactory.TestOwnerPassword) == SecondFactorResult.Done;
     }
 
-    // Without an authenticator the local mode signs in with the password alone and never looks at the code.
+    // Without an authenticator the local mode signs in with the password alone and never looks at the code; the owner of the internet mode
+    // has one already, which has to stay.
     private async Task<bool> SignInWithRecoveryCodeAsync()
     {
         var code = RecoveryCodes.Generate()[0];
@@ -140,13 +155,23 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
                 CreatedUtc = DateTime.UtcNow,
             });
             await context.SaveChangesAsync();
-            await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters
-                .SetProperty(owner => owner.ProtectedTotpSecret, StoredSecret)
-                .SetProperty(owner => owner.TotpEnrolledUtc, DateTime.UtcNow));
+            if (internet is null)
+            {
+                await context.OwnerAccounts.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(owner => owner.ProtectedTotpSecret, StoredSecret)
+                    .SetProperty(owner => owner.TotpEnrolledUtc, DateTime.UtcNow));
+            }
         }
 
         var accepted = await SignInAsync(code);
-        await TestDatabase.ClearSecondFactorAsync();
+        if (internet is null)
+        {
+            await TestDatabase.ClearSecondFactorAsync();
+            return accepted;
+        }
+
+        await using var cleanup = TestDatabase.CreateContext();
+        await cleanup.OwnerRecoveryCodes.ExecuteDeleteAsync();
         return accepted;
     }
 
@@ -170,11 +195,31 @@ internal sealed class SignInAppSessionsHarness(AuditusApiFactory factory, IServi
         return accepted;
     }
 
-    private async Task<bool> SendSetupAsync() =>
-        (await SendAsync(new SetupOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device))).Result == SetupOwnerResult.Created;
+    private async Task<bool> SendSetupAsync()
+    {
+        var command = internet is null
+            ? new SetupOwnerCommand(AuditusApiFactory.TestOwnerPassword, Device)
+            : await NewInternetSetupAsync(internet.SetupCode);
+        return (await SendAsync(command)).Result == SetupOwnerResult.Created;
+    }
 
-    private async Task<SecondFactorResult> StepUpAsync(Guid sessionId, string password) =>
-        (await SendAsync(new StepUpOwnerCommand(password, null, sessionId, (await ReadAsync(sessionId)).AuthMethod, Device))).Result;
+    // While an owner exists the first step starts nothing, and the setup itself has to refuse too.
+    private async Task<SetupOwnerCommand> NewInternetSetupAsync(string setupCode)
+    {
+        var enrolment = (await SendAsync(new StartSetupTotpEnrolmentCommand(setupCode, Device))).Enrolment;
+        return new SetupOwnerCommand(
+            AuditusApiFactory.TestOwnerPassword,
+            Device,
+            setupCode,
+            enrolment?.EnrolmentId,
+            enrolment is null ? null : InternetOwnerProof.CodeOf(enrolment.Base32Secret));
+    }
+
+    private async Task<SecondFactorResult> StepUpAsync(Guid sessionId, string password)
+    {
+        var method = (await ReadAsync(sessionId)).AuthMethod;
+        return (await SendAsync(new StepUpOwnerCommand(password, await NextCodeAsync(), sessionId, method, Device))).Result;
+    }
 
     private async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
