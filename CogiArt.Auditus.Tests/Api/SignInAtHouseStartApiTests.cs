@@ -152,6 +152,42 @@ public class SignInAtHouseStartApiTests
         (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
+    // The refusal after the claim: the door changes back between the library's claim and the session of this app.
+    [Test]
+    public async Task A_link_claimed_for_a_session_that_is_then_refused_is_open_again()
+    {
+        var interruption = new ClaimInterruption();
+        using var factory = new AuditusApiFactory(
+            services => services.AddScoped<IEmergencyLinkAppRepository>(provider => new InterruptedClaimRepository(
+                ActivatorUtilities.CreateInstance<EmergencyLinkAppRepository<AuditusDbContext>>(provider), interruption)),
+            settings: new Dictionary<string, string?> { [WebHostDefaults.ServerUrlsKey] = FixedListener });
+        (await factory.CreateSignedInClientAsync()).Dispose();
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
+        var value = await CreateLinkAsync(factory.Services);
+        using var client = factory.CreateGuardedClient();
+        DateTime? usedAtClaim = null;
+        interruption.AfterClaim = async () =>
+        {
+            await using var context = TestDatabase.CreateContext();
+            usedAtClaim = (await context.Set<EmergencyLink>().AsNoTracking().SingleAsync()).UsedUtc;
+            await OwnerMoveMark.SetAsync(null);
+        };
+
+        (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).IsSuccessStatusCode.ShouldBeFalse();
+
+        usedAtClaim.ShouldNotBeNull();
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var link = await context.Set<EmergencyLink>().AsNoTracking().SingleAsync();
+            (link.UsedUtc, link.SessionId, link.InvalidatedUtc).ShouldBe(((DateTime?)null, (Guid?)null, (DateTime?)null));
+            (await context.OwnerSessions.CountAsync(row => row.AuthMethod == OwnerAuthMethod.EmergencyLink)).ShouldBe(0);
+        }
+
+        await OwnerMoveMark.SetAsync(OwnDoorMarks.AtHouse);
+
+        (await client.PostAsJsonAsync("/" + SignInRoutes.Once, new { value })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
     // What the library's --emergency-link does; the command itself writes to a terminal only, which a test run has not.
     private static async Task<string> CreateLinkAsync(IServiceProvider services)
     {
