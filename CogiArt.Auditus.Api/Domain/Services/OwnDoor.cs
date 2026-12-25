@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 /// the owner row: no value means open, any value (also an unknown one) means closed, and a row that cannot be read ends the request.
 /// A write of a credential carries <see cref="OpenRow"/> in the statement that writes or locks the owner row, so a mark set after the
 /// row was read still stops it; so do the opening and the renewal of a session that no passkey proved. Whatever sets the mark raises the
-/// credential version in the same statement and ends the sessions no passkey signed in. Passkeys are not part of
+/// credential version in the same statement; the move to another app ends every session with it, also those a passkey signed in. Passkeys are not part of
 /// the own door, with one exception: while the sign-in is being moved to another app (<see cref="IsMoving"/>) no passkey opens a session
 /// and none is added or removed.
 /// To a derived session (<see cref="OwnerAuthMethod.House"/>) the door is always closed: it never changes the own credentials and never
