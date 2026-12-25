@@ -12,7 +12,9 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// (<see cref="KcEndpointKindPolicies"/>) and, for a PUT of <see cref="RecoveryRefusedSettings"/>, an unrestricted session on top, or
 /// <see cref="SwitchingOffOnlyFilter"/> where a restricted session may switch the setting off. The library lets a recovery session use
 /// these routes; the app's own policy and filter on the endpoint are checked independently of that. The PUT of the speech settings takes
-/// the proof step (<see cref="SpeechHouseProofFilter"/>).
+/// the proof step (<see cref="SpeechHouseProofFilter"/>). Starting the installation of speech models needs an unrestricted session too:
+/// the library closes it to a restricted one by a check that reads its own sessions, it starts a large download, and choosing the model
+/// is refused to such a session already.
 /// </summary>
 public static class SpeechEndpointPolicies
 {
@@ -23,6 +25,12 @@ public static class SpeechEndpointPolicies
         {
             if (builder is not RouteEndpointBuilder route)
             {
+                return;
+            }
+
+            if (string.Equals(route.RoutePattern.RawText?.TrimStart('/'), SpeechRoutes.ModelsInstall, StringComparison.Ordinal))
+            {
+                route.Metadata.Add(new AuthorizeAttribute(UnrestrictedSessionRequirement.SessionPolicyName));
                 return;
             }
 

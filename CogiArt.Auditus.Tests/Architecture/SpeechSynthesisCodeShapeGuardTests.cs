@@ -19,7 +19,7 @@ namespace CogiArt.Auditus.Tests.Architecture;
 [TestFixture]
 public partial class SpeechSynthesisCodeShapeGuardTests
 {
-    private const int ExpectedFileCount = 36;
+    private const int ExpectedFileCount = 39;
     private const int MinimumClientLogCalls = 3;
 
     private static readonly (string File, string Violation)[] ReviewedLibraryLogCalls =

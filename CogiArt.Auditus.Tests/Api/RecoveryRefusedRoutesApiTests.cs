@@ -58,6 +58,18 @@ public class RecoveryRefusedRoutesApiTests
     }
 
     [Test]
+    public async Task A_recovery_session_may_not_start_the_installation_of_speech_models()
+    {
+        await ExecuteAsync(RestrictSql);
+
+        var response = await _client.PostAsJsonAsync("/api/speech/models/install", new { modelIds = new[] { "any" } });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName).Single()
+            .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
+    }
+
+    [Test]
     public async Task A_recovery_session_may_switch_spoken_replies_off()
     {
         await ExecuteAsync(RestrictSql);

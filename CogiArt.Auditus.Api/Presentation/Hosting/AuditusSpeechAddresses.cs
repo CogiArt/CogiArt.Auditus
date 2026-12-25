@@ -27,6 +27,7 @@ public static class AuditusSpeechAddresses
         target.CleanupModel = source.CleanupModel;
         target.ApiKey = source.ApiKey;
         target.InstallKey = source.HasApiKey ? source.ApiKey : null;
+        target.AutoInstallModels = true;
         target.InternalServiceHost = source.InternalServiceHost;
     }
 }

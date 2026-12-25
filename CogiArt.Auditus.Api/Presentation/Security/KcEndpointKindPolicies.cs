@@ -2,6 +2,7 @@
 
 using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Speech;
 
 namespace CogiArt.Auditus.Api.Presentation.Security;
 
@@ -15,6 +16,7 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// A route the library marks as needing the owner's proof at the other app also takes the proof step
 /// (<see cref="HouseProofEndpointFilter"/>): the library's own check of that mark reads its own sessions and does nothing here. For the
 /// same reason every route refuses the session of an emergency link where the library closes it (<see cref="EmergencyLinkRouteFilter"/>).
+/// The installation of speech models is the one marked route without the step: it sends nothing new out of the installation.
 /// </summary>
 public static class KcEndpointKindPolicies
 {
@@ -22,13 +24,19 @@ public static class KcEndpointKindPolicies
     /// <param name="endpoint">An endpoint of the application</param>
     public static bool ClosedToEmergencyLink(Endpoint endpoint) => KcRecoveryRestriction.ClosedToEmergencyLink([endpoint]).Count > 0;
 
+    // The library marks the installation of speech models, but it only loads offered models into the local speech service, and choosing
+    // such a model takes no proof either (SpeechHouseProofFilter).
+    private static bool SendsNothingNew(EndpointBuilder builder) =>
+        builder is RouteEndpointBuilder route
+        && string.Equals(route.RoutePattern.RawText?.TrimStart('/'), SpeechRoutes.ModelsInstall, StringComparison.Ordinal);
+
     public static void Apply(IEndpointConventionBuilder endpoint, KcEndpointKind kind)
     {
         endpoint.Add(builder =>
         {
             builder.Metadata.Add(new EmergencyLinkRouteMetadata());
             builder.FilterFactories.Add((_, next) => context => EmergencyLinkRouteFilter.InvokeAsync(context, next));
-            if (builder.Metadata.OfType<KcProvenAtHouseMetadata>().Any())
+            if (builder.Metadata.OfType<KcProvenAtHouseMetadata>().Any() && !SendsNothingNew(builder))
             {
                 builder.Metadata.Add(new HouseProofStepMetadata());
                 builder.FilterFactories.Add((_, next) => context => HouseProofEndpointFilter.InvokeAsync(context, next));

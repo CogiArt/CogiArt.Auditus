@@ -705,3 +705,20 @@ only in this heading.
   the library (Auditus has its own).
 - **Not switched on:** `LocalApp`, `Mcp.AppPartners`, `AppLink.SignInOnlyEnabled`, `AppLink.ReturnOrigin`, `AppLink.EmergencyLinkFile`,
   `AppLink.FreshProofEnabled`, `Auth.SignInAtHouse`.
+
+### Pin f2efa1d2f33a521949f85dffcbd446c321ff2199: no speech model is downloaded without a yes, owner notices, key ring check (2026-12-25)
+
+The commit lies on a branch of the library; the pin moves again once the library's main holds it.
+
+- **Speech models.** The library's new switch `AutoInstallModels` is off by default. Auditus switches it on
+  (`AuditusSpeechAddresses`), so missing models are installed by themselves as before.
+- **New route `POST api/speech/models/install`.** It needs an unrestricted session (neither a recovery code nor an emergency link):
+  the library closes it to a restricted session by a check that reads its own sessions, the call starts a large download, and
+  choosing the model is refused to such a session already (`SpeechEndpointPolicies`). The library marks it as proven at the other
+  app; Auditus takes no proof step for it (`KcEndpointKindPolicies`), because it loads offered models into the local speech service
+  and sends nothing new out, and choosing such a model takes no step either. Tests: `UnrestrictedRouteGuardTests`,
+  `RecoveryRefusedRoutesApiTests`, `HouseProofRouteGuardTests`.
+- **No migration.** The only new table of the library belongs to the owner notices, which stay off: Auditus keeps its own
+  `IOwnerSecurityNotices`.
+- **Not switched on:** `OwnerNotices`, the MCP client, the key ring check of the library (Auditus has its own `--check-key-ring`, and
+  `deploy/app.conf` does not list `key-ring-check`). The server scripts of the library are not used.

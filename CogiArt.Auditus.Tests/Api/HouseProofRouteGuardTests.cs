@@ -32,6 +32,7 @@ public class HouseProofRouteGuardTests
     private static readonly Dictionary<string, string> ExemptRoutes = new(StringComparer.Ordinal)
     {
         ["DELETE api/llm/providers/{providerId}"] = "removing stays free",
+        ["POST api/speech/models/install"] = "loads offered models into the local speech service; choosing such a model takes no step either",
         ["PUT api/llm/models/{modelId}/default"] = "chooses among providers that are switched on already",
     };
 
