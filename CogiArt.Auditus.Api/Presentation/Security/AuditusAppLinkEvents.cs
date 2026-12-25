@@ -8,7 +8,7 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 
 /// <summary>
 /// Alarms the owner when an app connects: a row of the sign-in log, which the security alerts read. The name the app gave itself is
-/// left out, because nothing a caller chose reaches the log or an alert.
+/// left out, because nothing a caller chose reaches the log or its alert.
 /// </summary>
 /// <param name="recorder">Writes the sign-in log</param>
 public sealed class AuditusAppLinkEvents(SignInEventRecorder recorder) : IAppLinkEvents

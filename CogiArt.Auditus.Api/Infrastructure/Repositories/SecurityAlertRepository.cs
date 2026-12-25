@@ -2,8 +2,10 @@
 
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 
@@ -12,6 +14,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// is never claimed twice; the release touches only rows that are claimed (the dispatcher passes <see cref="CancellationToken.None"/>
 /// to it after a delivery, so a release is never cut off). The rows of one message share one claim time and two messages never do (the
 /// dispatcher sees to it), so the count of distinct claim times is the count of messages.
+/// The primary key of a notice is the library's id, so also two hand-overs at the same moment store it once.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurityAlertRepository
@@ -60,4 +63,36 @@ public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurit
                     .SetProperty(row => row.DueUtc, dueUtc),
                 cancellationToken);
     }
+
+    public async Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken)
+    {
+        if (await context.OwnerSecurityNotices.AnyAsync(row => row.Id == notice.Id, cancellationToken))
+        {
+            return;
+        }
+
+        context.OwnerSecurityNotices.Add(notice);
+        context.OwnerNotificationEvents.Add(alert);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+        }
+        finally
+        {
+            context.Entry(notice).State = EntityState.Detached;
+            context.Entry(alert).State = EntityState.Detached;
+        }
+    }
+
+    public async Task<IReadOnlyList<OwnerSecurityNotice>> ListNoticesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var idList = ids.ToList();
+        return await context.OwnerSecurityNotices.AsNoTracking().Where(row => idList.Contains(row.Id)).ToListAsync(cancellationToken);
+    }
+
+    public Task<int> DeleteNoticesBeforeAsync(DateTime cutoffUtc, CancellationToken cancellationToken) =>
+        context.OwnerSecurityNotices.Where(row => row.OccurredUtc < cutoffUtc).ExecuteDeleteAsync(cancellationToken);
 }

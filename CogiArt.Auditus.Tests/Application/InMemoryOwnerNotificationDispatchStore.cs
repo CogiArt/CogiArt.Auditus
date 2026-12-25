@@ -35,6 +35,8 @@ internal sealed class InMemoryOwnerNotificationDispatchStore
 
     public List<OwnerNotificationEvent> Rows { get; } = [];
 
+    public List<OwnerSecurityNotice> Notices { get; } = [];
+
     public int ReserveCalls { get; private set; }
 
     public int RevertCalls { get; private set; }
@@ -186,6 +188,23 @@ internal sealed class InMemoryOwnerNotificationDispatchStore
 
         return Task.CompletedTask;
     }
+
+    public Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken)
+    {
+        if (Notices.All(stored => stored.Id != notice.Id))
+        {
+            Notices.Add(notice);
+            Rows.Add(alert);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<OwnerSecurityNotice>> ListNoticesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<OwnerSecurityNotice>>(Notices.Where(notice => ids.Contains(notice.Id)).ToList());
+
+    public Task<int> DeleteNoticesBeforeAsync(DateTime cutoffUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(Notices.RemoveAll(notice => notice.OccurredUtc < cutoffUtc));
 
     public Task SaveOwnerChoicesAsync(bool telegramEnabled, string language, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

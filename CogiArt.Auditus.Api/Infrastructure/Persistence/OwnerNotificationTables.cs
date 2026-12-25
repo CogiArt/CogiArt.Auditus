@@ -3,7 +3,7 @@
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 
 /// <summary>
-/// The names of the two owner-notification tables and the columns the two row-locking reads name, and those two reads. They are the
+/// The names of the three owner-notification tables and the columns the two row-locking reads name, and those two reads. They are the
 /// only raw SQL of the slice (a row lock has no query-language form): the SQL is assembled from these constants only, and every
 /// value goes in as a parameter, never into the text.
 /// </summary>
@@ -11,6 +11,7 @@ public static class OwnerNotificationTables
 {
     public const string SettingTable = "owner_notification_setting";
     public const string EventTable = "owner_notification_event";
+    public const string NoticeTable = "owner_security_notice";
 
     public const string IdColumn = "id";
     public const string KindColumn = "kind";

@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Common.Api.Core.Notices;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 
@@ -19,6 +20,7 @@ public static class OwnerNotificationCheckConstraints
     public const string SettingPairingName = "ck_owner_notification_setting_pairing";
     public const string EventKindName = "ck_owner_notification_event_kind";
     public const string EventSubjectKeyName = "ck_owner_notification_event_subject_key";
+    public const string NoticeKindName = "ck_owner_security_notice_kind";
     public const string OpenEventIndexName = "ix_owner_notification_event_open";
     public const string OpenEventFilter = "\"resolved_utc\" IS NULL";
 
@@ -34,6 +36,8 @@ public static class OwnerNotificationCheckConstraints
 
     public static string EventKind { get; } =
         $"kind IN ({string.Join(", ", Enum.GetValues<OwnerNotificationKind>().Select(kind => (short)kind))})";
+
+    public static string NoticeKind { get; } = EnumCheckSql.InRange<OwnerSecurityNoticeKind>("kind");
 
     public static string EventSubjectKey { get; } = $"subject_key ~ '^[a-z0-9:-]{{1,{FieldLimits.NotificationSubjectKeyLength}}}$'";
 }

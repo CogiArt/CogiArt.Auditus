@@ -10,7 +10,7 @@ namespace CogiArt.Auditus.Api.Application.Constants;
 /// <summary>
 /// The fixed texts of the security alerts in the four languages of the owner notifications (Swiss German with "du" and no sharp s,
 /// English, French, Italian), and the names of the platforms and browsers of the closed device vocabulary, which are the same in every
-/// language. <c>{0}</c> is a count, an address or the date an announced change takes effect. No other text can reach a security alert.
+/// language. <c>{0}</c> is a count, an address or the date an announced change takes effect. The library's notices have texts of their own (<see cref="SecurityNoticeTemplateTexts"/>).
 /// </summary>
 public static class SecurityAlertTemplateTexts
 {

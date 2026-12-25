@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Common.Api.Core.Notices;
 
 namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 
@@ -15,7 +16,7 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// The only place that builds a notification message. A message is the fixed header, one fixed line per kind that has a count (in
 /// the order sign-in lost, fetch failing, budget used up, deadline soon), and one closing line: the link into Auditus when a valid
 /// link base is set, else a fixed "details are in Auditus". Counts are numbers; the link is Auditus' own validated address; nothing
-/// else flows into the text. An unknown language falls back to German.
+/// else flows into the text but the name in a security notice of the library, cleaned by <see cref="OutsideName"/> and in quotation marks. An unknown language falls back to German.
 /// A security alert (delivery L10) is one fixed title per kind of the sign-in log, then the sign-in method (for a sign-in and the setup
 /// only), the device in the closed vocabulary, the client address only when it parses as an address (printed in its canonical form,
 /// without a zone, so a stored string can never reach the text as it is) and the time on the installation's wall clock, and one fixed
@@ -124,6 +125,19 @@ public static class OwnerNotificationTemplates
     /// <param name="language">One of the four template languages</param>
     public static OwnerNotificationText RenderSecuritySummary(int count, string language) =>
         Text([string.Format(CultureInfo.InvariantCulture, SecuritySetFor(language).Summary, count)]);
+
+    /// <param name="kind">What the library reported</param>
+    /// <param name="name">The app or service it is about, as it was given; it is cleaned here</param>
+    /// <param name="occurredLocal">When it happened, on the installation's wall clock</param>
+    /// <param name="language">One of the four template languages</param>
+    public static OwnerNotificationText RenderNotice(OwnerSecurityNoticeKind kind, string name, DateTime occurredLocal, string language)
+    {
+        var texts = SecurityNoticeTemplateTexts.ByLanguage.TryGetValue(language ?? string.Empty, out var known)
+            ? known
+            : SecurityNoticeTemplateTexts.ByLanguage[OwnerNotificationLanguages.Default];
+        var when = occurredLocal.ToString(SecurityAlertRules.EffectiveFormat, CultureInfo.InvariantCulture);
+        return Text([string.Format(CultureInfo.InvariantCulture, texts[kind].Line, OutsideName.Clean(name), when), texts[kind].Advice]);
+    }
 
     private static SecurityAlertTemplateSet SecuritySetFor(string language) =>
         SecurityAlertTemplateTexts.ByLanguage.TryGetValue(language ?? string.Empty, out var set)

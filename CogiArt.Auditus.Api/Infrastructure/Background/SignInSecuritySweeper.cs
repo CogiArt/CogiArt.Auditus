@@ -7,7 +7,7 @@ using CogiArt.Auditus.Api.Domain.Services;
 namespace CogiArt.Auditus.Api.Infrastructure.Background;
 
 /// <summary>
-/// Deletes the rows of the sign-in log older than <see cref="SignInEventDefaults.RetentionDays"/> days and the brake rows that hold
+/// Deletes the rows of the sign-in log and the security notices older than <see cref="SignInEventDefaults.RetentionDays"/> days and the brake rows that hold
 /// nothing any more (not locked, no lock level, window begun more than <see cref="AuthThrottleCounters.LongestWindow"/> ago): once when
 /// the service starts and then every <see cref="SignInEventDefaults.SweepIntervalHours"/> hours, on the injected clock. A brake row with a
 /// lock level is never deleted, so the sweep never resets an escalation. A failed sweep is logged by exception type only and the next
@@ -50,6 +50,8 @@ public sealed class SignInSecuritySweeper(
             var now = timeProvider.GetUtcNow().UtcDateTime;
             await scope.ServiceProvider.GetRequiredService<ISignInEventRepository>()
                 .DeleteOlderThanAsync(now.AddDays(-SignInEventDefaults.RetentionDays), stoppingToken);
+            await scope.ServiceProvider.GetRequiredService<ISecurityAlertRepository>()
+                .DeleteNoticesBeforeAsync(now.AddDays(-SignInEventDefaults.RetentionDays), stoppingToken);
             await scope.ServiceProvider.GetRequiredService<IAuthThrottleRepository>()
                 .DeleteStaleAsync(now, now - AuthThrottleCounters.LongestWindow, stoppingToken);
         }

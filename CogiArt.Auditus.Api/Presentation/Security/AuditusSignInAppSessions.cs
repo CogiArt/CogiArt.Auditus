@@ -32,6 +32,8 @@ public sealed class AuditusSignInAppSessions(
 
     public bool AcceptsRestricted => true;
 
+    public bool ReportsHouseChanges => true;
+
     public async Task<string?> OwnerStampAsync(CancellationToken cancellationToken) =>
         (await owners.FindAsync(cancellationToken))?.CredentialVersion.ToString(CultureInfo.InvariantCulture);
 

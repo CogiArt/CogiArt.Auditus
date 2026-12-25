@@ -12,7 +12,8 @@ namespace CogiArt.Auditus.Api.Application.Constants;
 /// <see cref="TimeFormat"/>. The alerts of the recovery way (<see cref="KeyAnnounce"/>: an announced change, a new passkey, a sign-in with
 /// a recovery code) have a group of their own whose limit <see cref="MaxAnnounceAlertsPerWindow"/> is never reached (one announcement
 /// per kind and target, at most 20 passkeys, ten codes), so none of them is ever folded into a summary by a flood of other changes; the
-/// date an announced change takes effect has the format <see cref="EffectiveFormat"/>.
+/// date an announced change takes effect has the format <see cref="EffectiveFormat"/>. The notices of the library
+/// (<see cref="KeyNotice"/>) have a group of their own too: a summary would drop the name each of them is about.
 /// </summary>
 public static class SecurityAlertRules
 {
@@ -28,6 +29,8 @@ public static class SecurityAlertRules
     public const string KeyRecipient = "recipient";
     public const string KeyAnnounce = "announce";
     public const int MaxAnnounceAlertsPerWindow = 64;
+    public const string KeyNotice = "notice";
+    public const int MaxNoticeAlertsPerWindow = 64;
     public const string EffectiveFormat = "yyyy-MM-dd HH:mm";
     public const string TimeFormat = "HH:mm";
 

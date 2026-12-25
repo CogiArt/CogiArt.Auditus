@@ -18,6 +18,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   in a local network. It adds the tables `app_link_source`, `app_sign_in_session`, `app_sign_in_link_mark`, `app_sign_in_sign_off`,
   `app_sign_in_own_sign_out` and `emergency_link`, and the kind `OwnSessionsKept` (27) widens `ck_sign_in_event_kind`; the same missing
   migration covers them. `RELEASE` has the line `derived-sessions 1`.
+- Technical: the library's security notices become Telegram security alerts (`docs/api.md`, "Notices of the shared sign-in"). New table
+  `owner_security_notice`, covered by the same missing migration.
 
 ### 2026-12-25: Die Sprechpause gilt erst, wenn der Server sie gespeichert hat
 

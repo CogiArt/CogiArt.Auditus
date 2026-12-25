@@ -40,6 +40,17 @@ public class SignInSecuritySweeperTests
 
             return Task.FromResult(0);
         });
+        var noticeCutoffs = new List<DateTime>();
+        var alerts = Substitute.For<ISecurityAlertRepository>();
+        alerts.DeleteNoticesBeforeAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            lock (noticeCutoffs)
+            {
+                noticeCutoffs.Add(call.Arg<DateTime>());
+            }
+
+            return Task.FromResult(0);
+        });
         var throttle = Substitute.For<IAuthThrottleRepository>();
         throttle.DeleteStaleAsync(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -52,7 +63,7 @@ public class SignInSecuritySweeperTests
             return Task.FromResult(0);
         });
         var time = new ManualTimeProvider(Start);
-        await using var provider = Provider(events, throttle);
+        await using var provider = Provider(events, throttle, alerts);
         using var sweeper = new SignInSecuritySweeper(
             provider.GetRequiredService<IServiceScopeFactory>(), time, new CapturingLogger<SignInSecuritySweeper>(new LogCapture()));
 
@@ -67,6 +78,7 @@ public class SignInSecuritySweeperTests
 
         var second = (Start + Interval).UtcDateTime;
         eventCutoffs.ShouldBe([Start.UtcDateTime.AddDays(-SignInEventDefaults.RetentionDays), second.AddDays(-SignInEventDefaults.RetentionDays)]);
+        noticeCutoffs.ShouldBe(eventCutoffs);
         throttleCalls.ShouldBe(
         [
             (Start.UtcDateTime, Start.UtcDateTime - AuthThrottleCounters.LongestWindow),
@@ -87,7 +99,7 @@ public class SignInSecuritySweeperTests
         });
         var capture = new LogCapture();
         var time = new ManualTimeProvider(Start);
-        await using var provider = Provider(events, Substitute.For<IAuthThrottleRepository>());
+        await using var provider = Provider(events, Substitute.For<IAuthThrottleRepository>(), Substitute.For<ISecurityAlertRepository>());
         using var sweeper = new SignInSecuritySweeper(
             provider.GetRequiredService<IServiceScopeFactory>(), time, new CapturingLogger<SignInSecuritySweeper>(capture));
 
@@ -103,11 +115,13 @@ public class SignInSecuritySweeperTests
         capture.Exceptions.ShouldBeEmpty();
     }
 
-    private static ServiceProvider Provider(ISignInEventRepository events, IAuthThrottleRepository throttle)
+    private static ServiceProvider Provider(
+        ISignInEventRepository events, IAuthThrottleRepository throttle, ISecurityAlertRepository alerts)
     {
         var services = new ServiceCollection();
         services.AddScoped(_ => events);
         services.AddScoped(_ => throttle);
+        services.AddScoped(_ => alerts);
         return services.BuildServiceProvider();
     }
 }

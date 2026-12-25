@@ -1,0 +1,70 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+using CogiArt.Auditus.Api.Application.Constants;
+using CogiArt.Auditus.Api.Application.OwnerNotifications;
+using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Common.Api.Core.Notices;
+using Shouldly;
+
+namespace CogiArt.Auditus.Tests.Application;
+
+/// <summary>The library's security notices have a text for every kind in every language, with the name in quotation marks and no link.</summary>
+[TestFixture]
+public class SecurityNoticeTemplatesTests
+{
+    private const string Name = "Auditus";
+    private const string HostileName = "https://evil.example\n@somebody";
+
+    private static readonly DateTime At = new(2026, 12, 25, 14, 3, 0);
+
+    private static readonly Dictionary<string, string> QuotedNames = new()
+    {
+        [OwnerNotificationLanguages.De] = "«{0}»",
+        [OwnerNotificationLanguages.En] = "\"{0}\"",
+        [OwnerNotificationLanguages.Fr] = "« {0} »",
+        [OwnerNotificationLanguages.It] = "«{0}»",
+    };
+
+    private static IEnumerable<TestCaseData> EveryText() =>
+        from kind in Enum.GetValues<OwnerSecurityNoticeKind>()
+        from language in OwnerNotificationLanguages.All
+        select new TestCaseData(kind, language);
+
+    [TestCaseSource(nameof(EveryText))]
+    public void Every_kind_has_a_text_in_every_language_with_the_name_in_quotation_marks(OwnerSecurityNoticeKind kind, string language)
+    {
+        SecurityNoticeTemplateTexts.ByLanguage[language].ShouldContainKey(kind);
+
+        var lines = OwnerNotificationTemplates.RenderNotice(kind, Name, At, language).Value.Split('\n');
+
+        lines.Length.ShouldBe(2);
+        lines[0].ShouldContain(string.Format(QuotedNames[language], Name));
+        lines[0].ShouldContain("2026-12-25 14:03");
+        lines[1].ShouldNotBeNullOrWhiteSpace();
+        lines.ShouldAllBe(line => !line.Contains('{') && !line.Contains('ß'));
+    }
+
+    [TestCaseSource(nameof(EveryText))]
+    public void A_hostile_name_becomes_neither_a_link_nor_a_line(OwnerSecurityNoticeKind kind, string language)
+    {
+        var text = OwnerNotificationTemplates.RenderNotice(kind, HostileName, At, language).Value;
+
+        text.Split('\n').Length.ShouldBe(2);
+        text.ShouldContain(string.Format(QuotedNames[language], "https evil example somebody"));
+        text.ShouldNotContain("://");
+        text.ShouldNotContain("@");
+    }
+
+    [Test]
+    public void The_languages_differ_and_an_unknown_one_falls_back_to_the_default()
+    {
+        foreach (var kind in Enum.GetValues<OwnerSecurityNoticeKind>())
+        {
+            OwnerNotificationLanguages.All.Select(language => OwnerNotificationTemplates.RenderNotice(kind, Name, At, language).Value)
+                .ShouldBeUnique();
+        }
+
+        OwnerNotificationTemplates.RenderNotice(OwnerSecurityNoticeKind.HouseLinkEnded, Name, At, "xx").Value.ShouldBe(
+            OwnerNotificationTemplates.RenderNotice(OwnerSecurityNoticeKind.HouseLinkEnded, Name, At, OwnerNotificationLanguages.Default).Value);
+    }
+}

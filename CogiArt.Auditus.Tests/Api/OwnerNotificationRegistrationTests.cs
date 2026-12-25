@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Tests.Integration;
@@ -29,6 +31,8 @@ public class OwnerNotificationRegistrationTests
         scope.ServiceProvider.GetRequiredService<OwnerNotificationLedger>().ShouldNotBeNull();
         scope.ServiceProvider.GetRequiredService<SecurityAlertDetector>().ShouldNotBeNull();
         scope.ServiceProvider.GetRequiredService<ISecurityAlertRepository>().ShouldNotBeNull();
+        scope.ServiceProvider.GetRequiredService<IOwnerSecurityNotices>().ShouldBeOfType<AuditusSecurityNotices>();
+        scope.ServiceProvider.GetRequiredService<ISignInAppSessions>().ReportsHouseChanges.ShouldBeTrue();
         scope.ServiceProvider.GetRequiredService<OwnerNotificationDispatcher>().ShouldNotBeNull();
         scope.ServiceProvider.GetRequiredService<IOwnerNotificationChannel>().ShouldNotBeNull();
         using var other = factory.Services.CreateScope();

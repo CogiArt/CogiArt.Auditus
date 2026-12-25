@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Common.Api.Core.Usage;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Preferences;
@@ -17,6 +18,7 @@ using CogiArt.Auditus.Api.Application.Assistant.SpeechCorrection;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Options;
+using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Application.Preferences;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Services.Speech;
@@ -83,6 +85,7 @@ public static class CogiArtCommonSetup
         services.AddScoped<ISharedAiProviderReader, AuditusSharedAiProviderReader>();
         services.AddScoped<IAppLinkEvents, AuditusAppLinkEvents>();
         services.AddScoped<ISignInAppSessions, AuditusSignInAppSessions>();
+        services.AddScoped<IOwnerSecurityNotices, AuditusSecurityNotices>();
         services.AddCogiArtCommon<AuditusDbContext>(options =>
         {
             options.SupportedUiLanguages = UiLanguages.All;

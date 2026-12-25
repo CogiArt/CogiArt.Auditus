@@ -3,9 +3,9 @@
 namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 
 /// <summary>
-/// The text of one notification message. Only <see cref="OwnerNotificationTemplates"/> constructs it, from fixed templates, counts
-/// and the validated link; nothing a note, a mail, an account or a model says can become part of it. The string form names the type
-/// only.
+/// The text of one notification message. Only <see cref="OwnerNotificationTemplates"/> constructs it, from fixed templates, counts,
+/// the validated link and the cleaned name of a security notice (<see cref="OutsideName"/>); nothing a note, a mail, an account or a
+/// model says can become part of it. The string form names the type only.
 /// </summary>
 public sealed class OwnerNotificationText
 {

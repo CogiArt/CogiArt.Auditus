@@ -82,6 +82,8 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
 
     public DbSet<OwnerNotificationEvent> OwnerNotificationEvents => Set<OwnerNotificationEvent>();
 
+    public DbSet<OwnerSecurityNotice> OwnerSecurityNotices => Set<OwnerSecurityNotice>();
+
     public DbSet<McpSetting> McpSettings => Set<McpSetting>();
 
     public DbSet<MicrosoftSignInSetting> MicrosoftSignInSettings => Set<MicrosoftSignInSetting>();
@@ -463,6 +465,13 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
                 .IsUnique()
                 .HasFilter(OwnerNotificationCheckConstraints.OpenEventFilter)
                 .HasDatabaseName(OwnerNotificationCheckConstraints.OpenEventIndexName);
+        });
+
+        modelBuilder.Entity<OwnerSecurityNotice>(entity =>
+        {
+            entity.ToTable(OwnerNotificationTables.NoticeTable, table =>
+                table.HasCheckConstraint(OwnerNotificationCheckConstraints.NoticeKindName, OwnerNotificationCheckConstraints.NoticeKind));
+            entity.Property(row => row.Id).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<McpAccessToken>(entity =>

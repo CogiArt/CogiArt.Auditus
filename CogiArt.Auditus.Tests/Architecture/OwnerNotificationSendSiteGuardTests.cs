@@ -65,6 +65,7 @@ public partial class OwnerNotificationSendSiteGuardTests
         "UpdateOwnerNotificationSettingsCommand", "UpdateOwnerNotificationLanguageCommand", "StartBotPairingCommand", "CheckBotPairingCommand", "ConfirmBotPairingCommand",
         "CancelBotPairingCommand", "RemoveBotRecipientCommand", "SendTestNotificationCommand", "DeliverAsync", "SavePairedChatAsync",
         "ISecurityAlertRepository", "SecurityAlertRepository", "SecurityAlertDetector",
+        "AuditusSecurityNotices",
     ];
 
     [Test]

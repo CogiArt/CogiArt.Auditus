@@ -36,6 +36,7 @@ public static class FieldLimits
     public const int RecognitionModelLength = 40;
     public const int AssistantActionValueLength = 32;
     public const int NotificationSubjectKeyLength = 64;
+    public const int SecurityNoticeNameLength = 100;
     public const int NotificationLanguageLength = 2;
     public const int BotUserNameLength = 32;
     public const int LinkBaseUrlLength = 200;

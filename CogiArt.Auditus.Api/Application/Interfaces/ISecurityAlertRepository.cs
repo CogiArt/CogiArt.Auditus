@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Models;
+
 namespace CogiArt.Auditus.Api.Application.Interfaces;
 
 /// <summary>
@@ -30,4 +32,17 @@ public interface ISecurityAlertRepository
     /// <param name="ids">The alerts of the message that did not leave</param>
     /// <param name="dueUtc">When they may be tried again</param>
     Task ReleaseAsync(IReadOnlyList<Guid> ids, DateTime dueUtc, CancellationToken cancellationToken);
+
+    /// <summary>Stores a notice of the library and its open alert in one step; a notice whose id is stored already changes nothing.</summary>
+    /// <param name="notice">The notice</param>
+    /// <param name="alert">Its row of the ledger</param>
+    Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken);
+
+    /// <summary>The stored notices with these ids.</summary>
+    /// <param name="ids">The ids the ledger keys name</param>
+    Task<IReadOnlyList<OwnerSecurityNotice>> ListNoticesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the notices that occurred before <paramref name="cutoffUtc"/> and returns how many.</summary>
+    /// <param name="cutoffUtc">The earliest moment that stays</param>
+    Task<int> DeleteNoticesBeforeAsync(DateTime cutoffUtc, CancellationToken cancellationToken);
 }

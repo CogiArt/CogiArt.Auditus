@@ -33,7 +33,7 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// stay untouched. They need a recipient (<see cref="OwnerNotificationReadiness.CanCarrySecurityAlert"/>: in the internet mode the
 /// switch cannot silence them); without one they stay open and go when a recipient is paired again (alerts older than
 /// <see cref="SecurityAlertRules.MaxAgeHours"/> hours then go together in one summary, except the alerts of the recovery way, which
-/// always go one by one). An alert whose log row is gone is dropped.
+/// always go one by one, and the notices of the library, which name an app each). An alert whose log row or notice is gone is dropped.
 /// Locks and the other alerts have a limit each per <see cref="SecurityAlertRules.WindowMinutes"/> minutes, counted in messages from the
 /// ledger (so a restart does not reset it; each message has its own claim time); each alert is its own message, and the last message a
 /// limit allows sums up every alert of its group that waits. An alert is claimed (reported and resolved) before its delivery: a
@@ -46,7 +46,7 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// </summary>
 /// <param name="settings">The owner's notification settings: switch, token, chat, language, channel state, dispatch times</param>
 /// <param name="events">The event ledger with the reservation and its revert</param>
-/// <param name="alerts">The claim, release and count of the security alerts</param>
+/// <param name="alerts">The claim, release and count of the security alerts, and the notices some of them name</param>
 /// <param name="signIns">The rows of the sign-in log a security alert names</param>
 /// <param name="deployment">Whether the installation runs in the internet mode, and the address the links of a message use</param>
 /// <param name="channel">The one way a message reaches the owner</param>
@@ -169,8 +169,8 @@ public sealed class OwnerNotificationDispatcher(
 
         var oldestUtc = nowUtc.AddHours(-SecurityAlertRules.MaxAgeHours);
         var stale = due.Where(row => row.ConditionSinceUtc < oldestUtc).Select(row => row.Id).ToHashSet();
-        var rowsById = (await signIns.ListByIdsAsync(due.Select(LogRowId).ToList(), cancellationToken)).ToDictionary(row => row.Id);
-        var missing = due.Where(row => !rowsById.ContainsKey(LogRowId(row))).Select(row => row.Id).ToHashSet();
+        var sources = await ReadSourcesAsync(due, cancellationToken);
+        var missing = due.Where(row => !sources.Knows(row)).Select(row => row.Id).ToHashSet();
         if (missing.Count > 0)
         {
             await events.ResolveAsync(missing.ToList(), nowUtc, cancellationToken);
@@ -184,11 +184,13 @@ public sealed class OwnerNotificationDispatcher(
             var pending = group.OrderBy(row => row.ConditionSinceUtc).ThenBy(row => row.Id).ToList();
             while (pending.Count > 0 && left > 0)
             {
-                var staleWaiting = group.Key == SecurityAlertKey.AnnouncePrefix ? [] : pending.Where(row => stale.Contains(row.Id)).ToList();
+                var staleWaiting = group.Key == SecurityAlertKey.AnnouncePrefix || group.Key == SecurityAlertKey.NoticePrefix
+                    ? []
+                    : pending.Where(row => stale.Contains(row.Id)).ToList();
                 var batch = left == 1 && pending.Count > 1
                     ? pending.ToList()
                     : staleWaiting.Count > 1 ? staleWaiting : [pending[0]];
-                if (!Continues((await SendSecurityAsync(batch, rowsById, setting, cancellationToken)).Outcome))
+                if (!Continues((await SendSecurityAsync(batch, sources, setting, cancellationToken)).Outcome))
                 {
                     return;
                 }
@@ -227,13 +229,13 @@ public sealed class OwnerNotificationDispatcher(
         var waiting = (await events.ListOpenAsync(cancellationToken))
             .Where(row => OwnerNotificationKindRules.IsSecurityAlert(row.Kind) && row.ReportedUtc is null)
             .ToList();
-        var rowsById = (await signIns.ListByIdsAsync(waiting.Select(LogRowId).ToList(), cancellationToken)).ToDictionary(row => row.Id);
-        var known = waiting.Where(row => rowsById.ContainsKey(LogRowId(row))).OrderBy(row => row.ConditionSinceUtc).ThenBy(row => row.Id).ToList();
-        var change = capped ? null : known.LastOrDefault(row => SecurityAlertTriggers.IsRecipientChange(rowsById[LogRowId(row)].Kind));
+        var sources = await ReadSourcesAsync(waiting, cancellationToken);
+        var known = waiting.Where(sources.Knows).OrderBy(row => row.ConditionSinceUtc).ThenBy(row => row.Id).ToList();
+        var change = capped ? null : known.LastOrDefault(sources.IsRecipientChange);
         var told = false;
         if (change is not null)
         {
-            var delivery = await SendSecurityAsync([change], rowsById, setting, cancellationToken);
+            var delivery = await SendSecurityAsync([change], sources, setting, cancellationToken);
             if (delivery.Outcome == OwnerNotificationDeliveryOutcome.NotSent
                 && TimeSpan.FromSeconds(delivery.RetryAfterSeconds ?? 0) is var wait
                 && wait <= MaxRecipientRetryWait
@@ -244,7 +246,7 @@ public sealed class OwnerNotificationDispatcher(
                     await Task.Delay(wait, time, cancellationToken);
                 }
 
-                delivery = await SendSecurityAsync([change], rowsById, setting, cancellationToken);
+                delivery = await SendSecurityAsync([change], sources, setting, cancellationToken);
             }
 
             if (!Continues(delivery.Outcome))
@@ -255,10 +257,10 @@ public sealed class OwnerNotificationDispatcher(
             told = true;
         }
 
-        var rest = known.Where(row => !SecurityAlertTriggers.IsRecipientChange(rowsById[LogRowId(row)].Kind)).ToList();
+        var rest = known.Where(row => !sources.IsRecipientChange(row)).ToList();
         if (rest.Count > 0)
         {
-            await SendSecurityAsync(rest, rowsById, setting, cancellationToken);
+            await SendSecurityAsync(rest, sources, setting, cancellationToken);
         }
 
         return told;
@@ -266,14 +268,16 @@ public sealed class OwnerNotificationDispatcher(
 
     private async Task<OwnerNotificationDelivery> SendSecurityAsync(
         List<OwnerNotificationEvent> batch,
-        IReadOnlyDictionary<Guid, SignInEvent> rowsById,
+        AlertSources sources,
         OwnerNotificationSetting setting,
         CancellationToken cancellationToken)
     {
         var text = batch.Count > 1
             ? OwnerNotificationTemplates.RenderSecuritySummary(batch.Count, setting.Language)
-            : OwnerNotificationTemplates.RenderSecurity(
-                Facts(rowsById[LogRowId(batch[0])]), setting.Language, EffectiveLinkBaseUrl.Of(deployment.Value));
+            : sources.Notices.TryGetValue(SourceId(batch[0]), out var notice)
+                ? OwnerNotificationTemplates.RenderNotice(notice.Kind, notice.Name, clock.GetLocalTime(notice.OccurredUtc), setting.Language)
+                : OwnerNotificationTemplates.RenderSecurity(
+                    Facts(sources.LogRows[SourceId(batch[0])]), setting.Language, EffectiveLinkBaseUrl.Of(deployment.Value));
         var ids = batch.Select(row => row.Id).ToList();
         if (await alerts.ClaimAsync(ids, NextClaimUtc(), cancellationToken) == 0)
         {
@@ -336,7 +340,15 @@ public sealed class OwnerNotificationDispatcher(
                 : null,
             row.Outcome == SignInEventOutcome.Reminder);
 
-    private static Guid LogRowId(OwnerNotificationEvent row) => SecurityAlertKey.TryReadId(row.SubjectKey, out var id) ? id : Guid.Empty;
+    private async Task<AlertSources> ReadSourcesAsync(IReadOnlyList<OwnerNotificationEvent> rows, CancellationToken cancellationToken)
+    {
+        var ids = rows.Select(SourceId).ToList();
+        return new AlertSources(
+            (await signIns.ListByIdsAsync(ids, cancellationToken)).ToDictionary(row => row.Id),
+            (await alerts.ListNoticesAsync(ids, cancellationToken)).ToDictionary(notice => notice.Id));
+    }
+
+    private static Guid SourceId(OwnerNotificationEvent row) => SecurityAlertKey.TryReadId(row.SubjectKey, out var id) ? id : Guid.Empty;
 
     private static bool IsDue(OwnerNotificationEvent row, DateTime nowUtc) =>
         row.ReportedUtc is null && row.DueUtc <= nowUtc && OwnerNotificationKindRules.FollowsSchedule(row.Kind);
@@ -377,5 +389,17 @@ public sealed class OwnerNotificationDispatcher(
             _ => (OwnerNotificationChannelState?)null,
         };
         return state is { } rejected && await settings.SaveChannelStateAsync(rejected, usedProtectedBotToken, usedChatId, CancellationToken.None);
+    }
+
+    /// <summary>What the alerts of one dispatch are about.</summary>
+    /// <param name="LogRows">The rows of the sign-in log by id</param>
+    /// <param name="Notices">The notices of the library by id</param>
+    private sealed record AlertSources(
+        IReadOnlyDictionary<Guid, SignInEvent> LogRows, IReadOnlyDictionary<Guid, OwnerSecurityNotice> Notices)
+    {
+        public bool Knows(OwnerNotificationEvent row) => LogRows.ContainsKey(SourceId(row)) || Notices.ContainsKey(SourceId(row));
+
+        public bool IsRecipientChange(OwnerNotificationEvent row) =>
+            LogRows.TryGetValue(SourceId(row), out var logRow) && SecurityAlertTriggers.IsRecipientChange(logRow.Kind);
     }
 }

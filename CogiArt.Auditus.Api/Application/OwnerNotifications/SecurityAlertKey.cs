@@ -9,8 +9,9 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <summary>
 /// The ledger key of a security alert: <c>security:lock:</c>, <c>security:announce:</c> (the recovery way:
 /// <see cref="SecurityAlertTriggers.IsRecoveryWay"/>), <c>security:recipient:</c> (a replaced or removed notification recipient) or
-/// <c>security:change:</c> and the id of the row of the sign-in log, ids and lower-case letters only. The group in the key lets the
-/// limits of locks, of the recovery way, of recipient changes and of the other changes be counted apart.
+/// <c>security:change:</c> and the id of the row of the sign-in log, or <c>security:notice:</c> and the id of a notice of the library;
+/// ids and lower-case letters only. The group in the key lets the limits of locks, of the recovery way, of recipient changes, of
+/// notices and of the other changes be counted apart.
 /// </summary>
 public static class SecurityAlertKey
 {
@@ -22,7 +23,9 @@ public static class SecurityAlertKey
 
     public static string AnnouncePrefix { get; } = Prefix(SecurityAlertRules.KeyAnnounce);
 
-    private static readonly string[] Prefixes = [LockPrefix, AnnouncePrefix, RecipientPrefix, ChangePrefix];
+    public static string NoticePrefix { get; } = Prefix(SecurityAlertRules.KeyNotice);
+
+    private static readonly string[] Prefixes = [LockPrefix, AnnouncePrefix, RecipientPrefix, NoticePrefix, ChangePrefix];
 
     /// <param name="row">The row of the sign-in log</param>
     public static string For(SignInEvent row) =>
@@ -31,7 +34,10 @@ public static class SecurityAlertKey
             : SecurityAlertTriggers.IsRecipientChange(row.Kind) ? RecipientPrefix
             : ChangePrefix) + row.Id.ToString(OwnerNotificationRules.KeyGuidFormat);
 
-    /// <summary>The group prefix of a key (lock, recovery way, recipient or change).</summary>
+    /// <param name="notice">The notice of the library</param>
+    public static string For(OwnerSecurityNotice notice) => NoticePrefix + notice.Id.ToString(OwnerNotificationRules.KeyGuidFormat);
+
+    /// <summary>The group prefix of a key (lock, recovery way, recipient, notice or change).</summary>
     /// <param name="key">A ledger key of a security alert</param>
     public static string GroupOf(string key) =>
         Prefixes.FirstOrDefault(prefix => key.StartsWith(prefix, StringComparison.Ordinal)) ?? ChangePrefix;
@@ -41,11 +47,12 @@ public static class SecurityAlertKey
     public static int LimitOf(string groupPrefix) =>
         groupPrefix == LockPrefix ? SecurityAlertRules.MaxLockAlertsPerWindow
         : groupPrefix == AnnouncePrefix ? SecurityAlertRules.MaxAnnounceAlertsPerWindow
+        : groupPrefix == NoticePrefix ? SecurityAlertRules.MaxNoticeAlertsPerWindow
         : groupPrefix == RecipientPrefix ? SecurityAlertRules.MaxRecipientAlertsPerWindow
         : SecurityAlertRules.MaxChangeAlertsPerWindow;
 
     /// <param name="key">A ledger key of a security alert</param>
-    /// <param name="id">The id of the row of the sign-in log</param>
+    /// <param name="id">The id of the row of the sign-in log or of the notice</param>
     public static bool TryReadId(string key, out Guid id)
     {
         var prefix = Prefixes.FirstOrDefault(known => key.StartsWith(known, StringComparison.Ordinal));
