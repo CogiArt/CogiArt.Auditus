@@ -164,7 +164,7 @@ export class SessionService {
     this.derivedSession.set(info.derivedSession ?? false);
     this.kind.houseSession.set(info.derivedSession ?? false);
     this.kind.emergencyLinkSession.set(info.signedInVia === SIGNED_IN_VIA_EMERGENCY_LINK);
-    this.restriction.setKind(kcSessionKindOf(info));
+    this.restriction.setKind(kcSessionKindOf(info as Parameters<typeof kcSessionKindOf>[0]));
     this.acceptProfilePicture(info);
   }
 }
