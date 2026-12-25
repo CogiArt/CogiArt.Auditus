@@ -8,4 +8,6 @@ export interface NavItem {
   readonly path: string;
   readonly labelKey: string;
   readonly icon: Type<NavIcon>;
+  /** Name of the symbol the shared settings and profile draw for this page; without one the page is missing there. */
+  readonly symbol: string;
 }

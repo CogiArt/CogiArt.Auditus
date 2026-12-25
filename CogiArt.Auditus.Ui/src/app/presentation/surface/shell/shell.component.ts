@@ -106,7 +106,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   );
   protected readonly pages = computed<readonly KcFramePage[]>(() => {
     this.translations();
-    return NAV_ITEMS.map(({ id, path, labelKey, icon }) => ({ id, path: `/${path}`, label: this.translate.instant(labelKey), icon }));
+    return NAV_ITEMS.map(({ id, path, labelKey, icon, symbol }) => ({ id, path: `/${path}`, label: this.translate.instant(labelKey), icon, symbol }));
   });
   protected readonly settingsSections = computed<readonly KcFrameSettingsSection[]>(() => {
     this.translations();

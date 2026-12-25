@@ -8,7 +8,7 @@ import { provideRouter, Router } from '@angular/router';
 import { TranslateLoader, TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { PreferenceSyncService } from '@cogiart/common/appearance';
-import { KcAppFrameComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { KC_NAV_SYMBOLS, KcAppFrameComponent, KcHouseNavService } from '@cogiart/common/frame';
 import { documentWithShell, fakeShell } from '@cogiart/common/testing/fake-shell.testing';
 import { KcSessionKindValue, KcSessionRestrictionService, KcShellBridgeService } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
@@ -161,7 +161,7 @@ describe('ShellComponent', () => {
       }
     });
 
-    it('are reported to a house with their texts, and settings and profile of the rail lead there', async () => {
+    it('are reported to a house with their texts, the pages with their symbols, and settings and profile of the rail lead there', async () => {
       vi.useFakeTimers();
       try {
         const shell = fakeShell(2, true, undefined, undefined, undefined, true);
@@ -174,8 +174,11 @@ describe('ShellComponent', () => {
 
         expect(TestBed.inject(KcHouseNavService).shared()).toBe(true);
         const reports = shell.navigations.filter((address) => address.startsWith('/__shell/nav#'));
-        const items = JSON.parse(decodeURIComponent(reports.at(-1)!.split('#')[1])).items as { id: string; group?: string }[];
+        const items = JSON.parse(decodeURIComponent(reports.at(-1)!.split('#')[1])).items as { id: string; icon: string; group?: string }[];
         expect(items.filter((item) => item.group === 'settings').map((item) => item.id)).toEqual(IDS);
+        const pages = items.filter((item) => item.group === undefined);
+        expect(pages.map((item) => [item.id, item.icon])).toEqual([['notes', 'notes'], ['messages', 'tray'], ['run', 'refresh']]);
+        expect(pages.every((item) => item.icon in KC_NAV_SYMBOLS)).toBe(true);
         (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#kc-frame-nav-settings')!.click();
         expect(shell.navigations).toContain('/__shell/open?role=home&page=settings&top=0');
       } finally {
