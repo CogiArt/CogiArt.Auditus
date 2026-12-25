@@ -139,9 +139,15 @@ ANSWER='now restart\nmoved-back=done\n' run --move-back --confirm
   || fail "the word with exit 0 deletes the marker file"
 
 server
-ln -s "$work/gone" "$marker"
-ANSWER='moved-back=done\n' run --move-back --confirm
-[[ $status -eq 0 && ! -L "$marker" ]] || fail "a marker file that is a dead link is deleted too"
+ln -s "$work/gone" "$marker" 2>/dev/null || true
+if [[ -L "$marker" ]]; then
+  ANSWER='moved-back=done\n' run --move-back --confirm
+  [[ $status -eq 0 && ! -L "$marker" ]] || fail "a marker file that is a dead link is deleted too"
+elif [[ "$(uname -s)" == Linux ]]; then
+  fail "no link can be created"
+else
+  echo "skipped: a marker file that is a dead link (no link can be created here)"
+fi
 
 server
 mkdir "$marker"

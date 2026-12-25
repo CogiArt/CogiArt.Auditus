@@ -18,6 +18,17 @@ script="$(cd "$(dirname "$0")/.." && pwd)/install-release.sh"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 
+# Git Bash on Windows makes a copy instead of a link when the user may not create links; everything here is about the "current" link.
+mkdir "$work/probe"
+ln -s "$work/probe" "$work/link-probe" 2>/dev/null || true
+if [[ ! -L "$work/link-probe" ]]; then
+  [[ "$(uname -s)" != Linux ]] || { echo "FAIL: no link can be created" >&2; exit 1; }
+  echo "skipped: install-release.sh (no link can be created here)"
+  exit 0
+fi
+rm "$work/link-probe"
+rmdir "$work/probe"
+
 readonly first="auditus-20000101-000000-aaaaaaaaaa"
 readonly second="auditus-20000102-000000-bbbbbbbbbb"
 readonly third="auditus-20000103-000000-cccccccccc"
