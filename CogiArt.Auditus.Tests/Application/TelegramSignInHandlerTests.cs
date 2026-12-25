@@ -74,8 +74,10 @@ public class TelegramSignInHandlerTests
     [TearDown]
     public async Task TearDown()
     {
-        _ = _time.NextTimerCreated().ContinueWith(
-            _ => _time.Advance(TimeSpan.FromSeconds(TelegramSignInRules.ShutdownStepWaitSeconds)), TaskScheduler.Default);
+        // The continuation may run after the next SetUp, so it must hold this test's clock and not read the field.
+        var time = _time;
+        _ = time.NextTimerCreated().ContinueWith(
+            _ => time.Advance(TimeSpan.FromSeconds(TelegramSignInRules.ShutdownStepWaitSeconds)), TaskScheduler.Default);
         await _store.DisposeAsync();
     }
 
