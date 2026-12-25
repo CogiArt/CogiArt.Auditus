@@ -11,8 +11,9 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The statements of <c>scripts/reset-password.ps1</c> run by psql itself in one <c>-c</c> call, as the script runs them. Skipped
-/// only on a computer without psql.
+/// The statements of <c>scripts/reset-password.ps1</c> run by psql itself in one <c>-c</c> call, as the script runs them. psql is
+/// found through <c>PGBIN</c>, the <c>PATH</c> or the usual installation folders; without it the test is skipped on a developer
+/// computer and fails where the variable <c>CI</c> is set.
 /// </summary>
 [TestFixture]
 public class ResetScriptPsqlTests
@@ -41,6 +42,7 @@ public class ResetScriptPsqlTests
         var psql = FindPsql();
         if (psql is null)
         {
+            Environment.GetEnvironmentVariable("CI").ShouldBeNullOrEmpty("psql is missing on the build server");
             Assert.Ignore("psql is not installed on this computer.");
         }
 
@@ -101,7 +103,8 @@ public class ResetScriptPsqlTests
         var folders = new[] { Environment.GetEnvironmentVariable("PGBIN") }
             .Concat((Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
             .Concat(VersionFolders(@"C:\PostgreSQL"))
-            .Concat(VersionFolders(@"C:\Program Files\PostgreSQL"));
+            .Concat(VersionFolders(@"C:\Program Files\PostgreSQL"))
+            .Concat(VersionFolders("/usr/lib/postgresql"));
         return folders.Where(folder => !string.IsNullOrWhiteSpace(folder))
             .Select(folder => Path.Combine(folder!, name))
             .FirstOrDefault(File.Exists);
