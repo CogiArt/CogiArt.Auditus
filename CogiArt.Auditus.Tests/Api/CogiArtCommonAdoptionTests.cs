@@ -33,13 +33,15 @@ namespace CogiArt.Auditus.Tests.Api;
 /// the speech area only the two named clients for the own speech service and its hosted model installer besides its model check (the
 /// test host takes the installer out, so no test reaches a speech service); since the MCP move the MCP area too, with its three hosted
 /// services (job stop, token cleanup, tool check); the hosting area its start check, which in Auditus' local mode with every local step switched off refuses nothing (<c>CogiArtCommonHostingAdoptionTests</c>),
-/// and the publisher of the instance secret, which has nothing to do because Auditus maps no instance proof.
+/// the publisher of the instance secret, which has nothing to do because Auditus maps no instance proof, and the state file of an app on
+/// the owner's computer, which does nothing because Auditus sets no <c>LocalApp.Name</c>.
 /// </summary>
 [TestFixture]
 public class CogiArtCommonAdoptionTests
 {
     private const string PreferencesPath = "/api/preferences";
     private const string InstanceSecretPublisherService = "KcInstanceSecretPublisher";
+    private const string LocalAppStateService = "LocalAppStateStartupService";
     private const string McpJobStopService = "McpJobStopService";
     private const string McpTokenCleanupService = "McpTokenCleanupService";
     private const string McpToolCheckService = "McpToolCheckService";
@@ -114,14 +116,14 @@ public class CogiArtCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_and_the_three_of_the_mcp_area()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_its_local_app_state_and_the_three_of_the_mcp_area()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(CogiArtCommonOptions).Assembly)
             .Select(service => service.GetType().Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(KcHostingStartCheckService), InstanceSecretPublisherService,
-                    McpJobStopService, McpTokenCleanupService, McpToolCheckService],
+                    LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService],
                 ignoreOrder: true);
     }
 
@@ -156,7 +158,7 @@ public class CogiArtCommonAdoptionTests
             .Select(type => type.Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(SpeechModelInstallService), nameof(KcHostingStartCheckService),
-                    McpJobStopService, McpToolCheckService],
+                    LocalAppStateService, McpJobStopService, McpToolCheckService],
                 ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))
