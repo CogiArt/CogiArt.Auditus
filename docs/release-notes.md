@@ -26,6 +26,16 @@ One dated section per deploy, with a short German summary for the owner (plan
   the four scripts to the server again (`docs/deployment.md`, "One server script at a time").
   Rollback target: `0abb7191`; the new column stays in the database and the earlier release does not read it.
 
+### 2026-12-25: Die Sprechpause gilt erst, wenn der Server sie gespeichert hat
+
+- Für dich: Lehnt der Server eine neue Sprechpause ab, springt der Regler auf den bisherigen Wert zurück. Hältst du Enter oder die
+  Leertaste gedrückt, löst das in den Spracheinstellungen nichts mehrfach aus.
+- Dodi: nein, für dich ändert sich an der Bedienung nichts.
+- Technical: CogiArt.Common raised (`docs/klacks-divergences.md`, pin of 2026-12-25). **With a migration** that only adds: columns in
+  `mcp_access_token` and `app_link_client`, the table `mcp_app_token_event`. Auditus does not use them, and they stay in the
+  database after a switch back. No new setting. A start that the start check refuses no longer writes a key into the key ring; the
+  way back after a wrong certificate is shorter (`docs/deployment.md`, "Certificate of the key ring").
+
 ## Deployed up to 2026-12-24 (0abb7191)
 
 ### 2026-12-24: Wiederherstellen auf dem Server: eine Sperre, eine Sicherung davor, sauberes Abbrechen

@@ -688,8 +688,8 @@ only in this heading.
 - **Browser storage:** `kc-house-wanted-page.helper.ts` keeps the page wanted before a sign-in at another app in the session storage (a
   path of the app itself). `cookie-only-session.guard.spec.ts` allows exactly its three accesses.
 - **What a user notices:** the speech pause is kept in the browser only when the server took it, and the slider goes back when it was
-  refused; a held Enter or Space key triggers nothing again in the speech card; the chat panel passes over a jump to a section.
-- **No effect in Auditus:** the step before a sensitive change in the speech and the MCP token card (`kc-step-up-again`) answers the
+  refused; a held Enter or Space key triggers nothing again in the speech card.
+- **No effect in Auditus:** the chat panel passes over a jump to a section (Auditus listens for jumps only in its main window); the step before a sensitive change in the speech and the MCP token card (`kc-step-up-again`) answers the
   library's own header `X-Kc-Fresh-Sign-In`, Auditus sends `X-Auditus-Fresh-Sign-In`; the check of the library's own sessions when a
   lasting access is stored and the start warnings about a foreign sign-in scheme (`Auth` is off); the new wording of the sign-in at
   another app; the stricter list of release commands (`deploy/app.conf` names no `HOUSE_SIGN_IN_SETTING`); the server scripts of

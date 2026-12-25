@@ -14,9 +14,10 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// ring and it holds keys, <c>empty</c> (exit 2) when the rules are met but the key ring folder is missing or holds no key, otherwise
 /// <c>no</c> (exit 1). It prints nothing else: no path, no key, no certificate. In the internet mode it applies Auditus' own key ring
 /// rules and those of the library's server mode: an absolute folder, a usable certificate, no unprotected key file and, when the folder
-/// holds keys, a protect and unprotect round trip plus the decryption of every unexpired key. It never writes a key, opens no database
-/// and listens on no port. In the local mode the library has no such check, so the answer is <c>yes</c> once the key ring could be set
-/// up.
+/// holds keys, a protect and unprotect round trip plus the decryption of every unexpired key. When every key has expired, there is no
+/// round trip (it would need a new key, which only a start writes); a ring whose expired keys cannot be read is <c>no</c>. It never
+/// writes a key, opens no database and listens on no port. In the local mode the library has no such check, so the answer is
+/// <c>yes</c> once the key ring could be set up.
 /// </summary>
 public static class KeyRingCheckCommandLine
 {

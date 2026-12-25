@@ -431,6 +431,11 @@ cloud model with a key, a glossary entry, cleanup on and off, voice sample. Live
 - Open: the owner's live check (arrow keys and Home, folding, hold-to-talk with a real microphone, phone layout, dialog lift, screen
   reader); the library gaps are requests to the library owner; Shift+Enter makes no new line in the single-line field (known mismatch).
 
+### Pin of 2026-12-25: status (not deployed)
+
+- Library raised without new functions in Auditus; tests, guards and documents adapted. Needs one additive migration before it can
+  start. Details in `docs/klacks-divergences.md`, the section with this date.
+
 ### Slice 3: speech UI (S1 cards + S2 voice + bar), one release
 
 Delete/replace (Auditus UI): `presentation/workplace/speech/*` cards (settings, glossary, voice, mic test) →

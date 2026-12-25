@@ -100,7 +100,8 @@ public static class CogiArtCommonSetup
 
     /// <summary>
     /// Runs the library's start check ahead of the database steps of <c>Program</c> (migration, seeding, <c>OwnerStartup</c>), so a
-    /// start it refuses leaves the database as it was. The host runs the same check again when it starts and logs its warnings then.
+    /// start it refuses leaves the database and the key ring folder as they were; the check writes the first key of an empty ring only
+    /// when it accepts the start. The host runs the same check again when it starts and logs its warnings then.
     /// </summary>
     /// <param name="services">The built application's services</param>
     /// <param name="cancellationToken">Cancels the check</param>
