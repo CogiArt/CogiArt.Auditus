@@ -3,7 +3,8 @@
 #
 # Tests auditus-owner without a server: a copy works in a temporary folder (its fixed paths are rewritten, the root check is removed)
 # and systemd-run is a stub that prints and ends as told. Above all: the marker file is deleted only after the last line
-# moved-back=done together with exit code 0. The check for a terminal is replaced, and tested once as it is.
+# moved-back=done together with exit code 0. Every command group needs its own release word and exactly its arguments, and a pairing
+# counts only with its word and exit code 0. The checks for a terminal are replaced, and tested once as they are.
 #
 # Usage: auditus-owner-test.sh   (Linux with flock, no root, nothing outside its temporary folder is written)
 
@@ -40,15 +41,15 @@ rewritten() {
     -e "s|/run/kc|$work/run/kc|g" -e "s|/run/auditus-command|$work/auditus-command|g" -e 's|\[\[ \$EUID -eq 0 \]\]|true|' "$script"
 }
 rewritten > "$work/without-terminal"
-rewritten | sed 's|\[\[ -t 0 && -t 1 \]\]|true|' > "$work/auditus-owner"
+rewritten | sed -e 's|\[\[ -t 0 && -t 1 \]\]|true|' -e 's|\[\[ -t 1 \]\]|true|' > "$work/auditus-owner"
 
 export PATH="$work/stubs:$PATH" CALL="$work/call" ACTIVE="$work/active" STOPPED="$work/stopped"
 unset STOP_FAILS KC_LOCK_HELD KC_COMMAND_SECONDS GATE KIND ECHO_INPUT ANSWER ANSWER_EXIT
 
 server() {
-  rm -rf -- "$CALL" "$marker" "$work/etc/auditus/restore-pending" "$work/gate"
+  rm -rf -- "$CALL" "$marker" "$work/etc/auditus/restore-pending" "$work/etc/auditus/hosts" "$work/gate"
   : > "$work/lib/auditus/run-command.sh"
-  printf 'RELEASE_COMMANDS=owner-mark owner-handover\r\n' > "$work/opt/auditus/current/deploy/app.conf"
+  printf 'RELEASE_COMMANDS=owner-mark pairing emergency-link owner-handover\r\n' > "$work/opt/auditus/current/deploy/app.conf"
 }
 
 # run <arguments>: sets status and output
@@ -231,5 +232,89 @@ STOP_FAILS=1 interrupted TERM 143 "$work/auditus-owner" --move-back --confirm
 [[ $status -eq 143 && "$output" == *"could not be stopped"* && "$output" == *"systemctl stop kc-command-auditus-"* ]] \
   || fail "a command that cannot be stopped is named"
 rm -f "$ACTIVE"
+
+# piped <input> <arguments>: like run, with a pipe on standard input
+piped() {
+  local input="$1"
+  shift
+  status=0
+  output="$(printf '%s\n' "$input" | bash "$work/auditus-owner" "$@" 2>&1)" || status=$?
+}
+passed_on() { # <case> <argument>...: the program got exactly these arguments, after its own path
+  local case_name="$1"
+  shift
+  [[ $status -eq 0 && "$(tail -n "$#" "$CALL")" == "$(printf '%s\n' "$@")" ]] || fail "$case_name"
+}
+
+server
+for arguments in "--link-to-house code" "--forget-same-server now" "--disconnect-all-apps all" "--pair-offer auditus" \
+  "--pair-offer auditus --origin https://a.example.org" "--withdraw-pairing" "--emergency-link --to-file" \
+  "--emergency-link revoke-all now"; do
+  piped code $arguments
+  nothing_ran 2 "'$arguments' is not passed on"
+done
+
+# group <word> <arguments>: the group of the command runs only for a release that lists its own word
+group() {
+  local word="$1"
+  shift
+  server
+  printf 'RELEASE_COMMANDS=%s\n' "$(echo "owner-mark pairing emergency-link owner-handover" | sed "s/ $word//")" \
+    > "$work/opt/auditus/current/deploy/app.conf"
+  piped code "$@"
+  nothing_ran 1 "$1 needs the word $word"
+}
+for arguments in --link-to-house --forget-same-server --disconnect-all-apps "--pair-offer auditus --return-origin https://a.example.org" \
+  "--withdraw-pairing $number"; do
+  group pairing $arguments
+done
+group emergency-link --emergency-link
+group emergency-link --emergency-link revoke-all
+
+server
+ANSWER='link-to-house=done\n' ECHO_INPUT=1 piped 'the-code' --link-to-house
+[[ $status -eq 0 && "$output" == "the-code"$'\n'"link-to-house=done" ]] || fail "the code arrives on standard input and the word counts"
+[[ "$(tail -n 1 "$CALL")" == --link-to-house ]] || fail "the program gets the switch"
+grep -q 'the-code' "$CALL" && fail "the code is in no argument"
+
+ANSWER='' piped code --link-to-house
+[[ $status -eq 1 ]] || fail "exit 0 without the word is no pairing"
+ANSWER='link-to-house=done\n' ANSWER_EXIT=7 piped code --link-to-house
+[[ $status -eq 7 ]] || fail "the word with another exit code is no pairing"
+
+server
+status=0
+output="$(bash "$work/auditus-owner" --link-to-house 2>&1 < /dev/null)" || status=$?
+nothing_ran 2 "the code comes through a pipe only"
+
+server
+: > "$work/etc/auditus/restore-pending"
+piped code --link-to-house
+nothing_ran 1 "nothing is paired while a restore is unfinished"
+
+server
+run --forget-same-server
+passed_on "forgetting passes on" --forget-same-server
+run --pair-offer auditus --return-origin https://a.example.org
+passed_on "an offer passes on" --pair-offer auditus --return-origin https://a.example.org
+run --emergency-link
+passed_on "an emergency link passes on" --emergency-link
+run --emergency-link revoke-all
+passed_on "revoking passes on" --emergency-link revoke-all
+
+server
+status=0
+output="$(bash "$work/without-terminal" --emergency-link 2>&1 < /dev/null)" || status=$?
+nothing_ran 2 "a link is made on a terminal only"
+status=0
+output="$(bash "$work/without-terminal" --emergency-link revoke-all 2>&1 < /dev/null)" || status=$?
+[[ $status -eq 0 ]] || fail "revoking needs no terminal"
+
+server
+run --move-state
+grep -q 'BindReadOnlyPaths' "$CALL" && fail "without a hosts file of its own nothing is bound"
+: > "$work/etc/auditus/hosts"
+run --move-state --ask-house
+grep -qx -- "--property=BindReadOnlyPaths=$work/etc/auditus/hosts:/etc/hosts" "$CALL" || fail "the command unit sees the hosts file of Auditus"
 
 echo "ok: auditus-owner"
