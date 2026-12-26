@@ -151,11 +151,11 @@ public class AuditusKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_history_nugget_names_the_thirty_days_the_delete_command_the_plain_text_and_the_answer_formatting()
+    public void The_history_nugget_names_the_five_days_the_delete_command_the_plain_text_and_the_answer_formatting()
     {
         var text = _knowledge.Read(AuditusKnowledgeTopic.AssistantHistory);
 
-        text.ShouldContain("30 days");
+        text.ShouldContain("5 days after its last message");
         text.ShouldContain("delete");
         text.ShouldContain("plain text");
         text.ShouldContain("simple formatting");

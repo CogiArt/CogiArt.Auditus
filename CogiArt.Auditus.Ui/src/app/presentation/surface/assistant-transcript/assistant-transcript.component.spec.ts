@@ -359,7 +359,7 @@ describe('AssistantTranscriptComponent', () => {
       expect(modalOpen).toHaveBeenCalledTimes(1);
       expect(configure).toHaveBeenCalledWith({
         titleKey: 'assistant.clear.title',
-        message: 'The whole conversation with the assistant (kept for 30 days) is deleted. This cannot be undone. Your notes are not touched.',
+        message: 'The whole conversation with the assistant (otherwise kept until 5 days after its last message) is deleted. This cannot be undone. Your notes are not touched.',
         confirmKey: 'assistant.clear.confirm',
       });
       http.expectNone({ method: 'DELETE', url: HISTORY_URL });

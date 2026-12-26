@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * HTTP client of the running thread of the assistant: read it (at most 500 messages of the last 30 days, oldest first, in plain
+ * HTTP client of the running thread of the assistant: read it (at most 500 messages unless the thread expired, oldest first, in plain
  * text) and delete all of it.
  */
 import { HttpClient } from '@angular/common/http';
