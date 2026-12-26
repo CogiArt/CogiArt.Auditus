@@ -9,3 +9,6 @@ import { KcBarRole } from '@cogiart/common/bar';
 
 export const ASSISTANT_BAR_ROLE = KcBarRole.LISTEN;
 export const ASSISTANT_BAR_MICROPHONE_SELECTOR = '.kc-bar-microphone';
+
+/** The keys by which a bar drawn by another page says which of the handed-over buttons was used. */
+export const ASSISTANT_BAR_COMMANDS = { original: 'insert-original', silence: 'speech-stop' } as const;

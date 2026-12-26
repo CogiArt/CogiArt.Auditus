@@ -8,7 +8,8 @@ import { NavigationError, Router } from '@angular/router';
 import { TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { KC_BAR_GRIP_STEP } from '@cogiart/common/bar';
+import { KC_BAR_GRIP_STEP, KcBarOrigin } from '@cogiart/common/bar';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@cogiart/common/core';
 import { KC_PAGE_LOADER, kcReloadOnChunkError } from '@cogiart/common/reload';
 import {
@@ -41,6 +42,7 @@ import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantBarComponent } from './assistant-bar.component';
+import { AssistantBarInput } from './assistant-bar-input.service';
 
 const HISTORY_URL = '/api/assistant/history';
 const WELCOME_URL = '/api/assistant/welcome';
@@ -1714,6 +1716,78 @@ describe('AssistantBarComponent', () => {
       await enterWith('historyUndo');
 
       expect(sentWith()).toMatchObject({ confirmsPendingId: null });
+    });
+  });
+
+  describe('inside a page that draws the bar for it', () => {
+    let listener: (action: unknown) => void;
+    let drawnBar: ReturnType<typeof vi.fn>;
+    const lastBar = () => drawnBar.mock.lastCall?.[0] as { content: { buttons?: readonly { key: string }[] } };
+    const keys = (): string[] => (lastBar().content.buttons ?? []).map((button) => button.key);
+    const choose = async (key: string): Promise<void> => {
+      listener({ type: 'bar', command: { type: 'content', command: { kind: 'button', key } } });
+      await flush();
+    };
+
+    beforeEach(() => {
+      drawnBar = vi.fn();
+      const outside = {
+        bar: drawnBar,
+        onAction: (heard: (action: unknown) => void) => {
+          listener = heard;
+          return () => undefined;
+        },
+        report: vi.fn(),
+        toast: vi.fn(),
+        confirm: vi.fn(),
+        ownAddress: 'http://127.0.0.1:5080',
+        othersUnsaved: () => false,
+      };
+      TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: outside }] });
+    });
+
+    it('hands the bar over, also when it was folded away before', async () => {
+      globalThis.localStorage.setItem(COLLAPSED_KEY, '1');
+      await create();
+      await flush();
+
+      expect(roundButton()).toBeNull();
+      expect(drawnBar).toHaveBeenCalled();
+    });
+
+    it('shows the conversation outside the unseen bar', async () => {
+      await create();
+      turns.toggleOverlay();
+      await flush();
+
+      const transcript = host.querySelector('app-assistant-transcript');
+      expect(transcript).not.toBeNull();
+      expect(transcript!.closest('kc-bar')).toBeNull();
+    });
+
+    it('hands the undoing of a smoothed recording along and carries it out', async () => {
+      await create();
+      fixture.debugElement.injector
+        .get(AssistantBarInput)
+        .dictated({ text: 'Hello', beforeCleanup: 'Helo', origin: KcBarOrigin.DICTATED });
+      await flush();
+      expect(keys()).toContain('insert-original');
+
+      await choose('insert-original');
+
+      expect(input().value).toBe('Helo');
+      expect(keys()).not.toContain('insert-original');
+    });
+
+    it('hands the silencing of the spoken answer along and carries it out', async () => {
+      await create();
+      speech.speaking.set(true);
+      await flush();
+      expect(keys()).toContain('speech-stop');
+
+      await choose('speech-stop');
+
+      expect(speech.stop).toHaveBeenCalled();
     });
   });
 });

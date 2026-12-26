@@ -21,6 +21,17 @@
   margin-inline: auto;
 }
 
+/* Another page draws the bar: what belongs to it stands above that bar's room. */
+.bar-drawn-outside {
+  margin-bottom: var(--kcOuterBarHeight, 0px);
+
+  .bar-greeting,
+  .bar-transcript {
+    position: static;
+    margin-bottom: var(--assistantOverlayGap);
+  }
+}
+
 .bar-collapsed {
   display: flex;
   justify-content: flex-end;

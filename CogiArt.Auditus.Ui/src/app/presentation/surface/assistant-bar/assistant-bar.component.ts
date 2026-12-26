@@ -42,12 +42,15 @@
  * @param overlaySide - Whether the conversation overlay opens above the row or, near the top of the window, below it
  * @param canCollapse - No recording and no question runs, so the bar may be folded
  */
-import { KC_FRAME_MAIN_ID } from '@cogiart/common/frame';
+import { KC_FRAME_MAIN_ID, KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import {
+  KcBarButton,
+  KcBarCommand,
+  KcBarContent,
   KcBarComponent,
   KcBarFieldDirective,
   KcBarMove,
@@ -58,7 +61,7 @@ import {
 } from '@cogiart/common/bar';
 import { KcSpeechLocalUnreachableHintComponent, SpeechInputController, SpeechSettingsRevisionService } from '@cogiart/common/speech';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { map } from 'rxjs';
+import { map, merge } from 'rxjs';
 import { AssistantBarCollapseService } from '../../../application/assistant/assistant-bar-collapse.service';
 import { AssistantBarPositionService } from '../../../application/assistant/assistant-bar-position.service';
 import { AssistantExplainService } from '../../../application/assistant/assistant-explain.service';
@@ -82,7 +85,7 @@ import { AssistantTranscriptComponent } from '../assistant-transcript/assistant-
 import { ChannelSetupBubbleComponent } from '../channel-setup/channel-setup-bubble.component';
 import { ASSISTANT_BAR_ICONS } from './assistant-bar-icons.constants';
 import { AssistantBarInput } from './assistant-bar-input.service';
-import { ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
+import { ASSISTANT_BAR_COMMANDS, ASSISTANT_BAR_ROLE } from './assistant-bar-frame.constants';
 
 @Component({
   selector: 'app-assistant-bar',
@@ -133,7 +136,25 @@ export class AssistantBarComponent implements OnInit {
   protected readonly maxChars = ASSISTANT_MESSAGE_MAX_CHARS;
   protected readonly input = inject(AssistantBarInput);
   protected readonly overlaySide = signal<AssistantOverlaySide>('above');
-  protected readonly collapsed = this.collapseState.collapsed;
+  /** A page of several apps draws the input bar: it has no folded form and no place of its own there. */
+  private readonly barOutside = inject(KC_FRAME_OUTSIDE, { optional: true })?.bar !== undefined;
+  protected readonly collapsed = computed(() => !this.barOutside && this.collapseState.collapsed());
+  /** The bar is drawn by that page now: what stands around the field is shown here, the field's own buttons go along as data. */
+  protected readonly drawn = computed(() => this.frame()?.remoteActive() === true);
+  private readonly relabeled = toSignal(merge(this.translate.onLangChange, this.translate.onTranslationChange), { initialValue: null });
+  protected readonly content = computed<KcBarContent>(() => {
+    this.relabeled();
+    const buttons: KcBarButton[] = [];
+    if (this.input.canInsertOriginal()) {
+      const label = this.translate.instant('assistant.microphone.insert-original') as string;
+      buttons.push({ key: ASSISTANT_BAR_COMMANDS.original, icon: 'verbatim', label, place: 'field' });
+    }
+    if (this.speech.speaking()) {
+      const label = this.translate.instant('assistant.speech.stop') as string;
+      buttons.push({ key: ASSISTANT_BAR_COMMANDS.silence, icon: 'silence', label, place: 'field', tone: 'attention' });
+    }
+    return { buttons };
+  });
   protected readonly canCollapse = computed(() => !this.turns.running() && this.mic.phase() === 'idle');
   protected readonly microphoneLocked = computed(() => this.turns.running() && this.mic.phase() !== 'recording');
   private readonly dialogCount = toSignal(this.modal.activeInstances.pipe(map((dialogs) => dialogs.length)), { initialValue: 0 });
@@ -177,7 +198,13 @@ export class AssistantBarComponent implements OnInit {
     if (!this.collapsed()) this.greeting.start();
   }
 
+  protected run(command: KcBarCommand): void {
+    if (command.key === ASSISTANT_BAR_COMMANDS.original) this.input.insertOriginal();
+    if (command.key === ASSISTANT_BAR_COMMANDS.silence) this.stopSpeaking();
+  }
+
   protected refit(): void {
+    if (this.barOutside) return;
     this.place(this.collapsed() ? BAR_HOME : this.position.offset());
   }
 

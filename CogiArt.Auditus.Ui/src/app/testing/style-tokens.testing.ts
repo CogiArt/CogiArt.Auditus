@@ -62,6 +62,11 @@ export const FOREIGN_CUSTOM_PROPERTIES: readonly ForeignCustomProperty[] = [
     definedIn: 'src/app/presentation/surface/assistant-bar/assistant-bar.component.scss',
     reason: 'defined on the host of the assistant bar and inherited by the transcript inside it',
   },
+  {
+    name: '--kcOuterBarHeight',
+    definedIn: '../common/CogiArt.Common/CogiArt.Common.Ui/src/frame/outer/kc-outer-bar.component.ts',
+    reason: 'the room the bar of a frame outside takes, set on the page by that bar',
+  },
 ];
 
 export interface NamedStyleException {

@@ -1,4 +1,4 @@
-<div class="bar" [class.bar-collapsed]="collapsed()">
+<div class="bar" [class.bar-collapsed]="collapsed()" [class.bar-drawn-outside]="drawn()">
   @if (collapsed()) {
     <button
       appIconCommand
@@ -13,10 +13,20 @@
       <kc-icon-ear />
     </button>
   } @else {
-    @if (mic.localUnreachable()) {
-      <kc-speech-local-unreachable-hint class="bar-notice" id="assistant-microphone-unreachable" />
-    } @else if (mic.messageKey(); as key) {
-      <p class="bar-notice" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
+    @if (!drawn()) {
+      @if (mic.localUnreachable()) {
+        <kc-speech-local-unreachable-hint class="bar-notice" id="assistant-microphone-unreachable" />
+      } @else if (mic.messageKey(); as key) {
+        <p class="bar-notice" id="assistant-microphone-hint" role="status">{{ key | translate: mic.messageParams() }}</p>
+      }
+    } @else {
+      <div class="bar-greeting">
+        <app-channel-setup-bubble />
+        <app-assistant-greeting-bubble />
+      </div>
+      @if (turns.overlayOpen()) {
+        <app-assistant-transcript class="bar-transcript" />
+      }
     }
     <kc-bar
       #bar
@@ -44,12 +54,17 @@
       (moveResetRequested)="onMoveReset()"
       (pointerdown)="onFramePointerDown($event)"
       (microphonePressed)="onMicrophonePressed()"
+      [remote]="true"
+      [content]="content()"
+      (contentCommand)="run($event)"
     >
-      <div kcBarAbove class="bar-greeting" [class.bar-greeting-below]="overlaySide() === 'below'">
-        <app-channel-setup-bubble />
-        <app-assistant-greeting-bubble (closed)="focusField()" />
-      </div>
-      @if (turns.overlayOpen()) {
+      @if (!drawn()) {
+        <div kcBarAbove class="bar-greeting" [class.bar-greeting-below]="overlaySide() === 'below'">
+          <app-channel-setup-bubble />
+          <app-assistant-greeting-bubble (closed)="focusField()" />
+        </div>
+      }
+      @if (turns.overlayOpen() && !drawn()) {
         <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" />
       }
       <input
