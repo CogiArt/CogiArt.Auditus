@@ -785,6 +785,12 @@ The commit is the head of the library's branch `feat/frame-polish`, not yet on i
 - **A changing read.** `POST api/linked-device-links/{linkId}` replaces the `GET` of the same address.
 - **No migration.**
 
+### Pin b7945704: settings on one level, passkey follow-up (2026-12-26)
+
+- **Settings cards** in a shared page stand on one level without a heading for the app; every card shows its title.
+- **Passkey notices.** The two new kinds of security notices have a text in the four languages. The library's passkeys stay off.
+- **Migration `PasskeyNoticeKinds`:** the check constraint of the notice kinds takes the two new values.
+
 ### Pin fc42f748c15a484f5561c89a5ac62aadd6cc567d: passkeys, one bell, shorter speech hint (2026-12-26)
 
 - **Passkeys of the library are not switched on.** Auditus keeps its own passkeys and does not ask for the library's model area.

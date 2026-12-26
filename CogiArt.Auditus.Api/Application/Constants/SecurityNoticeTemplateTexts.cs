@@ -42,6 +42,12 @@ public static class SecurityNoticeTemplateTexts
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "«{0}» antwortet, sagt Auditus aber seit etwa einer Stunde nicht mehr, ob sich deine Anmeldedaten dort geändert haben. Stand: {1}.",
                     "Prüfe dort, ob jemand etwas geändert hat, und ob die App auf dem neuesten Stand ist."),
+                [OwnerSecurityNoticeKind.PasskeyAdded] = new(
+                    "Ein Passkey namens «{0}» wurde hinzugefügt: {1}.",
+                    "Nicht du? Entferne ihn bei den Passkeys, ändere dein Passwort und melde dich überall ab."),
+                [OwnerSecurityNoticeKind.PasskeyRemoved] = new(
+                    "Der Passkey «{0}» wurde entfernt: {1}.",
+                    "Nicht du? Prüfe die Passkeys, ändere dein Passwort und melde dich überall ab."),
             }.ToFrozenDictionary(),
             [OwnerNotificationLanguages.En] = new Dictionary<OwnerSecurityNoticeKind, SecurityNoticeTemplate>
             {
@@ -69,6 +75,12 @@ public static class SecurityNoticeTemplateTexts
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "\"{0}\" answers, but for about an hour it has no longer told Auditus whether your sign-in details there have changed. As of: {1}.",
                     "Check there whether somebody changed something, and whether the app is up to date."),
+                [OwnerSecurityNoticeKind.PasskeyAdded] = new(
+                    "A passkey named \"{0}\" was added: {1}.",
+                    "Not you? Remove it under passkeys, change your password and sign out everywhere."),
+                [OwnerSecurityNoticeKind.PasskeyRemoved] = new(
+                    "The passkey \"{0}\" was removed: {1}.",
+                    "Not you? Check the passkeys, change your password and sign out everywhere."),
             }.ToFrozenDictionary(),
             [OwnerNotificationLanguages.Fr] = new Dictionary<OwnerSecurityNoticeKind, SecurityNoticeTemplate>
             {
@@ -96,6 +108,12 @@ public static class SecurityNoticeTemplateTexts
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "« {0} » répond, mais n'indique plus à Auditus depuis environ une heure si vos données de connexion y ont changé. État : {1}.",
                     "Vérifiez-y si quelqu'un a modifié quelque chose et si l'application est à jour."),
+                [OwnerSecurityNoticeKind.PasskeyAdded] = new(
+                    "Une clé d'accès nommée « {0} » a été ajoutée : {1}.",
+                    "Ce n'est pas vous ? Supprimez-la dans les clés d'accès, changez votre mot de passe et déconnectez-vous partout."),
+                [OwnerSecurityNoticeKind.PasskeyRemoved] = new(
+                    "La clé d'accès « {0} » a été supprimée : {1}.",
+                    "Ce n'est pas vous ? Vérifiez les clés d'accès, changez votre mot de passe et déconnectez-vous partout."),
             }.ToFrozenDictionary(),
             [OwnerNotificationLanguages.It] = new Dictionary<OwnerSecurityNoticeKind, SecurityNoticeTemplate>
             {
@@ -123,6 +141,12 @@ public static class SecurityNoticeTemplateTexts
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "«{0}» risponde, ma da circa un'ora non dice più ad Auditus se i tuoi dati di accesso lì sono cambiati. Stato: {1}.",
                     "Controlla lì se qualcuno ha modificato qualcosa e se l'app è aggiornata."),
+                [OwnerSecurityNoticeKind.PasskeyAdded] = new(
+                    "È stata aggiunta una passkey di nome «{0}»: {1}.",
+                    "Non sei tu? Rimuovila tra le passkey, cambia la password e disconnettiti ovunque."),
+                [OwnerSecurityNoticeKind.PasskeyRemoved] = new(
+                    "La passkey «{0}» è stata rimossa: {1}.",
+                    "Non sei tu? Controlla le passkey, cambia la password e disconnettiti ovunque."),
             }.ToFrozenDictionary(),
         }.ToFrozenDictionary();
 }

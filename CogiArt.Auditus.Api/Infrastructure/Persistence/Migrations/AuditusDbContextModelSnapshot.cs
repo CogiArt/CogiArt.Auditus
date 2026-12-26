@@ -1432,7 +1432,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("owner_security_notice", null, t =>
                         {
-                            t.HasCheckConstraint("ck_owner_security_notice_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7)");
+                            t.HasCheckConstraint("ck_owner_security_notice_kind", "kind IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)");
                         });
                 });
 
