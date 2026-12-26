@@ -13,7 +13,7 @@
  * @param copyState - Whether the last copy of the address worked
  */
 import { injectOwnOrigin } from '../../shared/own-page-only/own-origin.helper';
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
 import { MCP_ENDPOINT_URL, MCP_PATH } from '../../../domain/constants/mcp.constants';
