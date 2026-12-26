@@ -952,7 +952,7 @@ describe('AssistantBarComponent', () => {
         api.statusValue = { engine: 'LocalStt', ready: false, reason: SpeechReason.UNREACHABLE, chosenModel: 'NotNeeded' };
       });
 
-      it('says it in words that name the app and offers the model choice, with the texts the library brings along', async () => {
+      it('says it and offers the speech settings, with the texts the library brings along', async () => {
         await create();
         await vi.waitFor(() => {
           fixture.detectChanges();
@@ -960,9 +960,9 @@ describe('AssistantBarComponent', () => {
         });
 
         expect(textOf(unreachableHint()?.querySelector('p') ?? null)).toBe(
-          'The local speech service on the computer running Auditus is not answering. In the speech recognition settings you can choose a cloud model instead. Choose model',
+          'Speech recognition is not answering. You can keep typing. Open speech settings',
         );
-        expect(textOf(unreachableHint()?.querySelector('button') ?? null)).toBe('Choose model');
+        expect(textOf(unreachableHint()?.querySelector('button') ?? null)).toBe('Open speech settings');
       });
 
       it('shows the hint of the library in the place of the microphone text and offers the model choice, without switching anything by itself', async () => {

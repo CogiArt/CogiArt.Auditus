@@ -784,3 +784,10 @@ The commit is the head of the library's branch `feat/frame-polish`, not yet on i
 - **Shared page.** `Auditus:Hosting:FrameOrigins` names the origins of a page that shows several apps; it is empty by default.
 - **A changing read.** `POST api/linked-device-links/{linkId}` replaces the `GET` of the same address.
 - **No migration.**
+
+### Pin fc42f748c15a484f5561c89a5ac62aadd6cc567d: passkeys, one bell, shorter speech hint (2026-12-26)
+
+- **Passkeys of the library are not switched on.** Auditus keeps its own passkeys and does not ask for the library's model area.
+- **Speech hint.** The library's text for a local service that does not answer is shorter and leads to the speech settings.
+- **One bell and one chat window** in a shared page: see `shared-page.md`.
+- **No migration.**

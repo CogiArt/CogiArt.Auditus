@@ -1,0 +1,24 @@
+# Auditus inside a page of several apps
+
+Auditus runs alone as before. In addition, one page can show it together with other CogiArt apps.
+
+## Setting
+
+| Key | Meaning |
+|---|---|
+| `Auditus:Hosting:FrameOrigins` (list) | exact origins of that page; default none |
+
+`GET /api/common/frame` describes Auditus to the page. Every writing route states who may call it (`KcWrite`): ordinary work,
+Auditus' own page only, or another program. A test fails for a route that does not state it.
+
+## Web app
+
+The entry file is `src/main.ts`; it starts alone or mounted (`kcStartApp`). Mounted, the app follows theme and language of the
+page and draws no header, navigation, footer or messages of its own.
+
+- **Settings and profile** show the same cards. The sections AI and speech are left out, the page shows them once. A control
+  that only Auditus' own page may use opens that page in a window of its own; the card reads again afterwards.
+- **Input bar.** When the page draws one bar for all apps, the assistant hands its bar over; conversation and greeting stay in
+  Auditus.
+- **Chat window.** `/panel` shows the conversation of the main window.
+- **Bell.** The count and the panel are Auditus' own; a page with one bell for all apps reads the apps itself.
