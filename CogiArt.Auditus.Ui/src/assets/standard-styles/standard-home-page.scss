@@ -2,17 +2,13 @@
   .container-headline {
     justify-content: flex-start space-around;
     flex-direction: column;
-    padding-inline-start: var(--pageInsetWide);
+    padding-inline-start: 0;
     padding-top: calc(var(--space5xl) + var(--cardInset));
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
     width: 100%;
 
-  }
-
-  .first {
-    margin-inline-start: var(--pageInsetWide);
   }
 
 }
@@ -22,17 +18,13 @@
   .container-headline {
     justify-content: flex-start space-around;
     flex-direction: column;
-    padding-inline-start: var(--cardInset);
+    padding-inline-start: 0;
     padding-top: var(--space3xl);
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
     width: 100%;
 
-  }
-
-  .first {
-    margin-inline-start: var(--cardInset);
   }
 
 }
@@ -42,17 +34,13 @@
   .container-headline {
     justify-content: flex-start space-around;
     flex-direction: column;
-    padding-inline-start: var(--space2xs);
+    padding-inline-start: 0;
     padding-top: var(--spaceXl);
     font-size: var(--fontSizeHeadline);
     font-weight: 600;
     color: var(--colorWorkplaceHeadline);
     width: 100%;
 
-  }
-
-  .first {
-    margin-inline-start: var(--space2xs);
   }
 
 

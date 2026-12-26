@@ -8,7 +8,7 @@
       <div id="profile-home-row" class="container-profilline profile-home-row">
         <kc-appearance-card
           id="profile-custom-setting"
-          class="container-profile-small container-profile-login-margin first"
+          class="container-profile-small container-profile-login-margin"
         />
         @if (!inHouse()) {
           <ng-container [ngTemplateOutlet]="pictureCard" />
@@ -29,12 +29,12 @@
           @if (signInElsewhere()) {
             <app-profile-house
               id="profile-house"
-              class="container-profile-small container-profile-login-margin first border-right-card border-bottom-card"
+              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
             />
           } @else {
             <app-profile-password
               id="profile-password"
-              class="container-profile-small container-profile-login-margin first border-right-card border-bottom-card"
+              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
             />
             <app-profile-second-factor
               id="profile-second-factor"
