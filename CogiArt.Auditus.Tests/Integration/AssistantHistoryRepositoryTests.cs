@@ -13,7 +13,7 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The assistant history against the guarded test database (<c>auditus_test</c>): thirty days of retention on an injected clock, the
+/// The assistant history against the guarded test database (<c>auditus_test</c>): five days of retention per message on an injected clock, the
 /// read side that never returns an older row even before the sweep, the delete of everything, and the length limit the database holds.
 /// </summary>
 [TestFixture]
@@ -30,12 +30,12 @@ public class AssistantHistoryRepositoryTests
     public Task SetUp() => TestDatabase.ResetAsync();
 
     [Test]
-    public async Task Rows_older_than_thirty_days_are_deleted_and_younger_stay()
+    public async Task Rows_older_than_five_days_are_deleted_and_younger_stay()
     {
         var retention = TimeSpan.FromDays(AssistantDefaults.HistoryRetentionDays);
-        await AddAsync(Message(AssistantRole.User, "thirty-one days", Now.UtcDateTime - retention - TimeSpan.FromDays(1)));
-        await AddAsync(Message(AssistantRole.User, "exactly thirty days", Now.UtcDateTime - retention));
-        await AddAsync(Message(AssistantRole.Assistant, "twenty-nine days", Now.UtcDateTime - retention + TimeSpan.FromDays(1)));
+        await AddAsync(Message(AssistantRole.User, "six days", Now.UtcDateTime - retention - TimeSpan.FromDays(1)));
+        await AddAsync(Message(AssistantRole.User, "exactly five days", Now.UtcDateTime - retention));
+        await AddAsync(Message(AssistantRole.Assistant, "four days", Now.UtcDateTime - retention + TimeSpan.FromDays(1)));
         await AddAsync(Message(AssistantRole.User, "today", Now.UtcDateTime));
 
         int deleted;
@@ -47,11 +47,11 @@ public class AssistantHistoryRepositoryTests
         deleted.ShouldBe(2);
         await using var check = TestDatabase.CreateContext();
         (await check.AssistantMessages.AsNoTracking().Select(message => message.Content).ToListAsync())
-            .ShouldBe(["twenty-nine days", "today"], ignoreOrder: true);
+            .ShouldBe(["four days", "today"], ignoreOrder: true);
     }
 
     [Test]
-    public async Task Reads_never_return_rows_older_than_thirty_days_even_before_the_sweep()
+    public async Task Reads_never_return_rows_older_than_five_days_even_before_the_sweep()
     {
         var retention = TimeSpan.FromDays(AssistantDefaults.HistoryRetentionDays);
         await AddAsync(Message(AssistantRole.User, "old", Now.UtcDateTime - retention - TimeSpan.FromMinutes(1)));

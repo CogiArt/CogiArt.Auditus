@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Core;
+
 namespace CogiArt.Auditus.Api.Application.Constants;
 
 /// <summary>
@@ -18,7 +20,7 @@ public static class AssistantDefaults
 
     public const int MaxStoredChars = 8000;
 
-    public const int HistoryRetentionDays = 30;
+    public const int HistoryRetentionDays = KcConversationRetention.Days;
 
     public const int HistorySweepIntervalHours = 24;
 

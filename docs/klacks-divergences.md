@@ -797,3 +797,19 @@ The commit is the head of the library's branch `feat/frame-polish`, not yet on i
 - **Speech hint.** The library's text for a local service that does not answer is shorter and leads to the speech settings.
 - **One bell and one chat window** in a shared page: see `shared-page.md`.
 - **No migration.**
+
+### Pin 09bc9256ccaf90542fc6c18958ee8af5f32830f0: one lifetime for stored conversations (2026-12-26)
+
+The commit is the head of the library's branch `feat/five-day-conversations`, not yet on its `main`.
+
+- **Conversations.** `KcConversationRetention.Days` (5) is the one lifetime of every app. Auditus keeps one running thread, so it counts
+  per message: each message is deleted that many days after it was written (before: 30 days).
+- **Not affected:** notes, mails, fetched messages, backups and the action list.
+- **No migration.**
+
+### Pin 55badef9eefae1ace5da9321b9f485016df0a498: library branch next/five-day (2026-12-26)
+
+The commit is the head of the library's branch `next/five-day`: its `main`, the one lifetime for stored conversations and the
+fix that keeps the speech outage message away from the section heading. Not yet on the library's `main`.
+
+- **No migration.**
