@@ -19,3 +19,6 @@ export function isApiUrl(url: string): boolean {
 export function pathWithoutQuery(url: string): string {
   return url.split(QUERY_OR_FRAGMENT)[0];
 }
+
+/** The address of an API route for what the browser loads itself: base takes the place of the API prefix (inside a page of several apps it names the app). */
+export const openedApiUrl = (url: string, base: string): string => base + url.slice(ApiRoutes.PREFIX.length);

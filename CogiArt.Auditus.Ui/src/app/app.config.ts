@@ -22,6 +22,7 @@ import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } 
 import { KC_LANGUAGE_HOOKS, KC_SPEECH_SETTINGS_OPENER, KcLanguageHooks, kcTranslateLoader, provideCogiArtCommon } from '@cogiart/common/core';
 import { KC_HELD_ON_APP_SWITCH } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
+import { KC_OPENED_API_BASE } from '@cogiart/common/core';
 import { kcReloadOnChunkError } from '@cogiart/common/reload';
 import { ThemeService } from '@cogiart/common/theme';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
@@ -35,6 +36,7 @@ import { SpeechSettingsOpenerService } from './application/speech/speech-setting
 import { setupPlaybookRefreshInterceptor } from './application/setup-playbook/setup-playbook-refresh.interceptor';
 import { SetupLinkCodeService } from './application/session/setup-link-code.service';
 import { sessionExpiredInterceptor } from './application/session/session-expired.interceptor';
+import { OPENED_API_BASE } from './infrastructure/api/opened-api-base.token';
 import { AuditusTranslateLoader } from './infrastructure/i18n/auditus-translate-loader';
 import { AUDITUS_COGIART_COMMON_CONFIG } from './cogiart-common.config';
 import { auditusRequestInterceptor } from './infrastructure/http/auditus-request.interceptor';
@@ -73,6 +75,7 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     provideCogiArtCommon(AUDITUS_COGIART_COMMON_CONFIG),
+    { provide: OPENED_API_BASE, useFactory: () => inject(KC_OPENED_API_BASE) },
     { provide: KC_LANGUAGE_HOOKS, useFactory: notificationLanguageHooks },
     { provide: KC_SPEECH_SETTINGS_OPENER, useFactory: speechSettingsOpener },
     { provide: AssistantTurnService, useFactory: assistantTurnServiceFactory },

@@ -15,9 +15,11 @@
  * @param region - The square of the picture to export
  */
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
+import { KC_OPENED_API_BASE } from '@cogiart/common/core';
 import { firstValueFrom } from 'rxjs';
 import { HttpStatus } from '../../domain/constants/http-status.constants';
 import { profilePictureUrl } from '../../domain/constants/api-routes.constants';
+import { openedApiUrl } from '../../domain/helpers/api-url.helper';
 import { PROFILE_PICTURE_SOURCE_MEDIA_TYPES } from '../../domain/constants/profile-picture.constants';
 import { ProfilePictureErrorKeys } from '../../domain/constants/profile-picture-error-keys.constants';
 import { errorKeyFor } from '../../domain/helpers/error-key.helper';
@@ -53,9 +55,10 @@ export class ProfilePictureService {
   private readonly session = inject(SessionService);
   private readonly api = inject(DataProfilePictureService);
   private readonly encoder = inject(ImageEncoderService);
+  private readonly apiBase = inject(KC_OPENED_API_BASE);
 
   readonly url = computed(() =>
-    this.session.state() === SIGNED_IN && this.session.hasProfilePicture() ? profilePictureUrl(this.session.profilePictureVersion()) : null,
+    this.session.state() === SIGNED_IN && this.session.hasProfilePicture() ? openedApiUrl(profilePictureUrl(this.session.profilePictureVersion()), this.apiBase) : null,
   );
 
   constructor() {

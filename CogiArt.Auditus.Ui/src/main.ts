@@ -6,9 +6,9 @@
  * Starts the Auditus web UI with zone-based change detection (as Klacks.Ui does).
  */
 import { provideZoneChangeDetection } from '@angular/core';
-import { bootstrapApplication } from '@angular/platform-browser';
+import { kcStartApp } from '@cogiart/common/frame/outside';
 import { AppComponent } from './app/app.component';
 import { appConfig } from './app/app.config';
 
-bootstrapApplication(AppComponent, { ...appConfig, providers: [provideZoneChangeDetection(), ...appConfig.providers] })
+kcStartApp(AppComponent, { ...appConfig, providers: [provideZoneChangeDetection(), ...appConfig.providers] })
   .catch((error: unknown) => console.error(error));

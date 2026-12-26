@@ -3,7 +3,7 @@
 /**
  * Core toast management service that maintains the toast list. Texts are shown exactly as given: the caller passes the
  * already translated text (translate.instant(KEY)). The list is emptied when the session becomes signed out, because a toast
- * can carry a mailbox name.
+ * can carry a mailbox name. Inside a page of several apps that page draws the toasts: they are handed to it and none is listed here.
  * @param toasts - Array of active toast notifications
  * @param show - Adds a new toast unless an identical text is already shown
  * @param showSuccess - Shows a short-lived success toast with the given text
@@ -14,6 +14,7 @@
  */
 
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { KC_FRAME_OUTSIDE, KcToastService } from '@cogiart/common/frame';
 import { SessionService } from '../../application/session/session.service';
 import { SessionState } from '../../domain/models/session/session-state.type';
 import { Toast } from './toast.interface';
@@ -31,6 +32,8 @@ const SESSION_ENDED: SessionState = 'SignedOut';
 export class ToastService {
   private idCounter = 0;
 
+  private readonly page = inject(KC_FRAME_OUTSIDE, { optional: true }) === null ? null : inject(KcToastService);
+
   readonly toasts = signal<Toast[]>([]);
 
   constructor() {
@@ -42,6 +45,11 @@ export class ToastService {
 
   show(textOrTpl: string, options: Partial<Toast> = {}): Toast | null {
     if (textOrTpl === '') return null;
+
+    if (this.page !== null) {
+      this.handToPage(this.page, textOrTpl, options);
+      return null;
+    }
 
     if (this.findToast(textOrTpl)) return null;
 
@@ -71,6 +79,11 @@ export class ToastService {
   remove(toast: Toast | undefined): void {
     if (!toast) return;
     this.toasts.update(arr => arr.filter((t) => t.id !== toast.id));
+  }
+
+  private handToPage(page: KcToastService, text: string, { classname, actionText, action }: Partial<Toast>): void {
+    const button = actionText === undefined || action === undefined ? undefined : { text: actionText, run: action };
+    page.show(classname === ERROR_TOAST_CLASS ? 'alarm' : 'message', text, button);
   }
 
   findToast(text: string): boolean {

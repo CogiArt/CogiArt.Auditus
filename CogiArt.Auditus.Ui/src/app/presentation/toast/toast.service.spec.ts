@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -118,5 +119,23 @@ describe('ToastService', () => {
 
       expect(service.toasts().map((toast) => toast.textOrTpl)).toEqual(['Shown on the sign-in page']);
     });
+  });
+});
+
+describe('ToastService inside a page of several apps', () => {
+  it('hands every toast to that page, with its button, and lists none of its own', () => {
+    const toast = vi.fn();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: KC_FRAME_OUTSIDE, useValue: { toast } }] });
+    const service = TestBed.inject(ToastService);
+    const undo = vi.fn();
+
+    service.showError('Failed.');
+    service.showAction('Done.', 'Undo', undo, 1000);
+
+    expect(toast.mock.calls.map(([shown]) => shown)).toEqual([
+      { kind: 'alarm', text: 'Failed.', actionText: undefined, act: undefined },
+      { kind: 'message', text: 'Done.', actionText: 'Undo', act: undo },
+    ]);
+    expect(service.toasts()).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ASSISTANT_STREAM_MAX_PENDING_CHARS } from '../../domain/constants/assistant.constants';
 import { AssistantStreamEvent } from '../../domain/models/assistant/assistant-stream-event.type';
 import { DataAssistantStreamService } from './data-assistant-stream.service';
+import { OPENED_API_BASE } from './opened-api-base.token';
 
 const encoder = new TextEncoder();
 const NO_CARD = { confirmsPendingId: null, language: 'de', setupHelp: false } as const;
@@ -52,6 +53,16 @@ describe('DataAssistantStreamService', () => {
     expect(init.signal).toBe(controller.signal);
     expect(init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Auditus-Request': '1' });
     expect(JSON.parse(init.body as string)).toEqual({ message: 'Which notes are open?', confirmsPendingId: null, language: 'de', setupHelp: false });
+  });
+
+  it('asks the address the page names for the app, inside a page of several apps', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: OPENED_API_BASE, useValue: '/apps/auditus/api' }] });
+    fetchMock.mockResolvedValue(okResponse([encoder.encode('event: done' + NEWLINE + 'data: {}' + NEWLINE + NEWLINE)]));
+
+    await collect(TestBed.inject(DataAssistantStreamService).open('Hello', new AbortController().signal, NO_CARD));
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/apps/auditus/api/assistant/turns');
   });
 
   it('sends the id of the open action card and the page language with the question', async () => {
