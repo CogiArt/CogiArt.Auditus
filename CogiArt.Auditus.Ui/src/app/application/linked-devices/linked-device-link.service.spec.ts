@@ -64,7 +64,7 @@ describe('LinkedDeviceLinkService', () => {
   const seconds = (count: number): void => {
     for (let index = 0; index < count; index += 1) second();
   };
-  const status = (): TestRequest => http.expectOne({ method: 'GET', url: STATUS_URL });
+  const status = (): TestRequest => http.expectOne({ method: 'POST', url: STATUS_URL });
   const fail = (request: TestRequest, code: number): void => request.flush(null, { status: code, statusText: 'failure' });
 
   describe('the start', () => {

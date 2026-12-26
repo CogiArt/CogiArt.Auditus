@@ -10,6 +10,8 @@
  */
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { OwnerNotificationOverviewService } from '../../../application/owner-notifications/owner-notification-overview.service';
 import { LanguageService } from '@cogiart/common/language';
@@ -26,7 +28,7 @@ import { hasChannelProblem, orderedGroups } from '../../../domain/helpers/owner-
 
 @Component({
   selector: 'app-notification-panel',
-  imports: [TranslateModule, RouterLink],
+  imports: [TranslateModule, RouterLink, FaIconComponent],
   templateUrl: './notification-panel.component.html',
   styleUrl: './notification-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +40,7 @@ export class NotificationPanelComponent {
   private readonly uiLanguage = inject(LanguageService).language;
 
   protected readonly keys = OwnerNotificationBellKeys;
+  protected readonly problemIcon = faTriangleExclamation;
   protected readonly settingsPath = `/${AppPaths.SETTINGS}`;
   protected readonly settingsFragment = SETTINGS_NOTIFICATIONS_FRAGMENT;
 

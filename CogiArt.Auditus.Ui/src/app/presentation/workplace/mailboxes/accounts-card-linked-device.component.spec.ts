@@ -236,7 +236,7 @@ describe('AccountsCardComponent: WhatsApp and Signal accounts', () => {
       http.expectOne({ method: 'POST', url: '/api/linked-device-links' }).flush({ linkId: 'l-1', expiresUtc: '2026-12-03T10:03:00Z' });
       await renderAll(fixture);
       http
-        .expectOne({ method: 'GET', url: '/api/linked-device-links/l-1' })
+        .expectOne({ method: 'POST', url: '/api/linked-device-links/l-1' })
         .flush({ phase: 'Done', display: null, data: null, expiresUtc: null, accountId: 'w-1', renewed: false, reason: null });
       await renderAll(fixture);
       inModal<HTMLButtonElement>('#linked-device-finish').click();

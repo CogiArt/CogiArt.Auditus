@@ -12,7 +12,12 @@
   <p class="bell-empty" id="header-notifications-empty">{{ keys.EMPTY | translate }}</p>
 }
 @if (channelLine(); as channel) {
-  <p class="bell-channel" id="header-notifications-channel" [class.bell-channel-problem]="problem()">{{ channel.key | translate: channel.params }}</p>
+  <p class="bell-channel" id="header-notifications-channel" [class.bell-channel-problem]="problem()">
+    @if (problem()) {
+      <fa-icon class="bell-channel-symbol" [icon]="problemIcon" aria-hidden="true" />
+    }
+    {{ channel.key | translate: channel.params }}
+  </p>
 }
 <a class="bell-settings" id="header-notifications-settings" [routerLink]="settingsPath" [fragment]="settingsFragment" (click)="linkFollowed.emit()">
   {{ keys.SETTINGS | translate }}

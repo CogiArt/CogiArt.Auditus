@@ -96,7 +96,7 @@ describe('LinkedDeviceLinkDialogComponent', () => {
   const statusText = (): string => textOf(el('#linked-device-status'));
   const alertText = (): string => textOf(el('#linked-device-error'));
   const startRequest = (): TestRequest => http.expectOne({ method: 'POST', url: START_URL });
-  const status = (): TestRequest => http.expectOne({ method: 'GET', url: STATUS_URL });
+  const status = (): TestRequest => http.expectOne({ method: 'POST', url: STATUS_URL });
   const answer = async (request: TestRequest, body: FlushBody): Promise<void> => {
     request.flush(body);
     await settle(fixture);

@@ -496,10 +496,13 @@ describe('ShellComponent', () => {
       expect(bell(host).getAttribute('aria-label')).toBe('Notifications, 4 open');
     });
 
-    it('is red when the channel has a problem', async () => {
+    it('says in its name that the channel has a problem, and marks the channel line with a warning symbol', async () => {
       const host = await openWith({ channelState: 'TokenRejected' });
 
       expect(bell(host).classList).toContain('kc-frame-bell-problem');
+      expect(bell(host).getAttribute('aria-label')).toContain('there is a problem');
+      click(bell(host));
+      expect(panel(host)?.querySelector('#header-notifications-channel .bell-channel-symbol')).not.toBeNull();
     });
 
     it('opens the list with the channel state, and closes it with the icon, Escape, a click outside and a click on a link', async () => {
