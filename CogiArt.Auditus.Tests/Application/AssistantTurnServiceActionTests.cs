@@ -82,6 +82,24 @@ public class AssistantTurnServiceActionTests
     }
 
     [Test]
+    public async Task A_yes_from_a_page_of_several_apps_changes_no_setting_and_leaves_the_card_open()
+    {
+        var harness = Harness(new RoundScriptProvider([ToolCall(AssistantSkillNames.SetNoteLanguage, "{\"language\":\"fr\"}")]));
+        await harness.RunAsync("Notizen bitte auf Französisch", null);
+        var pending = _world.Store.Current()!.Id;
+        harness.Sink.Events.Clear();
+        _world.FromElsewhere = true;
+
+        (await harness.RunAsync("Ja!", pending)).ShouldBeNull();
+
+        _world.SettingRow!.NoteLanguage.ShouldBe("de");
+        _world.Store.Current()!.Id.ShouldBe(pending);
+        harness.Sink.Names.ShouldNotContain(AssistantSseEvents.ActionResult);
+        harness.Sink.Text.ShouldEndWith(AssistantActionTexts.OwnPageOnly["de"]);
+        _world.Audit.Entries.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task A_yes_executes_when_no_model_is_usable()
     {
         var harness = Harness(new RoundScriptProvider([ToolCall(AssistantSkillNames.SetDailyTokenLimit, "{\"tokens\":5000}")]));

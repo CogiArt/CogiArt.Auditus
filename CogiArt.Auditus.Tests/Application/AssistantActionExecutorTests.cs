@@ -317,6 +317,32 @@ public class AssistantActionExecutorTests
     }
 
     [Test]
+    public async Task A_page_of_several_apps_may_not_undo_a_change_of_a_setting()
+    {
+        var lowered = await Execute(AssistantActionKind.DailyTokenLimit, "1000");
+        _world.FromElsewhere = true;
+
+        var undo = await _world.Executor().UndoAsync(lowered.LogId!.Value, CancellationToken.None);
+
+        undo!.OwnPageOnly.ShouldBeTrue();
+        _world.SettingRow!.DailyTokenBudget.ShouldBe(1_000);
+        _world.FromElsewhere = false;
+        (await _world.Executor().UndoAsync(lowered.LogId!.Value, CancellationToken.None))!.Outcome.ShouldBe(AssistantActionOutcome.Executed);
+    }
+
+    [TestCase(AssistantActionKind.FetchNow, false)]
+    [TestCase(AssistantActionKind.NotesDone, false)]
+    [TestCase(AssistantActionKind.NotesKeptOpen, false)]
+    [TestCase(AssistantActionKind.DailyTokenLimit, true)]
+    [TestCase(AssistantActionKind.NoteLanguage, true)]
+    [TestCase(AssistantActionKind.SpokenReplies, true)]
+    [TestCase(AssistantActionKind.ReplyVoice, true)]
+    [TestCase(AssistantActionKind.AutomaticReading, true)]
+    [TestCase(AssistantActionKind.ReadingInterval, true)]
+    public void Only_work_on_mails_and_notes_is_confirmed_outside_the_own_page(AssistantActionKind kind, bool ownPage) =>
+        AssistantActionClassTable.NeedsOwnPage(kind).ShouldBe(ownPage);
+
+    [Test]
     public async Task A_restricted_session_may_not_raise_the_daily_token_limit_but_may_lower_it()
     {
         _world.RecoveryRestricted = true;

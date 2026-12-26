@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { AssistantActionCard } from '../../../domain/models/assistant/assistant-action-card.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -63,7 +64,7 @@ describe('AssistantActionCardComponent', () => {
   });
 
   it('lists the topics Auditus read and offers undo for an executed action', async () => {
-    const undone = vi.fn();
+    const undone = vi.fn<() => void>();
     fixture.componentInstance.undone.subscribe(undone);
     const element = await render({
       ...pending,
@@ -87,7 +88,7 @@ describe('AssistantActionCardComponent', () => {
   it('neither confirms nor cancels nor undoes with a held Enter', async () => {
     const confirmed = vi.fn();
     const cancelled = vi.fn();
-    const undone = vi.fn();
+    const undone = vi.fn<() => void>();
     fixture.componentInstance.confirmed.subscribe(confirmed);
     fixture.componentInstance.cancelled.subscribe(cancelled);
     fixture.componentInstance.undone.subscribe(undone);
@@ -98,5 +99,56 @@ describe('AssistantActionCardComponent', () => {
 
     pressEnter(element.querySelector('.action-confirm') as HTMLButtonElement);
     expect(confirmed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AssistantActionCardComponent inside a page of several apps', () => {
+  const OWN_ORIGIN = 'http://127.0.0.1:5080';
+  let fixture: ComponentFixture<AssistantActionCardComponent>;
+  let confirmed: ReturnType<typeof vi.fn<() => void>>;
+  let open: ReturnType<typeof vi.spyOn>;
+
+  const press = async (card: AssistantActionCard, selector: string): Promise<void> => {
+    fixture.componentRef.setInput('card', card);
+    await settle(fixture);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector)!.click();
+  };
+
+  beforeEach(() => {
+    open = vi.spyOn(window, 'open').mockReturnValue(null);
+    confirmed = vi.fn<() => void>();
+    TestBed.configureTestingModule({
+      imports: [AssistantActionCardComponent],
+      providers: [englishTranslation(), { provide: KC_FRAME_OUTSIDE, useValue: { ownAddress: OWN_ORIGIN } }],
+    });
+    useEnglish();
+    fixture = TestBed.createComponent(AssistantActionCardComponent);
+    fixture.componentInstance.confirmed.subscribe(confirmed);
+  });
+
+  afterEach(() => open.mockRestore());
+
+  it('opens the own page for the yes to a change of a setting and answers nothing', async () => {
+    await press(pending, '.action-confirm');
+
+    expect(confirmed).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(`${OWN_ORIGIN}/settings#ai`, '_blank', 'noopener,noreferrer');
+  });
+
+  it('opens the own page for the undo of a change of a setting', async () => {
+    const undone = vi.fn<() => void>();
+    fixture.componentInstance.undone.subscribe(undone);
+
+    await press({ ...pending, kind: 'ReadingInterval', state: 'executed', logId: 'l-1', canUndo: true }, '.action-undo');
+
+    expect(undone).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(`${OWN_ORIGIN}/settings#settings-section-run`, '_blank', 'noopener,noreferrer');
+  });
+
+  it('keeps the yes to work on notes where the card stands', async () => {
+    await press({ ...pending, kind: 'NotesKeptOpen' }, '.action-confirm');
+
+    expect(confirmed).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,16 @@ public sealed class AssistantActionService(
     public async Task<AssistantActionExecution?> ConfirmAsync(
         Guid pendingId, AssistantActionOrigin origin, CancellationToken cancellationToken)
     {
+        // Looked at before it is taken: the card stays open for the yes on Auditus' own page.
+        if (store.Current() is { } open && open.Id == pendingId && executor.OwnPageOnly(open.Kind))
+        {
+            var refused = new AssistantActionResult(null, open.Kind, AssistantActionOutcome.Refused, [], open.BeforeValue, open.Value)
+            {
+                OwnPageOnly = true,
+            };
+            return new AssistantActionExecution(refused, [], open.Id);
+        }
+
         if (store.TryTake(pendingId) is not { } pending)
         {
             return null;

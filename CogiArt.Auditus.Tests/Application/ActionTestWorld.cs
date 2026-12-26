@@ -91,6 +91,8 @@ internal sealed class ActionTestWorld : IMediator
 
     internal bool RecoveryRestricted { get; set; }
 
+    internal bool FromElsewhere { get; set; }
+
     internal Exception? FailCommandsWith { get; set; }
 
     internal Action? OnCommand { get; set; }
@@ -121,6 +123,7 @@ internal sealed class ActionTestWorld : IMediator
     {
         var session = Substitute.For<IOwnerSessionState>();
         session.RecoveryRestricted.Returns(_ => RecoveryRestricted);
+        session.FromElsewhere.Returns(_ => FromElsewhere);
         return session;
     }
 

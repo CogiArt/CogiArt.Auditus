@@ -137,8 +137,18 @@ public sealed class AssistantTurnService(
         string message, string? language, AssistantActionExecution confirmed, IAssistantEventSink sink, CancellationToken cancellationToken)
     {
         await sink.WriteAsync(AssistantStreamEvent.Start(), cancellationToken);
-        await sink.WriteAsync(AssistantStreamEvent.ActionResult(confirmed), cancellationToken);
-        var line = AssistantTurnActionSteps.ConfirmationLine(confirmed.Result.Outcome, language);
+        string line;
+        if (confirmed.Result.OwnPageOnly)
+        {
+            line = AssistantActionTexts.In(AssistantActionTexts.OwnPageOnly, language);
+            await sink.WriteAsync(AssistantStreamEvent.Content(line), cancellationToken);
+        }
+        else
+        {
+            line = AssistantTurnActionSteps.ConfirmationLine(confirmed.Result.Outcome, language);
+            await sink.WriteAsync(AssistantStreamEvent.ActionResult(confirmed), cancellationToken);
+        }
+
         var stored = await StoreAsync(message, TurnOutcome.Answered(line, 0, 0));
         logger.LogInformation("An assistant turn confirmed an action: {Outcome}", confirmed.Result.Outcome);
         await EmitLastAsync(

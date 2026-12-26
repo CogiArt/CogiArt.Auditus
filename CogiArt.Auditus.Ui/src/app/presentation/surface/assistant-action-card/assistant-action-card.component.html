@@ -10,17 +10,11 @@
   <div class="action-foot">
     <span class="action-state" role="status">{{ stateKey() | translate }}</span>
     @if (pending()) {
-      <button
-        appIconCommand
-        type="button"
-        class="action-confirm"
-        tone="attention"
-        [label]="'assistant.action.confirm' | translate"
-        [disabled]="busy()"
-        (click)="confirmed.emit()"
-      >
-        <fa-icon [icon]="icons.confirm" aria-hidden="true" />
-      </button>
+      @if (ownPagePath(); as path) {
+        <span [appOwnPageOnly]="path"><ng-container *ngTemplateOutlet="confirmButton" /></span>
+      } @else {
+        <ng-container *ngTemplateOutlet="confirmButton" />
+      }
       <button
         appIconCommand
         type="button"
@@ -33,16 +27,38 @@
       </button>
     }
     @if (card().canUndo) {
-      <button
-        appIconCommand
-        type="button"
-        class="action-undo"
-        [label]="'assistant.action.undo' | translate"
-        [disabled]="busy()"
-        (click)="undone.emit()"
-      >
-        <fa-icon [icon]="icons.undo" aria-hidden="true" />
-      </button>
+      @if (ownPagePath(); as path) {
+        <span [appOwnPageOnly]="path"><ng-container *ngTemplateOutlet="undoButton" /></span>
+      } @else {
+        <ng-container *ngTemplateOutlet="undoButton" />
+      }
     }
   </div>
 </div>
+
+<ng-template #confirmButton>
+  <button
+    appIconCommand
+    type="button"
+    class="action-confirm"
+    tone="attention"
+    [label]="'assistant.action.confirm' | translate"
+    [disabled]="busy()"
+    (click)="confirmed.emit()"
+  >
+    <fa-icon [icon]="icons.confirm" aria-hidden="true" />
+  </button>
+</ng-template>
+
+<ng-template #undoButton>
+  <button
+    appIconCommand
+    type="button"
+    class="action-undo"
+    [label]="'assistant.action.undo' | translate"
+    [disabled]="busy()"
+    (click)="undone.emit()"
+  >
+    <fa-icon [icon]="icons.undo" aria-hidden="true" />
+  </button>
+</ng-template>

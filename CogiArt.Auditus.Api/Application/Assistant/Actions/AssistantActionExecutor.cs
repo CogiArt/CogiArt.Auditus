@@ -199,6 +199,14 @@ public sealed class AssistantActionExecutor(
                     null, entry.Kind, AssistantActionOutcome.ChangedMeanwhile, [], entry.AfterValue, entry.BeforeValue);
             }
 
+            if (OwnPageOnly(entry.Kind))
+            {
+                return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Refused, [], entry.AfterValue, entry.BeforeValue)
+                {
+                    OwnPageOnly = true,
+                };
+            }
+
             if (RefusedInRestrictedSession(entry.Kind, entry.AfterValue, entry.BeforeValue))
             {
                 return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Refused, [], entry.AfterValue, entry.BeforeValue)
@@ -226,6 +234,8 @@ public sealed class AssistantActionExecutor(
             return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Failed, [], entry.AfterValue, entry.BeforeValue);
         }
     }
+
+    public bool OwnPageOnly(AssistantActionKind kind) => session.FromElsewhere && AssistantActionClassTable.NeedsOwnPage(kind);
 
     private bool RefusedInRestrictedSession(AssistantActionKind kind, string? from, string? to) =>
         session.RecoveryRestricted && (RecoveryRefusedSettings.Refuses(kind, to) || RaisesBudget(kind, from, to));

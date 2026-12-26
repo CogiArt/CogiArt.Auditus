@@ -35,6 +35,14 @@ public static class AssistantActionTexts
         ["it"] = "L'azione della scheda non è stata eseguita; la scheda ne mostra il motivo.",
     };
 
+    public static IReadOnlyDictionary<string, string> OwnPageOnly { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["de"] = "Diese Änderung bestätigst du auf der eigenen Seite von Auditus; die Karte bleibt offen.",
+        ["en"] = "You confirm this change on Auditus' own page; the card stays open.",
+        ["fr"] = "Tu confirmes ce changement sur la page propre d'Auditus ; la carte reste ouverte.",
+        ["it"] = "Confermi questa modifica nella pagina di Auditus; la scheda resta aperta.",
+    };
+
     public static string In(IReadOnlyDictionary<string, string> texts, string? language) =>
         language is not null && texts.TryGetValue(language, out var text) ? text : texts[FallbackLanguage];
 }

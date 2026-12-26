@@ -349,6 +349,7 @@ The assistant answers questions about the notes, the pipeline, the accounts and 
 | DELETE | `/api/assistant/actions/{pendingId}` | – | **204**, also when the card was no longer open. |
 | POST | `/api/assistant/actions/log/{logId}/undo` | – | **200** (same body, `canUndo` false); **404** `{ "code": "ActionNotFound" }`; **409** `{ "code": "NotUndoable" }` (a fetch, an undo, an entry already undone, not executed) or `{ "code": "ChangedMeanwhile" }` (the value differs from the entry's after value; nothing written); **403** with `X-Auditus-Restricted: recovery` when a recovery session may not undo it; **500** `{ "code": "Failed" }`. |
 | GET | `/api/assistant/actions` | – | **200** the audit of the last 30 days, newest first: `[{ "id", "createdUtc", "kind", "origin", "outcome", "targetCount", "noteIds", "beforeValue", "afterValue", "undone", "canUndo" }]`. |
+| GET | `/api/assistant/actions/waiting` | – | **200** `{ "kind", "expiresUtc" }` of the card that waits for a yes; **204** without one. With `Auditus:Hosting:FrameOrigins` set, a confirm or an undo of a setting kind (`DailyTokenLimit`, `NoteLanguage`, `SpokenReplies`, `ReplyVoice`, `AutomaticReading`, `ReadingInterval`) from another page than Auditus' own is **403** with `X-Kc-Fresh-Sign-In: own-page`, and the card stays open; a typed yes gets a line that says so. |
 
 All four: **401** without a session, **403** without `X-Auditus-Request: 1` or cross-site. Tests: `AssistantActionsControllerTests`, `AssistantTurnServiceActionTests`, `AssistantActionInjectionTests`, `AssistantActionExecutorTests`.
 

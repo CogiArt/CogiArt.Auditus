@@ -3,12 +3,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models.Assistant;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using Shouldly;
 
@@ -86,6 +90,38 @@ public class SharedPageApiTests
 
         From(client, ownOrigin);
         (await client.PostAsync($"/api/linked-device-links/{Guid.NewGuid()}", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task A_card_that_changes_a_setting_is_confirmed_and_undone_on_the_own_page_only()
+    {
+        using var factory = new AuditusApiFactory(settings: Framed);
+        using var client = factory.CreateGuardedClient();
+        var ownOrigin = client.BaseAddress!.GetLeftPart(UriPartial.Authority);
+        From(client, ownOrigin);
+        await AuditusApiFactory.SignInAsync(client);
+        var store = factory.Services.GetRequiredService<IPendingAssistantActionStore>();
+        var pending = new PendingAssistantAction(
+            Guid.NewGuid(), AssistantActionKind.DailyTokenLimit, [], "1000", "40000", DateTime.UtcNow.AddMinutes(5));
+        store.Open(pending);
+        From(client, FrameOrigin);
+
+        ShouldNameTheOwnPage(await client.PostAsync($"/api/assistant/actions/{pending.Id}/confirm", null));
+        store.Current()!.Id.ShouldBe(pending.Id);
+        var waiting = JsonDocument.Parse(await client.GetStringAsync("/api/assistant/actions/waiting")).RootElement;
+        waiting.EnumerateObject().Select(property => property.Name).ShouldBe(["kind", "expiresUtc"]);
+        waiting.GetProperty("kind").GetString().ShouldBe(nameof(AssistantActionKind.DailyTokenLimit));
+
+        From(client, ownOrigin);
+        var confirmed = await client.PostAsync($"/api/assistant/actions/{pending.Id}/confirm", null);
+        confirmed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync("/api/assistant/actions/waiting")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var logId = JsonDocument.Parse(await confirmed.Content.ReadAsStringAsync()).RootElement.GetProperty("logId").GetGuid();
+
+        From(client, FrameOrigin);
+        ShouldNameTheOwnPage(await client.PostAsync($"/api/assistant/actions/log/{logId}/undo", null));
+        From(client, ownOrigin);
+        (await client.PostAsync($"/api/assistant/actions/log/{logId}/undo", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Test]

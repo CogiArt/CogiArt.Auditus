@@ -8,5 +8,8 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 /// </summary>
 public interface IOwnerSessionState
 {
+    /// <summary>True when the request does not come from Auditus' own page while a page of several apps is set up.</summary>
+    bool FromElsewhere { get; }
+
     bool RecoveryRestricted { get; }
 }

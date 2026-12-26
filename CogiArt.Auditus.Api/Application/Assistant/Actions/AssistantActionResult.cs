@@ -25,6 +25,9 @@ public sealed record AssistantActionResult(
     /// <summary>True when the action was refused because the session is restricted to the recovery way.</summary>
     public bool RecoveryRestricted { get; init; }
 
+    /// <summary>True when nothing was done because this kind is confirmed on Auditus' own page only.</summary>
+    public bool OwnPageOnly { get; init; }
+
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append(nameof(Kind)).Append(" = ").Append(Kind).Append(", ");

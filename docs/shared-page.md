@@ -20,5 +20,7 @@ page and draws no header, navigation, footer or messages of its own.
   that only Auditus' own page may use opens that page in a window of its own; the card reads again afterwards.
 - **Input bar.** When the page draws one bar for all apps, the assistant hands its bar over; conversation and greeting stay in
   Auditus.
+- **Cards of the assistant.** A change of a setting is confirmed and undone on Auditus' own page; work on mails and notes is
+  answered where the card stands. `GET /api/assistant/actions/waiting` says that a card waits.
 - **Chat window.** `/panel` shows the conversation of the main window.
 - **Bell.** The count and the panel are Auditus' own; a page with one bell for all apps reads the apps itself.
