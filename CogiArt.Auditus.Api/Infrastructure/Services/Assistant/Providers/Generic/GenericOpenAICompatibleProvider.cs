@@ -37,8 +37,6 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
     public override Domain.Enums.ForcedToolChoiceSupport ResolveForcedToolChoiceSupport(LLMProviderRequest request) =>
         Domain.Enums.ForcedToolChoiceSupport.Native;
 
-    private const string CodingAgentUserAgent = "claude-code/1.0";
-
     public const string ImageRejectedHint =
         "The request carried an image; the model probably does not accept image input (no vision support).";
 
@@ -133,17 +131,6 @@ public class GenericOpenAICompatibleProvider : BaseHttpProvider
         }
 
         return requestedTemperature;
-    }
-
-    protected override void ConfigureHttpClient()
-    {
-        base.ConfigureHttpClient();
-
-        if (_providerConfig?.BaseUrl?.Contains("api.kimi.com") == true)
-        {
-            _httpClient.DefaultRequestHeaders.UserAgent.Clear();
-            _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(CodingAgentUserAgent);
-        }
     }
 
     public override async Task<LLMProviderResponse> ProcessAsync(LLMProviderRequest request, CancellationToken cancellationToken = default)
