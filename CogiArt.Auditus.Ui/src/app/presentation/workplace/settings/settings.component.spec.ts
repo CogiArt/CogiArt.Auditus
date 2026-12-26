@@ -732,6 +732,28 @@ describe('SettingsComponent inside a page of several apps', () => {
     expect(requests.map((request) => request.request.url)).toContain('/api/settings');
   });
 
+  it('holds what the voice card stores and leaves what only listens or stays in this browser', async () => {
+    const { host, redraw } = await render();
+    const view = vi.spyOn(window, 'open').mockReturnValue(null);
+    for (const request of TestBed.inject(HttpTestingController).match('/api/speech/settings')) {
+      request.flush({ engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] });
+    }
+    await redraw();
+    const passes = (selector: string): boolean => {
+      const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+      (host.querySelector(selector) as HTMLElement).dispatchEvent(event);
+      return !event.defaultPrevented;
+    };
+
+    for (const free of ['#kc-voice-sample', '#kc-voice-status-refresh', '#kc-voice-barge-in', 'label[for="kc-voice-barge-in"]']) {
+      expect(passes(free), free).toBe(true);
+    }
+    expect(passes('#kc-voice-replies')).toBe(false);
+    (host.querySelector('#kc-voice-select') as HTMLElement).click();
+    expect(view).toHaveBeenCalledWith('https://auditus.example.org/settings#speech', '_blank', 'noopener,noreferrer');
+    view.mockRestore();
+  });
+
   it('keeps title to that page and keeps the own sections with their cards', async () => {
     const { host } = await render();
 

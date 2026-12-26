@@ -18,7 +18,7 @@
   @if (page.loadErrorKey(); as key) {
     <div class="alert alert-danger load-error" role="alert">
       <p class="error-text">{{ key | translate }}</p>
-      <button type="button" class="btn btn-sm normal-btn" (click)="reload()">{{ 'ai-settings.reload' | translate }}</button>
+      <button type="button" class="btn btn-sm normal-btn" data-page-free (click)="reload()">{{ 'ai-settings.reload' | translate }}</button>
     </div>
   }
 

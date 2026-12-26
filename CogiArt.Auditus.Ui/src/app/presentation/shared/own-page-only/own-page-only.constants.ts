@@ -5,8 +5,10 @@ export const OWN_PAGE_CONTROLS = 'button, input, select, textarea, label, [role=
 /** What stays usable there: what only shows or hides something of the page. */
 export const OWN_PAGE_FREE =
   'app-explanation, app-explain-button, app-simple-pagination, .section-header, [data-page-free], ' +
-  // The library's voice card: its explanations, playing a sample and asking for the status again write nothing.
-  'kc-explanation, kc-explain-button, #kc-voice-sample, #kc-voice-sample-stop, #kc-voice-status-refresh';
+  // The library's voice card: explanations, the sample and reading again write nothing, and speech interruption is kept by the
+  // browser for the page that is open, so it has to be switched here.
+  'kc-explanation, kc-explain-button, #kc-voice-sample, #kc-voice-sample-stop, #kc-voice-status-refresh, #kc-voice-reload, ' +
+  '#kc-voice-barge-in, label[for="kc-voice-barge-in"]';
 export const OWN_PAGE_PRESS_KEYS: readonly string[] = ['Enter', ' '];
 export const OWN_PAGE_PASSING_KEYS: readonly string[] = ['Tab', 'Shift', 'Escape'];
 export const OWN_PAGE_HELD_EVENTS: readonly string[] = ['click', 'pointerdown', 'keydown', 'submit', 'drop', 'paste'];
