@@ -7,6 +7,7 @@
  * page for the next showing. It also hides when the bar asks for it, and takes over theme and
  * language changed in the text window. It asks for no start greeting and no setup guide.
  */
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, OnInit, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,6 +34,8 @@ export class PanelComponent implements OnInit {
   private readonly modal = inject(NgbModal);
   private readonly settings = inject(SettingsFollowerService);
   private readonly destroyRef = inject(DestroyRef);
+  /** Set in the chat window of a page of several apps: there closing the conversation closes the window. */
+  private readonly chat = inject(KC_FRAME_OUTSIDE, { optional: true })?.chat;
 
   constructor() {
     const root = inject(DOCUMENT).documentElement;
@@ -57,6 +60,10 @@ export class PanelComponent implements OnInit {
   }
 
   private hide(): void {
+    if (this.chat !== undefined) {
+      this.chat.close();
+      return;
+    }
     this.panel.close();
     this.open();
   }

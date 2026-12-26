@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
 import { ShellWindowService } from '../../application/shell/shell-window.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
@@ -78,5 +79,31 @@ describe('PanelComponent', () => {
     await settle(fixture);
 
     expect(closePanel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('PanelComponent in the chat window of a page of several apps', () => {
+  it('closes that window instead of hiding the conversation', async () => {
+    const close = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [PanelComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        englishTranslation(),
+        ...speechTesting(),
+        { provide: BROADCAST_PORT_FACTORY, useValue: new FakeBroadcast().open },
+        { provide: KC_FRAME_OUTSIDE, useValue: { chat: { close, open: vi.fn() } } },
+      ],
+    });
+    useEnglish();
+    const fixture = TestBed.createComponent(PanelComponent);
+    fixture.detectChanges();
+    await settle(fixture);
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#assistant-close')!.click();
+    await settle(fixture);
+
+    expect(close).toHaveBeenCalledOnce();
   });
 });

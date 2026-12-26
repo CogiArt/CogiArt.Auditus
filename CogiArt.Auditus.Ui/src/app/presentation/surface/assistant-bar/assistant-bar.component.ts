@@ -67,6 +67,7 @@ import { AssistantBarPositionService } from '../../../application/assistant/assi
 import { AssistantExplainService } from '../../../application/assistant/assistant-explain.service';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
+import { AssistantTurnPublisherService } from '../../../application/assistant/assistant-turn-publisher.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { reportShellInput } from '../../../application/shell/report-shell-input.helper';
 import { ChannelSetupGuideService } from '../../../application/channel-setup/channel-setup-guide.service';
@@ -113,6 +114,7 @@ export class AssistantBarComponent implements OnInit {
   protected readonly speech = inject(AssistantSpeechService);
   protected readonly mic = inject(SpeechInputController);
   private readonly greeting = inject(StartGreetingService);
+  private readonly publisher = inject(AssistantTurnPublisherService);
   private readonly position = inject(AssistantBarPositionService);
   private readonly collapseState = inject(AssistantBarCollapseService);
   private readonly channelGuide = inject(ChannelSetupGuideService);
@@ -192,6 +194,7 @@ export class AssistantBarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.barOutside) this.publisher.start();
     this.turns.loadHistory();
     this.speech.refresh();
     this.channelGuide.offerAtStart();

@@ -5,9 +5,11 @@
  * them when it starts and when a window says hello, then only what changed) and carries out the commands of the mirrors. A card
  * command acts only on the line with that key whose card still waits (or can still be undone) with exactly the id the command
  * names, so a mirror can never approve a card other than the one the owner saw. A fixed question (setup help, notification help) is refused while the bar
- * window is hidden, signed out or busy. Outside a shell window it does nothing.
+ * window is hidden, signed out or busy. It works in a shell window and in the window of a page of several apps that draws the
+ * input bar, for that page's chat window; elsewhere it does nothing.
  * @param panelClosed - The panel was closed (its button or Escape there)
  */
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, effect, inject, Injectable, Injector, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +33,7 @@ export class AssistantTurnPublisherService {
   private readonly speech = inject(AssistantSpeechService);
   private readonly session = inject(SessionService);
   private readonly shellWindow = inject(ShellWindowService);
+  private readonly barOutside = inject(KC_FRAME_OUTSIDE, { optional: true })?.bar !== undefined;
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -42,7 +45,7 @@ export class AssistantTurnPublisherService {
   readonly panelClosed: Observable<void> = this.closed.asObservable();
 
   start(): void {
-    if (this.started || !this.shellWindow.hosted) return;
+    if (this.started || !(this.shellWindow.hosted || this.barOutside)) return;
     this.started = true;
     const follow = (): void => this.visible.set(this.document.visibilityState !== 'hidden');
     follow();

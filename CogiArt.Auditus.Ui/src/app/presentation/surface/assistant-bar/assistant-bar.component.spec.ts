@@ -37,6 +37,8 @@ import { fakeAudioCapture, FakeAudioCapture } from '../../../testing/fake-audio-
 import { FakeSpeechApi, READY_SPEECH } from '../../../testing/fake-speech-api.testing';
 import { ManualWait } from '../../../testing/manual-wait.testing';
 import { speechTesting } from '../../../testing/speech.testing';
+import { BROADCAST_PORT_FACTORY } from '../../../infrastructure/broadcast/broadcast-port-factory.token';
+import { FakeBroadcast } from '../../../testing/fake-broadcast.testing';
 import { BAR_FRAME } from '../../../testing/bar-frame.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
@@ -1722,6 +1724,7 @@ describe('AssistantBarComponent', () => {
   describe('inside a page that draws the bar for it', () => {
     let listener: (action: unknown) => void;
     let drawnBar: ReturnType<typeof vi.fn>;
+    let bus: FakeBroadcast;
     const lastBar = () => drawnBar.mock.lastCall?.[0] as { content: { buttons?: readonly { key: string }[] } };
     const keys = (): string[] => (lastBar().content.buttons ?? []).map((button) => button.key);
     const choose = async (key: string): Promise<void> => {
@@ -1731,6 +1734,7 @@ describe('AssistantBarComponent', () => {
 
     beforeEach(() => {
       drawnBar = vi.fn();
+      bus = new FakeBroadcast();
       const outside = {
         bar: drawnBar,
         onAction: (heard: (action: unknown) => void) => {
@@ -1743,7 +1747,12 @@ describe('AssistantBarComponent', () => {
         ownAddress: 'http://127.0.0.1:5080',
         othersUnsaved: () => false,
       };
-      TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: outside }] });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: KC_FRAME_OUTSIDE, useValue: outside },
+          { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
+        ],
+      });
     });
 
     it('hands the bar over, also when it was folded away before', async () => {
@@ -1753,6 +1762,13 @@ describe('AssistantBarComponent', () => {
 
       expect(roundButton()).toBeNull();
       expect(drawnBar).toHaveBeenCalled();
+    });
+
+    it('publishes its turn for the chat window of that page', async () => {
+      await create();
+      await flush();
+
+      expect(bus.posted.map((message) => (message as { type: string }).type)).toContain('state');
     });
 
     it('shows the conversation outside the unseen bar', async () => {

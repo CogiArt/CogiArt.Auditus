@@ -2,6 +2,7 @@
 
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { ShellWindowService } from './shell-window.service';
 
 describe('ShellWindowService', () => {
@@ -28,5 +29,14 @@ describe('ShellWindowService', () => {
 
     expect(window.hosted).toBe(false);
     expect(window.usesMirror).toBe(false);
+  });
+
+  it('mirrors the bar in the chat window of a page of several apps, which is not a shell window', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: KC_FRAME_OUTSIDE, useValue: { chat: {} } }] });
+
+    const window = create(undefined, '/auditus/panel');
+
+    expect(window.hosted).toBe(false);
+    expect(window.usesMirror).toBe(true);
   });
 });
