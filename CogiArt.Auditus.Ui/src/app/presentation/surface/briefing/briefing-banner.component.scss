@@ -3,7 +3,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spaceMd);
-  margin: 0 0 var(--spaceLg);
+  // Not less than --shellPaddingBlock: a sticky page head below pulls itself up by that much and would cover the lower edge.
+  margin: 0 0 var(--shellPaddingBlock);
   padding: var(--spaceMd) var(--spaceLg);
 }
 

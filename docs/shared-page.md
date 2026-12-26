@@ -16,8 +16,10 @@ Auditus' own page only, or another program. A test fails for a route that does n
 The entry file is `src/main.ts`; it starts alone or mounted (`kcStartApp`). Mounted, the app follows theme and language of the
 page and draws no header, navigation, footer or messages of its own.
 
-- **Settings and profile** show the same cards. The sections AI and speech are left out, the page shows them once. A control
-  that only Auditus' own page may use opens that page in a window of its own; the card reads again afterwards.
+- **Settings and profile** show the same cards. Of AI and speech only what the page does not have is shown: daily limit and
+  start greeting, microphone test and voice; providers, models and the speech engine are left to the page. A control that only
+  Auditus' own page may use opens that page in a window of its own; the card reads again afterwards. The microphone test and
+  playing a voice sample stay usable where they are.
 - **Input bar.** When the page draws one bar for all apps, the assistant hands its bar over; conversation and greeting stay in
   Auditus.
 - **Cards of the assistant.** A change of a setting is confirmed and undone on Auditus' own page; work on mails and notes is
