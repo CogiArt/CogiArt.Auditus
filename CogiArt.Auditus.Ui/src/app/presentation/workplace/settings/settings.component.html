@@ -1,19 +1,21 @@
 <div id="settings-container" class="container-dashboard">
-  <div class="headline-row">
-    <h1 id="settings-headline" class="container-headline">{{ 'settings.title' | translate }}</h1>
-    <span class="headline-commands">
-      <button appIconCommand type="button" class="expand-all" [label]="'settings.expand-all' | translate" (click)="setAll(true)">
-        <fa-icon [icon]="icons.expandAll" aria-hidden="true" />
-      </button>
-      <button appIconCommand type="button" class="collapse-all" [label]="'settings.collapse-all' | translate" (click)="setAll(false)">
-        <fa-icon [icon]="icons.collapseAll" aria-hidden="true" />
-      </button>
-    </span>
-  </div>
+  @if (!framed) {
+    <div class="headline-row">
+      <h1 id="settings-headline" class="container-headline">{{ 'settings.title' | translate }}</h1>
+      <span class="headline-commands">
+        <button appIconCommand type="button" class="expand-all" [label]="'settings.expand-all' | translate" (click)="setAll(true)">
+          <fa-icon [icon]="icons.expandAll" aria-hidden="true" />
+        </button>
+        <button appIconCommand type="button" class="collapse-all" [label]="'settings.collapse-all' | translate" (click)="setAll(false)">
+          <fa-icon [icon]="icons.collapseAll" aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  }
 
   <kc-app-sections page="settings" [role]="role">
     <div kcSectionAll>
-      @if (!inHouse()) {
+      @if (!inHouse() && !framed) {
         <ng-container [ngTemplateOutlet]="assistantSections" />
       }
     </div>
@@ -28,18 +30,20 @@
           [expanded]="isOpen('accounts')"
           (toggled)="toggle('accounts')"
         />
-        <div id="settings-section-accounts" [hidden]="!isOpen('accounts')">
-          <div class="container-profilline">
-            <app-accounts-card
-              [id]="accountsFragment"
-              class="container-profile border-right-card border-bottom-card"
-              (loaded)="onLoaded('accounts')"
-            />
-            <app-sender-block-card class="container-setting-small border-right-card border-bottom-card" />
-            <app-private-destinations-card class="container-setting-small border-right-card border-bottom-card" />
-            <app-channel-plugins-card class="container-setting-small border-right-card border-bottom-card" />
-          </div>
-          <app-microsoft-advanced />
+        <div id="settings-section-accounts" [hidden]="!isOpen('accounts')" [appOwnPageOnly]="ownPage.accounts" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            <div class="container-profilline">
+              <app-accounts-card
+                [id]="accountsFragment"
+                class="container-profile border-right-card border-bottom-card"
+                (loaded)="onLoaded('accounts')"
+              />
+              <app-sender-block-card class="container-setting-small border-right-card border-bottom-card" />
+              <app-private-destinations-card class="container-setting-small border-right-card border-bottom-card" />
+              <app-channel-plugins-card class="container-setting-small border-right-card border-bottom-card" />
+            </div>
+            <app-microsoft-advanced />
+          }
         </div>
 
         <app-settings-section-header
@@ -48,11 +52,13 @@
           [expanded]="isOpen('run')"
           (toggled)="toggle('run')"
         />
-        <div id="settings-section-run" [hidden]="!isOpen('run')">
-          <div class="container-profilline">
-            <app-polling-settings-card class="container-setting-small border-right-card border-bottom-card" />
-            <app-briefing-settings-card class="container-setting-small border-right-card border-bottom-card" />
-          </div>
+        <div id="settings-section-run" [hidden]="!isOpen('run')" [appOwnPageOnly]="ownPage.run" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            <div class="container-profilline">
+              <app-polling-settings-card class="container-setting-small border-right-card border-bottom-card" />
+              <app-briefing-settings-card class="container-setting-small border-right-card border-bottom-card" />
+            </div>
+          }
         </div>
 
         <app-settings-section-header
@@ -61,13 +67,15 @@
           [expanded]="isOpen('notifications')"
           (toggled)="toggle('notifications')"
         />
-        <div id="settings-section-notifications" [hidden]="!isOpen('notifications')">
-          <div class="container-profilline">
-            <app-owner-notification-settings-card
-              [id]="notificationsFragment"
-              class="container-setting-small border-right-card border-bottom-card"
-            />
-          </div>
+        <div id="settings-section-notifications" [hidden]="!isOpen('notifications')" [appOwnPageOnly]="ownPage.notifications" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            <div class="container-profilline">
+              <app-owner-notification-settings-card
+                [id]="notificationsFragment"
+                class="container-setting-small border-right-card border-bottom-card"
+              />
+            </div>
+          }
         </div>
 
         <app-settings-section-header
@@ -76,10 +84,12 @@
           [expanded]="isOpen('mcp')"
           (toggled)="toggle('mcp')"
         />
-        <div id="settings-section-mcp" [hidden]="!isOpen('mcp')">
-          <div class="container-profilline">
-            <app-mcp-settings-card class="container-setting-double border-right-card border-bottom-card" />
-          </div>
+        <div id="settings-section-mcp" [hidden]="!isOpen('mcp')" [appOwnPageOnly]="ownPage.mcp" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            <div class="container-profilline">
+              <app-mcp-settings-card class="container-setting-double border-right-card border-bottom-card" />
+            </div>
+          }
         </div>
 
         <app-settings-section-header
@@ -88,10 +98,12 @@
           [expanded]="isOpen('vault')"
           (toggled)="toggle('vault')"
         />
-        <div id="settings-section-vault" [hidden]="!isOpen('vault')">
-          <div class="container-profilline">
-            <app-vault-settings-card class="container-setting-double border-right-card border-bottom-card" />
-          </div>
+        <div id="settings-section-vault" [hidden]="!isOpen('vault')" [appOwnPageOnly]="ownPage.vault" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            <div class="container-profilline">
+              <app-vault-settings-card class="container-setting-double border-right-card border-bottom-card" />
+            </div>
+          }
         </div>
       </div>
     </div>

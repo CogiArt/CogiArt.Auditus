@@ -1,7 +1,9 @@
 <div id="profile-home-container" class="container-dashboard">
-  <h1 id="profile-home-headline" class="container-headline">
-    {{ 'profile.title' | translate }}
-  </h1>
+  @if (!framed) {
+    <h1 id="profile-home-headline" class="container-headline">
+      {{ 'profile.title' | translate }}
+    </h1>
+  }
 
   <kc-app-sections page="profile" [role]="role">
     <div kcSectionAll>
@@ -22,43 +24,45 @@
           {{ 'profile.section.security' | translate }}
         </h3>
 
-        <div id="profile-home-security-row" class="container-profilline profile-home-row">
-          @if (inHouse()) {
-            <ng-container [ngTemplateOutlet]="pictureCard" />
+        <div id="profile-home-security-row" class="container-profilline profile-home-row" [appOwnPageOnly]="securityPage" (returned)="readAgain()">
+          @for (read of [reads()]; track read) {
+            @if (inHouse()) {
+              <ng-container [ngTemplateOutlet]="pictureCard" />
+            }
+            @if (signInElsewhere()) {
+              <app-profile-house
+                id="profile-house"
+                class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+              />
+            } @else {
+              <app-profile-password
+                id="profile-password"
+                class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+              />
+              <app-profile-second-factor
+                id="profile-second-factor"
+                class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+              />
+            }
+            @if (passkeysEnabled()) {
+              <app-profile-passkeys
+                id="profile-passkeys"
+                class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+              />
+            }
+            <app-profile-devices
+              id="profile-devices"
+              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+            />
+            <app-profile-pending-changes
+              id="profile-pending-changes"
+              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+            />
+            <app-profile-sign-ins
+              id="profile-sign-ins"
+              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
+            />
           }
-          @if (signInElsewhere()) {
-            <app-profile-house
-              id="profile-house"
-              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-            />
-          } @else {
-            <app-profile-password
-              id="profile-password"
-              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-            />
-            <app-profile-second-factor
-              id="profile-second-factor"
-              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-            />
-          }
-          @if (passkeysEnabled()) {
-            <app-profile-passkeys
-              id="profile-passkeys"
-              class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-            />
-          }
-          <app-profile-devices
-            id="profile-devices"
-            class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-          />
-          <app-profile-pending-changes
-            id="profile-pending-changes"
-            class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-          />
-          <app-profile-sign-ins
-            id="profile-sign-ins"
-            class="container-profile-small container-profile-login-margin border-right-card border-bottom-card"
-          />
         </div>
       </section>
     </div>

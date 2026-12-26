@@ -10,7 +10,7 @@ import { TestBed } from '@angular/core/testing';
 import { importProvidersFrom } from '@angular/core';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { kcTranslateLoader, missingRequiredAppKeys } from '@cogiart/common/core';
-import { KcHouseNavService } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcHouseNavService } from '@cogiart/common/frame';
 import { SPEECH_REQUIRED_APP_KEYS } from '@cogiart/common/speech';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -699,5 +699,41 @@ describe('SettingsComponent', () => {
       expect(highlighted()).toEqual([]);
       expect(document.activeElement).not.toBe(host.querySelector('button.add-provider'));
     });
+  });
+});
+
+describe('SettingsComponent inside a page of several apps', () => {
+  const outside = { ownAddress: 'https://auditus.example.org', report: () => undefined, onAction: () => () => undefined, othersUnsaved: () => false, toast: () => undefined, confirm: () => Promise.resolve() };
+
+  const render = async (): Promise<{ host: HTMLElement; redraw: () => Promise<void> }> => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), englishTranslation(), { provide: KC_FRAME_OUTSIDE, useValue: outside }],
+    });
+    useEnglish();
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await settle(fixture);
+    return { host: fixture.nativeElement as HTMLElement, redraw: () => settle(fixture) };
+  };
+
+  it('leaves title, AI and speech to that page and keeps the own sections with their cards', async () => {
+    const { host } = await render();
+
+    expect(host.querySelector('#settings-headline, app-ai-settings, kc-speech-settings-card')).toBeNull();
+    for (const card of ['app-accounts-card', 'app-polling-settings-card', 'app-owner-notification-settings-card', 'app-mcp-settings-card', 'app-vault-settings-card']) {
+      expect(host.querySelector(card), card).not.toBeNull();
+    }
+    expect(host.querySelector('kc-own-page-note')).toBeNull();
+  });
+
+  it('closes and opens its sections when that page asks for all', async () => {
+    const { host, redraw } = await render();
+    const accounts = () => (host.querySelector('#settings-section-accounts') as HTMLElement).hidden;
+    document.body.appendChild(host);
+
+    document.dispatchEvent(new CustomEvent('kc-fold-all', { detail: { open: false } }));
+    await redraw();
+
+    expect(accounts()).toBe(true);
+    host.remove();
   });
 });

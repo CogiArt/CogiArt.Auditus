@@ -14,7 +14,7 @@
  * @param busy - A save of the switch is running
  * @param errorKey - i18n key of the refusal of the last switch save; null when there is none
  */
-import { DOCUMENT } from '@angular/common';
+import { injectOwnOrigin } from '../../shared/own-page-only/own-origin.helper';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -39,7 +39,7 @@ import { MCP_ICONS } from './mcp-icons.constants';
     {
       provide: KC_MCP_PUBLIC_BASE_URL,
       useFactory: (): string =>
-        inject(McpSettingsPageService).settings()?.sameMachineOnly ? inject(DOCUMENT).location.origin : MCP_PUBLIC_BASE_URL,
+        inject(McpSettingsPageService).settings()?.sameMachineOnly ? injectOwnOrigin() ?? '' : MCP_PUBLIC_BASE_URL,
     },
   ],
   templateUrl: './mcp-settings-card.component.html',

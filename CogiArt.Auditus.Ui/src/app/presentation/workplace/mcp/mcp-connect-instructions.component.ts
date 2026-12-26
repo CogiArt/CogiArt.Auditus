@@ -12,7 +12,7 @@
  * @param sameMachineOnly - True when only programs on the same server can connect
  * @param copyState - Whether the last copy of the address worked
  */
-import { DOCUMENT } from '@angular/common';
+import { injectOwnOrigin } from '../../shared/own-page-only/own-origin.helper';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { TranslateModule } from '@ngx-translate/core';
@@ -37,7 +37,7 @@ export class McpConnectInstructionsComponent {
   protected readonly icons = MCP_ICONS;
   protected readonly address = MCP_ENDPOINT_URL;
   protected readonly lineParams = { url: MCP_ENDPOINT_URL };
-  protected readonly serverLineParams = { url: `${inject(DOCUMENT).location.origin}${MCP_PATH}` };
+  protected readonly serverLineParams = { url: `${injectOwnOrigin() ?? ''}${MCP_PATH}` };
   protected readonly copyState = signal<CopyState>('idle');
 
   protected copyAddress(): void {

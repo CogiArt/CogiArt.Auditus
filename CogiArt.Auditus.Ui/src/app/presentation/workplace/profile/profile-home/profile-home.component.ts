@@ -10,9 +10,11 @@
  * speech group of the settings. Personal data and messengers of the sister page are left out on purpose (single owner account).
  */
 import { KcShellRoleNames } from '@cogiart/common/core';
-import { KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { AppPaths } from '../../../../domain/constants/app-paths.constants';
+import { OwnPageOnlyDirective } from '../../../shared/own-page-only/own-page-only.directive';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AppearanceCardComponent } from '@cogiart/common/appearance/card';
 import { TranslateModule } from '@ngx-translate/core';
 import { SessionService } from '../../../../application/session/session.service';
@@ -27,16 +29,24 @@ import { ProfileSecondFactorComponent } from '../profile-second-factor/profile-s
 
 @Component({
   selector: 'app-profile-home',
-  imports: [KcAppSectionsComponent, NgTemplateOutlet, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfilePictureComponent, ProfileHouseComponent],
+  imports: [OwnPageOnlyDirective, KcAppSectionsComponent, NgTemplateOutlet, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfilePictureComponent, ProfileHouseComponent],
   templateUrl: './profile-home.component.html',
   styleUrl: './profile-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileHomeComponent {
   protected readonly role = KcShellRoleNames.LISTEN;
+  /** Inside a page of several apps that page shows the title, and the sign-in is changed on Auditus' own page. */
+  protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
+  protected readonly securityPage = `/${AppPaths.PROFILE}`;
+  protected readonly reads = signal(0);
   /** Inside a house the frame shows only Auditus' own part, so the picture moves into it. */
   protected readonly inHouse = inject(KcHouseNavService).shared;
   protected readonly passkeysEnabled = inject(SessionService).passkeysEnabled;
   private readonly session = inject(SessionService);
   protected readonly signInElsewhere = computed(() => this.session.signInAtHouse() || this.session.derivedSession());
+
+  protected readAgain(): void {
+    this.reads.update((count) => count + 1);
+  }
 }

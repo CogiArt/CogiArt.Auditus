@@ -29,7 +29,7 @@ import {
   SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
 import { KcShellRoleNames } from '@cogiart/common/core';
-import { KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
+import { KC_FRAME_OUTSIDE, KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
 import { TranslateModule } from '@ngx-translate/core';
 import { FirstStepGuideService } from '../../../application/assistant/first-step-guide.service';
 import {
@@ -41,6 +41,7 @@ import {
   SETTINGS_NOTIFICATIONS_FRAGMENT,
   SETTINGS_SPEECH_FRAGMENT,
 } from '../../../domain/constants/app-paths.constants';
+import { OwnPageOnlyDirective } from '../../shared/own-page-only/own-page-only.directive';
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { SettingsSectionHeaderComponent } from '../../shared/settings-section-header/settings-section-header.component';
 import { AiSettingsComponent } from '../ai-settings/ai-settings.component';
@@ -64,6 +65,7 @@ import {
   SETTINGS_GUIDE_MS_UNIT,
   SETTINGS_GUIDE_TABINDEX_ATTRIBUTE,
 } from './settings-guide.constants';
+import { FOLD_ALL_EVENT, SETTINGS_OWN_PAGE_PATHS } from './settings-frame.constants';
 import { SETTINGS_COMMAND_ICONS } from './settings-icons.constants';
 import { SettingsScrollKeeper } from './settings-scroll-keeper';
 import { SettingsSection } from './settings-section.type';
@@ -80,6 +82,7 @@ const LOADING_SECTION_COUNT = 2;
     IconCommandDirective,
     SettingsSectionHeaderComponent,
     KcAppSectionsComponent,
+    OwnPageOnlyDirective,
     NgTemplateOutlet,
     AiSettingsComponent,
     AccountsCardComponent,
@@ -108,6 +111,12 @@ export class SettingsComponent implements OnInit {
   private keeper: SettingsScrollKeeper | null = null;
 
   protected readonly role = KcShellRoleNames.LISTEN;
+  /** Inside a page of several apps that page shows the title and folds all sections; writing is left to Auditus' own page. */
+  protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
+  protected readonly ownPage = SETTINGS_OWN_PAGE_PATHS;
+  protected readonly reads = signal(0);
+  /** The AI section reports its data too, unless the page around several apps shows it instead. */
+  private readonly loadingSections = this.framed ? LOADING_SECTION_COUNT - 1 : LOADING_SECTION_COUNT;
   /** Inside a house the frame shows only Auditus' own part, so what stands under "General" without one moves into it. */
   protected readonly inHouse = inject(KcHouseNavService).shared;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
@@ -124,6 +133,7 @@ export class SettingsComponent implements OnInit {
   protected readonly open = signal<Readonly<Record<SettingsSection, boolean>>>({ ai: true, speech: true, accounts: true, run: true, notifications: true, mcp: true, vault: true });
 
   constructor() {
+    this.followFoldAll();
     effect(() => {
       const target = this.guide.target();
       if (target === null) return;
@@ -143,6 +153,20 @@ export class SettingsComponent implements OnInit {
     this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((fragment) => this.revealFragment(fragment));
   }
 
+  protected readAgain(): void {
+    this.reads.update((count) => count + 1);
+  }
+
+  /** The page around several apps opens and closes all sections by an event at the document; a page out of sight stays as it is. */
+  private followFoldAll(): void {
+    const foldAll = (event: Event): void => {
+      const open: unknown = (event as CustomEvent<{ open?: unknown } | null>).detail?.open;
+      if (typeof open === 'boolean' && this.host.nativeElement.closest('[hidden]') === null) this.setAll(open);
+    };
+    document.addEventListener(FOLD_ALL_EVENT, foldAll);
+    this.destroyRef.onDestroy(() => document.removeEventListener(FOLD_ALL_EVENT, foldAll));
+  }
+
   protected isOpen(section: SettingsSection): boolean {
     return this.open()[section];
   }
@@ -157,7 +181,7 @@ export class SettingsComponent implements OnInit {
 
   protected onLoaded(section: SettingsSection): void {
     this.answered.add(section);
-    if (this.scrollAgainWhenAnswered && this.answered.size === LOADING_SECTION_COUNT) {
+    if (this.scrollAgainWhenAnswered && this.answered.size === this.loadingSections) {
       this.scrollAgainWhenAnswered = false;
       this.scrollToTarget();
     }
@@ -176,7 +200,7 @@ export class SettingsComponent implements OnInit {
   private reveal(section: SettingsSection, fragment: string): void {
     this.open.update((state) => ({ ...state, [section]: true }));
     this.scrollTarget = fragment;
-    this.scrollAgainWhenAnswered = this.answered.size < LOADING_SECTION_COUNT;
+    this.scrollAgainWhenAnswered = this.answered.size < this.loadingSections;
     this.scrollToTarget();
     this.keepInPlace();
   }

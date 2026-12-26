@@ -30,6 +30,7 @@
  * @param copied - The text whose copy icon shows the check mark; null when none
  * @param activeBeforeCode - The ids of the browsers that were active when the code was shown; null until the overview is known
  */
+import { injectOwnOrigin } from '../../shared/own-page-only/own-origin.helper';
 import { kcReportUnsavedInput } from '@cogiart/common/core';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal, untracked } from '@angular/core';
@@ -120,7 +121,7 @@ export class VaultSettingsCardComponent implements OnInit {
 
   protected readonly icons = VAULT_ICONS;
   private readonly document = inject(DOCUMENT);
-  protected readonly address = this.document.location.origin;
+  protected readonly address = injectOwnOrigin() ?? '';
   protected readonly extensionTarget = vaultExtensionTargetOf(this.document.defaultView?.navigator.userAgent ?? '');
   protected readonly otherExtensionTarget = otherVaultExtensionTarget(this.extensionTarget);
   protected readonly downloadHintKey = DOWNLOAD_HINT_KEYS[this.extensionTarget];
