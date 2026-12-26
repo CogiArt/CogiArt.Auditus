@@ -5,24 +5,24 @@ using CogiArt.Auditus.Api.Domain.Models;
 namespace CogiArt.Auditus.Api.Application.Interfaces;
 
 /// <summary>
-/// The assistant's running thread. Every call commits at once. The thread expires as a whole, a fixed number of days after its newest
-/// message; a read returns nothing of an expired thread, also before the daily sweep has deleted it.
+/// The assistant's running thread. Every call commits at once. A read never returns a message older than the retention time, also
+/// before the daily sweep has deleted it.
 /// </summary>
 public interface IAssistantHistoryRepository
 {
     /// <summary>
-    /// Stores the messages together or not at all; an expired thread is deleted first.
+    /// Stores the messages together or not at all.
     /// </summary>
     Task AddAsync(IReadOnlyList<AssistantMessage> messages, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The newest <paramref name="take"/> messages of the thread unless it expired, oldest first.
+    /// The newest <paramref name="take"/> messages within the retention time, oldest first.
     /// </summary>
     /// <param name="take">The most messages to return</param>
     Task<IReadOnlyList<AssistantMessage>> ListAsync(int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the thread when its retention time is over; returns how many messages.
+    /// Deletes the messages whose retention time is over; returns how many.
     /// </summary>
     Task<int> DeleteExpiredAsync(CancellationToken cancellationToken);
 

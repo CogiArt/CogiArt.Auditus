@@ -1,10 +1,12 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Common.Api.Core;
+
 namespace CogiArt.Auditus.Api.Application.Constants;
 
 /// <summary>
 /// Limits of the assistant: how many items one list skill returns, how many distinct sender names feed the local masking dictionary,
-/// how long a subject may be, and how its history is kept (stored length of a message, hours between two sweeps, and
+/// how long a subject may be, and how its history is kept (stored length of a message, retention days, hours between two sweeps, and
 /// how many messages one read of the history returns at most), and how a turn runs (model calls, history messages sent to the model,
 /// longest owner message, output tokens and sampling temperature of a call, longest tool result, time limit of a turn).
 /// </summary>
@@ -17,6 +19,8 @@ public static class AssistantDefaults
     public const int MaxSubjectChars = 120;
 
     public const int MaxStoredChars = 8000;
+
+    public const int HistoryRetentionDays = KcConversationRetention.Days;
 
     public const int HistorySweepIntervalHours = 24;
 

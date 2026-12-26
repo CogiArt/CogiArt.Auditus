@@ -6,7 +6,6 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Tests.Infrastructure;
-using CogiArt.Common.Api.Core;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shouldly;
@@ -14,8 +13,8 @@ using Shouldly;
 namespace CogiArt.Auditus.Tests.Integration;
 
 /// <summary>
-/// The assistant history against the guarded test database (<c>auditus_test</c>): the thread expiring as a whole after its last message on an injected clock, the
-/// read side that returns nothing of an expired thread even before the sweep, the delete of everything, and the length limit the database holds.
+/// The assistant history against the guarded test database (<c>auditus_test</c>): five days of retention per message on an injected clock, the
+/// read side that never returns an older row even before the sweep, the delete of everything, and the length limit the database holds.
 /// </summary>
 [TestFixture]
 public class AssistantHistoryRepositoryTests
@@ -30,40 +29,40 @@ public class AssistantHistoryRepositoryTests
     [SetUp]
     public Task SetUp() => TestDatabase.ResetAsync();
 
-    private static readonly TimeSpan Retention = TimeSpan.FromDays(KcConversationRetention.Days);
-
     [Test]
-    public async Task A_thread_whose_last_message_is_five_days_old_is_hidden_and_deleted_as_a_whole()
+    public async Task Rows_older_than_five_days_are_deleted_and_younger_stay()
     {
-        await AddRawAsync(Message(AssistantRole.User, "older", Now.UtcDateTime - Retention - TimeSpan.FromDays(1)));
-        await AddRawAsync(Message(AssistantRole.Assistant, "exactly five days", Now.UtcDateTime - Retention));
+        var retention = TimeSpan.FromDays(AssistantDefaults.HistoryRetentionDays);
+        await AddAsync(Message(AssistantRole.User, "six days", Now.UtcDateTime - retention - TimeSpan.FromDays(1)));
+        await AddAsync(Message(AssistantRole.User, "exactly five days", Now.UtcDateTime - retention));
+        await AddAsync(Message(AssistantRole.Assistant, "four days", Now.UtcDateTime - retention + TimeSpan.FromDays(1)));
+        await AddAsync(Message(AssistantRole.User, "today", Now.UtcDateTime));
 
-        await using var context = TestDatabase.CreateContext();
-        (await NewRepository(context).ListAsync(ReadTake, CancellationToken.None)).ShouldBeEmpty();
-        (await NewRepository(context).DeleteExpiredAsync(CancellationToken.None)).ShouldBe(2);
-        (await context.AssistantMessages.CountAsync()).ShouldBe(0);
+        int deleted;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            deleted = await NewRepository(context).DeleteExpiredAsync(CancellationToken.None);
+        }
+
+        deleted.ShouldBe(2);
+        await using var check = TestDatabase.CreateContext();
+        (await check.AssistantMessages.AsNoTracking().Select(message => message.Content).ToListAsync())
+            .ShouldBe(["four days", "today"], ignoreOrder: true);
     }
 
     [Test]
-    public async Task A_thread_with_a_younger_message_stays_with_its_old_ones()
+    public async Task Reads_never_return_rows_older_than_five_days_even_before_the_sweep()
     {
-        await AddRawAsync(Message(AssistantRole.User, "old", Now.UtcDateTime - Retention - TimeSpan.FromDays(30)));
-        await AddRawAsync(Message(AssistantRole.Assistant, "young", Now.UtcDateTime - Retention + TimeSpan.FromMinutes(1)));
+        var retention = TimeSpan.FromDays(AssistantDefaults.HistoryRetentionDays);
+        await AddAsync(Message(AssistantRole.User, "old", Now.UtcDateTime - retention - TimeSpan.FromMinutes(1)));
+        await AddAsync(Message(AssistantRole.User, "boundary", Now.UtcDateTime - retention));
+        await AddAsync(Message(AssistantRole.Assistant, "young", Now.UtcDateTime - retention + TimeSpan.FromMinutes(1)));
 
         await using var context = TestDatabase.CreateContext();
-        (await NewRepository(context).DeleteExpiredAsync(CancellationToken.None)).ShouldBe(0);
-        (await NewRepository(context).ListAsync(ReadTake, CancellationToken.None)).Select(message => message.Content).ShouldBe(["old", "young"]);
-    }
+        var listed = await NewRepository(context).ListAsync(ReadTake, CancellationToken.None);
 
-    [Test]
-    public async Task A_new_message_does_not_bring_an_expired_thread_back()
-    {
-        await AddRawAsync(Message(AssistantRole.User, "expired", Now.UtcDateTime - Retention));
-
-        await using var context = TestDatabase.CreateContext();
-        await NewRepository(context).AddAsync([Message(AssistantRole.User, "new", Now.UtcDateTime)], CancellationToken.None);
-
-        (await context.AssistantMessages.AsNoTracking().Select(message => message.Content).ToListAsync()).ShouldBe(["new"]);
+        listed.Select(message => message.Content).ShouldBe(["young"]);
+        (await context.AssistantMessages.CountAsync()).ShouldBe(3);
     }
 
     [Test]
@@ -71,7 +70,7 @@ public class AssistantHistoryRepositoryTests
     {
         for (var index = 0; index < Seeded; index++)
         {
-            await AddRawAsync(Message(index % 2 == 0 ? AssistantRole.User : AssistantRole.Assistant, $"row {index}", Now.UtcDateTime.AddMinutes(-Seeded + index)));
+            await AddAsync(Message(index % 2 == 0 ? AssistantRole.User : AssistantRole.Assistant, $"row {index}", Now.UtcDateTime.AddMinutes(-Seeded + index)));
         }
 
         await using var context = TestDatabase.CreateContext();
@@ -101,9 +100,9 @@ public class AssistantHistoryRepositoryTests
     [Test]
     public async Task Clear_deletes_every_row()
     {
-        await AddRawAsync(Message(AssistantRole.User, "one", Now.UtcDateTime));
-        await AddRawAsync(Message(AssistantRole.Assistant, "two", Now.UtcDateTime));
-        await AddRawAsync(Message(AssistantRole.User, "ancient", Now.UtcDateTime.AddDays(-400)));
+        await AddAsync(Message(AssistantRole.User, "one", Now.UtcDateTime));
+        await AddAsync(Message(AssistantRole.Assistant, "two", Now.UtcDateTime));
+        await AddAsync(Message(AssistantRole.User, "ancient", Now.UtcDateTime.AddDays(-400)));
 
         int deleted;
         await using (var context = TestDatabase.CreateContext())
@@ -155,7 +154,7 @@ public class AssistantHistoryRepositoryTests
     private static AssistantMessage Message(AssistantRole role, string content, DateTime createdUtc) =>
         new() { Id = Guid.NewGuid(), Role = role, Content = content, CreatedUtc = createdUtc };
 
-    private static async Task AddRawAsync(AssistantMessage message)
+    private static async Task AddAsync(AssistantMessage message)
     {
         await using var context = TestDatabase.CreateContext();
         context.AssistantMessages.Add(message);

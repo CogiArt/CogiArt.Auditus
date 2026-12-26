@@ -155,7 +155,7 @@ public class AuditusKnowledgeCatalogueTests
     {
         var text = _knowledge.Read(AuditusKnowledgeTopic.AssistantHistory);
 
-        text.ShouldContain("5 days after its last message");
+        text.ShouldContain("5 days");
         text.ShouldContain("delete");
         text.ShouldContain("plain text");
         text.ShouldContain("simple formatting");

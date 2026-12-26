@@ -802,7 +802,7 @@ The commit is the head of the library's branch `feat/frame-polish`, not yet on i
 
 The commit is the head of the library's branch `feat/five-day-conversations`, not yet on its `main`.
 
-- **Conversations.** `KcConversationRetention.Days` (5) is the one lifetime of every app. The assistant's thread of Auditus is deleted
-  as a whole that many days after its last message; before, each message was deleted after 30 days.
+- **Conversations.** `KcConversationRetention.Days` (5) is the one lifetime of every app. Auditus keeps one running thread, so it counts
+  per message: each message is deleted that many days after it was written (before: 30 days).
 - **Not affected:** notes, mails, fetched messages, backups and the action list.
 - **No migration.**

@@ -4,7 +4,7 @@
  * The state of the assistant for the bar and the transcript: the running thread, whether a turn runs, the skill that runs now, the
  * code of the last failure and whether the transcript overlay is open. A turn is one question and one streamed answer: send adds the
  * question and grows the answer with each content event; stop aborts the request and ends the turn at once; a failure is kept as
- * a code, never as text. There is one thread: loadHistory reads what the API holds (nothing 5 days after the last message), clearHistory deletes all of
+ * a code, never as text. There is one thread: loadHistory reads what the API holds (the last 5 days), clearHistory deletes all of
  * it. The question is never repeated by the client. answerEvents tells a listener (the spoken reply) when an answer begins, each
  * piece of its text as shown, and whether it ended or was cut off; history and failures of other actions say nothing. An answer that
  * holds a number although no skill ran in its turn is marked withoutLookup when the turn ends. Actions: a proposed action becomes a

@@ -5,10 +5,10 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
-### 2026-12-26: Das Gespräch mit dem Assistenten wird nach 5 Tagen gelöscht
+### 2026-12-26: Nachrichten an den Assistenten werden nach 5 Tagen gelöscht
 
-- Für dich: das Gespräch wird 5 Tage nach der letzten Nachricht als Ganzes gelöscht (bisher jede Nachricht nach 30 Tagen). Ein
-  laufendes Gespräch bleibt. Beim ersten Start wird ein seit 5 Tagen ruhendes Gespräch gelöscht.
+- Für dich: jede Nachricht im Gespräch mit dem Assistenten wird nach 5 Tagen gelöscht (bisher nach 30 Tagen). Beim ersten Start
+  nach dem Update fallen die älteren weg.
 - Dodi: ja, die Wissenstexte zum Verlauf und zu den Fristen nennen die neue Frist.
 - Technical: `KcConversationRetention.Days` of the library. No migration. The action list keeps 30 days as before.
 
