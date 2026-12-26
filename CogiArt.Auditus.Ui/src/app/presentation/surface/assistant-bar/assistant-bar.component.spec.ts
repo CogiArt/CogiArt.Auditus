@@ -136,7 +136,12 @@ describe('AssistantBarComponent', () => {
     host = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne({ method: 'GET', url: HISTORY_URL }).flush(history);
-    http.expectOne({ method: 'POST', url: GUIDE_AT_START_URL }).flush({ claimed: false, overview: null });
+    // A page of several apps may not write the offer; it sends nothing for it.
+    if (TestBed.inject(KC_FRAME_OUTSIDE, null, { optional: true }) === null) {
+      http.expectOne({ method: 'POST', url: GUIDE_AT_START_URL }).flush({ claimed: false, overview: null });
+    } else {
+      http.expectNone({ method: 'POST', url: GUIDE_AT_START_URL });
+    }
     if (asksWelcome) {
       const request = http.expectOne({ method: 'POST', url: WELCOME_URL });
       welcomeBody = request.request.body;

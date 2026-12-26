@@ -16,9 +16,11 @@
       }
     </ul>
     @if (!restricted()) {
-      <button type="button" id="announced-changes-banner-cancel" class="btn delete-btn" [disabled]="busy()" (click)="cancelAll()">
-        {{ 'profile.pending-changes.not-me' | translate }}
-      </button>
+      <span appOwnPageOnly="/profile">
+        <button type="button" id="announced-changes-banner-cancel" class="btn delete-btn" [disabled]="busy()" (click)="cancelAll()">
+          {{ 'profile.pending-changes.not-me' | translate }}
+        </button>
+      </span>
     }
     @if (cancelFailed()) {
       <p class="security-banner-error" id="announced-changes-banner-error" role="alert">{{ 'profile.pending-changes.cancel-error' | translate }}</p>

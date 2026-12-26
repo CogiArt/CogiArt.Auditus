@@ -27,13 +27,14 @@ import { pendingChangeDetailKey, pendingChangeKindKey } from '../../../domain/he
 import { PendingSecurityChange } from '../../../domain/models/session/pending-security-change.interface';
 import { ExplainButtonComponent } from '../../shared/explain-button/explain-button.component';
 import { ToastService } from '../../toast/toast.service';
+import { OwnPageOnlyDirective } from '../../shared/own-page-only/own-page-only.directive';
 
 const CANCELLED_KEY = 'profile.pending-changes.cancelled';
 const CANCELLED_AT_HOUSE_KEY = 'profile.pending-changes.cancelled-at-house';
 
 @Component({
   selector: 'app-announced-changes-banner',
-  imports: [TranslateModule, ExplainButtonComponent],
+  imports: [TranslateModule, ExplainButtonComponent, OwnPageOnlyDirective],
   templateUrl: './announced-changes-banner.component.html',
   styleUrl: './security-banner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

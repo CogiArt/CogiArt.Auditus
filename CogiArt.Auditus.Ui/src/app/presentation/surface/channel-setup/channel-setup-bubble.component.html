@@ -1,4 +1,4 @@
-<div class="channel-live" role="status">
+<div class="channel-live" role="status" [appOwnPageOnly]="ownPagePath">
   @if (guide.view() !== 'closed') {
     <div class="channel-bubble floating-bubble" id="channel-setup-bubble">
       @if (closable()) {

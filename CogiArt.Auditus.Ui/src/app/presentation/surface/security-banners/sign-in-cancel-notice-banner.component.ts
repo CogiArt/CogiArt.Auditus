@@ -23,10 +23,11 @@ import { AppPaths } from '../../../domain/constants/app-paths.constants';
 import { formatTimestamp } from '../../../domain/helpers/date-format.helper';
 import { cancelNoticeKindKey, cancelNoticeTimeKey } from '../../../domain/helpers/pending-change-keys.helper';
 import { SignInCancelNotice } from '../../../domain/models/session/sign-in-cancel-notice.interface';
+import { OwnPageOnlyDirective } from '../../shared/own-page-only/own-page-only.directive';
 
 @Component({
   selector: 'app-sign-in-cancel-notice-banner',
-  imports: [TranslateModule, RouterLink],
+  imports: [TranslateModule, RouterLink, OwnPageOnlyDirective],
   templateUrl: './sign-in-cancel-notice-banner.component.html',
   styleUrl: './security-banner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -37,6 +37,7 @@
  * @param busy - A call runs
  * @param errorKey - Text key of the last failure, null when none
  */
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -63,6 +64,8 @@ const SILENT = true;
 
 @Injectable({ providedIn: 'root' })
 export class ChannelSetupGuideService {
+  /** Offering the guide writes, which a page of several apps may not: it is offered on Auditus' own page. */
+  private readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   private readonly api = inject(DataChannelSetupService);
   private readonly firstSteps = inject(FirstStepGuideService);
   private readonly bar = inject(AssistantBarCollapseService);
@@ -107,6 +110,7 @@ export class ChannelSetupGuideService {
   }
 
   offerAtStart(): void {
+    if (this.framed) return;
     this.awaitingFirstPage = !this.router.navigated;
     if (!this.awaitingFirstPage) this.startOn(this.router.url);
   }
@@ -120,6 +124,7 @@ export class ChannelSetupGuideService {
   }
 
   offerAfterAiStep(): void {
+    if (this.framed) return;
     const atStart = this.startPending;
     this.startPending = false;
     this.offer(atStart, () => this.loadOverview());

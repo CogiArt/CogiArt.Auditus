@@ -14,9 +14,11 @@
       {{ (signInAtHouse() ? 'profile.pending-changes.notice.next-at-house' : 'profile.pending-changes.notice.next') | translate }}
       <a id="sign-in-cancel-notice-profile-link" [routerLink]="profilePath">{{ (signInAtHouse() ? 'profile.pending-changes.notice.profile-link-at-house' : 'profile.pending-changes.notice.profile-link') | translate }}</a>
     </p>
-    <button type="button" id="sign-in-cancel-notice-confirm" class="btn normal-btn" [disabled]="busy()" (click)="acknowledge()">
-      {{ 'profile.pending-changes.notice.confirm' | translate }}
-    </button>
+    <span appOwnPageOnly="/profile">
+      <button type="button" id="sign-in-cancel-notice-confirm" class="btn normal-btn" [disabled]="busy()" (click)="acknowledge()">
+        {{ 'profile.pending-changes.notice.confirm' | translate }}
+      </button>
+    </span>
     @if (failed()) {
       <p class="security-banner-error" id="sign-in-cancel-notice-error" role="alert">{{ 'profile.pending-changes.notice.confirm-error' | translate }}</p>
     }

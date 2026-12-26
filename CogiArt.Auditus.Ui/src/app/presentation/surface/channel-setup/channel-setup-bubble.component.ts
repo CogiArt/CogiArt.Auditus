@@ -50,12 +50,14 @@ import { ExplainButtonComponent } from '../../shared/explain-button/explain-butt
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { CHANNEL_SETUP_ICONS } from './channel-setup-icons.constants';
 import { SetupPlaybookPanelComponent } from './setup-playbook-panel/setup-playbook-panel.component';
+import { OwnPageOnlyDirective } from '../../shared/own-page-only/own-page-only.directive';
+import { SETTINGS_OWN_PAGE_PATHS } from '../../workplace/settings/settings-frame.constants';
 
 const CLOSABLE_VIEWS: readonly ChannelGuideView[] = ['selection', 'channel'];
 
 @Component({
   selector: 'app-channel-setup-bubble',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, SetupPlaybookPanelComponent, ExplainButtonComponent],
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, SetupPlaybookPanelComponent, ExplainButtonComponent, OwnPageOnlyDirective],
   templateUrl: './channel-setup-bubble.component.html',
   styleUrl: './channel-setup-bubble.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +67,7 @@ const CLOSABLE_VIEWS: readonly ChannelGuideView[] = ['selection', 'channel'];
   },
 })
 export class ChannelSetupBubbleComponent {
+  protected readonly ownPagePath = SETTINGS_OWN_PAGE_PATHS.accounts;
   protected readonly guide = inject(ChannelSetupGuideService);
   protected readonly signalInstall = inject(SignalHelperInstallService);
   protected readonly textKey = channelTextKey;
