@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +36,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     [ProviderSettingsLock]
     [HouseProof]
     [HttpPost("providers")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> CreateProvider([FromBody] LlmProviderCreateInput input, CancellationToken cancellationToken)
     {
@@ -52,6 +54,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     [ProviderSettingsLock]
     [RefusedToEmergencyLink]
     [HttpPost("providers/discover")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> DiscoverProviders([FromBody] DiscoverLlmProvidersInput? input, CancellationToken cancellationToken)
     {
         var discovery = await mediator.Send(new DiscoverLlmProvidersQuery(input?.WebSearch ?? false), cancellationToken);
@@ -62,6 +65,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     [ProviderSettingsLock]
     [HouseProof]
     [HttpPut("providers/{providerId}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> UpdateProvider(
         string providerId, [FromBody] LlmProviderUpdateInput input, CancellationToken cancellationToken)
@@ -81,6 +85,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpDelete("providers/{providerId}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> DeleteProvider(string providerId, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new DeleteLlmProviderCommand(providerId), cancellationToken);
@@ -102,6 +107,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [RefusedToEmergencyLink]
     [HttpPost("models")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> AddModel([FromBody] LlmModelInput input, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new AddLlmModelCommand(input), cancellationToken);
@@ -114,6 +120,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("models/sync")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RefusedToEmergencyLink]
     public async Task<IActionResult> SyncModels(CancellationToken cancellationToken)
     {
@@ -122,6 +129,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("providers/{providerId}/models/sync")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RefusedToEmergencyLink]
     public async Task<IActionResult> SyncProviderModels(string providerId, CancellationToken cancellationToken)
     {
@@ -136,6 +144,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("models/{modelId}/enabled")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SetModelEnabled(string modelId, [FromBody] LlmModelEnabledInput input, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SetLlmModelEnabledCommand(modelId, input.IsEnabled!.Value), cancellationToken);
@@ -149,6 +158,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete("models/{modelId}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> DeleteModel(string modelId, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new DeleteLlmModelCommand(modelId), cancellationToken);
@@ -162,6 +172,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut("models/{modelId}/default")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SetDefaultModel(string modelId, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SetDefaultLlmModelCommand(modelId), cancellationToken);

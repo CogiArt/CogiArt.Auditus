@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -40,6 +41,7 @@ public sealed class NotesController(IMediator mediator) : ControllerBase
         mediator.Send(new CountNotesByStateQuery(filter), cancellationToken);
 
     [HttpPost("done")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<ActionResult<MarkShownNotesDoneAnswer>> MarkShownDone(
         [FromBody] MarkShownNotesDoneInput input, CancellationToken cancellationToken)
     {
@@ -60,18 +62,22 @@ public sealed class NotesController(IMediator mediator) : ControllerBase
     }
 
     [HttpPut("{messageRefId:guid}/done")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public Task<IActionResult> MarkDone(Guid messageRefId, CancellationToken cancellationToken) =>
         ChangeFactAsync(messageRefId, NoteFact.Done, true, cancellationToken);
 
     [HttpDelete("{messageRefId:guid}/done")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public Task<IActionResult> Reopen(Guid messageRefId, [FromQuery] bool undo, CancellationToken cancellationToken) =>
         ChangeFactAsync(messageRefId, NoteFact.Done, false, cancellationToken, undo);
 
     [HttpPut("{messageRefId:guid}/kept-open")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public Task<IActionResult> KeepOpen(Guid messageRefId, CancellationToken cancellationToken) =>
         ChangeFactAsync(messageRefId, NoteFact.KeptOpen, true, cancellationToken);
 
     [HttpDelete("{messageRefId:guid}/kept-open")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public Task<IActionResult> ReleaseKeptOpen(Guid messageRefId, CancellationToken cancellationToken) =>
         ChangeFactAsync(messageRefId, NoteFact.KeptOpen, false, cancellationToken);
 
@@ -92,6 +98,7 @@ public sealed class NotesController(IMediator mediator) : ControllerBase
     /// <response code="429">Kind <c>GraphThrottled</c>; header <c>Retry-After</c> (1 to 3600 seconds) when known.</response>
     /// <response code="502">Kind <c>MicrosoftUnavailable</c> or <c>MicrosoftAnswerRefused</c>.</response>
     [HttpPost("{messageRefId:guid}/open-link")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> ResolveOpenLink(Guid messageRefId, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new ResolveMailOpenLinkCommand(messageRefId), cancellationToken);
@@ -115,6 +122,7 @@ public sealed class NotesController(IMediator mediator) : ControllerBase
     /// <response code="422">Kind <c>NotMailNote</c>: the note does not come from a mailbox.</response>
     /// <response code="429">This note was rechecked in the last seconds, or too many notes in the last minute, or its account is held after a refused login; header <c>Retry-After</c>.</response>
     [HttpPost("{messageRefId:guid}/recheck")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> Recheck(Guid messageRefId, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new RecheckNoteCommand(messageRefId), cancellationToken);

@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,6 +33,7 @@ public sealed class PrivateDestinationsController(IMediator mediator) : Controll
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpPost("resolve")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> LookUp([FromBody] PrivateDestinationLookupInput input, CancellationToken cancellationToken)
     {
@@ -51,6 +53,7 @@ public sealed class PrivateDestinationsController(IMediator mediator) : Controll
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> Add([FromBody] PrivateDestinationInput input, CancellationToken cancellationToken)
     {
@@ -65,6 +68,7 @@ public sealed class PrivateDestinationsController(IMediator mediator) : Controll
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpPut("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> Update(Guid id, [FromBody] PrivateDestinationChangeInput input, CancellationToken cancellationToken)
     {
@@ -77,6 +81,7 @@ public sealed class PrivateDestinationsController(IMediator mediator) : Controll
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [ProviderSettingsLock]
     [HttpDelete("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(

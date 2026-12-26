@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -30,10 +31,12 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
         mediator.Send(new GetChannelSetupQuery(), cancellationToken);
 
     [HttpPost("auto-open")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<ChannelSetupAutoOpenAnswer> AutoOpen([FromQuery] bool atStart, CancellationToken cancellationToken) =>
         mediator.Send(new ClaimChannelSetupAutoOpenCommand(atStart), cancellationToken);
 
     [HttpPost("choose")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> Choose([FromBody] ChooseChannelsInput input, CancellationToken cancellationToken)
     {
@@ -55,6 +58,7 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("skip/{kind}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Skip(string kind, CancellationToken cancellationToken)
     {
         if (!SourceKindNames.TryParseExact(kind, out var parsed))
@@ -67,6 +71,7 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("postpone")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Postpone(CancellationToken cancellationToken)
     {
         await mediator.Send(new PostponeChannelSetupCommand(), cancellationToken);
@@ -74,6 +79,7 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("finish")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Finish(CancellationToken cancellationToken)
     {
         await mediator.Send(new FinishChannelSetupCommand(), cancellationToken);
@@ -81,6 +87,7 @@ public sealed class ChannelSetupController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("discard")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Discard(CancellationToken cancellationToken)
     {
         await mediator.Send(new DiscardChannelSetupCommand(), cancellationToken);

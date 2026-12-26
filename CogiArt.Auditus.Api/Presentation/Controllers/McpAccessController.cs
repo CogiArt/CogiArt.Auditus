@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,6 +34,7 @@ public sealed class McpAccessController(IMediator mediator) : ControllerBase
     /// <c>NotAvailableInInternetMode</c>: the installation runs in the internet mode.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> UpdateSettings([FromBody] McpSettingsInput input, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new UpdateMcpSettingsCommand(input), cancellationToken);

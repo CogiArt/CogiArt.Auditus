@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,6 +33,7 @@ public sealed class LinkedDeviceHelpersController(IMediator mediator) : Controll
     /// <response code="409"><c>{ outcome: Busy }</c>: another install runs.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("signal/install")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> InstallSignal(CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new InstallSignalHelperCommand(), cancellationToken);

@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,7 @@ public sealed class PipelineController(IMediator mediator) : ControllerBase
         mediator.Send(new GetPipelineStatusQuery(), cancellationToken);
 
     [HttpPost("start")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> Start(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new StartPipelinePassCommand(), cancellationToken);
@@ -32,6 +34,7 @@ public sealed class PipelineController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("run")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<ActionResult<PipelineRunResult>> Run(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new RunPipelineCommand(), cancellationToken);

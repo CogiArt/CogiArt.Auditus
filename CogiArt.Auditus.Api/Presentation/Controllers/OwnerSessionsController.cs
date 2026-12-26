@@ -5,6 +5,7 @@ using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -37,6 +38,7 @@ public sealed class OwnerSessionsController(IMediator mediator) : ControllerBase
     /// <response code="404">No active session has this id.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SignOutDevice(Guid id, CancellationToken cancellationToken)
     {
         if (!await mediator.Send(new RevokeOwnerSessionCommand(id, SignInDeviceReader.Read(HttpContext)), cancellationToken))
@@ -55,6 +57,7 @@ public sealed class OwnerSessionsController(IMediator mediator) : ControllerBase
     /// <response code="204">Every session is revoked, this one included; the cookie is deleted.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SignOutEverywhere(CancellationToken cancellationToken)
     {
         await mediator.Send(

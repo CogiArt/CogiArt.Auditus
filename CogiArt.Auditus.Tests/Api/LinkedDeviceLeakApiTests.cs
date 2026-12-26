@@ -77,7 +77,7 @@ public class LinkedDeviceLeakApiTests
         await fake.WaitForTypeAsync("connect");
         await fake.SendAsync(HelperSessionTests.Line(1, "LEAK1"));
         await fake.WaitForTypeAsync("ack");
-        responses.Add(await client.GetStringAsync($"/api/linked-device-links/{linkId}"));
+        responses.Add(await (await client.PostAsync($"/api/linked-device-links/{linkId}", null)).Content.ReadAsStringAsync());
         var accountId = JsonDocument.Parse(responses[^1]).RootElement.GetProperty("accountId").GetGuid();
         responses.Add(await client.GetStringAsync("/api/source-accounts"));
         responses.Add(await (await client.PostAsync($"/api/source-accounts/{accountId}/test", null)).Content.ReadAsStringAsync());

@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -31,6 +32,7 @@ public sealed class MicrosoftSignInSettingsController(IMediator mediator) : Cont
     /// <response code="400">The id is missing or malformed; nothing changed.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Set([FromBody] MicrosoftSignInSettingsInput input, CancellationToken cancellationToken) =>
         await mediator.Send(new SetMicrosoftSignInClientIdCommand(input.ClientId), cancellationToken) == SetMicrosoftSignInClientIdResult.Saved
             ? NoContent()
@@ -39,6 +41,7 @@ public sealed class MicrosoftSignInSettingsController(IMediator mediator) : Cont
     /// <response code="204">The standard applies again (also when no own id was stored).</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Reset(CancellationToken cancellationToken)
     {
         await mediator.Send(new ResetMicrosoftSignInClientIdCommand(), cancellationToken);

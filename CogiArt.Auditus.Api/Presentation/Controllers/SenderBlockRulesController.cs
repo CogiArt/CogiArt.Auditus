@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,6 +33,7 @@ public sealed class SenderBlockRulesController(IMediator mediator) : ControllerB
         mediator.Send(new ListSenderBlockRulesQuery(), cancellationToken);
 
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> Add([FromBody] SenderBlockRuleInput input, CancellationToken cancellationToken)
@@ -41,6 +43,7 @@ public sealed class SenderBlockRulesController(IMediator mediator) : ControllerB
     }
 
     [HttpPost("by-sender")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> AddBySender([FromBody] SenderBlockOwnerRuleInput input, CancellationToken cancellationToken)
@@ -50,6 +53,7 @@ public sealed class SenderBlockRulesController(IMediator mediator) : ControllerB
     }
 
     [HttpPut("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> Update(Guid id, [FromBody] SenderBlockRuleSubjectInput input, CancellationToken cancellationToken)
@@ -61,6 +65,7 @@ public sealed class SenderBlockRulesController(IMediator mediator) : ControllerB
     }
 
     [HttpDelete("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new DeleteSenderBlockRuleCommand(id), cancellationToken) ? NoContent() : NotFound();

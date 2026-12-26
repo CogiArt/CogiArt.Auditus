@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,6 +51,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="502">Telegram could not be reached or failed.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Start([FromBody] TelegramSignInInput input, CancellationToken cancellationToken) =>
         Started(await mediator.Send(new StartTelegramSignInCommand(input, null, input.PhoneNumber), cancellationToken));
 
@@ -61,6 +63,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="409">A sign-in for this account is already waiting; nothing was sent to Telegram.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("accounts/{accountId:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Renew(Guid accountId, [FromBody] TelegramRenewSignInInput input, CancellationToken cancellationToken) =>
         Started(await mediator.Send(new StartTelegramSignInCommand(null, accountId, input.PhoneNumber), cancellationToken));
 
@@ -73,6 +76,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="404">Unknown sign-in, or one that ended.</response>
     [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/code")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SubmitCode(Guid signInId, [FromBody] TelegramCodeInput input, CancellationToken cancellationToken) =>
         Stepped(await mediator.Send(new SubmitTelegramCodeCommand(signInId, input.Code), cancellationToken));
 
@@ -86,6 +90,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// body is <c>{ "kind": "SessionMayRemain" }</c>).</response>
     [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/code/resend")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Resend(Guid signInId, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new ResendTelegramCodeCommand(signInId), cancellationToken);
@@ -113,6 +118,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="409">The sign-in is not waiting for the password.</response>
     [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/password")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SubmitPassword(Guid signInId, [FromBody] TelegramPasswordInput input, CancellationToken cancellationToken) =>
         Stepped(await mediator.Send(new SubmitTelegramPasswordCommand(signInId, input.Password), cancellationToken));
 
@@ -120,6 +126,7 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="404">Unknown or ended sign-in.</response>
     [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/cancel")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Cancel(Guid signInId, CancellationToken cancellationToken) =>
         await mediator.Send(new CancelTelegramSignInCommand(signInId), cancellationToken) ? NoContent() : NotFound();
 

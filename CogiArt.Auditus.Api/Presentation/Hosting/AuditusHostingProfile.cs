@@ -19,7 +19,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// <c>*</c> or a name with a port there stops the start, because the filter can only accept names one by one. Every setup accepts browser
 /// extensions without the session cookie (they write with their device token, <c>credentials: 'omit'</c>), counts the session and passkey
 /// cookies as the app's own and leaves <c>/mcp</c> to Auditus' MCP rule; in the Development environment the UI's development server may
-/// write with the session cookie as well (local mode only).
+/// write with the session cookie as well (local mode only). In every setup <see cref="FrameOriginsKey"/> names the origins of a page
+/// that shows Auditus together with other apps; none by default.
 /// </summary>
 /// <param name="Setup">The kind of installation</param>
 /// <param name="LanHosts">The host names beyond this computer the host filter accepts (local network)</param>
@@ -39,6 +40,8 @@ public sealed record AuditusHostingProfile(
 {
     public const string DevelopmentUiOrigin = "http://localhost:4200";
 
+    public const string FrameOriginsKey = "Auditus:Hosting:FrameOrigins";
+
     public const string StartRefusedPrefix = "Auditus does not start: ";
 
     public const string LanAllowedHostsProblem =
@@ -48,6 +51,15 @@ public sealed record AuditusHostingProfile(
         [KcAllowedOrigins.ChromeExtensionWildcard, KcAllowedOrigins.FirefoxExtensionWildcard];
 
     public static readonly IReadOnlyList<string> AppCookieNames = [SessionCookie.Name, PasskeyCookie.Name];
+
+    /// <param name="configuration">The host configuration</param>
+    /// <returns>The entries of <see cref="FrameOriginsKey"/>; the library checks their form before the start</returns>
+    public static IReadOnlyList<string> FrameOriginsOf(IConfiguration configuration) =>
+        configuration.GetSection(FrameOriginsKey).GetChildren()
+            .Select(child => child.Value?.Trim())
+            .Where(value => !string.IsNullOrEmpty(value))
+            .Select(value => value!)
+            .ToList();
 
     /// <summary>Recognises the setup from the configuration and collects what stops its start.</summary>
     /// <param name="deployment">The section <c>Auditus:Deployment</c></param>

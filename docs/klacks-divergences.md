@@ -773,3 +773,14 @@ The commit is the head of the library's branch `fix/markdown-content`, not yet o
   this use.
 - **Reading aloud** follows the same rules (`TtsTextSanitizer`).
 - **No migration, no new route, nothing to switch on.**
+
+### Pin eb88958feeeed85b9ba8048b3f2f287ef381677f: one page for several apps (2026-12-26)
+
+The commit is the head of the library's branch `feat/frame-polish`, not yet on its `main`.
+
+- **Restricted sessions.** Auditus tells the library how far its own session is restricted (`AuditusSessionRestriction`); the library's
+  owner routes, the cloud consent among them, answer a restricted session with their own header.
+- **Who may call a writing route.** Every writing route states it (`KcWrite`), and a test fails for one that does not.
+- **Shared page.** `Auditus:Hosting:FrameOrigins` names the origins of a page that shows several apps; it is empty by default.
+- **A changing read.** `POST api/linked-device-links/{linkId}` replaces the `GET` of the same address.
+- **No migration.**

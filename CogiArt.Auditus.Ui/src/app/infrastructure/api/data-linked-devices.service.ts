@@ -45,7 +45,7 @@ export class DataLinkedDevicesService {
   }
 
   status(linkId: string): Observable<LinkStatus> {
-    return this.http.get<LinkStatus>(linkedDeviceLinkUrl(linkId));
+    return this.http.post<LinkStatus>(linkedDeviceLinkUrl(linkId), null);
   }
 
   cancel(linkId: string): Observable<void> {

@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.SetupPlaybooks;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using CogiArt.Auditus.Api.Presentation.Security;
 
@@ -22,6 +23,7 @@ public sealed class MailboxSettingsController(IMediator mediator, ISetupPlaybook
 {
     [RefusedToEmergencyLink]
     [HttpPost("proposal")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<ActionResult<MailboxProposal>> Propose([FromBody] MailboxProposalInput input, CancellationToken cancellationToken)
     {
         var proposal = await mediator.Send(new ProposeMailboxSettingsQuery(input.Address), cancellationToken);

@@ -13,6 +13,7 @@ using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -75,6 +76,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("setup")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> Setup([FromBody] OwnerSetupInput input, CancellationToken cancellationToken)
     {
@@ -110,6 +112,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("setup/code")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> CheckSetupCode([FromBody] SetupCodeCheckInput input, CancellationToken cancellationToken)
     {
@@ -126,6 +129,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("setup/authenticator")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> StartSetupAuthenticator([FromBody] SetupTotpEnrolmentInput input, CancellationToken cancellationToken)
     {
@@ -143,6 +147,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("setup/passkey/options")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> StartSetupPasskey([FromBody] SetupPasskeyOptionsInput input, CancellationToken cancellationToken)
     {
@@ -164,6 +169,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> Login([FromBody] OwnerLoginInput input, CancellationToken cancellationToken)
     {
@@ -191,6 +197,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("logout")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> Logout()
     {
         // The session here ends first and without the request's token: a browser that gives up while the other app is asked
@@ -208,6 +215,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("password")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangeOwnerPasswordInput input, CancellationToken cancellationToken)
     {
@@ -244,6 +252,7 @@ public sealed class SessionController(
 
     [Authorize]
     [HttpPost("step-up")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> StepUp([FromBody] StepUpInput input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
@@ -261,6 +270,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("totp/enrolment")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> StartTotpEnrolment(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CurrentTotpCodeInput? input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
@@ -276,6 +286,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("totp")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> ConfirmTotpEnrolment([FromBody] TotpCodeInput input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
         {
@@ -290,6 +301,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("totp/disable")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> DisableTotp([FromBody] TotpCodeInput input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
         {
@@ -302,6 +314,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("recovery-codes")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> RenewRecoveryCodes(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CurrentTotpCodeInput? input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
@@ -323,6 +336,7 @@ public sealed class SessionController(
 
     [Authorize]
     [HttpDelete("pending-changes/notice")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> AcknowledgeSignInCancelNotice(CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
         {
@@ -332,6 +346,7 @@ public sealed class SessionController(
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("pending-changes")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> CancelPendingChanges(CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
         {
@@ -343,6 +358,7 @@ public sealed class SessionController(
 
     [AllowAnonymous]
     [HttpPost("pending-changes/cancel")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public async Task<IActionResult> CancelPendingChangesWithCode([FromBody] TotpCodeInput input, CancellationToken cancellationToken)
     {

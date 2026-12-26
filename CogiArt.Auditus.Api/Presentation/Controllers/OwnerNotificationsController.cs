@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -36,6 +37,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut("settings")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(OwnerNotificationRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> UpdateSettings([FromBody] OwnerNotificationSettingsInput input, CancellationToken cancellationToken)
     {
@@ -53,6 +55,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("language")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(OwnerNotificationRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> UpdateLanguage([FromBody] OwnerNotificationLanguageInput input, CancellationToken cancellationToken)
     {
@@ -62,6 +65,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost("pairing")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> StartPairing(CancellationToken cancellationToken)
     {
         var start = await mediator.Send(new StartBotPairingCommand(), cancellationToken);
@@ -70,6 +74,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost("pairing/check")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> CheckPairing(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new CheckBotPairingCommand(), cancellationToken);
@@ -78,6 +83,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost("pairing/confirm")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> ConfirmPairing(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new ConfirmBotPairingCommand(SignInDeviceReader.Read(HttpContext)), cancellationToken);
@@ -88,6 +94,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("pairing")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> CancelPairing(CancellationToken cancellationToken)
     {
         await mediator.Send(new CancelBotPairingCommand(), cancellationToken);
@@ -96,6 +103,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("recipient")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RemoveRecipient(CancellationToken cancellationToken)
     {
         await mediator.Send(new RemoveBotRecipientCommand(SignInDeviceReader.Read(HttpContext)), cancellationToken);
@@ -103,6 +111,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
     }
 
     [HttpPost("test")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SendTest(CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SendTestNotificationCommand(), cancellationToken);

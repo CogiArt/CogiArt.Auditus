@@ -10,6 +10,7 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -38,6 +39,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="502">The server could not be reached or answered with an error, a redirect or something that is not JSON.</response>
     [RefusedToEmergencyLink]
     [HttpPost("authorisations")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Start([FromBody] MisskeyServerInput input, CancellationToken cancellationToken) =>
         Answer(await mediator.Send(new StartMisskeyAuthorisationCommand(input), cancellationToken));
 
@@ -50,6 +52,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="502">The server could not be reached or is not usable.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("{accountId:guid}/authorisations")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Renew(Guid accountId, CancellationToken cancellationToken) =>
         Answer(await mediator.Send(new StartMisskeyRenewalCommand(accountId), cancellationToken));
 
@@ -57,6 +60,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="404">The attempt is unknown or already ended.</response>
     [RefusedToEmergencyLink]
     [HttpPost("authorisations/{attemptId:guid}/poll")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Poll(Guid attemptId, CancellationToken cancellationToken)
     {
         var status = await mediator.Send(new PollMisskeyAuthorisationCommand(attemptId), cancellationToken);
@@ -76,6 +80,7 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="204">Cancelled, also when the attempt is unknown.</response>
     [RefusedToEmergencyLink]
     [HttpDelete("authorisations/{attemptId:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Cancel(Guid attemptId, CancellationToken cancellationToken)
     {
         await mediator.Send(new CancelMisskeyAuthorisationCommand(attemptId), cancellationToken);

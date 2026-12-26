@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Vault;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -45,6 +46,7 @@ public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     [HttpPost("pair")]
+    [KcWrite(KcWriteKind.Program)]
     public async Task<IActionResult> Pair([FromBody] VaultPairInput input, CancellationToken cancellationToken)
     {
         var origin = Request.Headers.TryGetValue(HeaderNames.Origin, out var origins) && origins.Count == 1 ? origins[0] : null;
@@ -65,6 +67,7 @@ public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
     /// <response code="400"><c>ParametersInvalid</c>.</response>
     /// <response code="409"><c>VersionConflict</c>: another browser changed the key first.</response>
     [HttpPut("vault/key")]
+    [KcWrite(KcWriteKind.Program)]
     public async Task<IActionResult> SetKey([FromBody] SetVaultKeyInput input, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new SetVaultKeyCommand(input), cancellationToken);
@@ -80,6 +83,7 @@ public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
     /// <response code="400"><c>ServiceKeyInvalid</c>.</response>
     /// <response code="409"><c>ServiceKeyTaken</c>, <c>TooManyEntries</c> or <c>VaultNotInitialized</c>.</response>
     [HttpPost("entries")]
+    [KcWrite(KcWriteKind.Program)]
     public async Task<IActionResult> ReserveEntry([FromBody] ReserveVaultEntryInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new ReserveVaultEntryCommand(input), cancellationToken);
@@ -97,6 +101,7 @@ public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
     /// <response code="404">No entry has this id.</response>
     /// <response code="409"><c>VersionConflict</c>.</response>
     [HttpPut("entries/{id:guid}")]
+    [KcWrite(KcWriteKind.Program)]
     public async Task<IActionResult> StoreEntry(Guid id, [FromBody] StoreVaultEntryInput input, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new StoreVaultEntryCommand(id, input), cancellationToken);
@@ -112,11 +117,13 @@ public sealed class VaultDeviceController(IMediator mediator) : ControllerBase
     /// <response code="204">Deleted.</response>
     /// <response code="404">No entry has this id.</response>
     [HttpDelete("entries/{id:guid}")]
+    [KcWrite(KcWriteKind.Program)]
     public async Task<IActionResult> DeleteEntry(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new DeleteVaultEntryCommand(id), cancellationToken) ? NoContent() : NotFound();
 
     /// <response code="404">The path, the verb or the id is not one of the routes above.</response>
     [Route(VaultRoutes.CatchAllTemplate, Order = VaultRoutes.CatchAllOrder)]
+    [KcWrite(KcWriteKind.Program)]
     public IActionResult NotFoundBelowThePrefix() => NotFound();
 
     private static VaultRefusal Refusal<TResult>(TResult result) where TResult : struct, Enum => new(result.ToString());

@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,6 +35,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
     /// <response code="403">A session restricted to the recovery way asked for a higher daily token budget; header
     /// <c>X-Auditus-Restricted: recovery</c>, nothing was stored.</response>
     [HttpPut]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Update([FromBody] AuditusSettingsInput input, CancellationToken cancellationToken)
     {
         var restricted = OwnerSessionFeature.Of(HttpContext) is not { RecoveryRestricted: false };
@@ -48,6 +50,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
 
     /// <response code="204">Reported; the note language follows unless the owner chose it himself.</response>
     [HttpPut("note-language/ui-language")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> FollowUiLanguage([FromBody] UiLanguageInput input, CancellationToken cancellationToken)
     {
         await mediator.Send(new FollowUiLanguageCommand(input.Language), cancellationToken);
@@ -61,6 +64,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
     /// <response code="204">Stored; the sentence follows from the next distilled note on, the pause at the next briefing read.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("briefing")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> UpdateBriefing([FromBody] BriefingSettingsInput input, CancellationToken cancellationToken)
     {
         await mediator.Send(new UpdateBriefingSettingsCommand(input), cancellationToken);
@@ -73,6 +77,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("polling")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> UpdatePolling([FromBody] PollingSettingsInput input, CancellationToken cancellationToken)
     {
         await mediator.Send(new UpdatePollingSettingsCommand(input), cancellationToken);

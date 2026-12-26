@@ -163,13 +163,13 @@ public class SetupPlaybookControllerReportsTests
         var link = Guid.NewGuid();
         Answers<LinkStatus?>(new LinkStatus(LinkPhase.Failed, null, null, DateTime.UtcNow, null, null, LinkFailureReason.Expired));
 
-        await controller.Get(link, CancellationToken.None);
+        await controller.Poll(link, CancellationToken.None);
 
         _recorder.Received(1).LinkPolled(link, LinkPhase.Failed, LinkFailureReason.Expired);
         _recorder.ClearReceivedCalls();
         Answers<LinkStatus?>(null);
 
-        await controller.Get(link, CancellationToken.None);
+        await controller.Poll(link, CancellationToken.None);
 
         _recorder.ReceivedCalls().ShouldBeEmpty();
     }
@@ -181,12 +181,12 @@ public class SetupPlaybookControllerReportsTests
         var link = Guid.NewGuid();
         Answers<LinkStatus?>(new LinkStatus(LinkPhase.Done, null, null, DateTime.UtcNow, Guid.NewGuid(), true, null));
 
-        await controller.Get(link, CancellationToken.None);
+        await controller.Poll(link, CancellationToken.None);
 
         _recorder.ReceivedCalls().ShouldBeEmpty();
         Answers<LinkStatus?>(new LinkStatus(LinkPhase.Done, null, null, DateTime.UtcNow, Guid.NewGuid(), false, null));
 
-        await controller.Get(link, CancellationToken.None);
+        await controller.Poll(link, CancellationToken.None);
 
         _recorder.Received(1).LinkPolled(link, LinkPhase.Done, null);
     }

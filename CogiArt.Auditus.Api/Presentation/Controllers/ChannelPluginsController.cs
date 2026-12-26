@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.ChannelPlugins;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +36,7 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
     /// <response code="400">The package is refused. Body: <c>reason</c>.</response>
     /// <response code="413">The body is larger than a package may be.</response>
     [HttpPost("preview")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(ChannelPluginLimits.MaxPackageBytes)]
     public async Task<IActionResult> Preview([FromQuery] string? language, CancellationToken cancellationToken)
     {
@@ -55,6 +57,7 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
     /// <response code="413">The body is larger than a package may be.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(ChannelPluginLimits.MaxPackageBytes)]
     public async Task<IActionResult> Install(
         [FromQuery] string? sha256, [FromQuery] string? installedSha256, CancellationToken cancellationToken)
@@ -81,6 +84,7 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
     /// <response code="404">No plugin has this id.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPut("{id}/enabled")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SetEnabled(string id, [FromBody] ChannelPluginEnabledInput input, CancellationToken cancellationToken) =>
         await mediator.Send(
             new SetChannelPluginEnabledCommand(id, input.Enabled, SignInDeviceReader.Read(HttpContext), OwnerSessionFeature.Of(HttpContext)?.Id),
@@ -93,6 +97,7 @@ public sealed class ChannelPluginsController(IMediator mediator) : ControllerBas
     /// <response code="409">Accounts still use it. Body: <c>accounts</c>.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("{id}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
     {
         var removal = await mediator.Send(

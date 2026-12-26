@@ -6,7 +6,7 @@
  * state (the QR string or the pairing code with its display kind) only when the phase is Step and both are filled text. The link
  * data is a secret while it is valid: these functions only hand it on and keep nothing.
  * @param body - The body of an answer, as it came from the API
- * @param status - A link state from GET /api/linked-device-links/{linkId}
+ * @param status - A link state from POST /api/linked-device-links/{linkId}
  */
 import { LinkMethod } from '../models/linked-devices/link-method.type';
 import { LinkStatus } from '../models/linked-devices/link-status.interface';

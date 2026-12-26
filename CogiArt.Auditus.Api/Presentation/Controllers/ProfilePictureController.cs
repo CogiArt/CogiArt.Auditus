@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Queries;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -39,6 +40,7 @@ public sealed class ProfilePictureController(IMediator mediator) : ControllerBas
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(ProfilePictureRules.MaxBytes)]
     public async Task<IActionResult> Replace(CancellationToken cancellationToken)
     {
@@ -58,6 +60,7 @@ public sealed class ProfilePictureController(IMediator mediator) : ControllerBas
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Delete(CancellationToken cancellationToken)
     {
         await mediator.Send(new DeleteProfilePictureCommand(), cancellationToken);

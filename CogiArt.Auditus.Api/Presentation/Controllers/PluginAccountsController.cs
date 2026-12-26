@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +36,7 @@ public sealed class PluginAccountsController(IMediator mediator, ISetupPlaybookR
     /// <response code="502">The server could not be used or the plugin failed.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Create([FromBody] PluginAccountInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new CreatePluginAccountCommand(input), cancellationToken);
@@ -65,6 +67,7 @@ public sealed class PluginAccountsController(IMediator mediator, ISetupPlaybookR
     /// <response code="502">The server could not be used or the plugin failed.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/secret")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> ReplaceSecret(Guid id, [FromBody] PluginSecretInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new ReplacePluginAccountSecretCommand(id, input), cancellationToken);

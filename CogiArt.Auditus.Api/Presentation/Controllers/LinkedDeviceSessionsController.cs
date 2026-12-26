@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,6 +33,7 @@ public sealed class LinkedDeviceSessionsController(IMediator mediator) : Control
     /// <response code="409">Body <c>{ kind: NotStopped }</c>: the helper's restarts were not stopped.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("{accountId:guid}/restart")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Restart(Guid accountId, CancellationToken cancellationToken) =>
         await mediator.Send(new RestartLinkedDeviceHelperCommand(accountId), cancellationToken) switch
         {

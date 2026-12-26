@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,8 +19,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// session and the request guard header; a body over <see cref="SecretRequestLimits.MaxBodyBytes"/> is refused with 413 before it is
 /// read (the phone number is a secret: never logged, never returned). A start answers 200 with the link id, 400, 409
 /// <c>{kind: HelperMissing|HelperRejected, reason}</c> or 429 <c>{kind: LinkPending}</c>; a re-link also 404, 400
-/// <c>{kind: NotLinkedDeviceAccount}</c> and 409 <c>{kind: StillLinked}</c>. The link state is read with GET (200 or 404); only its
-/// Step answer carries the link data. Cancel answers 204 or 404.
+/// <c>{kind: NotLinkedDeviceAccount}</c> and 409 <c>{kind: StillLinked}</c>. The link state is asked with POST, because asking moves the run of a setup
+/// playbook (200 or 404); only its Step answer carries the link data. Cancel answers 204 or 404.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
 /// <param name="recorder">Reports to the run of a setup playbook</param>
@@ -41,6 +42,7 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <response code="429">Body <c>{ kind: LinkPending }</c>: another link is running.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Start([FromBody] StartLinkInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new StartLinkCommand(input), cancellationToken);
@@ -56,14 +58,17 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <response code="429">As for a start.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("accounts/{accountId:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Relink(Guid accountId, [FromBody] RelinkInput input, CancellationToken cancellationToken) =>
         Answer(await mediator.Send(new StartRelinkCommand(accountId, input), cancellationToken));
 
     /// <response code="200">The link's state: <c>phase</c> Waiting, Step (with <c>display</c> and <c>data</c>), Done (with
     /// <c>accountId</c> and <c>renewed</c>) or Failed (with <c>reason</c>), and <c>expiresUtc</c>.</response>
     /// <response code="404">Unknown link, or one that ended more than a minute ago.</response>
-    [HttpGet("{linkId:guid}")]
-    public async Task<ActionResult<LinkStatus>> Get(Guid linkId, CancellationToken cancellationToken)
+    [RefusedToEmergencyLink]
+    [HttpPost("{linkId:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
+    public async Task<ActionResult<LinkStatus>> Poll(Guid linkId, CancellationToken cancellationToken)
     {
         var status = await mediator.Send(new GetLinkQuery(linkId), cancellationToken);
         if (status is null)
@@ -83,6 +88,7 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <response code="404">Unknown link.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("{linkId:guid}/cancel")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Cancel(Guid linkId, CancellationToken cancellationToken) =>
         await mediator.Send(new CancelLinkCommand(linkId), cancellationToken) ? NoContent() : NotFound();
 

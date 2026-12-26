@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.SetupPlaybooks;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -38,6 +39,7 @@ public sealed class SetupPlaybookController(
         reader.Read(language) is { } view ? Ok(view) : NoContent();
 
     [HttpPost("run")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public IActionResult Start([FromBody] StartSetupPlaybookInput input, [FromQuery] string? language)
     {
         if (!SourceKindNames.TryParseExact(input.Kind, out var kind) || ChannelCatalogue.NotGuided.Contains(kind))
@@ -50,6 +52,7 @@ public sealed class SetupPlaybookController(
     }
 
     [HttpDelete("run")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public IActionResult End()
     {
         store.End();
@@ -57,6 +60,7 @@ public sealed class SetupPlaybookController(
     }
 
     [HttpPost("run/provider")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public IActionResult Pick([FromBody] PickSetupProviderInput input)
     {
         var status = store.Decide(run =>

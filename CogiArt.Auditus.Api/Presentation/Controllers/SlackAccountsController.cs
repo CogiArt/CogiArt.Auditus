@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -36,6 +37,7 @@ public sealed class SlackAccountsController(IMediator mediator, ISetupPlaybookRe
     /// <response code="502">Slack could not be reached or answered with another error.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Create([FromBody] SlackAccountInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new CreateSlackAccountCommand(input), cancellationToken);
@@ -68,6 +70,7 @@ public sealed class SlackAccountsController(IMediator mediator, ISetupPlaybookRe
     /// <response code="502">Slack could not be reached or answered with another error.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/token")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RenewToken(Guid id, [FromBody] SlackTokenInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new RenewSlackTokenCommand(id, input.UserToken), cancellationToken);

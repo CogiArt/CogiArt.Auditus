@@ -100,6 +100,7 @@ public static class CogiArtCommonSetup
             options.Llm.Enabled = false;
             AuditusMcpSetup.Apply(options.Mcp);
             hosting.Apply(options.Hosting);
+            options.Hosting.FrameOrigins = AuditusHostingProfile.FrameOriginsOf(configuration);
             AuditusAppLinkSetup.Apply(options.AppLink, configuration);
         });
         services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(

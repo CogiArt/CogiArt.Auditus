@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CogiArt.Auditus.Api.Presentation.Controllers;
@@ -27,6 +28,7 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 public sealed class AssistantActionsController(IMediator mediator, IAssistantActionService actions) : ControllerBase
 {
     [HttpPost("{pendingId:guid}/confirm")]
+    [KcWrite(KcWriteKind.Ordinary)]
     [NoFormValueProviders]
     public async Task<IActionResult> Confirm(Guid pendingId, CancellationToken cancellationToken)
     {
@@ -42,6 +44,7 @@ public sealed class AssistantActionsController(IMediator mediator, IAssistantAct
     }
 
     [HttpDelete("{pendingId:guid}")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public IActionResult Cancel(Guid pendingId)
     {
         actions.Cancel(pendingId);
@@ -49,6 +52,7 @@ public sealed class AssistantActionsController(IMediator mediator, IAssistantAct
     }
 
     [HttpPost("log/{logId:guid}/undo")]
+    [KcWrite(KcWriteKind.Ordinary)]
     [NoFormValueProviders]
     public async Task<IActionResult> Undo(Guid logId, CancellationToken cancellationToken)
     {

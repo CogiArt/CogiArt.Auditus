@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.Core;
 using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Mcp;
@@ -29,6 +30,8 @@ namespace CogiArt.Auditus.Api.Presentation.Middleware;
 /// In the internet mode a write (any method but GET, HEAD and OPTIONS) whose <c>Origin</c> header is present and is not exactly the
 /// public origin (one value, compared without regard to case) is 403 as well, on every path; a write without <c>Origin</c> passes this
 /// rule. It is a second line for browsers that send no <c>Sec-Fetch-Site</c>, and it adds to the stricter rule of <c>/mcp</c>.
+/// An origin of <c>Auditus:Hosting:FrameOrigins</c> passes it as well; what such a page may write the library decides by the kind of
+/// the route.
 /// The vault's device routes (<see cref="VaultRoutes.IsDevicePath"/>, the exact canonical prefix <c>/api/vault/device</c>) keep the
 /// header rule but skip the cross-site and the foreign-origin rule: they accept only a device token in the <c>Authorization</c> header
 /// and no cookie, and a browser extension's requests carry its own origin.
@@ -36,7 +39,9 @@ namespace CogiArt.Auditus.Api.Presentation.Middleware;
 /// <param name="next">The next step of the request pipeline</param>
 /// <param name="mcpOptions">The section <c>Auditus:Mcp</c>, for the allowed origins of the MCP exception</param>
 /// <param name="deployment">The section <c>Auditus:Deployment</c>, for the mode and the public origin</param>
-public sealed class RequestGuardMiddleware(RequestDelegate next, IOptions<McpOptions> mcpOptions, IOptions<DeploymentOptions> deployment)
+/// <param name="common">The library's options, for the origins of a page that shows several apps</param>
+public sealed class RequestGuardMiddleware(
+    RequestDelegate next, IOptions<McpOptions> mcpOptions, IOptions<DeploymentOptions> deployment, IOptions<CogiArtCommonOptions> common)
 {
     private const string AppLinkExchangePath = "/" + AppLinkRoutes.Exchange;
     private const string AppLinkLeavePath = "/" + AppLinkRoutes.Link;
@@ -90,8 +95,12 @@ public sealed class RequestGuardMiddleware(RequestDelegate next, IOptions<McpOpt
             return false;
         }
 
-        return values.Count != 1 || !string.Equals(values[0], deployment.Value.NormalizedPublicOrigin, StringComparison.OrdinalIgnoreCase);
+        return values.Count != 1
+            || (!IsSame(values[0], deployment.Value.NormalizedPublicOrigin)
+                && !common.Value.Hosting.FrameOrigins.Any(origin => IsSame(values[0], origin)));
     }
+
+    private static bool IsSame(string? origin, string? allowed) => string.Equals(origin, allowed, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsUiRead(HttpRequest request) =>
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))

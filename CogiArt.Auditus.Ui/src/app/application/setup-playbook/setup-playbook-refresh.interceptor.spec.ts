@@ -44,7 +44,7 @@ describe('setupPlaybookRefreshInterceptor', () => {
     ['POST', '/api/microsoft-sign-ins'],
     ['POST', '/api/microsoft-sign-ins/abc/complete'],
     ['POST', '/api/linked-device-links'],
-    ['GET', '/api/linked-device-links/abc'],
+    ['POST', '/api/linked-device-links/abc'],
     ['POST', '/api/slack-accounts'],
     ['POST', '/api/mastodon-accounts'],
     ['POST', '/api/hacker-news-accounts'],

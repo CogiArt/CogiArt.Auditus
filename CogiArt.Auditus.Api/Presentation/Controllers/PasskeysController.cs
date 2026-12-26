@@ -11,6 +11,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -44,12 +45,14 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
 
     [AllowAnonymous]
     [HttpPost("passkey/options")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> StartSignIn(CancellationToken cancellationToken) =>
         InternetOnlyAsync(async () => Started(await mediator.Send(new StartPasskeySignInCommand(), cancellationToken)));
 
     [AllowAnonymous]
     [HttpPost("passkey")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> SignIn([FromBody] PasskeyCredentialInput input, CancellationToken cancellationToken) =>
         InternetOnlyAsync(async () =>
@@ -68,11 +71,13 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
         });
 
     [HttpPost("step-up/passkey/options")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> StartStepUp(CancellationToken cancellationToken) =>
         WithSessionAsync(async session => Started(await mediator.Send(new StartPasskeyStepUpCommand(session.Id), cancellationToken)));
 
     [HttpPost("step-up/passkey")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> StepUp([FromBody] PasskeyCredentialInput input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
@@ -91,12 +96,14 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("passkeys/options")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> StartRegistration(CancellationToken cancellationToken) =>
         WithSessionAsync(async session => Started(await mediator.Send(new StartPasskeyRegistrationCommand(session.Id), cancellationToken)));
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpPost("passkeys")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> Register([FromBody] PasskeyCredentialInput input, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
@@ -110,6 +117,7 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("passkeys/{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> Rename(Guid id, [FromBody] PasskeyLabelInput input, CancellationToken cancellationToken) =>
         InternetOnlyAsync(async () =>
         {
@@ -119,6 +127,7 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
 
     [Authorize(Policy = FreshSignInRequirement.PolicyName)]
     [HttpDelete("passkeys/{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>
         {
@@ -129,6 +138,7 @@ public sealed class PasskeysController(IMediator mediator, IOptions<DeploymentOp
 
     [Authorize(Policy = FreshSignInRequirement.PasskeyPolicyName)]
     [HttpDelete("locks")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [EnableRateLimiting(SessionRateLimit.PolicyName)]
     public Task<IActionResult> LiftLocks(CancellationToken cancellationToken) =>
         WithSessionAsync(async session =>

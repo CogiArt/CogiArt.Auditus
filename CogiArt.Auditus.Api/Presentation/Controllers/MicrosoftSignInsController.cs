@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.SetupPlaybooks;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,6 +44,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="415">The request has no JSON content type.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> Start([FromBody] MicrosoftSignInInput input, CancellationToken cancellationToken) =>
         StartAsync(new StartMicrosoftSignInCommand(input, null), true, cancellationToken);
 
@@ -59,6 +61,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="502">Microsoft refused the request for another reason or could not be reached.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("accounts/{accountId:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> Renew(Guid accountId, CancellationToken cancellationToken) =>
         StartAsync(new StartMicrosoftSignInCommand(null, accountId), false, cancellationToken);
 
@@ -77,6 +80,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="502">Microsoft refused the request for another reason or could not be reached.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPost("accounts/{accountId:guid}/open-links")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public Task<IActionResult> StartOpenLinks(Guid accountId, CancellationToken cancellationToken) =>
         StartAsync(new StartMicrosoftSignInCommand(null, accountId, MicrosoftSignInPurpose.OpenLinks), false, cancellationToken);
 
@@ -106,6 +110,7 @@ public sealed class MicrosoftSignInsController(IMediator mediator, ISetupPlayboo
     /// <response code="502">Microsoft reported a final failure for the sign-in (not a transient outage, which stays 202). It ended.</response>
     [RefusedToEmergencyLink]
     [HttpPost("{signInId:guid}/complete")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Complete(Guid signInId, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new CompleteMicrosoftSignInCommand(signInId), cancellationToken);

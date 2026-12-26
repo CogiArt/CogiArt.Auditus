@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -51,6 +52,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<ActionResult<Guid>> Create([FromBody] SourceAccountInput input, CancellationToken cancellationToken)
     {
@@ -71,6 +73,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/password")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<IActionResult> ChangePassword(Guid id, [FromBody] SourceAccountPasswordInput input, CancellationToken cancellationToken)
     {
@@ -86,6 +89,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/connection")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
     public async Task<ActionResult<MailboxConnectionChange>> ChangeConnection(
         Guid id, [FromBody] MailboxConnectionInput input, CancellationToken cancellationToken)
@@ -105,6 +109,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/processing-mode")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> SetProcessingMode(Guid id, [FromBody] ProcessingModeInput input, CancellationToken cancellationToken)
     {
@@ -119,6 +124,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     }
 
     [HttpPut("{id:guid}/display-name")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> Rename(Guid id, [FromBody] AccountDisplayNameInput input, CancellationToken cancellationToken)
     {
@@ -133,6 +139,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     }
 
     [HttpPut("{id:guid}/icon")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> SetIcon(Guid id, [FromBody] AccountIconInput input, CancellationToken cancellationToken)
     {
@@ -148,6 +155,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/step-back-when-read")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> SetStepBackWhenRead(Guid id, [FromBody] StepBackWhenReadInput input, CancellationToken cancellationToken)
     {
@@ -162,6 +170,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/step-back-when-answered")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> SetStepBackWhenAnswered(
         Guid id, [FromBody] StepBackWhenAnsweredInput input, CancellationToken cancellationToken)
@@ -177,6 +186,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/open-links-declined")]
+    [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> SetOpenLinksDeclined(Guid id, [FromBody] OpenLinksDeclinedInput input, CancellationToken cancellationToken)
     {
@@ -191,6 +201,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     }
 
     [HttpPost("{id:guid}/test")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<ActionResult<SourceConnectionTestResult>> TestConnection(Guid id, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new TestSourceAccountConnectionCommand(id), cancellationToken);
@@ -204,6 +215,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     }
 
     [HttpPost("{id:guid}/sign-in-halt/release")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> ReleaseSignInHalt(Guid id, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new ReleaseSignInHaltCommand(id), cancellationToken);
@@ -223,6 +235,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
 
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete("{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new DeleteSourceAccountCommand(id), cancellationToken);

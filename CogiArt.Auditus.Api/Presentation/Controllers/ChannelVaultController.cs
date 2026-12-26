@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -49,6 +50,7 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="201">Created. Body: the code (for example <c>ABCD-EFGH</c>) and the time it stops working.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpPost("pairing-code")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> CreatePairingCode(CancellationToken cancellationToken)
     {
         var created = await mediator.Send(
@@ -61,6 +63,7 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="404">No device has this id.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("devices/{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RenameDevice(Guid id, [FromBody] VaultDeviceLabelInput input, CancellationToken cancellationToken) =>
         await mediator.Send(new RenameVaultDeviceCommand(id, input.Label), cancellationToken) switch
         {
@@ -73,6 +76,7 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="404">No device has this id.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete("devices/{id:guid}")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RevokeDevice(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new RevokeVaultDeviceCommand(id), cancellationToken) ? NoContent() : NotFound();
 
@@ -81,6 +85,7 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="409">The device is still active; it must be revoked first.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete("devices/{id:guid}/record")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RemoveDevice(Guid id, CancellationToken cancellationToken) =>
         await mediator.Send(new RemoveVaultDeviceCommand(id), cancellationToken) switch
         {
@@ -92,6 +97,7 @@ public sealed class ChannelVaultController(IMediator mediator) : ControllerBase
     /// <response code="204">Every entry and the vault row are deleted; paired devices stay and see a new, empty vault.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
     [HttpDelete]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> DeleteVault(CancellationToken cancellationToken)
     {
         await mediator.Send(new DeleteVaultCommand(), cancellationToken);

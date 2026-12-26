@@ -165,7 +165,7 @@ public class LinkedDeviceLinkApiTests
     [Test]
     public async Task Unknown_links_answer_404_and_the_relink_answers_have_their_own_status()
     {
-        (await _client.GetAsync($"{LinksPath}/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.PostAsync($"{LinksPath}/{Guid.NewGuid()}", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.PostAsync($"{LinksPath}/{Guid.NewGuid()}/cancel", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.PostAsJsonAsync($"{LinksPath}/accounts/{Guid.NewGuid()}", new { method = "Qr" })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
@@ -191,7 +191,7 @@ public class LinkedDeviceLinkApiTests
     {
         using var anonymous = _factory.CreateGuardedClient();
         (await anonymous.PostAsJsonAsync(LinksPath, new { network = "WhatsApp", method = "Qr", notBusinessConfirmed = true })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await anonymous.GetAsync($"{LinksPath}/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.PostAsync($"{LinksPath}/{Guid.NewGuid()}", null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsync($"{LinksPath}/{Guid.NewGuid()}/cancel", null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonymous.PostAsJsonAsync($"{LinksPath}/accounts/{Guid.NewGuid()}", new { method = "Qr" })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         using var unguarded = await _factory.CreateSignedInClientAsync(guarded: false);
@@ -219,7 +219,7 @@ public class LinkedDeviceLinkApiTests
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < deadline)
         {
-            var root = JsonDocument.Parse(await _client.GetStringAsync($"{LinksPath}/{linkId}")).RootElement;
+            var root = JsonDocument.Parse(await (await _client.PostAsync($"{LinksPath}/{linkId}", null)).EnsureSuccessStatusCode().Content.ReadAsStringAsync()).RootElement;
             if (root.GetProperty("phase").GetString() == phase)
             {
                 return root;

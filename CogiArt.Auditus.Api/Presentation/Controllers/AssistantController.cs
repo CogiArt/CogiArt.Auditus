@@ -12,6 +12,7 @@ using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -42,6 +43,7 @@ public sealed class AssistantController(
     private static readonly JsonSerializerOptions InputJson = new(JsonSerializerDefaults.Web);
 
     [HttpPost("turns")]
+    [KcWrite(KcWriteKind.Ordinary)]
     [RequestSizeLimit(AssistantRequestLimits.MaxBodyBytes)]
     [NoFormValueProviders]
     public async Task<IActionResult> Turn(CancellationToken cancellationToken)
@@ -75,6 +77,7 @@ public sealed class AssistantController(
     }
 
     [HttpPost("welcome")]
+    [KcWrite(KcWriteKind.Ordinary)]
     [RequestSizeLimit(AssistantRequestLimits.MaxBodyBytes)]
     [NoFormValueProviders]
     public async Task<IActionResult> Welcome(CancellationToken cancellationToken)
@@ -108,6 +111,7 @@ public sealed class AssistantController(
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete("history")]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> ClearHistory(CancellationToken cancellationToken)
     {
         await mediator.Send(new ClearAssistantHistoryCommand(), cancellationToken);

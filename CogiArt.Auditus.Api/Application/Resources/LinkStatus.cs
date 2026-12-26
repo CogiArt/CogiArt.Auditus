@@ -7,7 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 namespace CogiArt.Auditus.Api.Application.Resources;
 
 /// <summary>
-/// The answer of <c>GET /api/linked-device-links/{linkId}</c>. <see cref="LinkData"/> (JSON <c>data</c>) is the QR string or the
+/// The answer of <c>POST /api/linked-device-links/{linkId}</c>. <see cref="LinkData"/> (JSON <c>data</c>) is the QR string or the
 /// pairing code, set only in the phase Step: a secret while it is valid (design D9), never logged; the string form never shows it.
 /// </summary>
 /// <param name="Phase">Waiting, Step, Done or Failed</param>

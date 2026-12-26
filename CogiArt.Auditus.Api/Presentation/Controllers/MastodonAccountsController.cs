@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
+using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -37,6 +38,7 @@ public sealed class MastodonAccountsController(IMediator mediator, ISetupPlayboo
     /// <response code="502">The instance could not be reached or answered with an error, a redirect or something that is not JSON.</response>
     [RefusedToEmergencyLink]
     [HttpPost]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Create([FromBody] MastodonAccountInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new CreateMastodonAccountCommand(input), cancellationToken);
@@ -69,6 +71,7 @@ public sealed class MastodonAccountsController(IMediator mediator, ISetupPlayboo
     /// <response code="502">The instance could not be reached or answered with an error, a redirect or something that is not JSON.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("{id:guid}/token")]
+    [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RenewToken(Guid id, [FromBody] MastodonTokenInput input, CancellationToken cancellationToken)
     {
         var outcome = await mediator.Send(new RenewMastodonTokenCommand(id, input.AccessToken), cancellationToken);
