@@ -83,13 +83,13 @@ public class SpeechWireTests
     [Test]
     public async Task The_outbound_body_holds_the_prepared_text_and_no_token()
     {
-        await SpeakAsync("**Wichtig:** NAME-0003 und NAME‑0001 schrieben an [MAIL-0002](/x) und tel_0004.", "de");
+        await SpeakAsync("**Wichtig:** NAME-0003 und NAME‑0001 schrieben an [MAIL-0002](https://intern.example.org/x) und tel_0004.", "de");
 
         var body = _speech.Received.Single().Body;
         using var document = JsonDocument.Parse(body);
         var input = document.RootElement.GetProperty("input").GetString()!;
         input.ShouldBe("Wichtig: unbekannt und unbekannt schrieben an unbekannt und unbekannt.");
-        foreach (var forbidden in new[] { "NAME", "MAIL", "TEL", "0003", "0001", "0002", "0004", "**", "[", "](" })
+        foreach (var forbidden in new[] { "NAME", "MAIL", "TEL", "0003", "0001", "0002", "0004", "**", "[", "](", "https", "example.org" })
         {
             input.ShouldNotContain(forbidden, Case.Insensitive);
         }
