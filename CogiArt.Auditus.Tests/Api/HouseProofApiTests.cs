@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Speech.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -121,8 +122,7 @@ public class HouseProofApiTests
         var response = await _client.PostAsJsonAsync(ConsentPath, new { kind = "recognition", host = "api.example.org" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName).Single()
-            .ShouldBe(UnrestrictedSessionRequirement.ResponseHeaderValue);
+        response.Headers.GetValues(KcRecoveryRestriction.HeaderName).Single().ShouldBe(KcRecoveryRestriction.HeaderValue);
     }
 
     [Test]

@@ -28,18 +28,26 @@ public static class SpeechEndpointPolicies
                 return;
             }
 
-            if (string.Equals(route.RoutePattern.RawText?.TrimStart('/'), SpeechRoutes.ModelsInstall, StringComparison.Ordinal))
+            if (Is(route, SpeechRoutes.ModelsInstall))
             {
                 route.Metadata.Add(new AuthorizeAttribute(UnrestrictedSessionRequirement.SessionPolicyName));
                 return;
             }
 
-            if (!route.Metadata.OfType<IHttpMethodMetadata>().Any(metadata => metadata.HttpMethods.Contains(HttpMethods.Put)))
+            // The library marks this route for the owner's proof only after the rules of its kind have run, so the step is set here.
+            if (Takes(route, HttpMethods.Post) && Is(route, SpeechRoutes.CloudConsent))
+            {
+                route.Metadata.Add(new HouseProofStepMetadata());
+                route.FilterFactories.Add((_, next) => context => HouseProofEndpointFilter.InvokeAsync(context, next));
+                return;
+            }
+
+            if (!Takes(route, HttpMethods.Put))
             {
                 return;
             }
 
-            if (string.Equals(route.RoutePattern.RawText?.TrimStart('/'), SpeechRoutes.Settings, StringComparison.Ordinal))
+            if (Is(route, SpeechRoutes.Settings))
             {
                 route.Metadata.Add(new HouseProofStepMetadata());
                 route.FilterFactories.Add((_, next) => context => SpeechHouseProofFilter.SettingsAsync(context, next));
@@ -55,4 +63,10 @@ public static class SpeechEndpointPolicies
             }
         });
     }
+
+    private static bool Is(RouteEndpointBuilder route, string path) =>
+        string.Equals(route.RoutePattern.RawText?.TrimStart('/'), path, StringComparison.Ordinal);
+
+    private static bool Takes(RouteEndpointBuilder route, string method) =>
+        route.Metadata.OfType<IHttpMethodMetadata>().Any(metadata => metadata.HttpMethods.Contains(method));
 }

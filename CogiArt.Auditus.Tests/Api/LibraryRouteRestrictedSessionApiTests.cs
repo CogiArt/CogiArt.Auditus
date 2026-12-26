@@ -12,6 +12,7 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
@@ -48,8 +49,6 @@ public partial class LibraryRouteRestrictedSessionApiTests
     private const string DisplayPreference = "a display choice of the owner (UnrestrictedRouteGuardTests: DisplayPreference)";
     private const string NormalWork = "normal work kept open (UnrestrictedRouteGuardTests: NormalWork)";
     private const string Additive = "adds something new (UnrestrictedRouteGuardTests: Additive)";
-    private const string NothingToAgree =
-        "nothing ever waits or can be taken back in Auditus (UnrestrictedRouteGuardTests: NothingToAgree); refused to an emergency link";
 
     private static readonly string[] EveryMethod = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -91,19 +90,11 @@ public partial class LibraryRouteRestrictedSessionApiTests
         ["POST api/speech/glossary"] = (null, Additive),
     };
 
-    private static readonly Dictionary<string, (HttpStatusCode? Status, string Reason)> OpenToRecoveryCodeOnly = new(StringComparer.Ordinal)
-    {
-        ["POST api/speech/settings/cloud-consent"] = (null, NothingToAgree),
-        ["DELETE api/speech/settings/cloud-consent"] = (null, NothingToAgree),
-    };
-
     // Refused by the route's own session check, which answers without the restriction header.
     private static readonly string[] RefusedWithoutTheHeader =
     [
         "GET api/app-link/sign-in/apps",
         "POST api/app-link/sign-in/fresh/start",
-        "GET api/app-link/sign-in/once/notices",
-        "POST api/app-link/sign-in/once/notices/{id:guid}/seen",
     ];
 
     private string _folder = null!;
@@ -143,7 +134,7 @@ public partial class LibraryRouteRestrictedSessionApiTests
             (await context.Database.ExecuteSqlRawAsync(RestrictSql)).ShouldBeGreaterThan(0);
         }
 
-        await ShouldBeRefusedExceptAsync(factory, client, OpenToBoth.Concat(OpenToRecoveryCodeOnly).ToDictionary(StringComparer.Ordinal));
+        await ShouldBeRefusedExceptAsync(factory, client, OpenToBoth);
     }
 
     [Test]
@@ -238,7 +229,9 @@ public partial class LibraryRouteRestrictedSessionApiTests
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        return (response.StatusCode, response.Headers.Contains(UnrestrictedSessionRequirement.ResponseHeaderName));
+        // The library's own gate and Auditus' rules each name their refusal.
+        return (response.StatusCode, response.Headers.Contains(UnrestrictedSessionRequirement.ResponseHeaderName)
+            || response.Headers.Contains(KcRecoveryRestriction.HeaderName));
     }
 
     private static List<(string Key, string Method, string Template)> LibraryRoutes(AuditusApiFactory factory)

@@ -44,6 +44,7 @@ public partial class OwnDoorGuardTests
     private static readonly Dictionary<string, string> TypesOfTheLibraryWithoutASignIn = new(StringComparer.Ordinal)
     {
         ["AuditusEmergencyLinkCommandLine.cs"] = "using CogiArt.Common.Api.Auth.Maintenance;",
+        ["AuditusSessionRestriction.cs"] = "using CogiArt.Common.Api.Auth;",
         ["AuditusHouseProofGate.cs"] = "using CogiArt.Common.Api.Auth.Sessions;",
         ["KcEndpointKindPolicies.cs"] = "using CogiArt.Common.Api.Auth;",
     };

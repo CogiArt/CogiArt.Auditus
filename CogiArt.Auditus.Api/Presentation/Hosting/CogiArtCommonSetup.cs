@@ -85,6 +85,7 @@ public static class CogiArtCommonSetup
         services.AddScoped<ISharedAiProviderReader, AuditusSharedAiProviderReader>();
         services.AddScoped<IAppLinkEvents, AuditusAppLinkEvents>();
         services.AddScoped<ISignInAppSessions, AuditusSignInAppSessions>();
+        AuditusSessionRestriction.Register(services);
         services.AddScoped<IOwnerSecurityNotices, AuditusSecurityNotices>();
         services.AddScoped<IPairedHouse, PairedHouse>();
         services.AddScoped<SignInHandOverCheck>();
