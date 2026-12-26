@@ -785,7 +785,7 @@ The commit is the head of the library's branch `feat/frame-polish`, not yet on i
 - **A changing read.** `POST api/linked-device-links/{linkId}` replaces the `GET` of the same address.
 - **No migration.**
 
-### Pin b7945704: settings on one level, passkey follow-up (2026-12-26)
+### Pin b7945704f363f4f2b271f5b297a4fb5fef995326: settings on one level, passkey follow-up (2026-12-26)
 
 - **Settings cards** in a shared page stand on one level without a heading for the app; every card shows its title.
 - **Passkey notices.** The two new kinds of security notices have a text in the four languages. The library's passkeys stay off.
