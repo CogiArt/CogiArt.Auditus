@@ -7,6 +7,8 @@ import {
   SETTINGS_NOTIFICATIONS_FRAGMENT,
   SETTINGS_RUN_SECTION_ID,
   SETTINGS_VAULT_SECTION_ID,
+  SETTINGS_AI_FRAGMENT,
+  SETTINGS_SPEECH_FRAGMENT,
 } from '../../../domain/constants/app-paths.constants';
 
 /** The event at the document by which the page around several apps opens (detail.open) or closes all sections. */
@@ -21,4 +23,6 @@ export const SETTINGS_OWN_PAGE_PATHS = {
   notifications: `${PATH}${SETTINGS_NOTIFICATIONS_FRAGMENT}`,
   mcp: `${PATH}${SETTINGS_MCP_SECTION_ID}`,
   vault: `${PATH}${SETTINGS_VAULT_SECTION_ID}`,
+  ai: `${PATH}${SETTINGS_AI_FRAGMENT}`,
+  speech: `${PATH}${SETTINGS_SPEECH_FRAGMENT}`,
 } as const;

@@ -8,7 +8,7 @@
  * and the log when the section opens and is shared by the cards and their dialogs; it ends with the section.
  * @param loaded - Emits once, when the first load of the three lists has ended (answered or failed), so the page can scroll again after the cards have grown
  */
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, OnInit, output } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { AiSettingsPageService } from '../../../application/ai-settings/ai-settings-page.service';
 import { GeneralSettingsCardComponent } from './general-settings-card/general-settings-card.component';
@@ -28,6 +28,8 @@ import { ConnectedAppsComponent } from './connected-apps/connected-apps.componen
 })
 export class AiSettingsComponent implements OnInit {
   protected readonly page = inject(AiSettingsPageService);
+  /** Inside a page of several apps only Auditus' own values are shown; providers and models are that page's. */
+  readonly generalOnly = input(false);
   readonly loaded = output<void>();
 
   constructor() {
@@ -45,8 +47,14 @@ export class AiSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.page.load();
+    this.reload();
+    if (this.generalOnly()) return;
     this.page.loadSyncLog();
     this.page.loadAdministration();
+  }
+
+  protected reload(): void {
+    if (this.generalOnly()) this.page.loadSettings();
+    else this.page.load();
   }
 }

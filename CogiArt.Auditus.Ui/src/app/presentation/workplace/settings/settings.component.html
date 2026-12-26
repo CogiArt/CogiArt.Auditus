@@ -21,7 +21,9 @@
     </div>
     <div kcSectionOwn>
       <div class="settings-body">
-        @if (inHouse()) {
+        @if (framed) {
+          <ng-container [ngTemplateOutlet]="framedSections" />
+        } @else if (inHouse()) {
           <ng-container [ngTemplateOutlet]="assistantSections" />
         }
         <app-settings-section-header
@@ -109,6 +111,40 @@
     </div>
   </kc-app-sections>
 </div>
+
+<!-- Inside the frame the shared page holds providers, models and the speech engine; only what it does not have stands here. -->
+<ng-template #framedSections>
+  <app-settings-section-header
+    titleKey="settings.section.ai-framed"
+    controls="settings-section-ai"
+    [expanded]="isOpen('ai')"
+    (toggled)="toggle('ai')"
+  />
+  <div id="settings-section-ai" [hidden]="!isOpen('ai')" [appOwnPageOnly]="ownPage.ai" (returned)="readAgain()">
+    @for (read of [reads()]; track read) {
+      <app-ai-settings [id]="aiFragment" [generalOnly]="true" (loaded)="onLoaded('ai')" />
+    }
+  </div>
+
+  <app-settings-section-header
+    titleKey="settings.section.speech-framed"
+    controls="settings-section-speech"
+    [expanded]="isOpen('speech')"
+    (toggled)="toggle('speech')"
+  />
+  <div id="settings-section-speech" [hidden]="!isOpen('speech')">
+    @for (read of [reads()]; track read) {
+      <div class="container-profilline" [id]="speechFragment">
+        <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
+        <kc-speech-voice-card
+          class="container-setting-small border-right-card border-bottom-card"
+          [appOwnPageOnly]="ownPage.speech"
+          (returned)="readAgain()"
+        />
+      </div>
+    }
+  </div>
+</ng-template>
 
 <ng-template #assistantSections>
   <app-settings-section-header

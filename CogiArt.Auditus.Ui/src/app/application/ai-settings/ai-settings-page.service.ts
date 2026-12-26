@@ -156,6 +156,10 @@ export class AiSettingsPageService {
     this.settingsValue.load();
   }
 
+  loadSettings(): void {
+    this.settingsValue.load();
+  }
+
   loadSyncLog(): void {
     this.syncLogList.load();
   }

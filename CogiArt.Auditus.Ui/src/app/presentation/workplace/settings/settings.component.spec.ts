@@ -705,20 +705,37 @@ describe('SettingsComponent', () => {
 describe('SettingsComponent inside a page of several apps', () => {
   const outside = { ownAddress: 'https://auditus.example.org', report: () => undefined, onAction: () => () => undefined, othersUnsaved: () => false, toast: () => undefined, confirm: () => Promise.resolve() };
 
-  const render = async (): Promise<{ host: HTMLElement; redraw: () => Promise<void> }> => {
+  const render = async (inHouse = false): Promise<{ host: HTMLElement; redraw: () => Promise<void> }> => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), englishTranslation(), { provide: KC_FRAME_OUTSIDE, useValue: outside }],
     });
     useEnglish();
+    if (inHouse) TestBed.inject(KcHouseNavService).shared.set(true);
     const fixture = TestBed.createComponent(SettingsComponent);
     await settle(fixture);
     return { host: fixture.nativeElement as HTMLElement, redraw: () => settle(fixture) };
   };
 
-  it('leaves title, AI and speech to that page and keeps the own sections with their cards', async () => {
+  it.each([false, true])('shows of AI and speech only what that page does not have (inside a house: %s)', async (inHouse) => {
+    const { host } = await render(inHouse);
+    const requests = TestBed.inject(HttpTestingController).match(() => true);
+    const groups = Array.from(host.querySelectorAll('app-settings-section-header h3 button')).map((button) => textOf(button));
+
+    expect(groups).toEqual(['Analysis', 'Microphone test and voice', 'Accounts', 'Pass', 'Notifications', 'External AI tools (MCP)', 'Channel vault']);
+    expect(host.querySelectorAll('app-ai-settings app-general-settings-card').length).toBe(1);
+    expect(host.querySelectorAll('kc-speech-microphone-test-card').length).toBe(1);
+    expect(host.querySelectorAll('kc-speech-voice-card').length).toBe(1);
+    expect(
+      host.querySelector('#settings-headline, app-providers-card, app-models-card, app-connected-apps, app-sync-log-card, kc-speech-settings-card, kc-speech-glossary-card'),
+    ).toBeNull();
+    expect(requests.map((request) => request.request.url).filter((url) => url.startsWith('/api/llm'))).toEqual([]);
+    expect(requests.map((request) => request.request.url)).toContain('/api/settings');
+  });
+
+  it('keeps title to that page and keeps the own sections with their cards', async () => {
     const { host } = await render();
 
-    expect(host.querySelector('#settings-headline, app-ai-settings, kc-speech-settings-card')).toBeNull();
+    expect(host.querySelector('#settings-headline')).toBeNull();
     for (const card of ['app-accounts-card', 'app-polling-settings-card', 'app-owner-notification-settings-card', 'app-mcp-settings-card', 'app-vault-settings-card']) {
       expect(host.querySelector(card), card).not.toBeNull();
     }

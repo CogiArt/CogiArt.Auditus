@@ -115,8 +115,6 @@ export class SettingsComponent implements OnInit {
   protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   protected readonly ownPage = SETTINGS_OWN_PAGE_PATHS;
   protected readonly reads = signal(0);
-  /** The AI section reports its data too, unless the page around several apps shows it instead. */
-  private readonly loadingSections = this.framed ? LOADING_SECTION_COUNT - 1 : LOADING_SECTION_COUNT;
   /** Inside a house the frame shows only Auditus' own part, so what stands under "General" without one moves into it. */
   protected readonly inHouse = inject(KcHouseNavService).shared;
   protected readonly accountsFragment = SETTINGS_ACCOUNTS_FRAGMENT;
@@ -181,7 +179,7 @@ export class SettingsComponent implements OnInit {
 
   protected onLoaded(section: SettingsSection): void {
     this.answered.add(section);
-    if (this.scrollAgainWhenAnswered && this.answered.size === this.loadingSections) {
+    if (this.scrollAgainWhenAnswered && this.answered.size === LOADING_SECTION_COUNT) {
       this.scrollAgainWhenAnswered = false;
       this.scrollToTarget();
     }
@@ -200,7 +198,7 @@ export class SettingsComponent implements OnInit {
   private reveal(section: SettingsSection, fragment: string): void {
     this.open.update((state) => ({ ...state, [section]: true }));
     this.scrollTarget = fragment;
-    this.scrollAgainWhenAnswered = this.answered.size < this.loadingSections;
+    this.scrollAgainWhenAnswered = this.answered.size < LOADING_SECTION_COUNT;
     this.scrollToTarget();
     this.keepInPlace();
   }
