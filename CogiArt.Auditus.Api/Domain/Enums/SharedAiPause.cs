@@ -3,7 +3,8 @@
 namespace CogiArt.Auditus.Api.Domain.Enums;
 
 /// <summary>Why the chosen model of the other app is not used. Stored as its number: never reorder or renumber.
-/// <see cref="Locked"/> is never stored; it follows from the IT lock while that is on.</summary>
+/// <see cref="Locked"/> and <see cref="Unconfirmed"/> are never stored: the first follows from the
+/// IT lock while that is on, the second while the last successful check is too long ago.</summary>
 public enum SharedAiPause : short
 {
     None = 0,
@@ -13,4 +14,5 @@ public enum SharedAiPause : short
     ProviderGone = 4,
     Changed = 5,
     Locked = 6,
+    Unconfirmed = 7,
 }

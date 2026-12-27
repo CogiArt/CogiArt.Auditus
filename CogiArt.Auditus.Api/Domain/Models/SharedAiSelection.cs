@@ -47,6 +47,9 @@ public class SharedAiSelection
 
     public DateTime ChangedUtc { get; set; }
 
-    /// <summary>Raised with every write, so a check that runs beside an owner's decision writes nothing.</summary>
-    public int Version { get; set; }
+    /// <summary>When the other app last confirmed the choice as it is.</summary>
+    public DateTime ConfirmedUtc { get; set; }
+
+    /// <summary>A new random value with every write, so a check that runs beside an owner's decision writes nothing.</summary>
+    public Guid Stamp { get; set; }
 }

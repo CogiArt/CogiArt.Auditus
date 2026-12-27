@@ -17,7 +17,7 @@ public sealed class ViewSharedAiOfferQueryHandler(IHouseAiReader house) : IReque
         var read = await house.ReadAsync(cancellationToken);
         var providers = read.Providers.Select(provider => new SharedAiOfferProvider(
             provider.ProviderId, provider.ProviderName, provider.BaseUrl,
-            LlmProviderEndpointRule.IsAllowed(provider.BaseUrl, provider.RequiresApiKey, !string.IsNullOrEmpty(provider.ApiKey)),
+            ProviderBaseUrlRule.Normalize(provider.BaseUrl, provider.RequiresApiKey, !string.IsNullOrEmpty(provider.ApiKey)) is not null,
             provider.Models.Select(model => new SharedAiOfferModel(model.ModelId, model.ModelName, model.ApiModelId)).ToList()));
         return new SharedAiOffer(read.Outcome, providers.ToList(), read.OnlyAtSource);
     }

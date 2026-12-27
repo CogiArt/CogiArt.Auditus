@@ -230,7 +230,7 @@ public sealed class ChannelSetupCommandHandlerTests
     }
 
     private ClaimChannelSetupAutoOpenCommandHandler ClaimHandler() => new(_guides, _sources, _llmSettings, _overview, _clock,
-        Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>());
+        NoSharedAi.State());
 
     private ChooseChannelsCommandHandler ChooseHandler() => new(_guides, _availability, _clock);
 

@@ -40,7 +40,7 @@ public sealed class UseSharedAiCommandHandler(
         }
 
         var key = provider.RequiresApiKey ? provider.ApiKey : null;
-        if (!LlmProviderEndpointRule.IsAllowed(provider.BaseUrl, provider.RequiresApiKey, key is not null))
+        if (ProviderBaseUrlRule.Normalize(provider.BaseUrl, provider.RequiresApiKey, key is not null) is null)
         {
             return UseSharedAiResult.AddressNotAllowed;
         }
@@ -59,6 +59,7 @@ public sealed class UseSharedAiCommandHandler(
                 ModelName = model.ModelName,
                 ApiModelId = model.ApiModelId,
                 ChangedUtc = clock.GetUtcNow().UtcDateTime,
+                ConfirmedUtc = clock.GetUtcNow().UtcDateTime,
             },
             cancellationToken);
         await events.RecordAsync(

@@ -1,12 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Application.Interfaces;
-using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Services;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Services.Assistant.Providers.Generic;
-using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 
@@ -15,24 +14,30 @@ namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 /// While it is paused, locked out by the IT or its link is gone, there is no model: the own providers are never used in its place.
 /// </summary>
 /// <param name="own">Builds the own default model</param>
-/// <param name="selections">The stored choice</param>
-/// <param name="house">The link the choice belongs to</param>
+/// <param name="state">The choice and why it is not used now</param>
+/// <param name="check">Checks a choice whose last successful check is some minutes old</param>
 /// <param name="httpClientFactory">Supplies the HTTP client the provider talks through</param>
-/// <param name="administration">The IT lock</param>
+/// <param name="clock">Ages the last check</param>
+/// <param name="logger">Logs a failed check</param>
 public sealed class ChosenAiProviderFactory(
-    LlmProviderFactory own, ISharedAiSelectionRepository selections, IHouseAiReader house, IHttpClientFactory httpClientFactory,
-    IOptions<AdministrationOptions> administration) : ILlmProviderFactory
+    LlmProviderFactory own, SharedAiState state, SharedAiCheck check, IHttpClientFactory httpClientFactory, TimeProvider clock,
+    ILogger<ChosenAiProviderFactory> logger) : ILlmProviderFactory
 {
     public async Task<ConfiguredLlm?> ResolveDefaultAsync(CancellationToken cancellationToken)
     {
-        var choice = await selections.FindAsync(cancellationToken);
-        if (choice is null)
+        var read = await state.ReadAsync(cancellationToken);
+        if (read is null)
         {
             return await own.ResolveDefaultAsync(cancellationToken);
         }
 
-        if (choice.Pause != SharedAiPause.None || administration.Value.ProviderSettingsLocked
-            || await house.PairedLinkIdAsync(cancellationToken) != choice.LinkId)
+        if (IsDue(read.Value.Choice))
+        {
+            await CheckAsync(cancellationToken);
+            read = await state.ReadAsync(cancellationToken);
+        }
+
+        if (read is not var (choice, pause) || pause != SharedAiPause.None)
         {
             return null;
         }
@@ -57,4 +62,21 @@ public sealed class ChosenAiProviderFactory(
             ? null
             : new ConfiguredLlm(provider, choice.ApiModelId, provider is GenericOpenAICompatibleProvider ? stored.BaseUrl : null);
     }
+
+    private bool IsDue(SharedAiSelection choice) =>
+        choice.Pause == SharedAiPause.None
+        && clock.GetUtcNow().UtcDateTime - choice.ConfirmedUtc > TimeSpan.FromMinutes(SharedAiLimits.RecheckAfterMinutes);
+
+    private async Task CheckAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await check.RunAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("The check of the shared AI access failed ({ExceptionType})", exception.GetType().Name);
+        }
+    }
 }
+

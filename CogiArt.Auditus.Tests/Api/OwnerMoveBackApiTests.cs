@@ -83,6 +83,21 @@ public class OwnerMoveBackApiTests
         await File.WriteAllTextAsync(_codeFile, OldCode);
         await using (var context = TestDatabase.CreateContext())
         {
+            context.Add(new SharedAiSelection
+            {
+                Id = SingleRowIds.SharedAiSelection,
+                LinkId = Guid.NewGuid(),
+                ProviderId = "shared-test",
+                ProviderName = "Shared Test",
+                BaseUrl = "https://provider.example.test/v1",
+                RequiresApiKey = true,
+                ProtectedApiKey = "protected",
+                ModelId = "m",
+                ModelName = "M",
+                ApiModelId = "m-1",
+                ChangedUtc = Now,
+            });
+            await context.SaveChangesAsync();
             (await new OwnerMove(context).TakeBackAsync(
                 MoveMarker.Absent, () => SetupCodeFile.TryDelete(_codeFile), Now, CancellationToken.None)).ShouldBe(OwnerMoveBack.Done);
         }
@@ -99,6 +114,8 @@ public class OwnerMoveBackApiTests
         await using (var check = TestDatabase.CreateContext())
         {
             check.OwnerAccounts.ShouldBeEmpty();
+            var choice = await check.Set<SharedAiSelection>().SingleAsync();
+            (choice.Pause, choice.ProtectedApiKey).ShouldBe((SharedAiPause.NotPaired, null));
         }
 
         var code = (await File.ReadAllTextAsync(_codeFile)).Trim();

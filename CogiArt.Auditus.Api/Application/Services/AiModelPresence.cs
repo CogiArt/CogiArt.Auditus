@@ -12,11 +12,11 @@ namespace CogiArt.Auditus.Api.Application.Services;
 public static class AiModelPresence
 {
     /// <param name="settings">The own providers and models</param>
-    /// <param name="selections">The choice of the other app's model</param>
+    /// <param name="shared">The choice of the other app's model</param>
     /// <param name="cancellationToken">Cancels the reads</param>
     public static async Task<bool> HasModelAsync(
-        ILlmSettingsRepository settings, ISharedAiSelectionRepository selections, CancellationToken cancellationToken) =>
-        await selections.FindAsync(cancellationToken) is { } choice
-            ? choice.Pause == SharedAiPause.None
+        ILlmSettingsRepository settings, SharedAiState shared, CancellationToken cancellationToken) =>
+        await shared.ReadAsync(cancellationToken) is var (_, pause)
+            ? pause == SharedAiPause.None
             : await settings.FindDefaultModelAsync(cancellationToken) is not null;
 }

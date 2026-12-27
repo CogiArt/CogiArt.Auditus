@@ -1722,6 +1722,10 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("changed_utc");
 
+                    b.Property<DateTime>("ConfirmedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_utc");
+
                     b.Property<Guid>("LinkId")
                         .HasColumnType("uuid")
                         .HasColumnName("link_id");
@@ -1763,16 +1767,16 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("requires_api_key");
 
-                    b.Property<int>("Version")
-                        .HasColumnType("integer")
-                        .HasColumnName("version");
+                                        b.Property<Guid>("Stamp")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stamp");
 
                     b.HasKey("Id")
                         .HasName("pk_shared_ai_selection");
 
                     b.ToTable("shared_ai_selection", null, t =>
                         {
-                            t.HasCheckConstraint("ck_shared_ai_selection_pause", "pause IN (0, 1, 2, 3, 4, 5, 6)");
+                            t.HasCheckConstraint("ck_shared_ai_selection_pause", "pause IN (0, 1, 2, 3, 4, 5, 6, 7)");
 
                             t.HasCheckConstraint("ck_shared_ai_selection_single_row", "id = 1");
                         });

@@ -28,6 +28,7 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <param name="clock">The installation's day</param>
 /// <param name="auditusSettings">The daily token budget</param>
 /// <param name="breaker">Process-wide tally of unstored usage and the usage gate</param>
+/// <param name="selections">While a model of the other app is chosen, no own provider is searched with</param>
 /// <param name="logger">Receives counts and failure kinds</param>
 public sealed class ProviderWebSearch(
     ILlmSettingsRepository settings,
@@ -36,6 +37,7 @@ public sealed class ProviderWebSearch(
     IAuditusClock clock,
     IAuditusSettingsProvider auditusSettings,
     UsageRecordingBreaker breaker,
+    ISharedAiSelectionRepository selections,
     ILogger<ProviderWebSearch> logger)
 {
     private const string ReasonSeparator = ", ";
@@ -43,6 +45,11 @@ public sealed class ProviderWebSearch(
 
     public async Task<WebSearchRun> RunAsync(CancellationToken cancellationToken)
     {
+        if (await selections.FindAsync(cancellationToken) is not null)
+        {
+            return Finish(WebSearchAvailability.NotConfigured, [], 0);
+        }
+
         var model = await settings.FindDefaultModelAsync(cancellationToken);
         var provider = model is null ? null : await settings.FindProviderAsync(model.ProviderId, cancellationToken);
         if (model is null

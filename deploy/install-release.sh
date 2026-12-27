@@ -23,6 +23,8 @@
 # other release would take them for ordinary ones. When that fails nothing is switched and auditus-api stays stopped.
 # A release that limits a token issued for another app and a connection paired by root on this server says so with a line "app-access" in
 # RELEASE. While such a token or connection is valid, no switch goes to a release without that line, also not back after a failed check.
+# A release that knows an AI model taken over from another app says so with a line "shared-ai" in RELEASE. While such a choice is stored,
+# no switch goes to a release without that line, which would answer with the own providers instead.
 # When the running release lists owner-handover there, it is asked first whether the
 # sign-in is being moved to another app (auditus-owner --move-state): while it is, nothing is installed or rolled back; without a clear
 # answer only a release that lists owner-handover too is switched to. After the move a release without owner-handover may still be switched
@@ -47,6 +49,7 @@ readonly sign_in_marker="/etc/auditus/sign-in-at-house"
 readonly sign_in_word="owner-mark"
 readonly derived_sessions_line="derived-sessions"
 readonly app_access_line="app-access"
+readonly shared_ai_line="shared-ai"
 readonly move_word="owner-handover"
 readonly move_command="/usr/local/sbin/auditus-owner"
 readonly run_command="/usr/local/lib/auditus/run-command.sh"
@@ -238,6 +241,40 @@ refuse_while_app_access() {
   fi
 }
 
+# Prints the number of stored choices of another app's model. A database without the table has none.
+shared_ai_sql() {
+  cat <<'SQL'
+DO $$
+DECLARE
+  choices bigint := 0;
+BEGIN
+  IF to_regclass('public.shared_ai_selection') IS NOT NULL THEN
+    SELECT count(*) INTO choices FROM public.shared_ai_selection;
+  END IF;
+  PERFORM set_config('auditus.shared_ai', choices::text, false);
+END
+$$;
+SELECT current_setting('auditus.shared_ai');
+SQL
+}
+
+# refuse_while_shared_ai <release folder> <what happened>: ends the script while a choice is stored that this release does not know
+refuse_while_shared_ai() {
+  local count
+  ! grep -q "^$shared_ai_line " "$1/RELEASE" 2>/dev/null || return 0
+  [[ -e "$current" || -L "$current" ]] || return 0
+  if ! count="$(cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' \
+      psql -X -v ON_ERROR_STOP=1 -tAq -d auditus -c "$(shared_ai_sql)")" || [[ ! "$count" =~ ^[0-9]+$ ]]; then
+    echo "The database did not say whether a model of another app is chosen, which $(basename "$1") does not know; $2" >&2
+    exit 1
+  fi
+  if [[ "$count" != 0 ]]; then
+    echo "A model of another app is chosen and $(basename "$1") does not know that; it would use the own providers instead; $2" >&2
+    echo "First go back to the own providers in Auditus (AI settings), then run auditus-install-release again." >&2
+    exit 1
+  fi
+}
+
 # Called before the link changes: a failure leaves the release in place that knows these sessions, and the next call tries again.
 end_derived_sessions_before() {
   local left
@@ -268,6 +305,7 @@ if [[ "${1:-}" == "--rollback" ]]; then
   knows_sign_in_marker "$target" || refuse_unmarked "$target"
   allowed_without_answer "$target"
   refuse_while_app_access "$target" "nothing was switched, the running version stays."
+  refuse_while_shared_ai "$target" "nothing was switched, the running version stays."
   end_derived_sessions_before "$target"
   warn_without_way_back "$target"
   switch_to "$target"
@@ -297,6 +335,7 @@ chmod -R go-w "$target"
 knows_sign_in_marker "$target" || refuse_unmarked "$target"
 allowed_without_answer "$target"
 refuse_while_app_access "$target" "nothing was switched, the running version stays."
+refuse_while_shared_ai "$target" "nothing was switched, the running version stays."
 helper_sha="$(awk '/^auditus-wa-sha256 /{print $2}' "$target/RELEASE")"
 [[ "$(sha256sum "$target/helpers/auditus-wa" | cut -d' ' -f1)" == "$helper_sha" ]] || { echo "Helper hash differs from RELEASE." >&2; exit 1; }
 sm_sha="$(awk '/^auditus-sm-sha256 /{print $2}' "$target/RELEASE")"
@@ -344,6 +383,7 @@ if ! healthy; then
   # script, which first requires an installed release that carries owner-mark.
   if [[ -n "$previous" && -d "$previous" ]]; then
     refuse_while_app_access "$previous" "it is not switched back to, $name stays installed."
+    refuse_while_shared_ai "$previous" "it is not switched back to, $name stays installed."
     end_derived_sessions_before "$previous"
     warn_without_way_back "$previous"
     switch_to "$previous"

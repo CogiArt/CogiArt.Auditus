@@ -954,7 +954,7 @@ public class StartGreetingServiceTests
         new StartGreetingFirstStepReader(
             _llmSettings, _sources, _channelSetup,
             new SetupPlaybookRunReader(_playbookRuns, PlaybookCatalogue, Options.Create(new MicrosoftSignInOptions())),
-            Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>()),
+            NoSharedAi.State()),
         _claim,
         _ledger,
         _settings,

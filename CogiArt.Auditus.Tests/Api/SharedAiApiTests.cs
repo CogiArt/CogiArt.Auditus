@@ -10,6 +10,7 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink.Linked;
+using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Core;
 using Microsoft.AspNetCore.Hosting;
@@ -34,7 +35,7 @@ public class SharedAiApiTests
     private const string ProviderId = "shared-test";
     private const string ModelId = "shared-test-model";
     private const string ApiModelId = "shared-test-api-model";
-    private const string Address = "https://provider.example.test/v1";
+    private const string Address = "https://provider.example.test/v1/";
     private const string Key = "sk-shared-test-marker-7719";
 
     private AuditusApiFactory _factory = null!;
@@ -109,7 +110,7 @@ public class SharedAiApiTests
     }
 
     [TestCase("""{"providerId":"shared-test","address":"https://other.example.test/v1","modelId":"shared-test-model","apiModelId":"shared-test-api-model"}""")]
-    [TestCase("""{"providerId":"shared-test","address":"https://provider.example.test/v1","modelId":"shared-test-model","apiModelId":"another"}""")]
+    [TestCase("""{"providerId":"shared-test","address":"https://provider.example.test/v1/","modelId":"shared-test-model","apiModelId":"another"}""")]
     public async Task Something_else_than_what_was_confirmed_is_not_taken_over(string body)
     {
         await ShareProviderAndPairAsync();
@@ -257,6 +258,130 @@ public class SharedAiApiTests
 
         var choice = (await ChoiceAsync()).ShouldNotBeNull();
         (choice.Pause, choice.ProtectedApiKey).ShouldBe((SharedAiPause.NotPaired, null));
+    }
+
+    [Test]
+    public async Task A_revocation_known_to_the_sign_in_stops_the_model_without_a_pass()
+    {
+        await ShareProviderAndPairAsync();
+        await OwnDefaultModelAsync();
+        await UseAsync();
+        var linkId = (await ChoiceAsync())!.LinkId;
+        await using (var context = TestDatabase.CreateContext())
+        {
+            var mark = await context.Set<SignInLinkMark>().FindAsync(SignInLinkMark.SingleId)
+                ?? context.Add(new SignInLinkMark { Id = SignInLinkMark.SingleId }).Entity;
+            mark.RevokedLinkId = linkId;
+            await context.SaveChangesAsync();
+        }
+
+        (await ResolvedModelAsync()).ShouldBeNull();
+        (await _client.GetStringAsync(StatusPath)).ShouldContain("\"paired\":false");
+    }
+
+    [Test]
+    public async Task A_check_older_than_five_minutes_is_made_again_before_the_model_is_used()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        var linkId = (await ChoiceAsync())!.LinkId;
+        (await _client.DeleteAsync($"/api/app-link/clients/{linkId}")).IsSuccessStatusCode.ShouldBeTrue();
+        await ConfirmedAgoAsync("6 minutes");
+
+        (await ResolvedModelAsync()).ShouldBeNull();
+
+        (await ChoiceAsync())!.Pause.ShouldBe(SharedAiPause.Revoked);
+    }
+
+    [Test]
+    public async Task An_outage_within_48_hours_changes_nothing()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        await RestartAsync(reachable: false);
+        await ConfirmedAgoAsync("47 hours");
+
+        (await ResolvedModelAsync()).ShouldBe(ApiModelId);
+    }
+
+    [Test]
+    public async Task A_longer_outage_pauses_the_choice_keeps_it_and_lifts_the_pause_by_itself()
+    {
+        await ShareProviderAndPairAsync();
+        await OwnDefaultModelAsync();
+        await UseAsync();
+        await RestartAsync(reachable: false);
+        await ConfirmedAgoAsync("49 hours");
+
+        (await ResolvedModelAsync()).ShouldBeNull();
+        (await _client.GetStringAsync(StatusPath)).ShouldContain("\"pause\":\"Unconfirmed\"");
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var conditions = await scope.ServiceProvider.GetRequiredService<OwnerNotificationDetector>().DetectAsync(CancellationToken.None);
+            conditions.ShouldContain(condition => condition.Kind == OwnerNotificationKind.SharedAiPaused);
+        }
+
+        await RestartAsync(reachable: true);
+        await CheckAsync();
+
+        (await ResolvedModelAsync()).ShouldBe(ApiModelId);
+        (await _client.GetStringAsync(StatusPath)).ShouldContain("\"pause\":\"None\"");
+    }
+
+    [Test]
+    public async Task A_check_that_read_before_the_owner_chose_again_writes_nothing()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        var read = (await ChoiceAsync())!;
+        (await _client.DeleteAsync(ChoicePath)).IsSuccessStatusCode.ShouldBeTrue();
+        await UseAsync();
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        read.Pause = SharedAiPause.Changed;
+        (await scope.ServiceProvider.GetRequiredService<ISharedAiSelectionRepository>().TryUpdateAsync(read, CancellationToken.None))
+            .ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task Names_of_the_other_app_are_cleaned_and_a_trailing_slash_is_dropped_before_the_offer()
+    {
+        await ShareProviderAndPairAsync();
+        await ExecuteAsync(
+            $"UPDATE llm_provider_setting SET provider_name = E'Shared\\u202E\\nTest', base_url = '{Address.TrimEnd('/')}' WHERE provider_id = '{ProviderId}'");
+
+        var offer = await (await _client.PostAsync(OfferPath, null)).Content.ReadAsStringAsync();
+
+        offer.ShouldContain("\"providerName\":\"Shared Test\"");
+        offer.ShouldContain($"\"address\":\"{Address}\"");
+        (await UseAsync()).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ChoiceAsync())!.BaseUrl.ShouldBe(Address);
+    }
+
+    [TestCase("?key=1")]
+    [TestCase("#part")]
+    public async Task An_address_with_a_query_or_fragment_is_not_usable(string tail)
+    {
+        await ShareProviderAndPairAsync();
+        await ExecuteAsync($"UPDATE llm_provider_setting SET base_url = '{Address}{tail}' WHERE provider_id = '{ProviderId}'");
+
+        var offer = await (await _client.PostAsync(OfferPath, null)).Content.ReadAsStringAsync();
+        var response = await _client.PutAsJsonAsync(
+            ChoicePath, new { providerId = ProviderId, address = Address + tail, modelId = ModelId, apiModelId = ApiModelId });
+
+        offer.ShouldContain("\"usable\":false");
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private static Task ConfirmedAgoAsync(string interval) =>
+        ExecuteAsync($"UPDATE shared_ai_selection SET confirmed_utc = now() - interval '{interval}'");
+
+    private async Task RestartAsync(bool reachable)
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        _reachable = reachable;
+        await StartAsync();
     }
 
     private async Task StartAsync(Dictionary<string, string?>? more = null)

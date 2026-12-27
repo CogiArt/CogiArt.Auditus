@@ -9,7 +9,8 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <summary>
 /// Compares the choice with what the other app offers now. A new key of the same provider is taken over. Anything that would change
 /// where the content goes, or ends the link, pauses the choice and deletes the key; only the owner starts it again. An other app that
-/// cannot be reached changes nothing.
+/// cannot be reached changes nothing; only a successful check is dated, and one
+/// that is too long ago pauses the choice by <see cref="Domain.Services.SharedAiPauseRules"/> until the next successful one.
 /// </summary>
 /// <param name="selections">The stored choice</param>
 /// <param name="house">Reads the other app</param>
@@ -70,17 +71,15 @@ public sealed class SharedAiCheck(
         }
 
         var keyChanged = provider.RequiresApiKey && !Holds(choice.ProtectedApiKey, provider.ApiKey!);
-        if (!keyChanged && provider.ProviderName == choice.ProviderName && model.ModelName == choice.ModelName
-            && provider.ApiVersion == choice.ApiVersion)
-        {
-            return;
-        }
-
+        var changed = keyChanged || provider.ProviderName != choice.ProviderName || model.ModelName != choice.ModelName
+            || provider.ApiVersion != choice.ApiVersion;
+        var now = clock.GetUtcNow().UtcDateTime;
         choice.ProtectedApiKey = keyChanged ? protector.Protect(provider.ApiKey!) : choice.ProtectedApiKey;
         choice.ProviderName = provider.ProviderName;
         choice.ModelName = model.ModelName;
         choice.ApiVersion = provider.ApiVersion;
-        choice.ChangedUtc = clock.GetUtcNow().UtcDateTime;
+        choice.ChangedUtc = changed ? now : choice.ChangedUtc;
+        choice.ConfirmedUtc = now;
         await selections.TryUpdateAsync(choice, cancellationToken);
     }
 

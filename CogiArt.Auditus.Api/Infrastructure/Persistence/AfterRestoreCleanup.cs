@@ -82,12 +82,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
         await context.Set<AppLinkSource>().ExecuteUpdateAsync(
             setters => setters.SetProperty(source => source.SameServerLinkId, (Guid?)null), cancellationToken);
-        await context.Set<SharedAiSelection>().ExecuteUpdateAsync(
-            setters => setters
-                .SetProperty(choice => choice.ProtectedApiKey, (string?)null)
-                .SetProperty(choice => choice.Pause, SharedAiPause.NotPaired)
-                .SetProperty(choice => choice.Version, choice => choice.Version + 1),
-            cancellationToken);
+        await context.PauseSharedAiAsync(cancellationToken);
         var pairingCodes = await context.VoidWaitingPairingCodeAsync(nowUtc, cancellationToken);
         var codes = await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         var apps = await context.Set<AppLinkClient>()

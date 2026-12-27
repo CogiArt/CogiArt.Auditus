@@ -17,7 +17,7 @@ namespace CogiArt.Auditus.Api.Application.ChannelSetup;
 /// <param name="sources">The account statistics per kind</param>
 /// <param name="availability">Whether each kind can be connected here</param>
 /// <param name="llmSettings">Whether a default model exists</param>
-/// <param name="selections">The chosen model of the other app, which counts in its place</param>
+/// <param name="shared">The chosen model of the other app, which counts in its place</param>
 /// <param name="playbookRuns">Whether the run of a setup playbook still awaits the check of a mailbox, which keeps its kind open</param>
 public sealed class ChannelSetupOverviewReader(
     IChannelSetupRepository guides,
@@ -25,14 +25,14 @@ public sealed class ChannelSetupOverviewReader(
     IChannelAvailabilityReader availability,
     ILlmSettingsRepository llmSettings,
     SetupPlaybookRunReader playbookRuns,
-    ISharedAiSelectionRepository selections) : IChannelSetupOverviewReader
+    SharedAiState shared) : IChannelSetupOverviewReader
 {
     public async Task<ChannelSetupOverview> ReadAsync(CancellationToken cancellationToken)
     {
         var guide = await guides.FindAsync(cancellationToken);
         var stats = await sources.ListKindStatsAsync(cancellationToken);
         var answers = await availability.ReadAsync(cancellationToken);
-        var aiReady = await AiModelPresence.HasModelAsync(llmSettings, selections, cancellationToken);
+        var aiReady = await AiModelPresence.HasModelAsync(llmSettings, shared, cancellationToken);
         var awaitingCheck = playbookRuns.KindAwaitingCheck();
         var channels = ChannelCatalogue.Entries.Select(entry =>
         {

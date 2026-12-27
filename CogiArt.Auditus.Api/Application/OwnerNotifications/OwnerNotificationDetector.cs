@@ -3,8 +3,6 @@
 using System.Globalization;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
-using CogiArt.Auditus.Api.Application.Options;
-using Microsoft.Extensions.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -41,8 +39,7 @@ public sealed class OwnerNotificationDetector(
     IAuditusSettingsProvider settings,
     UsageRecordingBreaker breaker,
     IPipelineStatusStore status,
-    ISharedAiSelectionRepository selections,
-    IOptions<AdministrationOptions> administration)
+    SharedAiState shared)
 {
     private static readonly TimeSpan FetchFailureFloor = TimeSpan.FromHours(OwnerNotificationRules.FetchFailureHours);
     private static readonly TimeSpan FetchEvidenceFloor = TimeSpan.FromMinutes(OwnerNotificationRules.FetchEvidenceMaxAgeMinutes);
@@ -63,9 +60,9 @@ public sealed class OwnerNotificationDetector(
             conditions.Add(pass);
         }
 
-        if (await SharedAiAsync(cancellationToken) is { } shared)
+        if (await SharedAiAsync(cancellationToken) is { } paused)
         {
-            conditions.Add(shared);
+            conditions.Add(paused);
         }
 
         return conditions;
@@ -73,14 +70,11 @@ public sealed class OwnerNotificationDetector(
 
     private async Task<OwnerNotificationCondition?> SharedAiAsync(CancellationToken cancellationToken)
     {
-        if (await selections.FindAsync(cancellationToken) is not { } choice)
+        if (await shared.ReadAsync(cancellationToken) is not var (_, pause))
         {
             return null;
         }
 
-        var pause = choice.Pause != SharedAiPause.None ? choice.Pause
-            : administration.Value.ProviderSettingsLocked ? SharedAiPause.Locked
-            : SharedAiPause.None;
         return pause == SharedAiPause.None
             ? null
             : new OwnerNotificationCondition(

@@ -32,12 +32,13 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                     api_model_id = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     pause = table.Column<short>(type: "smallint", nullable: false),
                     changed_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    version = table.Column<int>(type: "integer", nullable: false)
+                    confirmed_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    stamp = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_shared_ai_selection", x => x.id);
-                    table.CheckConstraint("ck_shared_ai_selection_pause", "pause IN (0, 1, 2, 3, 4, 5, 6)");
+                    table.CheckConstraint("ck_shared_ai_selection_pause", "pause IN (0, 1, 2, 3, 4, 5, 6, 7)");
                     table.CheckConstraint("ck_shared_ai_selection_single_row", "id = 1");
                 });
 
