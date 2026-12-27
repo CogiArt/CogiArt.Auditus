@@ -7,6 +7,8 @@
   flex-direction: column;
   max-height: min(60vh, 520px, calc(var(--assistant-overlay-space, 100vh) - var(--assistantOverlayGap, var(--spaceMd))));
   box-shadow: var(--shadowFloating);
+  --assistantOwnBubbleBackground: var(--kcRoleFillListen);
+  --assistantOwnBubbleText: var(--kcRoleFillText);
 }
 
 :host(.transcript-fill) .transcript {
@@ -90,18 +92,15 @@ $hint-size: 28px;
 
 .line-bubble {
   max-width: 100%;
-  padding: var(--spaceMd) var(--spaceLg);
+  padding: var(--spaceSm) var(--spaceMd);
   border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radius2xl);
-  border-start-start-radius: var(--radiusMd);
-  background-color: var(--backgroundColorCard);
+  border-radius: var(--radiusLg);
+  background-color: var(--backgroundColorSubCards);
   color: var(--standartTextColor);
 }
 
 .line-user .line-bubble {
-  border-color: var(--assistantOwnBubbleBackground);
-  border-radius: var(--radius2xl);
-  border-start-end-radius: var(--radiusMd);
+  border: 0;
   background-color: var(--assistantOwnBubbleBackground);
   color: var(--assistantOwnBubbleText);
 }

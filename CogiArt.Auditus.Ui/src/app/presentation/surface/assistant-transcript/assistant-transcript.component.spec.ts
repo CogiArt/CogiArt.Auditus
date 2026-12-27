@@ -23,6 +23,7 @@ import { speechTesting } from '../../../testing/speech.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantTranscriptComponent } from './assistant-transcript.component';
+import { cascadedValue } from '../../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/testing/cascade.testing';
 
 const HISTORY_URL = '/api/assistant/history';
 const LINE_UTC = '2026-12-09T08:30:00Z';
@@ -478,6 +479,26 @@ describe('AssistantTranscriptComponent', () => {
 
       expect(roles.map((role) => textOf(role))).toEqual(['You', 'Assistant', 'Assistant']);
       expect(roles.every((role) => role.classList.contains('visually-hidden'))).toBe(true);
+    });
+
+    it('draws the bubbles like the chat of the other apps: one radius, the narrow padding, the own one in the listen colour without an edge', () => {
+      const declared = (element: Element, property: string): string =>
+        Array.from(document.styleSheets)
+          .map((sheet) => cascadedValue(element, sheet as CSSStyleSheet, property))
+          .filter((value) => value !== '')
+          .at(-1) ?? '';
+      const own = lineAt(0).querySelector('.line-bubble')!;
+      const answer = lineAt(1).querySelector('.line-bubble')!;
+
+      for (const bubble of [own, answer]) {
+        expect(declared(bubble, 'border-radius')).toBe('var(--radiusLg)');
+        expect(declared(bubble, 'padding')).toBe('var(--spaceSm) var(--spaceMd)');
+      }
+      expect(declared(answer, 'background-color')).toBe('var(--backgroundColorSubCards)');
+      expect(declared(own, 'border')).toBe('0px');
+      const transcript = host.querySelector('.transcript')!;
+      expect(declared(transcript, '--assistantOwnBubbleBackground')).toBe('var(--kcRoleFillListen)');
+      expect(declared(transcript, '--assistantOwnBubbleText')).toBe('var(--kcRoleFillText)');
     });
 
     it('shows the date and time of each line in the UI language inside its bubble', () => {
