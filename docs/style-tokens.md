@@ -129,7 +129,7 @@ The single 24px (assistant input row) is written `calc(2 * var(--radiusXl))`.
 | `--radiusMd` | 6px (Bootstrap's `--bs-border-radius`); since the owner decision of 2026-12-13 also the old 4px and 5px |
 | `--radiusLg` | 8px |
 | `--radiusXl` | 12px |
-| `--radius2xl` | 16px: chat and floating bubbles (greeting, channel setup, transcript lines); 12px would have been a 4px snap |
+| `--radius2xl` | 16px: floating bubbles (greeting, channel setup); the transcript lines use `--radiusLg` like the chat of the other apps; 12px would have been a 4px snap |
 | `--radiusPill` | 999px: a fully rounded end whatever the height (notification badge) |
 
 `--radiusSm` (4px) and `--radiusCard` (5px) were merged into `--radiusMd` on 2026-12-13 (owner decision); every former use is a

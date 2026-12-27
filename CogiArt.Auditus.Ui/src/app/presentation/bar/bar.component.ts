@@ -8,7 +8,8 @@
  * a signal with a fresh random id for every question (the shell then shows the panel), and asks the shell to fold, move, hide or
  * show the panel and open the text window. When the assistant asks to open the add dialog of a channel or the setup guide, the
  * settings open in the text window. The hint that the local speech service does not answer opens the settings the same way.
- * Without a session it shows a sign-in row; it never navigates its own route. It asks for no start greeting and no setup guide:
+ * Without a session it shows a sign-in row; in a client window it never navigates its own route and asks the shell for the sign-in
+ * page. An ordinary browser has no shell: there the command opens the sign-in page itself. It asks for no start greeting and no setup guide:
  * the shell loads it hidden, so nothing that counts as seen may happen here. A hidden window ends a recording (CogiArt.Common);
  * the typed text stays. Every hiding stops speech, so no microphone stays open for an interruption in a window the owner does not
  * see. While the shell loads the pages again on fold (SHELL_RELOADS_ON_FOLD), Escape and the fold button never fold as long as
@@ -46,6 +47,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import {
   KcBarComponent,
   KcBarDictation,
@@ -76,6 +78,8 @@ import { SessionService } from '../../application/session/session.service';
 import { SettingsFollowerService } from '../../application/shell/settings-follower.service';
 import { SHELL_RELOADS_ON_FOLD } from '../../application/shell/shell-reloads-on-fold.token';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { ShellWindowService } from '../../application/shell/shell-window.service';
+import { LOGIN_URL } from '../../domain/constants/app-paths.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS } from '../../domain/constants/assistant.constants';
 import { IconCommandDirective } from '../shared/icon-command/icon-command.directive';
 import { AssistantBarInput } from '../surface/assistant-bar/assistant-bar-input.service';
@@ -118,6 +122,8 @@ export class BarComponent implements OnInit {
   private readonly publisher = inject(AssistantTurnPublisherService);
   private readonly session = inject(SessionService);
   private readonly shell = inject(ShellSignalService);
+  private readonly shellWindow = inject(ShellWindowService);
+  private readonly router = inject(Router);
   private readonly panel = inject(AssistantPanelService);
   private readonly settings = inject(SettingsFollowerService);
   private readonly reloadsOnFold = inject(SHELL_RELOADS_ON_FOLD);
@@ -322,7 +328,8 @@ export class BarComponent implements OnInit {
   }
 
   protected signIn(): void {
-    this.shell.login();
+    if (this.shellWindow.hosted) this.shell.login();
+    else void this.router.navigateByUrl(LOGIN_URL);
   }
 
   protected checkSession(): void {

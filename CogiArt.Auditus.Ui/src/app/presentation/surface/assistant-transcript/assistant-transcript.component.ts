@@ -10,7 +10,8 @@
  * its turn, the text of the last failure by its code, the text of a failed spoken reply, an icon to delete the whole thread
  * (after a confirmation), the start
  * greeting as the first line when there is one (outside the thread: it is not stored and not counted), an action card for each
- * proposed or executed action of this session, and an icon to hide the overlay. Below the bubble of each finished answer sits a
+ * proposed or executed action of this session, and an icon to hide the overlay. In the chat window of a page of several apps that lists the conversations of every app, one more
+ * icon asks for that list (only to look at; nothing is listed until it is used). Below the bubble of each finished answer sits a
  * round speaker icon that reads it aloud (only while the voice is ready and spoken replies are on, and not while a turn runs, so
  * an answer that is still coming has none). It is not a chat window and takes no input; the
  * bar below it does.
@@ -23,6 +24,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
+import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import { KcMarkdownComponent } from '@cogiart/common/markdown';
 import { ASSISTANT_ERROR_KEYS, ASSISTANT_SKILL_FALLBACK_KEY, ASSISTANT_SKILL_KEYS } from '../../../domain/constants/assistant.constants';
@@ -62,6 +64,8 @@ export class AssistantTranscriptComponent {
   private readonly translate = inject(TranslateService);
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
+  /** Set in the chat window of a page of several apps; showAll is there when that window lists the conversations of every app. */
+  protected readonly chat = inject(KC_FRAME_OUTSIDE, { optional: true })?.chat;
   protected readonly icons = ASSISTANT_TRANSCRIPT_ICONS;
   protected readonly errorKey = computed(() => {
     const code = this.turns.errorCode();

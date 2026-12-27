@@ -24,5 +24,6 @@ page and draws no header, navigation, footer or messages of its own.
   Auditus.
 - **Cards of the assistant.** A change of a setting is confirmed and undone on Auditus' own page; work on mails and notes is
   answered where the card stands. `GET /api/assistant/actions/waiting` says that a card waits.
-- **Chat window.** `/panel` shows the conversation of the main window.
+- **Chat window.** `/panel` shows the conversation of the main window. Where that window can list the conversations of every app, the head has a command
+  for that list; nothing is listed until it is used.
 - **Bell.** The count and the panel are Auditus' own; a page with one bell for all apps reads the apps itself.

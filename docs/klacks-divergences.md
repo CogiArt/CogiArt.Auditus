@@ -492,7 +492,7 @@ behaviour specs):
 - A pasted or dropped text reaches the bar through `textChange`; the own `input` listener is gone.
 
 Offered by the library, not used (one line each): `moveStarted` start position: the press must be cancelled on its own `pointerdown` (no
-selection, no focus), which also carries the `pointerId`, so the start is read there; `[multiline]`: the field is a single-line `input`.
+selection, no focus), which also carries the `pointerId`, so the start is read there.
 
 Still open in the library:
 - The fold command has no `aria-disabled` (it keeps a native `disabled`); the old bar set both.
@@ -504,7 +504,6 @@ Name:
   library catalogue only; `kc-bar` has no input for either. An app can word the role (`roleName`) but not the pattern; Auditus leaves both
   keys alone and pins that in `i18n-catalogue.guard.spec.ts`.
 
-Not a gap of the frame: Shift+Enter makes no new line because Auditus' field is a single-line `input` (see "Decisions of D3 to D5").
 
 ## Decisions of D3 to D5 (the assistant bar on the shared bar)
 
@@ -513,9 +512,9 @@ Not a gap of the frame: Shift+Enter makes no new line because Auditus' field is 
   is "Auditus" in all four catalogues (the assistant's name Dodi stays in knowledge and docs, never in the bar). The row therefore reads in
   the library's own pattern `bar.role-label` ("Ianus, role Auditus" since pin bb298af; "Auditus: Ianus" before); Auditus does not override the pattern (the circle's pattern
   `bar.circle-open` is "Ianus, role Auditus, open the bar", a different key).
-- Shift+Enter: the frame does not send and does not cancel the key, so a multi-line field would take a new line. Auditus' field is a
-  single-line `input`, where Shift+Enter does nothing visible; the spec "does not send on Shift+Enter and leaves the key to the field"
-  pins the not-cancelled key.
+- Shift+Enter: the frame does not send and does not cancel the key, so the field takes a new line; the spec "does not send on Shift+Enter
+  and leaves the key to the field" pins the not-cancelled key. Since the chat look was made the same in all apps, the field is a growing
+  textarea (`[multiline]`, `kcBarGrow`) instead of a single-line `input`; a bar moved near the top is clamped anew when the text changes.
 - Slots: the bubbles (channel setup, greeting) stay in one container in `kcBarAbove` and flip below the row with CSS when the bar is near
   the top; a second container in `kcBarBelow` would recreate the bubble components at every flip. The transcript overlay is in
   `kcBarTranscript` (flipped the same way). "Insert original" and "stop the voice" are in `kcBarFieldActions`; the microphone hint is

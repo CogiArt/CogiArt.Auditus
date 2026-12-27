@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-27: Gleiches Aussehen wie in den anderen Apps
+
+- Für dich: die Sprechblasen sehen aus wie in den anderen Apps, deine eigenen sind petrol. Das Eingabefeld der Leiste wächst mit dem
+  Text (bis sechs Zeilen), Shift+Enter macht eine neue Zeile. Im Chatfenster einer gemeinsamen Seite gibt es «Alle Gespräche».
+  Auf der Seite `/bar` führt «Anmelden» auch im gewöhnlichen Browser zur Anmeldung.
+- Dodi: ja, der Wissenstext zur Leiste beschreibt das wachsende Feld.
+- Technical: UI only, no migration. The bar of the client window `/bar` stays one line.
+
 ### 2026-12-26: Nachrichten an den Assistenten werden nach 5 Tagen gelöscht
 
 - Für dich: jede Nachricht im Gespräch mit dem Assistenten wird nach 5 Tagen gelöscht (bisher nach 30 Tagen). Beim ersten Start

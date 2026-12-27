@@ -190,6 +190,11 @@ export class AssistantBarComponent implements OnInit {
     effect(() => {
       if (!this.collapsed()) untracked(() => afterNextRender(() => this.refit(), { injector: this.injector }));
     });
+    effect(() => {
+      // A longer text makes the row higher, upwards: a bar moved near the top is clamped anew once the field has grown.
+      this.input.text();
+      untracked(() => afterNextRender(() => this.refit(), { injector: this.injector }));
+    });
     this.explain.questions.pipe(takeUntilDestroyed()).subscribe((topic) => this.askExplanation(topic));
   }
 
