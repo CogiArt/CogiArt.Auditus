@@ -89,6 +89,18 @@
   flex: 1;
   height: var(--controlHeight);
   min-width: 0;
+  font-size: var(--fontSizeBase);
+  font-weight: 500;
+  line-height: 1.5;
+  /* Centres the first line where the one-line field had it. */
+  padding-block: calc((var(--controlHeight) - 1.5em - 2 * var(--borderWidthThin)) / 2);
+
+  /* A wrapped hint would let the empty field grow. */
+  &::placeholder {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 .bar-bubble {

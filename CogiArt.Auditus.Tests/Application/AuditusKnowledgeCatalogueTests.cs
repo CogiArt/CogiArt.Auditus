@@ -387,7 +387,7 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("small round button with an ear");
         text.ShouldContain("not possible during a recording");
         text.ShouldContain("shows or hides the conversation");
-        text.ShouldContain("Shift+Enter starts no new line");
+        text.ShouldContain("Shift+Enter starts a new line");
         text.ShouldContain("hold the space bar and speak");
         text.ShouldContain("\"Nicht korrigiert\"");
         text.ShouldContain("until the text is sent");

@@ -1280,10 +1280,12 @@ describe('AssistantBarComponent', () => {
 
     let main: HTMLElement;
     let mainTop = HEADER_HEIGHT;
+    let grown = 0;
 
     beforeEach(() => {
       resize(VIEWPORT.width, VIEWPORT.height);
       mainTop = HEADER_HEIGHT;
+      grown = 0;
       main = document.createElement('main');
       main.id = 'main-content';
       document.body.appendChild(main);
@@ -1302,7 +1304,7 @@ describe('AssistantBarComponent', () => {
           ...row,
           left: row.left + applied.x,
           right: row.right + applied.x,
-          top: row.top + applied.y,
+          top: row.top + applied.y - (isRow ? grown : 0),
           bottom: row.bottom + applied.y,
           width: row.right - row.left,
           height: row.bottom - row.top,
@@ -1341,6 +1343,20 @@ describe('AssistantBarComponent', () => {
 
       expect(grip().getAttribute('aria-keyshortcuts')).toBe('ArrowLeft ArrowRight ArrowUp ArrowDown Home');
       expect(textOf(host.querySelector(`#${grip().getAttribute('aria-describedby')}`))).toMatch(/arrow keys.*home/i);
+    });
+
+    it('keeps a bar that stands at the top inside the page when a long text lets it grow upwards', async () => {
+      await createWithGrip();
+      drag(grip(), [400, 700], [400, -2000]);
+      const top = (): number => host.querySelector('.kc-bar-row')!.getBoundingClientRect().top;
+      expect(top()).toBe(HEADER_HEIGHT);
+
+      grown = 100;
+      input().value = 'A long text';
+      input().dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'A long text', bubbles: true }));
+      await settle(fixture);
+
+      expect(top()).toBe(HEADER_HEIGHT);
     });
 
     it('starts at the default place and stores nothing', async () => {

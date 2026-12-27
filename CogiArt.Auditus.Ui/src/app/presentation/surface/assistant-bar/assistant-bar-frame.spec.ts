@@ -27,6 +27,7 @@ import { BAR_FRAME } from '../../../testing/bar-frame.testing';
 import { BundledTranslateLoader } from '../../../testing/bundled-translate-loader.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantBarComponent } from './assistant-bar.component';
+import { cascadedValue } from '../../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/testing/cascade.testing';
 
 const HISTORY_URL = '/api/assistant/history';
 const GUIDE_AT_START_URL = '/api/channel-setup/auto-open?atStart=true';
@@ -183,7 +184,31 @@ describe('AssistantBarComponent on the shared frame', () => {
     expect(input().value).toBe('');
   });
 
-  it('does not send on Shift+Enter and does not cancel the key (the single-line field makes no new line of it)', async () => {
+  it('grows with its text like the bars of the other apps: one row to start with, then as high as the text', async () => {
+    await create();
+    const field = input() as unknown as HTMLTextAreaElement;
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field.rows).toBe(1);
+    expect(host.querySelector('.kc-bar-row')!.classList).toContain('kc-bar-row-multiline');
+
+    Object.defineProperty(field, 'scrollHeight', { configurable: true, get: () => 63 });
+    await type('Hello\nworld');
+
+    expect(field.style.height).not.toBe('');
+  });
+
+  it('writes in the field as the one-line field did, and keeps a long hint on one line so that an empty bar stays low', async () => {
+    await create();
+    const sheets = Array.from(document.styleSheets) as CSSStyleSheet[];
+    const declared = (property: string): string => sheets.map((sheet) => cascadedValue(input(), sheet, property)).filter((value) => value !== '').at(-1) ?? '';
+
+    expect(declared('font-size')).toBe('var(--fontSizeBase)');
+    expect(declared('font-weight')).toBe('500');
+    expect(declared('line-height')).toBe('1.5');
+    expect(sheets.flatMap((sheet) => Array.from(sheet.cssRules).map((rule) => rule.cssText)).some((rule) => /\.bar-input[^{]*::placeholder[^{]*\{[^}]*white-space: nowrap/.test(rule))).toBe(true);
+  });
+
+  it('does not send on Shift+Enter and leaves the key to the field, which makes a new line of it', async () => {
     await create();
     await type('Hello');
     const event = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });

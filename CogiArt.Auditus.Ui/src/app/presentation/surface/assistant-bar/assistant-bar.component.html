@@ -55,6 +55,7 @@
       (pointerdown)="onFramePointerDown($event)"
       (microphonePressed)="onMicrophonePressed()"
       [remote]="true"
+      [multiline]="true"
       [content]="content()"
       (contentCommand)="run($event)"
     >
@@ -67,9 +68,10 @@
       @if (turns.overlayOpen() && !drawn()) {
         <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" />
       }
-      <input
+      <textarea
         class="form-control bar-input"
-        type="text"
+        rows="1"
+        kcBarGrow
         id="assistant-input"
         name="assistant-question"
         autocomplete="off"
@@ -82,7 +84,7 @@
         [attr.aria-label]="'assistant.input.label' | translate"
         (textRestored)="input.text.set($event)"
         (textChange)="onTextChange($event)"
-      />
+      ></textarea>
       @if (input.canInsertOriginal()) {
         <button
           kcBarFieldActions
