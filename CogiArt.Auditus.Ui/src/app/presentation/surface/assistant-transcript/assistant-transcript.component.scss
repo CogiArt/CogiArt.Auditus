@@ -7,8 +7,6 @@
   flex-direction: column;
   max-height: min(60vh, 520px, calc(var(--assistant-overlay-space, 100vh) - var(--assistantOverlayGap, var(--spaceMd))));
   box-shadow: var(--shadowFloating);
-  --assistantOwnBubbleBackground: var(--kcRoleFillListen);
-  --assistantOwnBubbleText: var(--kcRoleFillText);
 }
 
 :host(.transcript-fill) .transcript {
@@ -39,98 +37,16 @@
   overflow-y: auto;
 }
 
-$avatar-size: 32px;
 $hint-size: 28px;
 
 .line {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spaceMd);
   margin-block-end: var(--spaceLg);
-}
-
-.line-user {
-  flex-direction: row-reverse;
-}
-
-.line-avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: $avatar-size;
-  height: $avatar-size;
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: 50%;
-  background-color: var(--backgroundColorCard);
-  color: var(--colorLabel);
-  font-size: var(--fontSizeSmall);
-}
-
-.line-user .line-avatar {
-  border-color: var(--assistantOwnBubbleBackground);
-  background-color: var(--assistantOwnBubbleBackground);
-  color: var(--assistantOwnBubbleText);
-}
-
-.line-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spaceXs);
-  min-width: 0;
-  max-width: 85%;
-}
-
-.line-user .line-content {
-  align-items: flex-end;
-}
-
-.line-assistant app-assistant-action-card {
-  align-self: stretch;
-}
-
-.line-bubble {
-  max-width: 100%;
-  padding: var(--spaceSm) var(--spaceMd);
-  border: var(--borderWidthThin) solid var(--cardBorderColor);
-  border-radius: var(--radiusLg);
-  background-color: var(--backgroundColorSubCards);
-  color: var(--standartTextColor);
-}
-
-.line-user .line-bubble {
-  border: 0;
-  background-color: var(--assistantOwnBubbleBackground);
-  color: var(--assistantOwnBubbleText);
 }
 
 .line-text {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.line-time {
-  display: block;
-  margin-block-start: var(--spaceXs);
-  font-size: var(--fontSizeXSmall);
-  color: var(--colorLabel);
-  text-align: end;
-}
-
-.line-content > .line-time {
-  align-self: flex-end;
-}
-
-.line-user .line-time {
-  color: inherit;
-}
-
-.line-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceXs);
 }
 
 .without-lookup {

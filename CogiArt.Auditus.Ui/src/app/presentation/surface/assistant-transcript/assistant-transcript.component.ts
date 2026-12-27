@@ -1,11 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The overlay over the page that shows the thread with the assistant as chat bubbles: the lines of the assistant on the start
- * side with the robot avatar, the lines of the owner on the end side with the person avatar in the accent colour, an answer with
+ * The overlay over the page that shows the thread with the assistant, each line drawn by the shared kc-chat-line: the lines of the
+ * assistant on the start side beside the ear of Auditus, the lines of the owner on the end side beside a person in the role colour, an answer with
  * its simple Markdown formatting built from text nodes (KcMarkdownComponent: bold, italic, code, lists, paragraphs; never HTML,
  * never a link) and a line of the owner as escaped plain text, each with its date and time in the UI language (the role is kept
- * as hidden text for screen readers; the round icons of a line sit below its bubble). It also shows a hint while the assistant
+ * as hidden text for screen readers; the round icons of a line sit below its bubble, and an action card stands without a bubble). It also shows a hint while the assistant
  * answers (with the skill it uses), a small info icon with a tooltip on an answer that holds a number although no skill ran in
  * its turn, the text of the last failure by its code, the text of a failed spoken reply, an icon to delete the whole thread
  * (after a confirmation), the start
@@ -24,6 +24,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
+import { KcBarRole, KcChatLineComponent } from '@cogiart/common/bar';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { LanguageService } from '@cogiart/common/language';
 import { KcMarkdownComponent } from '@cogiart/common/markdown';
@@ -49,7 +50,7 @@ const OWNER_ROLE: AssistantRole = 'User';
 
 @Component({
   selector: 'app-assistant-transcript',
-  imports: [TranslateModule, FaIconComponent, IconCommandDirective, NgbTooltip, TimestampPipe, AssistantActionCardComponent, AssistantGreetingSpeakComponent, AssistantMessageSpeakComponent, KcMarkdownComponent],
+  imports: [TranslateModule, FaIconComponent, IconCommandDirective, NgbTooltip, TimestampPipe, AssistantActionCardComponent, AssistantGreetingSpeakComponent, AssistantMessageSpeakComponent, KcMarkdownComponent, KcChatLineComponent],
   templateUrl: './assistant-transcript.component.html',
   styleUrl: './assistant-transcript.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +68,7 @@ export class AssistantTranscriptComponent {
   /** Set in the chat window of a page of several apps; showAll is there when that window lists the conversations of every app. */
   protected readonly chat = inject(KC_FRAME_OUTSIDE, { optional: true })?.chat;
   protected readonly icons = ASSISTANT_TRANSCRIPT_ICONS;
+  protected readonly role = KcBarRole.LISTEN;
   protected readonly errorKey = computed(() => {
     const code = this.turns.errorCode();
     return code === null ? null : ASSISTANT_ERROR_KEYS[code];

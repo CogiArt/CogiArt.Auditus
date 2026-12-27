@@ -23,69 +23,48 @@
   </header>
   <div class="transcript-body" id="assistant-log" role="log" aria-live="polite" #body>
     @if (greeting.text(); as greetingText) {
-      <div class="line line-assistant" id="assistant-greeting-line">
-        <span class="line-avatar" aria-hidden="true"><fa-icon [icon]="icons.assistant" /></span>
-        <div class="line-content">
-          <span class="line-role visually-hidden">{{ 'assistant.role.assistant' | translate }}</span>
-          <div class="line-bubble">
-            <p class="line-text">{{ greetingText }}</p>
-            @if (greeting.shownUtc(); as shownUtc) {
-              <time class="line-time" [attr.datetime]="shownUtc">{{ shownUtc | timestamp: language() }}</time>
-            }
-          </div>
-          <div class="line-actions">
-            <app-assistant-greeting-speak />
-          </div>
-        </div>
-      </div>
+      @let shownUtc = greeting.shownUtc();
+      <kc-chat-line class="line line-assistant" id="assistant-greeting-line" [appRole]="role" [roleLabel]="'assistant.role.assistant' | translate"
+                    [time]="shownUtc ? (shownUtc | timestamp: language()) : null" [timeIso]="shownUtc">
+        <p class="line-text">{{ greetingText }}</p>
+        <app-assistant-greeting-speak kcChatActions />
+      </kc-chat-line>
     }
     @for (line of turns.messages(); track line.key) {
       @let own = isOwn(line);
-      <div class="line" [class.line-user]="own" [class.line-assistant]="!own">
-        <span class="line-avatar" aria-hidden="true"><fa-icon [icon]="own ? icons.owner : icons.assistant" /></span>
-        <div class="line-content">
-          <span class="line-role visually-hidden">{{ roleKey(line) | translate }}</span>
-          @if (line.action; as card) {
-            <app-assistant-action-card
-              [card]="card"
-              [busy]="turns.actionBusy() || turns.running()"
-              (confirmed)="turns.confirmCard(line.key)"
-              (cancelled)="turns.cancelCard(line.key)"
-              (undone)="turns.undoCard(line.key)"
-            />
-            <time class="line-time" [attr.datetime]="line.createdUtc">{{ line.createdUtc | timestamp: language() }}</time>
-          } @else {
-            <div class="line-bubble">
-              @if (own) {
-                <p class="line-text">{{ line.content }}</p>
-              } @else {
-                <div class="line-text"><kc-markdown [text]="line.content" /></div>
-              }
-              <time class="line-time" [attr.datetime]="line.createdUtc">{{ line.createdUtc | timestamp: language() }}</time>
-            </div>
-          }
-          @let readable = speech.enabled() && isReadable(line);
-          @if (readable || line.withoutLookup) {
-            <div class="line-actions">
-              @if (readable) {
-                <app-assistant-message-speak [messageKey]="line.key" [text]="line.content" />
-              }
-              @if (line.withoutLookup) {
-                <span
-                  class="without-lookup"
-                  role="img"
-                  tabindex="0"
-                  [attr.aria-label]="'assistant.hint.without-lookup' | translate"
-                  [ngbTooltip]="'assistant.hint.without-lookup' | translate"
-                  placement="top-start"
-                >
-                  <fa-icon [icon]="icons.withoutLookup" aria-hidden="true" />
-                </span>
-              }
-            </div>
-          }
-        </div>
-      </div>
+      @let readable = speech.enabled() && isReadable(line);
+      <kc-chat-line class="line" [class.line-user]="own" [class.line-assistant]="!own" [appRole]="role" [own]="own" [plain]="line.action !== undefined"
+                    [roleLabel]="roleKey(line) | translate" [time]="line.createdUtc | timestamp: language()" [timeIso]="line.createdUtc">
+        @if (line.action; as card) {
+          <app-assistant-action-card
+            [card]="card"
+            [busy]="turns.actionBusy() || turns.running()"
+            (confirmed)="turns.confirmCard(line.key)"
+            (cancelled)="turns.cancelCard(line.key)"
+            (undone)="turns.undoCard(line.key)"
+          />
+        } @else if (own) {
+          <p class="line-text">{{ line.content }}</p>
+        } @else {
+          <div class="line-text"><kc-markdown [text]="line.content" /></div>
+        }
+        @if (readable) {
+          <app-assistant-message-speak kcChatActions [messageKey]="line.key" [text]="line.content" />
+        }
+        @if (line.withoutLookup) {
+          <span
+            kcChatActions
+            class="without-lookup"
+            role="img"
+            tabindex="0"
+            [attr.aria-label]="'assistant.hint.without-lookup' | translate"
+            [ngbTooltip]="'assistant.hint.without-lookup' | translate"
+            placement="top-start"
+          >
+            <fa-icon [icon]="icons.withoutLookup" aria-hidden="true" />
+          </span>
+        }
+      </kc-chat-line>
     } @empty {
       @if (!turns.running() && greeting.text() === null) {
         <p class="empty">{{ 'assistant.empty' | translate }}</p>
