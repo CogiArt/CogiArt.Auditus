@@ -4,6 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
+import { TranslateService } from '@ngx-translate/core';
+import libraryBarTexts from '../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/bar/i18n/en.json';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
 import { ShellWindowService } from '../../application/shell/shell-window.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
@@ -97,6 +99,8 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
       ],
     });
     useEnglish();
+    // In the app the library's texts are merged under Auditus' own (kcTranslateLoader).
+    TestBed.inject(TranslateService).setTranslation('en', libraryBarTexts, true);
     const fixture = TestBed.createComponent(PanelComponent);
     fixture.detectChanges();
     await settle(fixture);
@@ -105,5 +109,51 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
     await settle(fixture);
 
     expect(close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('PanelComponent: all conversations', () => {
+  const open = async (chat?: object): Promise<HTMLElement> => {
+    TestBed.configureTestingModule({
+      imports: [PanelComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        englishTranslation(),
+        ...speechTesting(),
+        { provide: BROADCAST_PORT_FACTORY, useValue: new FakeBroadcast().open },
+        { provide: ShellWindowService, useValue: { hosted: true, usesMirror: false } },
+        { provide: ShellSignalService, useValue: { closePanel: vi.fn() } },
+        ...(chat === undefined ? [] : [{ provide: KC_FRAME_OUTSIDE, useValue: { chat } }]),
+      ],
+    });
+    useEnglish();
+    // In the app the library's texts are merged under Auditus' own (kcTranslateLoader).
+    TestBed.inject(TranslateService).setTranslation('en', libraryBarTexts, true);
+    const fixture = TestBed.createComponent(PanelComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(HISTORY_URL).flush([]);
+    await settle(fixture);
+    return fixture.nativeElement as HTMLElement;
+  };
+  const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('#assistant-all-conversations');
+
+  it('offers nothing of the kind on its own page', async () => {
+    expect(button(await open())).toBeNull();
+  });
+
+  it('offers nothing where the window around cannot list the conversations', async () => {
+    expect(button(await open({ close: vi.fn(), open: vi.fn() }))).toBeNull();
+  });
+
+  it('asks the window around for the list when the command is used', async () => {
+    const showAll = vi.fn();
+    const host = await open({ showAll, close: vi.fn(), open: vi.fn() });
+
+    expect(button(host)!.getAttribute('aria-label')).toBe('All conversations');
+    expect(showAll).not.toHaveBeenCalled();
+    button(host)!.click();
+
+    expect(showAll).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,11 @@
 <section class="transcript surface-panel" aria-labelledby="assistant-transcript-title">
   <header class="transcript-head">
     <h2 class="transcript-title" id="assistant-transcript-title">{{ 'assistant.title' | translate }}</h2>
+    @if (chat?.showAll) {
+      <button appIconCommand type="button" id="assistant-all-conversations" [label]="'bar.all-conversations' | translate" (click)="chat!.showAll!()">
+        <fa-icon [icon]="icons.allConversations" aria-hidden="true" />
+      </button>
+    }
     <button
       appIconCommand
       type="button"
