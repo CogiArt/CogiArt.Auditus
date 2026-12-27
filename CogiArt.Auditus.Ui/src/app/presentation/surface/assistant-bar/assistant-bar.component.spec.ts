@@ -1351,11 +1351,18 @@ describe('AssistantBarComponent', () => {
       const top = (): number => host.querySelector('.kc-bar-row')!.getBoundingClientRect().top;
       expect(top()).toBe(HEADER_HEIGHT);
 
+      const kept = stored();
       grown = 100;
       input().value = 'A long text';
       input().dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'A long text', bubbles: true }));
       await settle(fixture);
+      expect(top()).toBe(HEADER_HEIGHT);
+      expect(stored()).toEqual(kept);
 
+      grown = 0;
+      input().value = '';
+      input().dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
+      await settle(fixture);
       expect(top()).toBe(HEADER_HEIGHT);
     });
 
