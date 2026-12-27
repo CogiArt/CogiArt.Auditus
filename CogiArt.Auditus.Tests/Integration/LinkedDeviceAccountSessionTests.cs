@@ -31,6 +31,12 @@ namespace CogiArt.Auditus.Tests.Integration;
 [TestFixture]
 public class LinkedDeviceAccountSessionTests
 {
+    /// <summary>The limit of the write of the unlink line, then the limit of the answer.</summary>
+    private const int TimersUntilTheUnlinkWaitRuns = 2;
+
+    private static readonly TimeSpan StillWaiting = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan EndPatience = TimeSpan.FromSeconds(30);
+
     private const string LinkingStep = "{\"t\":\"linkStep\",\"display\":\"qr\",\"data\":\"qr-secret-data-9f2a\",\"expiresUtc\":\"2026-11-28T09:01:00Z\"}";
 
     private static readonly string OwnerLinked =
@@ -210,13 +216,16 @@ public class LinkedDeviceAccountSessionTests
         await _harness.TickAsync();
         _harness.Fakes.Last.Respond = _ => [];
         _harness.Fakes.Last.ExitOnUnlink = false;
+        var timers = _harness.Clock.TimersCreated;
 
         var removing = Session().UnlinkAndRemoveAsync(account, CancellationToken.None);
-        var elapsed = await FakeTimeSteps.AdvanceUntilDoneAsync(_harness.Clock, removing, TimeSpan.FromSeconds(1), 30);
-
-        (await removing).RemoteLogout.ShouldBe(RemoteLogoutResult.Failed);
+        await FakeTimeSteps.TimersCreatedAsync(_harness.Clock, timers + TimersUntilTheUnlinkWaitRuns);
         var limit = TimeSpan.FromSeconds(LinkedDeviceDefaults.UnlinkTimeoutSeconds);
-        elapsed.ShouldBeInRange(limit, limit + TimeSpan.FromSeconds(1));
+        _harness.Clock.Advance(limit - TimeSpan.FromSeconds(1));
+        await Should.ThrowAsync<TimeoutException>(removing.WaitAsync(StillWaiting));
+        _harness.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        (await removing.WaitAsync(EndPatience)).RemoteLogout.ShouldBe(RemoteLogoutResult.Failed);
     }
 
     [Test]
