@@ -222,8 +222,9 @@ restore good
 [[ ! -e "$marker" && ! -e "$work/identity.good" ]] || fail "marker or identity file left behind"
 healthy || fail "the API does not run after the restore"
 [[ "$(state)" != "SignedIn" ]] || fail "the sign-in from before the backup still counts"
-[[ "$(count "mcp_access_token WHERE label = 'after-backup'")" == 0 && "$(count mcp_access_token)" == 1 ]] \
+[[ "$(count "mcp_access_token WHERE label = 'after-backup'")" == 0 && "$(count "mcp_access_token WHERE label <> 'Ratio'")" == 1 ]] \
   || fail "the database is not the one of the backup"
+[[ "$(count "mcp_access_token WHERE label = 'Ratio'")" == 1 ]] || fail "the no for Ratio does not stand after the restore"
 [[ "$(count "mcp_access_token WHERE revoked_utc IS NULL")" == 0 ]] || fail "a token of an AI tool still counts"
 [[ "$(count "vault_device WHERE revoked_utc IS NULL")" == 0 ]] || fail "an extension device still counts"
 [[ "$(count "app_link_client WHERE state <> 'Revoked'")" == 0 ]] || fail "a connected app still counts"
