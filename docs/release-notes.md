@@ -11,7 +11,7 @@ One dated section per deploy, with a short German summary for the owner (plan
   Gespräch hochgescrollt hat, bleibt dort, auch wenn eine neue Zeile kommt. Im Chatfenster einer gemeinsamen Seite schliessen Kreuz
   und Escape auch nach dem Wiederzeigen, und Escape in «Alle Gespräche» schliesst nur die Liste.
 - Dodi: nein, die Bedienung bleibt gleich.
-- Technical: library pin 3afa0eba (its rule for Latin script in transcriptions comes along), no migration. The app is ready for a page
+- Technical: library pin 036694dc (its rule for Latin script in transcriptions comes along), no migration. The app is ready for a page
   that draws the chat window's card and head once for all apps.
 
 ### 2026-12-27: Ratio lässt sich auf dem Server mit einem Befehl verbinden

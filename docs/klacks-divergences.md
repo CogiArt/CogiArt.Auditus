@@ -835,7 +835,7 @@ The commit is the head of the library's local branch `next/one-chat-2`. Not yet 
 - **Confirmation page.** The library also leads from a signed-out confirmation to a named sign-in page; Auditus names none.
 - **No migration, no new route, no server change.**
 
-### Pin 3afa0eba6c6c7c070cbbff5eaf60c710a4ff9ccf: one chat window (2026-12-27)
+### Pin 036694dc34a880d1a8b8ef5e7f8078b59247c828: one chat window (2026-12-27)
 
 The commit is the head of the library's branch `next/one-panel`. Not yet on the library's `main`.
 
