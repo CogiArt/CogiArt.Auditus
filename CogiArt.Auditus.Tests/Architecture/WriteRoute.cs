@@ -12,7 +12,10 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// <param name="RefusesEmergencyLink">True when the route itself refuses the session of an emergency link</param>
 /// <param name="NeedsFreshSignIn">True when one of its policies needs a fresh sign-in, which the session of an emergency link
 /// never has</param>
-public sealed record WriteRoute(string Method, string Template, bool Anonymous, bool Unrestricted, bool RefusesEmergencyLink, bool NeedsFreshSignIn)
+/// <param name="AsksWhenSendingMore">True when the route asks for a fresh sign-in only for a change that sends content somewhere new</param>
+public sealed record WriteRoute(
+    string Method, string Template, bool Anonymous, bool Unrestricted, bool RefusesEmergencyLink, bool NeedsFreshSignIn,
+    bool AsksWhenSendingMore)
 {
     public string Key => $"{Method} {Template}";
 

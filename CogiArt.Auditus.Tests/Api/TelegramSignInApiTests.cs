@@ -298,6 +298,7 @@ public class TelegramSignInApiTests
 
         _world.Calls.Count.ShouldBe(callsBefore);
         _time.Advance(TimeSpan.FromSeconds(longWaitSeconds - elapsedSeconds));
+        await AuditusApiFactory.StepUpAsync(client);
         (await client.PostAsJsonAsync(Path, new { apiId = "12345", apiHash = ApiHash, phoneNumber = "+41790000042" }))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
     }

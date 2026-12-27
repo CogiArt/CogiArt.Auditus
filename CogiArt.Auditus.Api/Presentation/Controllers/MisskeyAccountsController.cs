@@ -37,6 +37,8 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="424">Body <c>{ reason }</c>: <c>notMisskey</c> or <c>tooOld</c>.</response>
     /// <response code="429">The server rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be reached or answered with an error, a redirect or something that is not JSON.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost("authorisations")]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -50,7 +52,8 @@ public sealed class MisskeyAccountsController(IMediator mediator, ISetupPlaybook
     /// <response code="424">Body <c>{ reason }</c>.</response>
     /// <response code="429">The server rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be reached or is not usable.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPost("{accountId:guid}/authorisations")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Renew(Guid accountId, CancellationToken cancellationToken) =>

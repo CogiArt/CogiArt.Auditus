@@ -37,6 +37,8 @@ public sealed class DiscourseAccountsController(IMediator mediator, ISetupPlaybo
     /// <response code="424">Body <c>{ reason }</c>: <c>notDiscourse</c>, <c>noDeviceCode</c> or <c>readScopeNotAllowed</c>.</response>
     /// <response code="429">The forum rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The forum could not be reached or answered with an error, a redirect or something that is not JSON.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost("authorisations")]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -50,7 +52,8 @@ public sealed class DiscourseAccountsController(IMediator mediator, ISetupPlaybo
     /// <response code="424">Body <c>{ reason }</c>.</response>
     /// <response code="429">The forum rate-limited the request; header <c>Retry-After</c>.</response>
     /// <response code="502">The forum could not be reached or is not usable.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPost("{accountId:guid}/authorisations")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Renew(Guid accountId, CancellationToken cancellationToken) =>

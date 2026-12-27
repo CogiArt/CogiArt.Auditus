@@ -16,4 +16,4 @@ Each account has a display name the owner chose, a last sync time and, when some
 
 Instagram, Facebook, LinkedIn, Reddit, Discord, TikTok, Snapchat, Quora, Pinterest, Tumblr, Teams, the Meta account (Meta-Konto) and GitHub are not channels of their own: their notification mails arrive in a connected mailbox, and Auditus recognises the service there (choose Mail in the channel setup guide).
 
-Removing an account asks to confirm the sign-in when the last one is more than 15 minutes ago.
+Connecting an account, entering a new password, token or secret, signing an account in anew, letting more of a chat account be summarised by the AI, and removing an account ask to confirm the sign-in when the last one is more than 15 minutes ago. Switching off asks nothing.

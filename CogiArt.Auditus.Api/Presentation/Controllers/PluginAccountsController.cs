@@ -34,6 +34,8 @@ public sealed class PluginAccountsController(IMediator mediator, ISetupPlaybookR
     /// <response code="424">The plugin's check refused the credential or the user.</response>
     /// <response code="429">The server rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be used or the plugin failed.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -65,7 +67,8 @@ public sealed class PluginAccountsController(IMediator mediator, ISetupPlaybookR
     /// <response code="424">The plugin's check refused the credential.</response>
     /// <response code="429">The server rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">The server could not be used or the plugin failed.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPut("{id:guid}/secret")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> ReplaceSecret(Guid id, [FromBody] PluginSecretInput input, CancellationToken cancellationToken)

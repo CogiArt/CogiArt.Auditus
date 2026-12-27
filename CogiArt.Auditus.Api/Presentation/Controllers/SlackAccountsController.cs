@@ -35,6 +35,8 @@ public sealed class SlackAccountsController(IMediator mediator, ISetupPlaybookRe
     /// <response code="424">Slack refused the token.</response>
     /// <response code="429">Slack rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">Slack could not be reached or answered with another error.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -68,7 +70,8 @@ public sealed class SlackAccountsController(IMediator mediator, ISetupPlaybookRe
     /// <response code="424">Slack refused the token.</response>
     /// <response code="429">Slack rate-limited the check; header <c>Retry-After</c>.</response>
     /// <response code="502">Slack could not be reached or answered with another error.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPut("{id:guid}/token")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> RenewToken(Guid id, [FromBody] SlackTokenInput input, CancellationToken cancellationToken)

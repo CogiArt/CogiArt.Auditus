@@ -40,6 +40,8 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <c>notBusinessConfirmed: true</c>, a display name that cleans to nothing, or an unknown icon key; nothing was started.</response>
     /// <response code="409">Body <c>{ kind: HelperMissing | HelperRejected, reason }</c>: the helper is not installed or not verified.</response>
     /// <response code="429">Body <c>{ kind: LinkPending }</c>: another link is running.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -56,7 +58,8 @@ public sealed class LinkedDeviceLinksController(IMediator mediator, ISetupPlaybo
     /// <response code="409">Body <c>{ kind: StillLinked }</c> (the account needs no new link), or the helper is not available as for a
     /// start.</response>
     /// <response code="429">As for a start.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPost("accounts/{accountId:guid}")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Relink(Guid accountId, [FromBody] RelinkInput input, CancellationToken cancellationToken) =>

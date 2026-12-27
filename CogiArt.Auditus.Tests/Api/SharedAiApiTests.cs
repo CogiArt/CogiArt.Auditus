@@ -16,6 +16,7 @@ using CogiArt.Common.Api.Core;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Api;
@@ -38,6 +39,7 @@ public class SharedAiApiTests
     private const string Address = "https://provider.example.test/v1/";
     private const string Key = "sk-shared-test-marker-7719";
 
+    private readonly FakeModelEndpointClient _endpoints = new();
     private AuditusApiFactory _factory = null!;
     private bool _reachable = true;
     private int _unreached;
@@ -184,6 +186,27 @@ public class SharedAiApiTests
 
         (await ChoiceAsync()).ShouldBeNull();
         (await ResolvedModelAsync()).ShouldBe("own-api-model");
+    }
+
+    [Test]
+    public async Task The_model_update_leaves_a_taken_over_choice_as_it_is_also_while_it_is_paused()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        await ExecuteAsync($"UPDATE llm_provider_setting SET base_url = 'https://moved.example.test/v1' WHERE provider_id = '{ProviderId}'");
+        await CheckAsync();
+        var before = (await ChoiceAsync()).ShouldNotBeNull();
+        before.Pause.ShouldBe(SharedAiPause.Changed);
+        _endpoints.Lists[ProviderId] = FakeModelEndpointClient.Listed(ApiModelId);
+
+        (await _client.PostAsync("/api/llm/models/sync", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var after = (await ChoiceAsync()).ShouldNotBeNull();
+        (after.Pause, after.ModelId, after.ApiModelId, after.BaseUrl, after.ChangedUtc)
+            .ShouldBe((before.Pause, before.ModelId, before.ApiModelId, before.BaseUrl, before.ChangedUtc));
+        (await ResolvedModelAsync()).ShouldBeNull();
+        await using var context = TestDatabase.CreateContext();
+        (await context.LlmModelSettings.AsNoTracking().SingleAsync(model => model.IsDefault)).ModelId.ShouldBe(ModelId);
     }
 
     [TestCase("UPDATE owner_session SET recovery_restricted = true")]
@@ -423,6 +446,8 @@ public class SharedAiApiTests
             services =>
             {
                 PeerAddressStartupFilter.AddFirst(services, IPAddress.Loopback);
+                services.RemoveAll<ILlmModelEndpointClient>();
+                services.AddSingleton<ILlmModelEndpointClient>(_endpoints);
                 services.PostConfigure<CogiArtCommonOptions>(options => options.AppLink.ReturnOrigin = ReturnOrigin);
                 foreach (var name in new[] { AppLinkHttpClientNames.Source, AppLinkHttpClientNames.SourceOfThisServer })
                 {

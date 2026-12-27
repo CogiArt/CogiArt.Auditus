@@ -50,6 +50,8 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     public Task<List<SourceAccountSummary>> List(CancellationToken cancellationToken) =>
         mediator.Send(new ListSourceAccountsQuery(), cancellationToken);
 
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -71,7 +73,8 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
         };
     }
 
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPut("{id:guid}/password")]
     [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
@@ -87,7 +90,8 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
         };
     }
 
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPut("{id:guid}/connection")]
     [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SecretRequestLimits.MaxBodyBytes)]
@@ -108,6 +112,7 @@ public sealed class SourceAccountsController(IMediator mediator, ISetupPlaybookR
     }
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [ProcessingModeFreshSignIn]
     [HttpPut("{id:guid}/processing-mode")]
     [KcWrite(KcWriteKind.OwnPage)]
     [RequestSizeLimit(SourceAccountRequestLimits.SettingsBodyBytes)]
