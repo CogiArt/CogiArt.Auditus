@@ -21,7 +21,7 @@ import { ConfirmDialogOptions } from '../../../shared/confirm-dialog/confirm-dia
 import { openGuardedDialog } from '../../../shared/dialog/open-guarded-dialog.helper';
 import { OwnPageOnlyDirective } from '../../../shared/own-page-only/own-page-only.directive';
 import { SETTINGS_OWN_PAGE_PATHS } from '../../settings/settings-frame.constants';
-import { SHARED_AI_ERROR_KEYS, SHARED_AI_OUTCOME_KEYS, SHARED_AI_PAUSE_KEYS } from './shared-ai-text-keys.constants';
+import { SHARED_AI_ERROR_KEYS, SHARED_AI_OUTCOME_KEYS, SHARED_AI_PAUSE_EFFECT_KEYS, SHARED_AI_PAUSE_KEYS } from './shared-ai-text-keys.constants';
 
 @Component({
   selector: 'app-shared-ai-card',
@@ -50,6 +50,11 @@ export class SharedAiCardComponent implements OnInit {
     const pause = this.choice()?.pause;
     return pause === undefined || pause === 'None' ? null : SHARED_AI_PAUSE_KEYS[pause];
   });
+  protected readonly effectKey = computed(() => {
+    const pause = this.choice()?.pause;
+    return (pause === undefined || pause === 'None' ? undefined : SHARED_AI_PAUSE_EFFECT_KEYS[pause]) ?? 'ai-settings.shared.pause.effect';
+  });
+  protected readonly looking = signal(false);
   protected readonly options = computed(() => sharedAiOptions(this.offer()));
   protected readonly outcomeKey = computed(() => {
     const offer = this.offer();
@@ -70,9 +75,16 @@ export class SharedAiCardComponent implements OnInit {
     if (this.busy()) return;
     this.begin();
     this.offer.set(null);
+    this.looking.set(true);
     this.shared
       .offer()
-      .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.busy.set(false);
+          this.looking.set(false);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (offer) => {
           this.selected.set(0);
@@ -85,9 +97,9 @@ export class SharedAiCardComponent implements OnInit {
   protected use(): void {
     const option = this.options()[this.selected()];
     if (this.busy() || option === undefined) return;
-    const params = { provider: option.providerName, address: option.address, model: option.modelName };
+    const params = { provider: option.providerName, address: option.address, model: option.modelName, apiModelId: option.apiModelId };
     this.confirm(
-      { titleKey: 'ai-settings.shared.confirm.title', message: this.translate.instant('ai-settings.shared.confirm.message', params), confirmKey: 'ai-settings.shared.confirm.button' },
+      { titleKey: 'ai-settings.shared.confirm.title', message: this.translate.instant('ai-settings.shared.confirm.message', params), confirmKey: 'ai-settings.shared.confirm.button', multiline: true },
       () =>
         this.shared.use({
           providerId: option.providerId,

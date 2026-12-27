@@ -123,7 +123,7 @@ describe('SharedAiCardComponent', () => {
     await press('#shared-ai-use');
 
     const text = textOf(dialog());
-    for (const part of ['Invented Provider', ADDRESS, 'Invented Model', 'mail']) expect(text).toContain(part);
+    for (const part of ['Invented Provider', ADDRESS, 'Invented Model (invented-1)', 'mail', 'dictated texts']) expect(text).toContain(part);
     http.expectNone(CHOICE_URL);
     await confirmDialog();
     const request = http.expectOne({ method: 'PUT', url: CHOICE_URL });
@@ -168,7 +168,36 @@ describe('SharedAiCardComponent', () => {
 
     const text = textOf(host.querySelector('#shared-ai-pause'));
     expect(text).toContain(reason);
-    expect(text).toContain('No model answers');
+    expect(text.toLowerCase()).toContain('no model answers');
+  });
+
+  it('does not ask for a new choice while a pause lifts by itself', async () => {
+    await create(statusOf({ choice: { ...CHOICE, pause: 'Unconfirmed' } }));
+
+    const text = textOf(host.querySelector('#shared-ai-pause'));
+    expect(text).toContain('lifts by itself');
+    expect(text).not.toContain('choose again');
+  });
+
+  it('offers only the way back while the provider settings are locked', async () => {
+    await create(statusOf({ locked: true, choice: { ...CHOICE, pause: 'Locked' } }));
+
+    const text = textOf(host.querySelector('#shared-ai-pause'));
+    expect(text).toContain('only thing possible');
+    expect(textOf(host)).not.toContain('Switching is not possible');
+    expect(text).not.toContain('choose again');
+  });
+
+  it('says that it loads while it looks at the offer', async () => {
+    await create(statusOf());
+    const line = (): string => textOf(host.querySelector('#shared-ai-status'));
+
+    await press('#shared-ai-view');
+    expect(line()).toContain('Loading');
+
+    http.expectOne({ method: 'POST', url: OFFER_URL }).flush(OFFER);
+    await settle(fixture);
+    expect(line()).toBe('');
   });
 
   it('goes back to the own providers after a confirmation', async () => {

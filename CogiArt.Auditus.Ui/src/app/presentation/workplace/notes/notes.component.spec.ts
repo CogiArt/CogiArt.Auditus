@@ -1009,6 +1009,7 @@ describe('NotesComponent', () => {
       await open(pageOf([]));
       http.expectOne('/api/llm/models').flush([modelOf({ isDefault: true })]);
       http.expectOne('/api/llm/providers').flush(null, { status: 500, statusText: 'Server Error' });
+      answerOwnAi(http);
       await settle();
 
       expect(host.querySelector('.note-writing-hint')).toBeNull();

@@ -23,6 +23,12 @@ export const SHARED_AI_PAUSE_KEYS: Readonly<Record<Exclude<SharedAiPause, 'None'
   Unconfirmed: 'ai-settings.shared.pause.unconfirmed',
 };
 
+/** What follows a pause where choosing again is not the next step. */
+export const SHARED_AI_PAUSE_EFFECT_KEYS: Readonly<Partial<Record<SharedAiPause, string>>> = {
+  Unconfirmed: 'ai-settings.shared.pause.effect-waiting',
+  Locked: 'ai-settings.shared.pause.effect-locked',
+};
+
 export const SHARED_AI_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.BAD_REQUEST]: 'ai-settings.shared.error.address',
   [HttpStatus.CONFLICT]: 'ai-settings.shared.error.changed',

@@ -6,6 +6,7 @@
  * @param titleKey - Translation key of the title
  * @param message - Already translated text of the question
  * @param confirmKey - Translation key of the confirm button
+ * @param multiline - One line per value of the message, long words break; off unless asked for
  */
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { KcRefuseHeldKeyDirective } from '@cogiart/common/core';
@@ -29,6 +30,7 @@ export class ConfirmDialogComponent {
   readonly titleKey = signal('common.delete');
   readonly message = signal('');
   readonly confirmKey = signal('common.delete');
+  readonly multiline = signal(false);
 
   readonly faTriangleExclamation = faTriangleExclamation;
 
@@ -36,5 +38,6 @@ export class ConfirmDialogComponent {
     this.titleKey.set(options.titleKey);
     this.message.set(options.message);
     this.confirmKey.set(options.confirmKey);
+    this.multiline.set(options.multiline === true);
   }
 }

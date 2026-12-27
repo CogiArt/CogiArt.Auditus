@@ -29,10 +29,18 @@ describe('NoteWritingReadinessService with a model of the common settings', () =
     http.expectOne('/api/llm/shared').flush({ paired: true, locked: false, connectedApps: false, choice });
   };
 
-  it('asks nothing more while the own default model can write notes', () => {
+  it('is ready with an own default model when nothing of the common settings is chosen', () => {
     answer([modelOf({ isDefault: true })]);
+    shared(null);
 
     expect(service.ready()).toBe(true);
+  });
+
+  it('is not ready while the choice is paused, also with an own default model', () => {
+    answer([modelOf({ isDefault: true })]);
+    shared('Unconfirmed');
+
+    expect(service.ready()).toBe(false);
   });
 
   it('keeps the warning when nothing of the common settings is chosen', () => {
@@ -64,5 +72,14 @@ describe('NoteWritingReadinessService with a model of the common settings', () =
     http.expectOne('/api/llm/shared').flush(null, { status: 500, statusText: 'Server Error' });
 
     expect(service.problem()).not.toBeNull();
+    expect(service.ready()).toBe(false);
+  });
+
+  it('is not ready with an own default model while the choice cannot be read', () => {
+    answer([modelOf({ isDefault: true })]);
+    http.expectOne('/api/llm/shared').flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(service.problem()).toBeNull();
+    expect(service.ready()).toBe(false);
   });
 });

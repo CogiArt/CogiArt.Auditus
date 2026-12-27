@@ -21,6 +21,10 @@
   @include page.settings-card-body;
 }
 
+#shared-ai-current {
+  overflow-wrap: anywhere;
+}
+
 .commands {
   display: flex;
   flex-wrap: wrap;
