@@ -215,8 +215,9 @@ with `auditus-owner --disconnect-all-apps`, then run the command again. The scri
 **A model taken over from another app** is known only to a release with the line `shared-ai 1` in `RELEASE`. While such a choice is
 stored, or when the database does not answer, `auditus-install-release` does not switch to a release without the line, because that
 release would answer with the own providers instead; after a failed check the new release then stays installed. To go back, first
-choose the own providers again in Auditus (AI settings), then run the command again. The script on the server must be renewed before a
-model is taken over.
+choose the own providers again in Auditus (AI settings), or, when the page cannot be reached, run `auditus-owner --forget-shared-ai
+--confirm` at a terminal; Auditus then uses its own providers. Then run the command again. The renewed `install-release.sh` (and
+`auditus-owner`) must be on the server before the first model is taken over.
 
 **Rule for migrations:** a migration may only add (new tables; new columns that are nullable or have a database default) as long as
 the previous release can still be switched back to. Part of the start checks runs only after the migration, and after a switch back

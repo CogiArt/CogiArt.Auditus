@@ -79,7 +79,7 @@ public sealed class HouseAiReader(
             ProviderName = Name(provider.ProviderName),
             ApiKey = provider.ApiKey,
             BaseUrl = ProviderBaseUrlRule.Normalize(provider.BaseUrl, provider.RequiresApiKey, !string.IsNullOrEmpty(provider.ApiKey))
-                ?? provider.BaseUrl,
+                ?? string.Empty,
             ApiVersion = provider.ApiVersion,
             RequiresApiKey = provider.RequiresApiKey,
             Models = provider.Models.Where(model => model.IsEnabled)

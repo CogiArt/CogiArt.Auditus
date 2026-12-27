@@ -17,6 +17,6 @@ public static class SharedAiPauseRules
         choice.Pause != SharedAiPause.None ? choice.Pause
         : locked ? SharedAiPause.Locked
         : pairedLinkId != choice.LinkId ? SharedAiPause.NotPaired
-        : now - choice.ConfirmedUtc > SignInLimits.OfflineGrace ? SharedAiPause.Unconfirmed
+        : !SignInLimits.IsWithin(choice.ConfirmedUtc, now, SignInLimits.OfflineGrace) ? SharedAiPause.Unconfirmed
         : SharedAiPause.None;
 }

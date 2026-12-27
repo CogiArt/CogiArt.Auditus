@@ -40,6 +40,7 @@ public class SharedAiApiTests
 
     private AuditusApiFactory _factory = null!;
     private bool _reachable = true;
+    private int _unreached;
     private string _keyRing = string.Empty;
     private HttpClient _client = null!;
 
@@ -294,6 +295,33 @@ public class SharedAiApiTests
     }
 
     [Test]
+    public async Task A_check_dated_in_the_future_does_not_count()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        await RestartAsync(reachable: false);
+        await ExecuteAsync("UPDATE shared_ai_selection SET confirmed_utc = now() + interval '1 hour'");
+
+        (await ResolvedModelAsync()).ShouldBeNull();
+        (await _client.GetStringAsync(StatusPath)).ShouldContain("\"pause\":\"Unconfirmed\"");
+    }
+
+    [Test]
+    public async Task After_a_failed_check_the_other_app_is_not_asked_again_at_once()
+    {
+        await ShareProviderAndPairAsync();
+        await UseAsync();
+        await RestartAsync(reachable: false);
+        await ConfirmedAgoAsync("6 minutes");
+        _unreached = 0;
+
+        (await ResolvedModelAsync()).ShouldBe(ApiModelId);
+        (await ResolvedModelAsync()).ShouldBe(ApiModelId);
+
+        _unreached.ShouldBe(1);
+    }
+
+    [Test]
     public async Task An_outage_within_48_hours_changes_nothing()
     {
         await ShareProviderAndPairAsync();
@@ -370,7 +398,9 @@ public class SharedAiApiTests
             ChoicePath, new { providerId = ProviderId, address = Address + tail, modelId = ModelId, apiModelId = ApiModelId });
 
         offer.ShouldContain("\"usable\":false");
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        offer.ShouldContain("\"address\":\"\"");
+        offer.ShouldNotContain(tail);
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     private static Task ConfirmedAgoAsync(string interval) =>
@@ -397,7 +427,7 @@ public class SharedAiApiTests
                 foreach (var name in new[] { AppLinkHttpClientNames.Source, AppLinkHttpClientNames.SourceOfThisServer })
                 {
                     services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(
-                        () => _reachable ? factory!.Server.CreateHandler() : new UnreachableHandler());
+                        () => _reachable ? factory!.Server.CreateHandler() : new UnreachableHandler(() => Interlocked.Increment(ref _unreached)));
                 }
             },
             _keyRing,
@@ -510,9 +540,12 @@ public class SharedAiApiTests
         (await context.Database.ExecuteSqlRawAsync(sql)).ShouldBeGreaterThan(0);
     }
 
-    private sealed class UnreachableHandler : HttpMessageHandler
+    private sealed class UnreachableHandler(Func<int> asked) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new HttpRequestException());
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            asked();
+            return Task.FromException<HttpResponseMessage>(new HttpRequestException());
+        }
     }
 }

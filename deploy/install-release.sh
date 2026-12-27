@@ -270,7 +270,7 @@ refuse_while_shared_ai() {
   fi
   if [[ "$count" != 0 ]]; then
     echo "A model of another app is chosen and $(basename "$1") does not know that; it would use the own providers instead; $2" >&2
-    echo "First go back to the own providers in Auditus (AI settings), then run auditus-install-release again." >&2
+    echo "First go back to the own providers in Auditus (AI settings). When that page cannot be reached, run auditus-owner --forget-shared-ai --confirm at a terminal; Auditus then uses its own providers. Then run auditus-install-release again." >&2
     exit 1
   fi
 }

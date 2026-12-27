@@ -350,7 +350,7 @@ readonly knows_shared='derived-sessions 1\napp-access 1\nshared-ai 1\n'
 
 derived_server shared-rollback "$limits_access" "$knows_shared"
 SHARED_ANSWER="1" roll_back
-[[ $status -ne 0 && "$output" == *"AI settings"* && -z "$(calls)" ]] && current_is "$second" \
+[[ $status -ne 0 && "$output" == *"AI settings"*"auditus-owner --forget-shared-ai --confirm"* && -z "$(calls)" ]] && current_is "$second" \
   || fail "a rollback is refused while a model of another app is chosen and says where to switch back"
 for answer in "" "ERROR" "x"; do
   SHARED_ANSWER="$answer" roll_back

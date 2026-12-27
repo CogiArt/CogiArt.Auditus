@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Services.Assistant.Providers.Generic;
+using CogiArt.Common.Api.AppLink.SignIn;
 
 namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 
@@ -18,10 +19,11 @@ namespace CogiArt.Auditus.Api.Infrastructure.Llm;
 /// <param name="check">Checks a choice whose last successful check is some minutes old</param>
 /// <param name="httpClientFactory">Supplies the HTTP client the provider talks through</param>
 /// <param name="clock">Ages the last check</param>
+/// <param name="retry">Keeps a failed check from being made again at once</param>
 /// <param name="logger">Logs a failed check</param>
 public sealed class ChosenAiProviderFactory(
     LlmProviderFactory own, SharedAiState state, SharedAiCheck check, IHttpClientFactory httpClientFactory, TimeProvider clock,
-    ILogger<ChosenAiProviderFactory> logger) : ILlmProviderFactory
+    SharedAiRetryHold retry, ILogger<ChosenAiProviderFactory> logger) : ILlmProviderFactory
 {
     public async Task<ConfiguredLlm?> ResolveDefaultAsync(CancellationToken cancellationToken)
     {
@@ -31,10 +33,15 @@ public sealed class ChosenAiProviderFactory(
             return await own.ResolveDefaultAsync(cancellationToken);
         }
 
-        if (IsDue(read.Value.Choice))
+        if (IsDue(read.Value.Choice) && !retry.IsHeld(read.Value.Choice.Stamp, Now))
         {
+            var asked = read.Value.Choice.Stamp;
             await CheckAsync(cancellationToken);
             read = await state.ReadAsync(cancellationToken);
+            if (read is { Choice: var after } && after.Stamp == asked)
+            {
+                retry.Hold(asked, Now);
+            }
         }
 
         if (read is not var (choice, pause) || pause != SharedAiPause.None)
@@ -63,9 +70,11 @@ public sealed class ChosenAiProviderFactory(
             : new ConfiguredLlm(provider, choice.ApiModelId, provider is GenericOpenAICompatibleProvider ? stored.BaseUrl : null);
     }
 
+    private DateTime Now => clock.GetUtcNow().UtcDateTime;
+
     private bool IsDue(SharedAiSelection choice) =>
         choice.Pause == SharedAiPause.None
-        && clock.GetUtcNow().UtcDateTime - choice.ConfirmedUtc > TimeSpan.FromMinutes(SharedAiLimits.RecheckAfterMinutes);
+        && !SignInLimits.IsWithin(choice.ConfirmedUtc, Now, TimeSpan.FromMinutes(SharedAiLimits.RecheckAfterMinutes));
 
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
