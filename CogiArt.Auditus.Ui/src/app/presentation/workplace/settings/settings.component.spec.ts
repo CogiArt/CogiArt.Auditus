@@ -15,6 +15,7 @@ import { KC_FRAME_OUTSIDE, KcHouseNavService } from '@cogiart/common/frame';
 import { SPEECH_REQUIRED_APP_KEYS } from '@cogiart/common/speech';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { cascadedValue } from '../../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/testing/cascade.testing';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { briefingSettingsOf, modelOf, pollingSettingsOf, providerOf, settingsOf } from '../../../testing/ai-settings.testing';
 import { dashboardStatus } from '../../../testing/dashboard.testing';
@@ -204,6 +205,21 @@ describe('SettingsComponent', () => {
     const vault = body('settings-section-vault').querySelector('app-vault-settings-card');
     expect(vault?.classList.contains('container-setting-double')).toBe(true);
     expect(vault?.className).toBe(mcp?.className);
+  });
+
+  it('makes the cards that need more room exactly two columns wide, never the whole width', async () => {
+    await open();
+
+    const double = [
+      body('settings-section-ai').querySelector('app-sync-log-card') as HTMLElement,
+      body('settings-section-mcp').querySelector('app-mcp-settings-card') as HTMLElement,
+      body('settings-section-vault').querySelector('app-vault-settings-card') as HTMLElement,
+    ];
+    const sheets = Array.from(document.styleSheets) as CSSStyleSheet[];
+    for (const card of double) {
+      expect(card.classList.contains('container-setting-double'), card.tagName).toBe(true);
+      expect(sheets.map((sheet) => cascadedValue(card, sheet, 'grid-column')).filter((value) => value !== ''), card.tagName).toEqual([]);
+    }
   });
 
   it('holds the closed block "Advanced" for an own Microsoft application id below the accounts card', async () => {
