@@ -49,7 +49,7 @@ public static class SpeechEndpointPolicies
 
             if (Is(route, SpeechRoutes.Settings))
             {
-                route.Metadata.Add(new HouseProofStepMetadata());
+                route.Metadata.Add(new ConditionalFreshSignInStepMetadata());
                 route.FilterFactories.Add((_, next) => context => SpeechHouseProofFilter.SettingsAsync(context, next));
             }
 

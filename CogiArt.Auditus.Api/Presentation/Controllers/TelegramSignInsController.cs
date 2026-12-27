@@ -49,6 +49,8 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// to wait (header Retry-After), also when it asked an earlier sign-in to wait and that wait still runs: then nothing is sent to
     /// Telegram (the same for the renewal route).</response>
     /// <response code="502">Telegram could not be reached or failed.</response>
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -61,7 +63,8 @@ public sealed class TelegramSignInsController(IMediator mediator, ISetupPlaybook
     /// <response code="400">Malformed body, or the account is not a Telegram account.</response>
     /// <response code="404">No account has this id.</response>
     /// <response code="409">A sign-in for this account is already waiting; nothing was sent to Telegram.</response>
-    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HouseProof]
     [HttpPost("accounts/{accountId:guid}")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> Renew(Guid accountId, [FromBody] TelegramRenewSignInInput input, CancellationToken cancellationToken) =>

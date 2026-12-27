@@ -222,6 +222,11 @@ internal sealed class AuditusApiFactory(
         }
     }
 
+    /// <summary>Confirms the sign-in again, as the step-up dialog does, after a test let time pass.</summary>
+    /// <param name="client">A signed-in client</param>
+    internal static async Task StepUpAsync(HttpClient client) =>
+        (await client.PostAsJsonAsync("/api/session/step-up", new { password = TestOwnerPassword })).EnsureSuccessStatusCode();
+
     /// <summary>
     /// Every client of this factory marks its requests <c>Sec-Fetch-Site: same-origin</c>, as a browser does for the UI's own fetches: the
     /// library's Origin rule refuses a write that carries the session cookie without <c>Origin</c> otherwise. A test that sends its own

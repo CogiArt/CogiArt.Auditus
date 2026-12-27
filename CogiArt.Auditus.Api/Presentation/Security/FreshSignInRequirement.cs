@@ -21,6 +21,11 @@ public sealed class FreshSignInRequirement(bool passkeyOnly = false) : IAuthoriz
     public const string PolicyName = "AuditusFreshSignIn";
     public const string PasskeyPolicyName = "AuditusFreshPasskey";
     public const string ResponseHeaderName = "X-Auditus-Fresh-Sign-In";
+
+    /// <summary>The header and value by which the shared page is told to go to Auditus' own page; the same as the library's.</summary>
+    public const string OwnPageHeaderName = "X-Kc-Fresh-Sign-In";
+
+    public const string OwnPageHeaderValue = "own-page";
     public const string ResponseHeaderValue = "required";
     public const string PasskeyHeaderValue = "passkey";
 

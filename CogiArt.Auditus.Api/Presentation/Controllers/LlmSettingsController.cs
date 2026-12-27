@@ -108,6 +108,8 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
     public Task<List<LlmModelSummary>> ListModels(CancellationToken cancellationToken) =>
         mediator.Send(new ListLlmModelsQuery(), cancellationToken);
 
+    [Authorize(Policy = FreshSignInRequirement.PolicyName)]
+    [HouseProof]
     [RefusedToEmergencyLink]
     [HttpPost("models")]
     [KcWrite(KcWriteKind.OwnPage)]
@@ -146,6 +148,7 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
         mediator.Send(new ListLlmModelSyncLogQuery(query.Limit), cancellationToken);
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [ModelSwitchOnFreshSignIn]
     [HttpPut("models/{modelId}/enabled")]
     [KcWrite(KcWriteKind.OwnPage)]
     public async Task<IActionResult> SetModelEnabled(string modelId, [FromBody] LlmModelEnabledInput input, CancellationToken cancellationToken)

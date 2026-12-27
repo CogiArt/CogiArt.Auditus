@@ -6,6 +6,7 @@ using System.Text.Json;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
@@ -61,6 +62,44 @@ public class LlmModelSyncApiTests
             providerId = ProviderId, providerName = "Groq", apiKey = ApiKey, requiresApiKey = true,
             baseUrl = "https://api.groq.com/openai/v1/", isEnabled = true, priority = 1,
         })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task The_update_never_changes_the_set_default_model_or_a_providers_switch_and_address()
+    {
+        _endpoints.Lists[ProviderId] = FakeModelEndpointClient.Listed("llama");
+        (await _client.PostAsync(SyncPath, null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var providers = await ProvidersAsync();
+        _endpoints.Lists[ProviderId] = FakeModelEndpointClient.Listed("newer");
+
+        (await _client.PostAsync(SyncPath, null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await using var context = TestDatabase.CreateContext();
+        (await context.LlmModelSettings.AsNoTracking().SingleAsync(model => model.IsDefault)).ApiModelId.ShouldBe("llama");
+        (await ProvidersAsync()).ShouldBe(providers);
+    }
+
+    [Test]
+    public async Task Without_a_switched_on_provider_the_update_sets_no_default_model()
+    {
+        _endpoints.Lists[ProviderId] = FakeModelEndpointClient.Listed("llama");
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.LlmProviderSettings.ExecuteUpdateAsync(setters => setters.SetProperty(provider => provider.IsEnabled, false));
+        }
+
+        (await _client.PostAsync(SyncPath, null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await using var after = TestDatabase.CreateContext();
+        (await after.LlmModelSettings.AnyAsync(model => model.IsDefault)).ShouldBeFalse();
+        (await after.LlmProviderSettings.AnyAsync(provider => provider.IsEnabled)).ShouldBeFalse();
+    }
+
+    private static async Task<List<(string Id, bool Enabled, string? Address)>> ProvidersAsync()
+    {
+        await using var context = TestDatabase.CreateContext();
+        return (await context.LlmProviderSettings.AsNoTracking().OrderBy(provider => provider.ProviderId).ToListAsync())
+            .Select(provider => (provider.ProviderId, provider.IsEnabled, provider.BaseUrl)).ToList();
     }
 
     [Test]

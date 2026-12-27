@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Text;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,6 +10,9 @@ using CogiArt.Auditus.Api.Domain.Models.Assistant;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
+using Microsoft.EntityFrameworkCore;
+using CogiArt.Common.Api.Speech.Settings;
+using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Common.Api.Auth;
 using CogiArt.Common.Api.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -31,6 +35,7 @@ public class SharedPageApiTests
     private const string PublicOrigin = "https://auditus.example.org";
     private const string LogoutPath = "/api/session/logout";
     private const string LoginPath = "/api/session/login";
+    private const string SpeechPath = "/api/speech/settings";
     private const string ProxyNetwork = "172.30.0.0/24";
 
     private static readonly Dictionary<string, string?> Framed = new()
@@ -156,6 +161,47 @@ public class SharedPageApiTests
         var foreign = await client.PostAsync(LogoutPath, null);
         foreign.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         foreign.Headers.Contains(KcFreshSignIn.HeaderName).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_speech_change_from_the_frame_that_needs_a_confirmation_names_the_own_page()
+    {
+        using var factory = new AuditusApiFactory(settings: Framed);
+        using var client = factory.CreateGuardedClient();
+        From(client, client.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        await AuditusApiFactory.SignInAsync(client);
+        (await client.PutAsJsonAsync(SpeechPath, new { engine = nameof(SpeechEngine.LocalStt), aiCorrection = false }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "UPDATE owner_session SET authenticated_utc = created_utc - interval '1 day', created_utc = created_utc - interval '1 day'");
+        }
+
+        From(client, FrameOrigin);
+        var response = await client.PutAsJsonAsync(SpeechPath, new { engine = nameof(SpeechEngine.LocalStt), aiCorrection = true });
+
+        ShouldNameTheOwnPage(response);
+        response.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeFalse();
+    }
+
+    [TestCase("POST", "/api/source-accounts", "{}")]
+    [TestCase("PUT", "/api/source-accounts/00000000-0000-0000-0000-000000000001/password", """{"password":"x"}""")]
+    [TestCase("PUT", "/api/source-accounts/00000000-0000-0000-0000-000000000001/processing-mode", """{"mode":"NotifyOnly"}""")]
+    [TestCase("PUT", "/api/llm/models/any/enabled", """{"isEnabled":true}""")]
+    public async Task A_step_of_the_own_page_is_refused_to_the_shared_page_by_naming_the_own_page(string method, string path, string body)
+    {
+        using var factory = new AuditusApiFactory(settings: Framed);
+        using var client = factory.CreateGuardedClient();
+        From(client, client.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        await AuditusApiFactory.SignInAsync(client);
+        From(client, FrameOrigin);
+        using var request = new HttpRequestMessage(new HttpMethod(method), path)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+
+        ShouldNameTheOwnPage(await client.SendAsync(request));
     }
 
     private static void ShouldNameTheOwnPage(HttpResponseMessage response)

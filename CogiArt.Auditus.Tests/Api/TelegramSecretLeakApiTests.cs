@@ -142,6 +142,7 @@ public class TelegramSecretLeakApiTests
         time.Advance(TimeSpan.FromHours(1));
         responses.Add(await Collect(await client.PostAsJsonAsync($"{Path}/{expired}/code", new { code = DirectCode })));
 
+        await AuditusApiFactory.StepUpAsync(client);
         var duplicate = await StartAsync(client, responses);
         responses.Add(await Collect(await client.PostAsJsonAsync($"{Path}/{duplicate}/code", new { code = DirectCode })));
 

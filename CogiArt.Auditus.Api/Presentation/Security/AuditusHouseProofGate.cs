@@ -4,6 +4,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Auth.Sessions;
+using CogiArt.Common.Api.Hosting;
 using OwnerAuthMethod = CogiArt.Auditus.Api.Domain.Enums.OwnerAuthMethod;
 using OwnerSession = CogiArt.Auditus.Api.Domain.Models.OwnerSession;
 
@@ -47,6 +48,39 @@ public sealed class AuditusHouseProofGate(SignInSessionKeeper keeper, TimeProvid
             _ => Refused(http, FreshSignInRequirement.HouseUnreachableHeaderValue),
         };
     }
+
+    /// <summary>
+    /// The demand of a change that asks for a fresh sign-in only for some of its requests: an own session needs one, a session of
+    /// another app takes the step of <see cref="RefusalAsync"/>. A confirmation is given on Auditus' own page: a request from the shared
+    /// page is answered with that name. Sets the header of a refusal on the response.
+    /// </summary>
+    /// <param name="http">The request, its session already validated</param>
+    /// <returns>The status of the refusal; null when the change may go on</returns>
+    public async Task<int?> NewDestinationRefusalAsync(HttpContext http)
+    {
+        var status = IsStaleOwnSession(http)
+            ? Refused(http, FreshSignInRequirement.ResponseHeaderValue)
+            : await RefusalAsync(http);
+
+        if (status == StatusCodes.Status403Forbidden && KcOwnPage.IsElsewhere(http)
+            && http.Response.Headers.Remove(FreshSignInRequirement.ResponseHeaderName))
+        {
+            http.Response.Headers[FreshSignInRequirement.OwnPageHeaderName] = FreshSignInRequirement.OwnPageHeaderValue;
+        }
+
+        return status;
+    }
+
+    /// <param name="http">The request, its session already validated</param>
+    /// <returns>
+    /// False when <see cref="NewDestinationRefusalAsync"/> lets every change of this session through, so nothing has to be looked up
+    /// </returns>
+    public bool MayRefuseNewDestination(HttpContext http) =>
+        OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink } || IsStaleOwnSession(http);
+
+    private bool IsStaleOwnSession(HttpContext http) =>
+        OwnerSessionFeature.Of(http) is { AuthMethod: not (OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink) } own
+        && !OwnerSession.IsFresh(own.AuthenticatedUtc, time.GetUtcNow().UtcDateTime);
 
     private static int Refused(HttpContext http, string value)
     {

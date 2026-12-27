@@ -10,18 +10,21 @@ using Microsoft.Extensions.Options;
 namespace CogiArt.Auditus.Api.Presentation.Security;
 
 /// <summary>
-/// The proof step (<see cref="AuditusHouseProofGate"/>) of a change of the library's speech settings. A derived session takes it when the
-/// change may send speech, or its text for the AI correction, somewhere it does not go now: a cloud model that is not in use, the AI
-/// correction switched on, or a host named in the request (that agrees to a cloud service). This asks more often than the library would (it
-/// does not look at where the default model is), never less. Switching speech off stays free, and a body that cannot be read takes the step.
+/// The step of a change of the library's speech settings that may send speech, or its text for the AI correction, somewhere it does not
+/// go now: a cloud model that is not in use or the AI correction switched on. An own session needs a fresh sign-in; a derived session takes
+/// the proof step (<see cref="AuditusHouseProofGate"/>), also for a host named in the request (that agrees to a cloud service). This asks
+/// a derived session more often than the library would (it does not look at where the default model is), never less. Saving what is
+/// already in use and switching speech off stay free, and a body that cannot be read takes the step.
 /// </summary>
 public static class SpeechHouseProofFilter
 {
     public static async ValueTask<object?> SettingsAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        if (OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink } && await SendsAnewAsync(http)
-            && await RefusalAsync(http) is { } refused)
+        var derived = OwnerSessionFeature.Of(http) is { AuthMethod: OwnerAuthMethod.House or OwnerAuthMethod.EmergencyLink };
+        // What applies now is only looked up when the answer matters: the look-up asks the cleanup service for its health.
+        if (http.RequestServices.GetRequiredService<AuditusHouseProofGate>().MayRefuseNewDestination(http)
+            && await SendsAnewAsync(http, derived) && await RefusalAsync(http) is { } refused)
         {
             return refused;
         }
@@ -30,11 +33,11 @@ public static class SpeechHouseProofFilter
     }
 
     private static async Task<IResult?> RefusalAsync(HttpContext http) =>
-        await http.RequestServices.GetRequiredService<AuditusHouseProofGate>().RefusalAsync(http) is { } status
+        await http.RequestServices.GetRequiredService<AuditusHouseProofGate>().NewDestinationRefusalAsync(http) is { } status
             ? Results.StatusCode(status)
             : null;
 
-    private static async Task<bool> SendsAnewAsync(HttpContext http)
+    private static async Task<bool> SendsAnewAsync(HttpContext http, bool namedHostCounts)
     {
         // The whole body is read before the other app is asked, so its answer does not grow old while a slow request still arrives.
         if (await ReadAsync(http) is not { } input)
@@ -48,7 +51,7 @@ public static class SpeechHouseProofFilter
         }
 
         var current = await http.RequestServices.GetRequiredService<SpeechSettingsService>().GetAsync(http.RequestAborted);
-        if (input.RecognitionHost is not null)
+        if (namedHostCounts && input.RecognitionHost is not null)
         {
             return true;
         }

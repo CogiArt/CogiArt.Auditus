@@ -22,11 +22,14 @@ internal static class HouseSignInRows
     /// <param name="nowUtc">The moment the other app last confirmed the session</param>
     /// <param name="protector">Protects the secrets of the connection; without it they cannot be opened, so the other app is never called</param>
     /// <param name="state">The state of the connection</param>
-    internal static async Task SeedAsync(
-        Guid sessionId, DateTime nowUtc, AppLinkSecretProtector? protector = null, AppLinkLinkState state = AppLinkLinkState.Active)
+    /// <param name="secretText">The token and link key of the connection, as ASCII; null for a random one</param>
+    /// <returns>The id of the connection</returns>
+    internal static async Task<Guid> SeedAsync(
+        Guid sessionId, DateTime nowUtc, AppLinkSecretProtector? protector = null, AppLinkLinkState state = AppLinkLinkState.Active,
+        string? secretText = null)
     {
         var linkId = Guid.NewGuid();
-        var secret = protector?.Protect(Encoding.ASCII.GetBytes(RandomNumberGenerator.GetHexString(SecretCharacters)));
+        var secret = protector?.Protect(Encoding.ASCII.GetBytes(secretText ?? RandomNumberGenerator.GetHexString(SecretCharacters)));
         await using var context = TestDatabase.CreateContext();
         context.Add(new AppLinkSource
         {
@@ -39,5 +42,6 @@ internal static class HouseSignInRows
             ProtectedReference = protector?.Protect(Encoding.ASCII.GetBytes(SignInSessionReference.Create())) ?? "reference", ConfirmedUtc = nowUtc, SourceEndsUtc = nowUtc.AddDays(1), AskedUtc = nowUtc,
         });
         await context.SaveChangesAsync();
+        return linkId;
     }
 }

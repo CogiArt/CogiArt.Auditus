@@ -58,12 +58,13 @@ public static partial class WriteRouteScan
                 var unrestricted = IsUnrestricted(policies, policyNames);
                 var freshSignIn = Requires<FreshSignInRequirement>(policies, policyNames);
                 var refusesEmergencyLink = action.GetCustomAttribute<RefusedToEmergencyLinkAttribute>() is not null;
+                var conditional = action.GetCustomAttributes().OfType<IConditionalFreshSignInStep>().Any();
                 foreach (var http in action.GetCustomAttributes<HttpMethodAttribute>())
                 {
                     var template = string.IsNullOrEmpty(http.Template) ? prefix : $"{prefix}/{http.Template}";
                     routes.AddRange(http.HttpMethods
                         .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted, refusesEmergencyLink, freshSignIn)));
+                        .Select(method => new WriteRoute(method, template, anonymous, unrestricted, refusesEmergencyLink, freshSignIn, conditional)));
                 }
             }
         }
@@ -89,9 +90,10 @@ public static partial class WriteRouteScan
             var unrestricted = IsUnrestricted(policies, policyNames);
             var freshSignIn = Requires<FreshSignInRequirement>(policies, policyNames);
             var template = endpoint.RoutePattern.RawText?.TrimStart('/') ?? string.Empty;
+            var conditional = endpoint.Metadata.GetMetadata<IConditionalFreshSignInStep>() is not null;
             routes.AddRange((endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => WriteMethods.Contains(method, StringComparer.Ordinal))
-                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, KcEndpointKindPolicies.ClosedToEmergencyLink(endpoint), freshSignIn)));
+                .Select(method => new WriteRoute(method, template, anonymous, unrestricted, KcEndpointKindPolicies.ClosedToEmergencyLink(endpoint), freshSignIn, conditional)));
         }
 
         return routes;

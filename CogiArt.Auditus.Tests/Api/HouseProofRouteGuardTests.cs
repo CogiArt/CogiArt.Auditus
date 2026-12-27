@@ -28,11 +28,35 @@ public class HouseProofRouteGuardTests
         "PUT api/speech/settings",
         "POST api/speech/settings/cloud-consent",
         "PUT api/llm/shared/choice",
+        "POST api/source-accounts",
+        "PUT api/source-accounts/{id:guid}/password",
+        "PUT api/source-accounts/{id:guid}/connection",
+        "PUT api/source-accounts/{id:guid}/processing-mode",
+        "POST api/mastodon-accounts",
+        "PUT api/mastodon-accounts/{id:guid}/token",
+        "POST api/slack-accounts",
+        "PUT api/slack-accounts/{id:guid}/token",
+        "POST api/plugin-accounts",
+        "PUT api/plugin-accounts/{id:guid}/secret",
+        "POST api/telegram-sign-ins",
+        "POST api/telegram-sign-ins/accounts/{accountId:guid}",
+        "POST api/microsoft-sign-ins",
+        "POST api/microsoft-sign-ins/accounts/{accountId:guid}",
+        "POST api/microsoft-sign-ins/accounts/{accountId:guid}/open-links",
+        "POST api/discourse-accounts/authorisations",
+        "POST api/discourse-accounts/{accountId:guid}/authorisations",
+        "POST api/misskey-accounts/authorisations",
+        "POST api/misskey-accounts/{accountId:guid}/authorisations",
+        "POST api/linked-device-links",
+        "POST api/linked-device-links/accounts/{accountId:guid}",
+        "POST api/llm/models",
+        "PUT api/llm/models/{modelId}/enabled",
     ];
 
     private static readonly Dictionary<string, string> ExemptRoutes = new(StringComparer.Ordinal)
     {
         ["DELETE api/llm/providers/{providerId}"] = "removing stays free",
+        ["DELETE api/source-accounts/{id:guid}"] = "removing stays free",
         ["DELETE api/llm/shared/choice"] = "removing stays free: goes back to the providers the installation holds already",
         ["POST api/speech/models/install"] = "loads offered models into the local speech service; choosing such a model takes no step either",
         ["PUT api/llm/models/{modelId}/default"] = "chooses among providers that are switched on already",
@@ -49,7 +73,6 @@ public class HouseProofRouteGuardTests
         ["api/mcp-access"] = "inbound access",
         ["api/mcp/"] = "revoking and reading; creating a token takes the step",
         ["api/app-link/"] = "apps that pull from this one",
-        ["api/source-accounts/"] = "removing a mailbox",
     };
 
     private AuditusApiFactory _factory = null!;
@@ -80,7 +103,7 @@ public class HouseProofRouteGuardTests
     }
 
     [Test]
-    public void The_step_is_taken_by_exactly_the_routes_that_send_something_new_out() =>
+    public void The_step_is_taken_by_exactly_the_routes_that_connect_or_send_something_new() =>
         Routes().Where(route => TakesStep(route.Endpoint)).Select(route => route.Name)
             .ShouldBe(StepRoutes, ignoreOrder: true);
 

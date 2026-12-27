@@ -197,7 +197,9 @@ herunterladen). Ab dann fragt die Anmeldung nach Passwort und Code; ohne Handy n
 Im lokalen Modus ist die App freiwillig und lässt sich wieder entfernen; im Internet-Modus wählst du bei der Einrichtung nach dem
 Passwort einen zweiten Weg: einen Passkey (empfohlen) oder die App. Den anderen kannst du später unter «Profil» dazunehmen; die
 Wiederherstellungscodes bekommst du bei beiden Wegen. Das Verbinden einer App
-beendet alle anderen Sitzungen. Änderungen an Passwort, App, Codes, Sitzungen, MCP-Tokens und Benachrichtigungen brauchen eine
+beendet alle anderen Sitzungen. Änderungen an Passwort, App, Codes, Sitzungen, MCP-Tokens und Benachrichtigungen, das Verbinden eines Kontos oder
+einer neuen Anmeldung dafür (Passwort, Token, Geheimnis), ein neues KI-Modell und alles, was neu an eine KI oder einen Cloud-Sprachdienst
+geht, brauchen eine
 Anmeldung aus den letzten 15 Minuten; sonst fragt Auditus einmal nach Passwort (und Code) und du bleibst angemeldet.
 **Passkeys (nur Internet-Modus):** Unter «Profil», «Passkeys» legst du Passkeys an (Fingerabdruck, Gesicht oder Geräte-PIN,
 zum Beispiel auf Handy, Laptop oder einem Sicherheitsschlüssel); Windows oder der Browser öffnet dafür ein eigenes Fenster, auf einem

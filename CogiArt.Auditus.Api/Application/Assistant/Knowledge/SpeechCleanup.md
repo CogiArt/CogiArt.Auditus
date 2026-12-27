@@ -9,3 +9,5 @@ Protected: a guard checks every answer before it is used. Numbers (in digits or 
 After a smoothed text lands in the input field, the button "Original einsetzen" puts back the text before the smoothing, as long as the field was not changed or sent. The microphone test card never smooths.
 
 If at least half of the last 10 attempts took too long, the card shows "Glätten war zuletzt oft zu langsam, der Rohtext blieb stehen." Auditus never switches the smoothing off by itself; the owner decides.
+
+In the speech settings, switching the AI correction on, or choosing a cloud speech model that is not in use, asks to confirm a sign-in older than 15 minutes; switching off asks nothing.
