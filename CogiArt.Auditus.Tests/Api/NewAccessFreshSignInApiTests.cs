@@ -130,6 +130,54 @@ public class NewAccessFreshSignInApiTests
         (await SendAsync("POST", AccountsPath, Mailbox)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_restricted_session_of_the_other_app_neither_adds_an_account_nor_a_model(bool older)
+    {
+        await MakeDerivedAsync();
+        await ExecuteAsync("UPDATE owner_session SET recovery_restricted = true");
+        if (older)
+        {
+            await ExecuteAsync(AgeSql);
+        }
+
+        ShouldAnswerRestricted(await SendAsync("POST", AccountsPath, Mailbox));
+        ShouldAnswerRestricted(await SendAsync("POST", "/api/llm/models",
+            new { modelId = "m", modelName = "M", apiModelId = "m", providerId = ProviderId }));
+        _house.Questions.ShouldBe(0);
+    }
+
+    [TestCase(Notified, ToAi)]
+    [TestCase(WithoutBots, ToAiWithBots)]
+    public async Task A_session_of_the_other_app_confirms_before_more_of_a_chat_account_reaches_the_AI(string stored, string body)
+    {
+        var account = await SeedChatAccountAsync(stored);
+        var sessionId = await MakeDerivedAsync();
+        await ExecuteAsync(AgeSql);
+        ShouldAskToConfirm(await PutModeAsync(account, body));
+        await ShouldStayAsync(account, stored);
+
+        await ConfirmAtHouseAsync(sessionId);
+
+        (await PutModeAsync(account, body)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        _house.Questions.ShouldBeGreaterThan(0);
+    }
+
+    [Test]
+    public async Task A_session_of_the_other_app_confirms_before_a_model_is_switched_on()
+    {
+        await AddModelAsync();
+        (await PutEnabledAsync(false)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var sessionId = await MakeDerivedAsync();
+        await ExecuteAsync(AgeSql);
+        ShouldAskToConfirm(await PutEnabledAsync(true));
+
+        await ConfirmAtHouseAsync(sessionId);
+
+        (await PutEnabledAsync(true)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        _house.Questions.ShouldBeGreaterThan(0);
+    }
+
     [TestCase(Notified, ToAi)]
     [TestCase(WithoutBots, ToAiWithBots)]
     public async Task An_older_sign_in_may_not_send_more_of_a_chat_account_to_the_AI(string stored, string body)
@@ -269,6 +317,14 @@ public class NewAccessFreshSignInApiTests
     {
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         response.Headers.GetValues(FreshSignInRequirement.ResponseHeaderName).ShouldBe([FreshSignInRequirement.ResponseHeaderValue]);
+    }
+
+    private static void ShouldAnswerRestricted(HttpResponseMessage response)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.Headers.GetValues(UnrestrictedSessionRequirement.ResponseHeaderName)
+            .ShouldBe([UnrestrictedSessionRequirement.ResponseHeaderValue]);
+        response.Headers.Contains(FreshSignInRequirement.ResponseHeaderName).ShouldBeFalse();
     }
 
     private static void ShouldNotBeRefusedForTheSignIn(HttpResponseMessage response)

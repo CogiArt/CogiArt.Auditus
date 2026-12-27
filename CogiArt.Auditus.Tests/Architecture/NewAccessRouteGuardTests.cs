@@ -19,7 +19,9 @@ public sealed class NewAccessRouteGuardTests
     private const string Guide = "the state of the setup guide";
     private const string LooksUp = "reads or looks something up and connects nothing";
     private const string PublicContent = "no secret: reads public content only";
-    private const string ModelSync = "picks a default model only while none is set, and only at a provider that is switched on";
+    private const string ModelSync =
+        "only at a provider that is switched on: adds models, switches on or off those an update added, sets a default only while none is set";
+    private const string SenderRules = "changes which messages are processed; where they are processed stays the same";
     private const string LocalProgram = "loads a program or model onto this server";
     private const string NothingToAgree = "consent to a cloud speech service: only a linked app keeps consents";
     private const string SignIn = "a way of signing in, confirming or cancelling: it proves itself";
@@ -86,10 +88,10 @@ public sealed class NewAccessRouteGuardTests
         ["PUT api/source-accounts/{id:guid}/step-back-when-read"] = Setting,
         ["PUT api/source-accounts/{id:guid}/step-back-when-answered"] = Setting,
         ["PUT api/source-accounts/{id:guid}/open-links-declined"] = Setting,
-        ["POST api/sender-block-rules"] = Setting,
-        ["POST api/sender-block-rules/by-sender"] = Setting,
-        ["PUT api/sender-block-rules/{id:guid}"] = Setting,
-        ["DELETE api/sender-block-rules/{id:guid}"] = Setting,
+        ["POST api/sender-block-rules"] = SenderRules,
+        ["POST api/sender-block-rules/by-sender"] = SenderRules,
+        ["PUT api/sender-block-rules/{id:guid}"] = SenderRules,
+        ["DELETE api/sender-block-rules/{id:guid}"] = SenderRules,
         ["POST api/speech/glossary"] = Setting,
         ["PUT api/speech/glossary/{id:guid}"] = Setting,
         ["PUT api/speech/voice/spoken-replies"] = Setting,

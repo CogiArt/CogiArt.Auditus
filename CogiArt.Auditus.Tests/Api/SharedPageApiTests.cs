@@ -189,18 +189,12 @@ public class SharedPageApiTests
     [TestCase("PUT", "/api/source-accounts/00000000-0000-0000-0000-000000000001/password", """{"password":"x"}""")]
     [TestCase("PUT", "/api/source-accounts/00000000-0000-0000-0000-000000000001/processing-mode", """{"mode":"NotifyOnly"}""")]
     [TestCase("PUT", "/api/llm/models/any/enabled", """{"isEnabled":true}""")]
-    public async Task An_older_sign_in_on_the_shared_page_is_sent_to_the_own_page(string method, string path, string body)
+    public async Task A_step_of_the_own_page_is_refused_to_the_shared_page_by_naming_the_own_page(string method, string path, string body)
     {
         using var factory = new AuditusApiFactory(settings: Framed);
         using var client = factory.CreateGuardedClient();
         From(client, client.BaseAddress!.GetLeftPart(UriPartial.Authority));
         await AuditusApiFactory.SignInAsync(client);
-        await using (var context = TestDatabase.CreateContext())
-        {
-            await context.Database.ExecuteSqlRawAsync(
-                "UPDATE owner_session SET authenticated_utc = created_utc - interval '1 day', created_utc = created_utc - interval '1 day'");
-        }
-
         From(client, FrameOrigin);
         using var request = new HttpRequestMessage(new HttpMethod(method), path)
         {
