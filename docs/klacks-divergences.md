@@ -759,7 +759,7 @@ The commit is the head of the library's branch `feat/app-switcher`, not yet on i
   looked up there without regard to case.
 - **What a page holds.** The running turn, a running card action and an open action card are held against loading the page again
   (`AssistantTurnService`), and leaving for another app asks first while the assistant holds one of these (`KC_HELD_ON_APP_SWITCH`, `app.config.ts`).
-- **Own profile page.** In a plain browser under the shared sign-in gear and picture lead to the house, and the switcher opens an app at
+- **Own profile page.** In a plain browser under the shared sign-in gear and picture lead to the house, and the menu of the apps opens an app at
   its start page or its settings; the profile page of Auditus is then reached by its address only.
 
 ### Pin ed6ca63583e1c510ecf91619074974ee55cf4a35: Markdown keeps what a text says (2026-12-25)
