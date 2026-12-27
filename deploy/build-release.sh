@@ -164,6 +164,7 @@ keyring-check 1
 after-restore 1
 derived-sessions 1
 app-access 1
+shared-ai 1
 EOF
 if [[ -n "$common_commit" ]]; then
   echo "common $common_commit" >> "$stage/RELEASE"

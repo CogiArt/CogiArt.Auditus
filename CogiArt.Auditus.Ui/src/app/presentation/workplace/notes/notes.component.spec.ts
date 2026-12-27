@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { answerOwnAi } from '../../../testing/shared-ai.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { NgTemplateOutlet } from '@angular/common';
@@ -157,6 +158,7 @@ describe('NotesComponent', () => {
   const answerReadiness = async (usable: boolean): Promise<void> => {
     http.expectOne('/api/llm/providers').flush([providerOf({ isEnabled: usable })]);
     http.expectOne('/api/llm/models').flush([modelOf({ isDefault: true })]);
+    answerOwnAi(http);
     await settle();
   };
 
@@ -1007,6 +1009,7 @@ describe('NotesComponent', () => {
       await open(pageOf([]));
       http.expectOne('/api/llm/models').flush([modelOf({ isDefault: true })]);
       http.expectOne('/api/llm/providers').flush(null, { status: 500, statusText: 'Server Error' });
+      answerOwnAi(http);
       await settle();
 
       expect(host.querySelector('.note-writing-hint')).toBeNull();

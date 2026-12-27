@@ -32,7 +32,9 @@ public class DiscoverLlmProvidersQueryHandlerTests
         _probe.ProbeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ProviderConnectivity.Reachable);
         var webSearch = new ProviderWebSearch(
             _repository, new FakeProviderWebSearchClient(), Substitute.For<ILlmUsageRepository>(), Substitute.For<IAuditusClock>(),
-            Substitute.For<IAuditusSettingsProvider>(), new UsageRecordingBreaker(), NullLogger<ProviderWebSearch>.Instance);
+            Substitute.For<IAuditusSettingsProvider>(), new UsageRecordingBreaker(),
+            Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>(),
+            NullLogger<ProviderWebSearch>.Instance);
         _handler = new DiscoverLlmProvidersQueryHandler(_repository, _probe, new Lazy<ProviderWebSearch>(webSearch), new LlmModelSyncGate());
     }
 

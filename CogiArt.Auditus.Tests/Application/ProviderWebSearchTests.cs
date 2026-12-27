@@ -35,6 +35,7 @@ public class ProviderWebSearchTests
     private IAuditusSettingsProvider _auditusSettings = null!;
     private UsageRecordingBreaker _breaker = null!;
     private FakeProviderWebSearchClient _client = null!;
+    private ISharedAiSelectionRepository _selections = null!;
     private int _budget;
     private int _usedTokens;
     private int _searchesToday;
@@ -46,6 +47,7 @@ public class ProviderWebSearchTests
         _usedTokens = 0;
         _searchesToday = 0;
         _settings = Substitute.For<ILlmSettingsRepository>();
+        _selections = Substitute.For<ISharedAiSelectionRepository>();
         UseDefaultModel(LlmProviderIds.Anthropic);
         _usage = Substitute.For<ILlmUsageRepository>();
         _usage.GetTotalTokensAsync(Today, Arg.Any<CancellationToken>()).Returns(_ => _usedTokens);
@@ -68,6 +70,17 @@ public class ProviderWebSearchTests
         run.Outcome.ShouldBe(WebSearchAvailability.NotConfigured);
         run.Proposals.ShouldBeEmpty();
         run.TokensCharged.ShouldBe(0);
+        _client.Calls.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task While_a_model_of_the_other_app_is_chosen_the_own_provider_is_never_searched_with()
+    {
+        _selections.FindAsync(Arg.Any<CancellationToken>()).Returns(new SharedAiSelection());
+
+        var run = await RunAsync();
+
+        run.Outcome.ShouldBe(WebSearchAvailability.NotConfigured);
         _client.Calls.ShouldBeEmpty();
     }
 
@@ -371,6 +384,7 @@ public class ProviderWebSearchTests
     }
 
     private Task<WebSearchRun> RunAsync(CancellationToken cancellationToken = default) =>
-        new ProviderWebSearch(_settings, _client, _usage, _clock, _auditusSettings, _breaker, NullLogger<ProviderWebSearch>.Instance)
+        new ProviderWebSearch(
+            _settings, _client, _usage, _clock, _auditusSettings, _breaker, _selections, NullLogger<ProviderWebSearch>.Instance)
             .RunAsync(cancellationToken);
 }

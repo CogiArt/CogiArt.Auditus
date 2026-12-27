@@ -353,9 +353,32 @@ for expected in --move-state --disconnect-all-apps "--move-back --confirm"; do
 done
 while IFS= read -r call; do
   server
+  # Done by the script itself; tested below.
+  [[ "$call" != "--forget-shared-ai"* ]] || continue
   # shellcheck disable=SC2086
   run $call
   [[ -e "$CALL" ]] || fail "install-release.sh names '$call', which auditus-owner does not pass on"
 done <<< "$calls"
+
+# The choice of another app's model is removed in the database itself, only with --confirm.
+stub runuser 'printf "%s\n" "$@" > "$CALL"
+echo "${REMOVED-1}"'
+server
+run --forget-shared-ai
+nothing_ran 2 "without --confirm the choice stays"
+[[ "$output" == *"own providers"*"--confirm"* ]] || fail "without --confirm the consequence is said"
+server
+run --forget-shared-ai --yes
+nothing_ran 2 "another word does not confirm"
+server
+run --forget-shared-ai --confirm
+[[ $status -eq 0 && "$output" == *"own providers"* ]] && grep -q "DELETE FROM public.shared_ai_selection" "$CALL" \
+  || fail "with --confirm the choice is removed and the own providers are named"
+server
+REMOVED=0 run --forget-shared-ai --confirm
+[[ $status -eq 0 && "$output" == *"nothing was changed"* ]] || fail "without a choice nothing is changed"
+server
+REMOVED=ERROR run --forget-shared-ai --confirm
+[[ $status -eq 1 ]] || fail "a database that gives no number is a failure"
 
 echo "ok: auditus-owner"

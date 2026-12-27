@@ -311,7 +311,13 @@ builder.Services.AddSingleton<IMailboxCreationLock, MailboxCreationLock>();
 builder.Services.AddScoped<ILlmSettingsRepository, LlmSettingsRepository>();
 builder.Services.AddScoped<LlmProviderPresetSeeder>();
 builder.Services.AddScoped<LlmProviderFactory>();
-builder.Services.AddScoped<ILlmProviderFactory>(provider => provider.GetRequiredService<LlmProviderFactory>());
+builder.Services.AddScoped<ISharedAiSelectionRepository, SharedAiSelectionRepository>();
+builder.Services.AddScoped<IHouseAiReader, HouseAiReader>();
+builder.Services.AddScoped<IConnectedAppsReader, ConnectedAppsReader>();
+builder.Services.AddScoped<SharedAiCheck>();
+builder.Services.AddScoped<SharedAiState>();
+builder.Services.AddSingleton<SharedAiRetryHold>();
+builder.Services.AddScoped<ILlmProviderFactory, ChosenAiProviderFactory>();
 builder.Services.AddScoped<ILlmModelSyncLogRepository, LlmModelSyncLogRepository>();
 builder.Services.AddScoped<ILlmModelEndpointClient, LlmModelEndpointClient>();
 builder.Services.AddSingleton<ILlmModelSyncGate, LlmModelSyncGate>();
@@ -451,10 +457,13 @@ builder.Services.AddScoped<DistillPipeline>();
 builder.Services.AddScoped<IMessagePurgeRepository, MessagePurgeRepository>();
 builder.Services.AddScoped<NotePurgeService>();
 builder.Services.AddScoped<IDistillPipeline>(provider => new StatusRecordingPipeline(
-    new PurgingPipeline(
-        provider.GetRequiredService<DistillPipeline>(),
-        provider.GetRequiredService<NotePurgeService>(),
-        provider.GetRequiredService<ILogger<PurgingPipeline>>()),
+    new SharedAiCheckingPipeline(
+        new PurgingPipeline(
+            provider.GetRequiredService<DistillPipeline>(),
+            provider.GetRequiredService<NotePurgeService>(),
+            provider.GetRequiredService<ILogger<PurgingPipeline>>()),
+        provider.GetRequiredService<SharedAiCheck>(),
+        provider.GetRequiredService<ILogger<SharedAiCheckingPipeline>>()),
     provider.GetRequiredService<IPipelineStatusStore>(),
     provider.GetRequiredService<IAuditusClock>()));
 builder.Services.AddScoped<Func<IDistillPipeline>>(provider => provider.GetRequiredService<IDistillPipeline>);

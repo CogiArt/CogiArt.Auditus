@@ -953,7 +953,8 @@ public class StartGreetingServiceTests
         new StartGreetingFactsReader(_notes, _briefing, new ListOpenOwnerNotificationsQueryHandler(_situations, _situations, _clock, Options.Create(new DeploymentOptions())), _clock),
         new StartGreetingFirstStepReader(
             _llmSettings, _sources, _channelSetup,
-            new SetupPlaybookRunReader(_playbookRuns, PlaybookCatalogue, Options.Create(new MicrosoftSignInOptions()))),
+            new SetupPlaybookRunReader(_playbookRuns, PlaybookCatalogue, Options.Create(new MicrosoftSignInOptions())),
+            NoSharedAi.State()),
         _claim,
         _ledger,
         _settings,

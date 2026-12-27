@@ -178,6 +178,7 @@ public sealed class OwnerMove(AuditusDbContext context) : IOwnerMove
         }
 
         await context.Set<AppLinkSource>().ExecuteDeleteAsync(cancellationToken);
+        await context.PauseSharedAiAsync(cancellationToken);
         await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
         await context.Set<SignInPendingSignOff>().ExecuteDeleteAsync(cancellationToken);
         await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);

@@ -1,10 +1,11 @@
 # Notifications to the owner
 
-Auditus tells the owner about four urgent situations, and only about these (security alerts at sign-in are a topic of their own, security_alerts):
+Auditus tells the owner about five urgent situations, and only about these (security alerts at sign-in are a topic of their own, security_alerts):
 - a note with a deadline today or tomorrow (once per note);
 - an account that needs a new sign-in (also when the stored mailbox password was rejected or can no longer be read);
 - the daily token budget is used up (once a day; a budget of 0 means the owner switched the AI off and is never reported);
-- fetching has been failing for hours: a pass must fail for at least 3 hours, or for twice the reading interval when that is longer (for a linked device, such as WhatsApp or Signal, 3 hours). Short outages, rate limits and time-limit codes are ignored. The state of the last pass is kept in memory, so after a restart a failing pass is counted from the next failed pass.
+- fetching has been failing for hours: a pass must fail for at least 3 hours, or for twice the reading interval when that is longer (for a linked device, such as WhatsApp or Signal, 3 hours). Short outages and rate or time limits are ignored. The state of the last pass is kept in memory, so after a restart a failing pass is counted from the next failed pass.
+- the paired app's model is paused (see "AI").
 
 Where: the bell in the header always shows them, with a count and a link to the page; it turns red when the Telegram channel has a problem. Telegram is optional and only when the owner set it up.
 

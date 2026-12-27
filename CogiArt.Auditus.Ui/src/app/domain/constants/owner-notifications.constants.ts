@@ -18,6 +18,7 @@ export const OwnerNotificationKind = {
   SIGN_IN_LOST: 'SignInLost',
   BUDGET_USED_UP: 'BudgetUsedUp',
   FETCH_FAILING: 'FetchFailing',
+  SHARED_AI_PAUSED: 'SharedAiPaused',
 } as const;
 
 export const OwnerNotificationChannelState = {
@@ -54,6 +55,7 @@ export const OWNER_NOTIFICATION_KIND_ORDER = [
   OwnerNotificationKind.SIGN_IN_LOST,
   OwnerNotificationKind.FETCH_FAILING,
   OwnerNotificationKind.BUDGET_USED_UP,
+  OwnerNotificationKind.SHARED_AI_PAUSED,
 ] as const;
 
 export const OWNER_NOTIFICATION_KIND_KEYS: Readonly<Record<(typeof OWNER_NOTIFICATION_KIND_ORDER)[number], string>> = {
@@ -61,6 +63,7 @@ export const OWNER_NOTIFICATION_KIND_KEYS: Readonly<Record<(typeof OWNER_NOTIFIC
   [OwnerNotificationKind.SIGN_IN_LOST]: 'notifications.kind.sign-in-lost',
   [OwnerNotificationKind.FETCH_FAILING]: 'notifications.kind.fetch-failing',
   [OwnerNotificationKind.BUDGET_USED_UP]: 'notifications.kind.budget-used-up',
+  [OwnerNotificationKind.SHARED_AI_PAUSED]: 'notifications.kind.shared-ai-paused',
 };
 
 export const OWNER_NOTIFICATION_KIND_TARGETS: Readonly<Record<(typeof OWNER_NOTIFICATION_KIND_ORDER)[number], OwnerNotificationTarget>> = {
@@ -68,4 +71,5 @@ export const OWNER_NOTIFICATION_KIND_TARGETS: Readonly<Record<(typeof OWNER_NOTI
   [OwnerNotificationKind.SIGN_IN_LOST]: { path: `/${AppPaths.SETTINGS}`, fragment: SETTINGS_ACCOUNTS_FRAGMENT },
   [OwnerNotificationKind.FETCH_FAILING]: { path: `/${AppPaths.SETTINGS}`, fragment: SETTINGS_ACCOUNTS_FRAGMENT },
   [OwnerNotificationKind.BUDGET_USED_UP]: { path: `/${AppPaths.SETTINGS}`, fragment: SETTINGS_AI_FRAGMENT },
+  [OwnerNotificationKind.SHARED_AI_PAUSED]: { path: `/${AppPaths.SETTINGS}`, fragment: SETTINGS_AI_FRAGMENT },
 };

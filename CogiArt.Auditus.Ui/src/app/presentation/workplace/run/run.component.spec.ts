@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { answerOwnAi } from '../../../testing/shared-ai.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { importProvidersFrom } from '@angular/core';
@@ -128,6 +129,7 @@ describe('RunComponent', () => {
       return;
     }
     providers.flush([{ ...USABLE_PROVIDER, isEnabled: readiness === 'usable' }]);
+    answerOwnAi(http);
   };
 
   const settle = async (): Promise<void> => {

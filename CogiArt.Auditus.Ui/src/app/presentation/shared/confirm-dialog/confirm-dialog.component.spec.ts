@@ -22,7 +22,7 @@ describe('ConfirmDialogComponent', () => {
     const fixture = TestBed.createComponent(ConfirmDialogComponent);
     fixture.componentInstance.configure({ titleKey: 'common.delete', message: 'Delete this mailbox?', confirmKey: 'common.delete' });
     fixture.detectChanges();
-    return { activeModal, host: fixture.nativeElement as HTMLElement };
+    return { activeModal, fixture, host: fixture.nativeElement as HTMLElement };
   };
 
   it('shows the translated title and the given message after configure()', () => {
@@ -30,6 +30,17 @@ describe('ConfirmDialogComponent', () => {
 
     expect(host.querySelector('.modal-title')?.textContent).toBe('Delete');
     expect(host.querySelector('.modal-body p')?.textContent).toBe('Delete this mailbox?');
+  });
+
+  it('keeps the message in one paragraph unless one line per value is asked for', () => {
+    const { fixture, host } = create();
+    const message = host.querySelector('.modal-body p') as HTMLElement;
+    expect(message.classList).not.toContain('multiline');
+
+    fixture.componentInstance.configure({ titleKey: 'common.delete', message: 'a', confirmKey: 'common.delete', multiline: true });
+    fixture.detectChanges();
+
+    expect(message.classList).toContain('multiline');
   });
 
   it('closes with true on confirm', () => {

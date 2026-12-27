@@ -1,0 +1,91 @@
+<div class="shared-ai-card">
+  <section class="card" aria-labelledby="shared-ai-title">
+    <div class="card-head">
+      <h3 class="container-header" id="shared-ai-title">{{ 'ai-settings.shared.title' | translate }}</h3>
+    </div>
+    <div class="container-line"></div>
+
+    <div class="card-body">
+      <div class="action-error" role="alert" aria-live="assertive">
+        @if (errorKey(); as key) {
+          <div class="alert alert-danger">{{ key | translate }}</div>
+        }
+        @if (failed()) {
+          <div class="alert alert-danger">
+            {{ 'ai-settings.shared.error.load' | translate }}
+            <button type="button" class="btn btn-sm normal-btn" id="shared-ai-reload" data-page-free (click)="reload()">{{ 'ai-settings.reload' | translate }}</button>
+          </div>
+        }
+      </div>
+
+      @if (status(); as known) {
+        <p>{{ 'ai-settings.shared.intro' | translate }}</p>
+        <p id="shared-ai-current">
+          @if (choice(); as taken) {
+            {{ 'ai-settings.shared.current.shared' | translate: { model: taken.modelName, provider: taken.providerName, address: taken.address, apiModelId: taken.apiModelId } }}
+          } @else {
+            {{ 'ai-settings.shared.current.own' | translate }}
+          }
+        </p>
+        @if (pauseKey(); as pause) {
+          <div class="alert alert-warning" role="status" id="shared-ai-pause">
+            {{ pause | translate }} {{ effectKey() | translate }}
+          </div>
+        }
+        @if (!known.paired) {
+          <p class="form-text">{{ 'ai-settings.shared.not-paired' | translate }}</p>
+        }
+        @if (known.locked && choice()?.pause !== 'Locked') {
+          <p class="form-text">{{ 'ai-settings.shared.locked' | translate }}</p>
+        }
+        @if (known.connectedApps) {
+          <p class="form-text" id="shared-ai-connected">{{ 'ai-settings.shared.connected' | translate }}</p>
+        }
+
+        <div class="form-text" role="status" id="shared-ai-status">
+          @if (looking()) {
+            {{ 'common.loading' | translate }}
+          }
+        </div>
+        @if (outcomeKey(); as outcome) {
+          <p class="alert alert-warning" role="status">{{ outcome | translate }}</p>
+        }
+        @if (options().length > 0) {
+          <div class="field">
+            <label class="form-label" for="shared-ai-model">{{ 'ai-settings.shared.model' | translate }}</label>
+            <select class="form-select" id="shared-ai-model" data-page-free #model (change)="selected.set(model.selectedIndex)">
+              @for (option of options(); track option.providerId + option.modelId) {
+                <option [selected]="$index === selected()">{{ option.modelName }} ({{ option.apiModelId }}) - {{ option.providerName }} ({{ option.address }})</option>
+              }
+            </select>
+          </div>
+        }
+        @if (offer()?.onlyAtSource; as stays) {
+          @if (stays.length > 0) {
+            <p class="form-text">{{ 'ai-settings.shared.only-there' | translate: { names: stays.join(', ') } }}</p>
+          }
+        }
+
+        <div class="commands">
+          @if (known.paired) {
+            <button type="button" class="btn normal-btn" id="shared-ai-view" data-page-free [disabled]="busy()" (click)="look()">
+              {{ 'ai-settings.shared.view' | translate }}
+            </button>
+          }
+          <span class="commands" [appOwnPageOnly]="ownPage" (returned)="reload()">
+            @if (options().length > 0) {
+              <button type="button" class="btn create-btn" id="shared-ai-use" [disabled]="busy() || known.locked" (click)="use()">
+                {{ 'ai-settings.shared.use' | translate }}
+              </button>
+            }
+            @if (choice() !== null) {
+              <button type="button" class="btn normal-btn" id="shared-ai-own" [disabled]="busy()" (click)="useOwn()">
+                {{ 'ai-settings.shared.own.button' | translate }}
+              </button>
+            }
+          </span>
+        </div>
+      }
+    </div>
+  </section>
+</div>

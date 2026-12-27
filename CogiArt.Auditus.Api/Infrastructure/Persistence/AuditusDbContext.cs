@@ -384,6 +384,16 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
             entity.Property(setting => setting.BriefingSentence).HasDefaultValue(true).HasSentinel(true);
         });
 
+        modelBuilder.Entity<SharedAiSelection>(entity =>
+        {
+            entity.ToTable("shared_ai_selection", table =>
+            {
+                table.HasCheckConstraint("ck_shared_ai_selection_single_row", $"id = {SingleRowIds.SharedAiSelection}");
+                table.HasCheckConstraint("ck_shared_ai_selection_pause", EnumCheckSql.InRange<SharedAiPause>("pause"));
+            });
+            entity.Property(selection => selection.Id).ValueGeneratedNever();
+        });
+
         modelBuilder.Entity<BriefingMark>(entity =>
         {
             entity.ToTable("briefing_mark", table =>

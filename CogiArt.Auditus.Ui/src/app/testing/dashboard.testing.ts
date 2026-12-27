@@ -5,6 +5,7 @@
  * read of the page, so each spec names only what differs.
  * @param http - The HttpTestingController of the spec
  */
+import { answerOwnAi } from './shared-ai.testing';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { LlmModel } from '../domain/models/llm/llm-model.interface';
 import { LlmProvider } from '../domain/models/llm/llm-provider.interface';
@@ -144,4 +145,5 @@ export function answerTiles(http: HttpTestingController, answers: DashboardAnswe
 export function answerReadiness(http: HttpTestingController, providers: readonly LlmProvider[] = [], models: readonly LlmModel[] = []): void {
   http.expectOne(PROVIDERS_URL).flush(providers);
   http.expectOne(MODELS_URL).flush(models);
+  answerOwnAi(http);
 }

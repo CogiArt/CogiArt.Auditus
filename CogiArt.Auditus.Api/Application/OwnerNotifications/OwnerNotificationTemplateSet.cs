@@ -13,9 +13,10 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <param name="OpenLink">Last line when a link base is set, with the link</param>
 /// <param name="NoLink">Last line when no link base is set</param>
 /// <param name="Test">The test message</param>
+/// <param name="SharedAiPaused">Line for the paused AI access of the other app, without a placeholder</param>
 public sealed record OwnerNotificationTemplateSet(
     string Header, string DeadlineSoon, string SignInLost, string FetchFailing, string BudgetUsedUp,
-    string OpenLink, string NoLink, string Test)
+    string OpenLink, string NoLink, string Test, string SharedAiPaused)
 {
     public override string ToString() => nameof(OwnerNotificationTemplateSet);
 }

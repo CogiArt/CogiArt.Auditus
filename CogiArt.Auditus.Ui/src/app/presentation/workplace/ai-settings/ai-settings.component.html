@@ -22,13 +22,14 @@
     </div>
   }
 
-  @if (generalOnly() ? null : page.defaultModelProblem(); as problem) {
+  @if (generalOnly() || sharedChosen() ? null : page.defaultModelProblem(); as problem) {
     <div class="alert alert-warning readiness-warning" role="alert">
       {{ 'ai-settings.readiness.lead' | translate }} {{ problem.reasonKey | translate: problem.params }}
     </div>
   }
 
   <div class="container-profilline">
+    <app-shared-ai-card class="container-setting-small border-right-card border-bottom-card" />
     @if (!generalOnly()) {
       <app-providers-card class="container-setting-small border-right-card border-bottom-card" />
       <app-models-card class="container-setting-small border-right-card border-bottom-card" />

@@ -6,7 +6,7 @@ namespace CogiArt.Auditus.Api.Domain.Services;
 
 /// <summary>
 /// The extension point for later kinds of notifications: whether a kind waits for the quiet hours and the cap between two messages
-/// (<see cref="OwnerNotificationSchedule"/>). The four situations follow the schedule, and so does a kind this rule does not know, so a
+/// (<see cref="OwnerNotificationSchedule"/>). The situations follow the schedule, and so does a kind this rule does not know, so a
 /// kind that is added later cannot slip past the cap by being forgotten here. <see cref="OwnerNotificationKind.Security"/> is the one
 /// kind that does not: a security alert goes at once, also at night, with its own hourly limit, and it is no situation of the
 /// overview (bell, assistant, greeting) and no condition of the ledger.
@@ -20,6 +20,7 @@ public static class OwnerNotificationKindRules
         OwnerNotificationKind.SignInLost => true,
         OwnerNotificationKind.BudgetUsedUp => true,
         OwnerNotificationKind.FetchFailing => true,
+        OwnerNotificationKind.SharedAiPaused => true,
         OwnerNotificationKind.Security => false,
         _ => true,
     };

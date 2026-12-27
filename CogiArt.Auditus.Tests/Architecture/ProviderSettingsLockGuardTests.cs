@@ -37,11 +37,11 @@ public class ProviderSettingsLockGuardTests
     }
 
     [Test]
-    public void The_guard_sees_the_four_provider_writes()
+    public void The_guard_sees_the_provider_writes_and_taking_over_a_model()
     {
         typeof(LlmSettingsController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Count(method => method.GetCustomAttribute<ProviderSettingsLockAttribute>() is not null)
-            .ShouldBe(4);
+            .ShouldBe(5);
     }
 
     [Test]

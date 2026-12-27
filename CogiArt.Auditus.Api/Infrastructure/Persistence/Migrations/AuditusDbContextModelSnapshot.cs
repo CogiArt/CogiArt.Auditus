@@ -1224,7 +1224,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("owner_notification_event", null, t =>
                         {
-                            t.HasCheckConstraint("ck_owner_notification_event_kind", "kind IN (0, 1, 2, 3, 4)");
+                            t.HasCheckConstraint("ck_owner_notification_event_kind", "kind IN (0, 1, 2, 3, 4, 5)");
 
                             t.HasCheckConstraint("ck_owner_notification_event_subject_key", "subject_key ~ '^[a-z0-9:-]{1,64}$'");
                         });
@@ -1692,6 +1692,93 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_setup_fallback_use_reason", "reason IN (0, 1, 2, 3, 4)");
 
                             t.HasCheckConstraint("ck_setup_fallback_use_uses", "uses > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.SharedAiSelection", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ApiModelId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("api_model_id");
+
+                    b.Property<string>("ApiVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("api_version");
+
+                    b.Property<string>("BaseUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("base_url");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_utc");
+
+                    b.Property<DateTime>("ConfirmedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_utc");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("link_id");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("model_name");
+
+                    b.Property<short>("Pause")
+                        .HasColumnType("smallint")
+                        .HasColumnName("pause");
+
+                    b.Property<string>("ProtectedApiKey")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("protected_api_key");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<string>("ProviderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("provider_name");
+
+                    b.Property<bool>("RequiresApiKey")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_api_key");
+
+                                        b.Property<Guid>("Stamp")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stamp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shared_ai_selection");
+
+                    b.ToTable("shared_ai_selection", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_shared_ai_selection_pause", "pause IN (0, 1, 2, 3, 4, 5, 6, 7)");
+
+                            t.HasCheckConstraint("ck_shared_ai_selection_single_row", "id = 1");
                         });
                 });
 

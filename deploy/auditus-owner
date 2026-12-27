@@ -24,7 +24,10 @@
 # Usage (as root): auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number>
 #                  | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server
 #                  | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps
-#                  | --emergency-link [revoke-all]
+#                  | --emergency-link [revoke-all] | --forget-shared-ai [--confirm]
+#
+# --forget-shared-ai removes the stored choice of another app's AI model in the database itself, so it needs no release word; Auditus
+# then uses its own providers. Without --confirm it changes nothing.
 
 set -euo pipefail
 
@@ -36,7 +39,7 @@ readonly hosts="/etc/auditus/hosts"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 usage() {
-  echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps | --emergency-link [revoke-all]" >&2
+  echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps | --emergency-link [revoke-all] | --forget-shared-ai [--confirm]" >&2
   exit 2
 }
 # Anything more than a command's own arguments would reach the program as settings of the unit.
@@ -46,18 +49,27 @@ case "${1:-}" in
   --pair-offer) [[ $# -eq 4 && "$3" == "--return-origin" ]] || usage; release_word="pairing" ;;
   --withdraw-pairing) [[ $# -eq 2 ]] || usage; release_word="pairing" ;;
   --emergency-link) [[ $# -eq 1 || ( $# -eq 2 && "$2" == "revoke-all" ) ]] || usage; release_word="emergency-link" ;;
+  --forget-shared-ai) [[ $# -eq 1 || ( $# -eq 2 && "$2" == "--confirm" ) ]] || usage ;;
   *) usage ;;
 esac
 
-lists_release_word() {
-  local word
-  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$current/deploy/app.conf" 2>/dev/null); do
-    [[ "$word" != "$release_word" ]] || return 0
-  done
-  return 1
+# Prints the number of removed choices. A database without the table has none.
+forget_shared_ai_sql() {
+  cat <<'SQL'
+DO $$
+DECLARE
+  removed bigint := 0;
+BEGIN
+  IF to_regclass('public.shared_ai_selection') IS NOT NULL THEN
+    DELETE FROM public.shared_ai_selection;
+    GET DIAGNOSTICS removed = ROW_COUNT;
+  END IF;
+  PERFORM set_config('auditus.forgot_shared_ai', removed::text, false);
+END
+$$;
+SELECT current_setting('auditus.forgot_shared_ai');
+SQL
 }
-lists_release_word || { echo "The installed release does not know these commands ($release_word is not in RELEASE_COMMANDS of its deploy/app.conf); nothing was started." >&2; exit 1; }
-[[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was started. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
 
 # One server script of Auditus changes the server at a time. The lock file is never removed; the lock ends with the process. A script
 # that calls another one passes KC_LOCK_HELD on, so the lock is not taken twice. A child that keeps running must be started with 9>&-.
@@ -69,6 +81,35 @@ take_server_lock() {
   flock -n 9 || { echo "Another Auditus server script is running (lock /run/kc/auditus.lock); nothing was changed. Try again when it has finished." >&2; exit 1; }
   export KC_LOCK_HELD=auditus
 }
+
+if [[ "$1" == "--forget-shared-ai" ]]; then
+  if [[ "${2:-}" != "--confirm" ]]; then
+    echo "This removes the AI model taken over from another app; Auditus then uses its own providers. Nothing was changed. Run auditus-owner --forget-shared-ai --confirm to do it." >&2
+    exit 2
+  fi
+  take_server_lock
+  if ! removed="$(cd / && runuser -u postgres -- env PGOPTIONS='-c search_path=pg_catalog' \
+      psql -X -v ON_ERROR_STOP=1 -tAq -d auditus -c "$(forget_shared_ai_sql)")" || [[ ! "$removed" =~ ^[0-9]+$ ]]; then
+    echo "The database did not say whether the choice was removed; look in Auditus or run the command again." >&2
+    exit 1
+  fi
+  if [[ "$removed" == 0 ]]; then
+    echo "No model of another app was chosen; nothing was changed. Auditus uses its own providers."
+  else
+    echo "The model of the other app was removed. From now on Auditus uses its own providers."
+  fi
+  exit 0
+fi
+
+lists_release_word() {
+  local word
+  for word in $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$current/deploy/app.conf" 2>/dev/null); do
+    [[ "$word" != "$release_word" ]] || return 0
+  done
+  return 1
+}
+lists_release_word || { echo "The installed release does not know these commands ($release_word is not in RELEASE_COMMANDS of its deploy/app.conf); nothing was started." >&2; exit 1; }
+[[ -f "$run_command" ]] || { echo "$run_command is missing; nothing was started. Install it from deploy/run-command.sh (docs/deployment.md)." >&2; exit 1; }
 
 # The shared server scripts stop units of this name before they change anything, so a command left behind does not go on beside them.
 # Urls is the listener of auditus-api.service: the program tells the kind of installation by it, but opens no listener.

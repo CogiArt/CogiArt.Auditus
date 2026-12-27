@@ -66,6 +66,10 @@ if [[ "$*" == *"-d auditus -c"*"auditus.app_access"* ]]; then
   echo "${ACCESS_ANSWER-0 0}"
   exit "${ACCESS_EXIT:-0}"
 fi
+if [[ "$*" == *"-d auditus -c"*"auditus.shared_ai"* ]]; then
+  echo "${SHARED_ANSWER-0}"
+  exit 0
+fi
 [[ "$*" == *"-d auditus -c"*"UPDATE public.owner_session"* ]] || exit 1
 echo "sessions ended while current is $(basename "$(readlink "$CURRENT")")" >> "$CALLS"
 exit "$SQL_EXIT"'
@@ -339,6 +343,38 @@ release_lines="$limits_access"
 ACCESS_ANSWER="0 1" install_release "$third" yes 1
 [[ $status -ne 0 && "$output" == *"$third stays installed"* && "$output" != *"Switched back"* && "$(calls)" == "$started" ]] \
   && current_is "$third" || fail "a failed update does not switch back while access is valid"
+
+# A release that knows a model taken over from another app says so in RELEASE; while such a choice is stored no switch goes to one that does
+# not, because it would answer with the own providers instead.
+readonly knows_shared='derived-sessions 1\napp-access 1\nshared-ai 1\n'
+
+derived_server shared-rollback "$limits_access" "$knows_shared"
+SHARED_ANSWER="1" roll_back
+[[ $status -ne 0 && "$output" == *"AI settings"*"auditus-owner --forget-shared-ai --confirm"* && -z "$(calls)" ]] && current_is "$second" \
+  || fail "a rollback is refused while a model of another app is chosen and says where to switch back"
+for answer in "" "ERROR" "x"; do
+  SHARED_ANSWER="$answer" roll_back
+  [[ $status -ne 0 && "$output" == *"The database did not say"* && -z "$(calls)" ]] && current_is "$second" \
+    || fail "a rollback is refused when the database gives no number for the choice"
+done
+SHARED_ANSWER="0" roll_back
+[[ $status -eq 0 && "$(calls)" == "$started" ]] && current_is "$first" || fail "a rollback goes on without a choice"
+
+derived_server shared-known "$knows_shared" "$knows_shared"
+SHARED_ANSWER="1" roll_back
+[[ $status -eq 0 ]] && current_is "$first" || fail "a release that knows the choice is switched to while it exists"
+
+derived_server shared-older-archive "$knows_shared" "$knows_shared"
+release_lines="$limits_access"
+SHARED_ANSWER="1" install_release "$third" yes 0
+[[ $status -ne 0 && "$output" == *"nothing was switched"* && -z "$(calls)" && ! -e "$root/opt/auditus/releases/$third" ]] \
+  && current_is "$second" || fail "an archive that does not know the choice is not installed while it exists"
+
+derived_server shared-switch-back "" "$limits_access"
+release_lines="$knows_shared"
+SHARED_ANSWER="1" install_release "$third" yes 1
+[[ $status -ne 0 && "$output" == *"$third stays installed"* && "$output" != *"Switched back"* && "$(calls)" == "$started" ]] \
+  && current_is "$third" || fail "a failed update does not switch back while a choice exists"
 
 # While the sign-in is being moved to another app neither an install nor a rollback switches. The running release is asked only when it
 # lists the word.

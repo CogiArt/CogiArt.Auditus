@@ -36,14 +36,15 @@ public class OwnerNotificationKindRulesTests
     }
 
     [Test]
-    public void The_five_kinds_exist_with_their_numbers()
+    public void The_six_kinds_exist_with_their_numbers()
     {
         ((int)OwnerNotificationKind.DeadlineSoon).ShouldBe(0);
         ((int)OwnerNotificationKind.SignInLost).ShouldBe(1);
         ((int)OwnerNotificationKind.BudgetUsedUp).ShouldBe(2);
         ((int)OwnerNotificationKind.FetchFailing).ShouldBe(3);
         ((int)OwnerNotificationKind.Security).ShouldBe(4);
-        Enum.GetValues<OwnerNotificationKind>().Length.ShouldBe(5);
+        ((int)OwnerNotificationKind.SharedAiPaused).ShouldBe(5);
+        Enum.GetValues<OwnerNotificationKind>().Length.ShouldBe(6);
     }
 
     private static IEnumerable<OwnerNotificationKind> Situations() =>

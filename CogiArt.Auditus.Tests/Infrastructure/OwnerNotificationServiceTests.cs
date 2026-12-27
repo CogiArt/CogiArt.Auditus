@@ -413,6 +413,8 @@ public class OwnerNotificationServiceTests
         services.AddSingleton<IAuditusSettingsProvider>(new FixedAuditusSettingsProvider(new EffectiveAuditusSettings("en", 0, StartGreetingMode.Model)));
         services.AddSingleton(new UsageRecordingBreaker());
         services.AddSingleton(NewStatus());
+        services.AddSingleton(CogiArt.Auditus.Tests.Application.NoSharedAi.State());
+        services.AddSingleton(Options.Create(new AdministrationOptions()));
         services.AddSingleton(new OwnerNotificationTestGate(_time));
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<ILogger<OwnerNotificationLedger>>(new CapturingLogger<OwnerNotificationLedger>(_logs));

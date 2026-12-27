@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 
 /// <summary>
 /// The only place that builds a notification message. A message is the fixed header, one fixed line per kind that has a count (in
-/// the order sign-in lost, fetch failing, budget used up, deadline soon), and one closing line: the link into Auditus when a valid
+/// the order sign-in lost, shared AI access paused, fetch failing, budget used up, deadline soon), and one closing line: the link into Auditus when a valid
 /// link base is set, else a fixed "details are in Auditus". Counts are numbers; the link is Auditus' own validated address; nothing
 /// else flows into the text but the name in a security notice of the library, cleaned by <see cref="OutsideName"/> and in quotation marks. An unknown language falls back to German.
 /// A security alert (delivery L10) is one fixed title per kind of the sign-in log, then the sign-in method (for a sign-in and the setup
@@ -35,6 +35,7 @@ public static class OwnerNotificationTemplates
         var set = SetFor(language);
         var lines = new List<string> { set.Header };
         AddLine(lines, dueCounts, OwnerNotificationKind.SignInLost, set.SignInLost);
+        AddLine(lines, dueCounts, OwnerNotificationKind.SharedAiPaused, set.SharedAiPaused);
         AddLine(lines, dueCounts, OwnerNotificationKind.FetchFailing, set.FetchFailing);
         AddLine(lines, dueCounts, OwnerNotificationKind.BudgetUsedUp, set.BudgetUsedUp);
         AddLine(lines, dueCounts, OwnerNotificationKind.DeadlineSoon, set.DeadlineSoon);

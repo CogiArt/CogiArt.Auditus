@@ -101,20 +101,24 @@ public class OwnerNotificationTemplatesTests
         OwnerNotificationTemplateTexts.ByLanguage["de"].ShouldBe(new OwnerNotificationTemplateSet(
             "Auditus: Es gibt etwas zu tun.", "Notizen mit Frist heute oder morgen: {0}", "Konten, die eine neue Anmeldung brauchen: {0}",
             "Abrufe, die seit Stunden scheitern: {0}", "Das heutige KI-Budget ist aufgebraucht.", "Öffnen: {0}",
-            "Details findest du in Auditus.", "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an."));
+            "Details findest du in Auditus.", "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an.",
+            "Der KI-Zugang vom gemeinsamen Ort ist pausiert. Entscheide in Auditus unter Einstellungen, KI."));
         OwnerNotificationTemplateTexts.ByLanguage["en"].ShouldBe(new OwnerNotificationTemplateSet(
             "Auditus: something needs your attention.", "Notes with a deadline today or tomorrow: {0}",
             "Accounts that need a new sign-in: {0}", "Fetches failing for hours: {0}", "Today's AI budget is used up.", "Open: {0}",
-            "Details are in Auditus.", "Auditus: test message. Your notifications arrive here."));
+            "Details are in Auditus.", "Auditus: test message. Your notifications arrive here.",
+            "The AI access from the shared place is paused. Decide in Auditus under Settings, AI."));
         OwnerNotificationTemplateTexts.ByLanguage["fr"].ShouldBe(new OwnerNotificationTemplateSet(
             "Auditus : quelque chose demande votre attention.", "Notes avec une échéance aujourd'hui ou demain : {0}",
             "Comptes qui demandent une nouvelle connexion : {0}", "Relèves en échec depuis des heures : {0}",
             "Le budget IA du jour est épuisé.", "Ouvrir : {0}", "Les détails sont dans Auditus.",
-            "Auditus : message de test. Vos notifications arrivent ici."));
+            "Auditus : message de test. Vos notifications arrivent ici.",
+            "L'accès IA de l'emplacement commun est en pause. Décidez dans Auditus, sous Paramètres, IA."));
         OwnerNotificationTemplateTexts.ByLanguage["it"].ShouldBe(new OwnerNotificationTemplateSet(
             "Auditus: c'è qualcosa che richiede la tua attenzione.", "Note con scadenza oggi o domani: {0}",
             "Account che richiedono un nuovo accesso: {0}", "Recuperi che falliscono da ore: {0}", "Il budget IA di oggi è esaurito.",
-            "Apri: {0}", "I dettagli sono in Auditus.", "Auditus: messaggio di prova. Le tue notifiche arrivano qui."));
+            "Apri: {0}", "I dettagli sono in Auditus.", "Auditus: messaggio di prova. Le tue notifiche arrivano qui.",
+            "L'accesso IA dal luogo comune è in pausa. Decidi in Auditus in Impostazioni, IA."));
     }
 
     [Test]

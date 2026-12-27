@@ -60,7 +60,7 @@ a sign-in it knows ends with 401. "Sign out everywhere" at that app also ends th
 **Proof at the other app.** A derived session becomes fresh by a proof at that app (`POST /api/app-link/sign-in/fresh/start` and `…/finish` of the library) or by
 a passkey step-up here; a restricted one by neither (the passkey step-up answers it 422). Directly before a step that sends something new
 out of the installation, a derived session is checked (`AuditusHouseProofGate`): `POST /api/llm/providers` and
-`PUT /api/llm/providers/{providerId}` unless the provider stays off, `POST /api/speech/settings/cloud-consent`, `POST /api/mcp/tokens`, and
+`PUT /api/llm/providers/{providerId}` unless the provider stays off, `PUT /api/llm/shared/choice`, `POST /api/speech/settings/cloud-consent`, `POST /api/mcp/tokens`, and
 `PUT /api/speech/settings` when it names a cloud model that is not in use or a host, or switches the AI correction on. Restricted: 403 + `X-Auditus-Restricted: recovery`. Not
 fresh: 403 + `X-Auditus-Fresh-Sign-In: required`. Then the other app is asked at that moment: ended there, 401; no answer, 403 +
 `X-Auditus-Fresh-Sign-In: house-unreachable` and nothing changes. Withdrawing, switching off and removing ask nothing, and an own session
@@ -858,7 +858,7 @@ A setup playbook is a fixed description of how one channel is connected: what to
 
 **What Auditus says about itself, and the sentence that holds for the whole product: Auditus never sends anything through your accounts. Its only sending path is its own notification channel to you.** That channel is a Telegram bot the owner creates himself (BotFather, `/newbot`) and a chat with that bot; nothing else is ever sent anywhere (a mailbox, a Slack workspace, a Telegram reading account, Mastodon, Hacker News and the linked devices stay read-only). Setup for the owner: [`owner-notifications-setup.md`](owner-notifications-setup.md).
 
-Auditus tells the owner about four urgent situations, without being asked (`OwnerNotificationKind`, stored as its number):
+Auditus tells the owner about five urgent situations, without being asked (`OwnerNotificationKind`, stored as its number):
 
 | Kind | Condition | Due |
 |---|---|---|
@@ -866,12 +866,13 @@ Auditus tells the owner about four urgent situations, without being asked (`Owne
 | `SignInLost` | an enabled account needs a new sign-in (`NeedsSignIn`, or the last error is `SignInRequired`, `MailboxLoginRejectedException` or `CryptographicException`: the stored credential is refused or unreadable) | at once |
 | `BudgetUsedUp` | the daily token budget is used up (budget 0 means the owner switched the AI off himself: no event) | at once |
 | `FetchFailing` | an enabled account or the whole pass fails to fetch (see below) | after **3 hours** (a pass-read account or the failed pass: after the longer of 3 hours and twice the polling interval; a linked device: after 3 hours) |
+| `SharedAiPaused` | the chosen model of the paired app is paused, or the IT lock stops it (see "The providers of the paired app") | at once |
 
 **What counts as a fetch failure.** A last account error that is not on the ignored list: `SignInRequired` (counted as `SignInLost` instead), `TelegramListIncomplete`, `PrimaryDeviceIdle`, `SlackMissingScope`, `SlackSearchUnavailable`, `SlackRateLimited`, and the five time limits `TelegramTimeLimit`, `MastodonTimeLimit`, `HackerNewsTimeLimit`, `DiscourseTimeLimit`, `MisskeyTimeLimit` (no failure of the account: a pass cut off by its own time limit). For an account read by the pass the error counts only while the owner's effective polling is on and the account was read within the **fresh-evidence window** (the longer of 45 minutes and twice the polling interval plus 15 minutes): an error left from before a sleeping laptop is no evidence. A linked device (WhatsApp, Signal) is fed by its helper whatever the polling says, so it needs neither. A failed last pass counts as one situation for the whole pass, only while polling is on.
 
 **The ledger and at-most-once.** The service ticks every 60 seconds (a tick is cut after 30). Each situation is one row (kind and a key of ids and dates only: no name, subject or text); a situation that is gone is resolved, and one that comes back later starts a new row (it is reported again). A row is reported at most once while it lasts. Messages are reserved before they are sent and the reservation is kept when the answer is unclear, because a duplicate is worse than a missed message (the bell still shows it). A delivery that certainly did not leave is made due again and tried after 10 minutes (the flood wait of Telegram when it is longer, at most one hour); a refused one after one hour. A rejected token or chat stops all attempts until the owner fixes it.
 
-**The schedule** (kinds follow it through `OwnerNotificationKindRules.FollowsSchedule`, true for the four scheduled kinds, false for `Security`): no message in the **quiet hours 22:00-07:00** local time of the installation (`Auditus:TimeZoneId`); **at most one message every 2 hours**; what falls due in the quiet hours or inside the cap goes out together in **one message** at the first allowed tick (the bundle at 07:00). Security alerts take an immediate path of their own (see below).
+**The schedule** (kinds follow it through `OwnerNotificationKindRules.FollowsSchedule`, true for the five scheduled kinds, false for `Security`): no message in the **quiet hours 22:00-07:00** local time of the installation (`Auditus:TimeZoneId`); **at most one message every 2 hours**; what falls due in the quiet hours or inside the cap goes out together in **one message** at the first allowed tick (the bundle at 07:00). Security alerts take an immediate path of their own (see below).
 
 **The message** is built from fixed texts in the language the owner chose (`de`, `en`, `fr`, `it`; no other text can reach it): a header, one line per kind with a **count** (never a name, a subject, a sender or a note text), and the link. The link is the owner's saved address plus `/dashboard`, or a fixed "details are in Auditus" line when none is saved. Link previews are switched off. The link works only where Auditus is reachable: Auditus listens on `127.0.0.1` only, so the address must be one the owner reaches (this PC, or a reverse proxy he runs himself).
 
@@ -1076,6 +1077,22 @@ No tool that changes, sends or deletes anything; no confirmation of an action th
 | PUT | `/api/settings/polling` | `{ autoPollingEnabled, pollIntervalMinutes }` (both required; the interval is a whole number from 5 to 1440 minutes) | 204; 400; 403 for a recovery session. Only these two columns are written, so a save of language and budget and a save of the schedule never overwrite each other. The timer reads the schedule every 30 seconds, so a change applies without a restart |
 | GET | `/api/settings/briefing` | – | 200 `{ sentenceEnabled, pauseHours }` (the switch of the briefing sentence, default on; the effective pause, the stored value from 1 to 24, else 3) |
 | PUT | `/api/settings/briefing` | `{ sentenceEnabled, pauseHours }` (both required; the pause a whole number from 1 to 24 hours) | 204; 400; 403 for a recovery session. Only the columns `briefing_sentence` and `briefing_pause_hours` of `auditus_setting` are written. The switch applies from the next distilled note on |
+
+**The providers of the paired app.** While this installation is paired with another app (the link root made with the pairing commands), the owner can use one model of that app instead of the own default model. Nothing is taken over before the owner chose it, and the own providers are never changed by it.
+
+| Method | Route | Body | Answer |
+|---|---|---|---|
+| GET | `/api/llm/shared` | – | 200 `{ paired, locked, connectedApps, choice }`; `choice` is `null` while the own providers are used, else `{ providerId, providerName, address, modelId, modelName, apiModelId, pause }`. Stored state only; the other app is not asked |
+| POST | `/api/llm/shared/offer` | – | 200 `{ outcome, providers: [{ providerId, providerName, address, usable, models: [{ modelId, modelName, apiModelId }] }], onlyAtSource }`; `outcome` is `Content`, `NotPaired`, `Unreachable`, `Unreadable`, `Revoked` or `NotGranted`. Asks the other app, stores nothing, never contains a key |
+| PUT | `/api/llm/shared/choice` | `{ providerId, address, modelId, apiModelId }`, as shown by the offer | 204 taken over; 409 the other app is not available or offers something else by now; 400 the address is not allowed; needs a fresh sign-in; 403 while the IT locks the provider settings |
+| DELETE | `/api/llm/shared/choice` | – | 204 back to the own providers, what was taken over is deleted; 404 nothing was chosen; needs a fresh sign-in |
+
+- Only the chosen provider and model are stored, the key encrypted like the own ones.
+- Before a pass, and before the model is used when the last successful check is more than 5 minutes old, the choice is compared with what the other app offers. A new key is taken over; this is intended also when the key was replaced at the same address, provider and model. A changed address or model, a removed provider or an ended link pauses the choice (`pause`: `NotPaired`, `Revoked`, `NotGranted`, `ProviderGone`, `Changed`; `Locked` while the IT lock is on) and deletes the stored key. A revocation the sign-in already knows of stops the model at once. While paused no model answers; the own providers are used again only after the owner removes the choice. An app that cannot be reached, or that refuses or fails the request, changes nothing for 48 hours after the last successful check; then the choice is paused (`Unconfirmed`), the stored key stays, and the pause lifts by itself with the next successful check that finds everything unchanged.
+- While a model of the other app is chosen, no web search with an own provider runs.
+- Names from the other app are cleaned like other untrusted names; an address that would not be allowed for an own provider, for example with a query or a fragment, is shown empty and not usable. A check that confirmed nothing is not repeated for a minute.
+- A paused choice is reported like the other owner notifications (kind `SharedAiPaused`).
+- A restore, and taking the sign-in back after a move of the owner, pause the choice (`NotPaired`) and delete its key.
 
 **Providers.** The rules of `POST /api/llm/providers` and the 400 key of each:
 - `providerId` (`ProviderId`): required, `^[a-zA-Z0-9_-]{1,50}$`. It is also the path segment of the provider routes.

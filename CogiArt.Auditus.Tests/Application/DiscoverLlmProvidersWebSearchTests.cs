@@ -174,7 +174,9 @@ public class DiscoverLlmProvidersWebSearchTests
         var auditusSettings = Substitute.For<IAuditusSettingsProvider>();
         auditusSettings.GetAsync(Arg.Any<CancellationToken>()).Returns(new EffectiveAuditusSettings("de", LargeBudget, StartGreetingMode.Model));
         var webSearch = new ProviderWebSearch(
-            _settings, _client, _usage, clock, auditusSettings, new UsageRecordingBreaker(), NullLogger<ProviderWebSearch>.Instance);
+            _settings, _client, _usage, clock, auditusSettings, new UsageRecordingBreaker(),
+            Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>(),
+            NullLogger<ProviderWebSearch>.Instance);
         return new DiscoverLlmProvidersQueryHandler(_settings, _probe, new Lazy<ProviderWebSearch>(webSearch), _gate)
             .Handle(query, CancellationToken.None);
     }

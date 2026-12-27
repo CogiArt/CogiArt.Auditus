@@ -48,7 +48,8 @@ describe('AiSettingsComponent', () => {
     await settle(fixture);
   };
 
-  const answerConnectedApps = (): void => {
+  const answerConnectedApps = (choice: object | null = null): void => {
+    http.expectOne('/api/llm/shared').flush({ paired: true, locked: false, connectedApps: false, choice });
     http.expectOne('/api/app-link/clients').flush({ locked: false, linked: false, clients: [] });
   };
 
@@ -113,13 +114,14 @@ describe('AiSettingsComponent', () => {
     expect(textOf(host.querySelector('app-models-card .rows'))).toContain('deepseek-chat');
   });
 
-  it('lays the five small cards out in one row that wraps with the width, the log of the model update last', async () => {
+  it('lays the six small cards out in one row that wraps with the width, the log of the model update last', async () => {
     await create();
     await answer();
 
     const rows = Array.from(host.querySelectorAll('.container-profilline'));
     expect(rows.length).toBe(1);
     expect(Array.from(rows[0].children).map((card) => card.tagName.toLowerCase())).toEqual([
+      'app-shared-ai-card',
       'app-providers-card',
       'app-models-card',
       'app-general-settings-card',
@@ -210,6 +212,18 @@ describe('AiSettingsComponent', () => {
       await answerWith([providerOf({ hasApiKey: false })], [modelOf({ isDefault: true })]);
 
       expect(warning()).toContain('no key is stored for the provider "DeepSeek"');
+    });
+
+    it('says nothing about the own default model while a model of the common settings is chosen', async () => {
+      await create();
+      http.expectOne('/api/llm/providers').flush([]);
+      http.expectOne('/api/llm/models').flush([]);
+      http.expectOne('/api/settings').flush(settingsOf());
+      http.expectOne(SYNC_LOG).flush([]);
+      answerConnectedApps({ providerId: 'p1', providerName: 'Invented', address: 'https://x.example.test', modelId: 'm', modelName: 'M', apiModelId: 'm-1', pause: 'None' });
+      await settle(fixture);
+
+      expect(host.querySelector('.readiness-warning')).toBeNull();
     });
 
     it('says nothing when a list failed, rather than a wrong warning', async () => {

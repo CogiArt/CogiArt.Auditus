@@ -229,7 +229,8 @@ public sealed class ChannelSetupCommandHandlerTests
         await _guides.DidNotReceiveWithAnyArgs().SetStateAsync(default, default, default);
     }
 
-    private ClaimChannelSetupAutoOpenCommandHandler ClaimHandler() => new(_guides, _sources, _llmSettings, _overview, _clock);
+    private ClaimChannelSetupAutoOpenCommandHandler ClaimHandler() => new(_guides, _sources, _llmSettings, _overview, _clock,
+        NoSharedAi.State());
 
     private ChooseChannelsCommandHandler ChooseHandler() => new(_guides, _availability, _clock);
 

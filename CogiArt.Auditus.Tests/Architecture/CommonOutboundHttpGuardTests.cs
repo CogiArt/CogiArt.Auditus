@@ -34,6 +34,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// The pin of 2026-12-25 added two senders to the linked side of the AppLink area: a handler that lets a call to the source leave only by
 /// https in the server mode, and the connect rule of the calls that must stay on this machine (it dials, so it is no
 /// <see cref="AddressFamilyOnly"/> file). In Auditus the sign-in-only side registers them.
+/// Since 2026-12-26 Auditus itself asks the paired app for its AI providers, through the library's client over those senders and only
+/// for the link root made (the owner's choice, a check before a pass); <c>AppLink.LinkedEnabled</c> stays off.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests

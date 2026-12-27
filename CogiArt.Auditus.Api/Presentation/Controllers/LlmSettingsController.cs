@@ -22,6 +22,9 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// update runs for every enabled provider or, on the provider route, for that one provider only (the UI calls it right after a key was
 /// saved); both answer 409 while another update runs. While the IT lock is on (<see cref="ProviderSettingsLockAttribute"/>), creating,
 /// changing, deleting and discovering providers answer 403; reading, the model update and the model choice stay open.
+/// The routes under <c>shared</c> concern the AI providers of the other app this one is linked to: the status is stored state, looking at
+/// the offer asks that app and stores nothing, taking a model over and going back need a fresh sign-in and are answered to this app's
+/// own page only; while the IT lock is on nothing is taken over.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
 [ApiController]
@@ -182,6 +185,45 @@ public sealed class LlmSettingsController(IMediator mediator) : ControllerBase
             SetDefaultLlmModelResult.UnknownModel => NotFound(),
             _ => Conflict(),
         };
+    }
+
+    [HttpGet("shared")]
+    public Task<SharedAiStatus> GetSharedAi(CancellationToken cancellationToken) =>
+        mediator.Send(new GetSharedAiStatusQuery(), cancellationToken);
+
+    [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
+    [RefusedToEmergencyLink]
+    [HttpPost("shared/offer")]
+    [KcWrite(KcWriteKind.Ordinary)]
+    public Task<SharedAiOffer> ViewSharedAiOffer(CancellationToken cancellationToken) =>
+        mediator.Send(new ViewSharedAiOfferQuery(), cancellationToken);
+
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [ProviderSettingsLock]
+    [HouseProof]
+    [HttpPut("shared/choice")]
+    [KcWrite(KcWriteKind.OwnPage)]
+    public async Task<IActionResult> UseSharedAi([FromBody] SharedAiUseInput input, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new UseSharedAiCommand(input, SignInDeviceReader.Read(HttpContext), OwnerSessionFeature.Of(HttpContext)?.Id), cancellationToken);
+        return result switch
+        {
+            UseSharedAiResult.Done => NoContent(),
+            UseSharedAiResult.NotAvailable => Conflict(),
+            UseSharedAiResult.OfferChanged => Conflict(),
+            _ => Refused(nameof(SharedAiUseInput.Address), LlmSettingsErrorTexts.EndpointNotAllowed),
+        };
+    }
+
+    [Authorize(Policy = UnrestrictedSessionRequirement.PolicyName)]
+    [HttpDelete("shared/choice")]
+    [KcWrite(KcWriteKind.OwnPage)]
+    public async Task<IActionResult> UseOwnAi(CancellationToken cancellationToken)
+    {
+        var removed = await mediator.Send(
+            new UseOwnAiCommand(SignInDeviceReader.Read(HttpContext), OwnerSessionFeature.Of(HttpContext)?.Id), cancellationToken);
+        return removed ? NoContent() : NotFound();
     }
 
     private IActionResult Refused(string key, string text)
