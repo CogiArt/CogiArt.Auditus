@@ -287,6 +287,23 @@ public class OwnerResetTests
             Link("waiting", AppLinkClientState.Waiting, codeHash: new string('b', 64)),
             Link("connected", AppLinkClientState.Active, tokenHash: new string('a', 64)));
         await MarkAsync(OwnDoorMarks.AtHouse);
+        await using (var issuing = TestDatabase.CreateContext())
+        {
+            issuing.Set<McpAccessToken>().Add(new McpAccessToken
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = SingleRowIds.OwnerAccount,
+                IssuedFor = McpDefaults.RatioApp,
+                Label = McpDefaults.RatioLabel,
+                TokenHash = new string('d', 64),
+                DisplaySuffix = "rati",
+                Scope = McpScopes.Masked,
+                CreatedUtc = Now,
+                ExpiresUtc = Now.AddDays(30),
+            });
+            await issuing.SaveChangesAsync();
+        }
+
         string hash;
         long version;
         await using (var before = TestDatabase.CreateContext())
@@ -310,7 +327,8 @@ public class OwnerResetTests
         (await check.OwnerSessions.CountAsync()).ShouldBe(0);
         (await check.OwnerPasskeys.CountAsync()).ShouldBe(0);
         (await check.PendingSecurityChanges.CountAsync()).ShouldBe(0);
-        (await check.Set<McpAccessToken>().CountAsync()).ShouldBe(0);
+        var ended = await check.Set<McpAccessToken>().SingleAsync();
+        (ended.IssuedFor, ended.RevokedUtc).ShouldBe((McpDefaults.RatioApp, Now));
         (await check.AuthThrottles.CountAsync()).ShouldBe(0);
         (await check.SignInEvents.CountAsync()).ShouldBe(1);
         var link = await check.Set<AppLinkClient>().SingleAsync();

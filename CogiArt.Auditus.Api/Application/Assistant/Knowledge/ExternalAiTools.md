@@ -14,8 +14,8 @@ What a tool sees: eleven of the assistant's fourteen read skills (notes, counts,
 
 Limits per token: 60 calls a minute (all tools of the owner together 120), one call at a time (a second one waits a few seconds, then fails), 64 KB per request, results cut at 12000 characters (ending with "[result truncated]"), 30 seconds per call. After 20 failed sign-ins within a minute (wrong, revoked or expired token), further failures from this computer get "too many requests" until the minute is over; a valid token keeps working. Every call is logged without content (time, token, kind, tool, outcome, duration, size) for 30 days.
 
-A tool needs the address and the token as a bearer token. The settings show the address, connection examples with a placeholder, and guides for Claude Code and Claude Desktop (through "mcp-remote", token in plain text in its config file). ChatGPT and claude.ai cannot reach Auditus: it is closed to other computers until it has its own sign-in over the internet.
+A tool needs the address and the token as a bearer token. The settings show the address, connection examples with a placeholder, and guides for Claude Code and Claude Desktop (through "mcp-remote", token in plain text in its config file). ChatGPT and claude.ai cannot reach Auditus: it is closed to other computers.
 
-On a server (internet mode) it is off, unless the setting Auditus:Mcp:AllowFromSameMachine (native Linux, restart) lets programs on the same server use it through the public address with a token made there; PC tokens do not work. Other computers get nothing, even with a token.
+On a server (internet mode) it is off, unless the setting Auditus:Mcp:AllowFromSameMachine (native Linux, restart) lets programs on that server use it via the public address with a token made there, not on a PC. Root can connect the app Ratio there (masked; revoke its token "Ratio" to end it). Other computers get nothing.
 
 A lost or wrongly shared token: revoke it in the settings; its next call fails.

@@ -103,7 +103,17 @@ public sealed class OwnerReset(AuditusDbContext context)
                 setters => setters.SetProperty(owner => owner.CredentialVersion, owner => owner.CredentialVersion + 1), cancellationToken);
             await context.OwnerSessions.ExecuteDeleteAsync(cancellationToken);
             await context.OwnerPasskeys.ExecuteDeleteAsync(cancellationToken);
-            await context.Set<McpAccessToken>().ExecuteDeleteAsync(cancellationToken);
+            // The row of another app stays revoked: it holds the owner's no, and only a new yes issues again.
+            await context.Set<McpAccessToken>().Where(token => token.IssuedFor == null).ExecuteDeleteAsync(cancellationToken);
+            await context.Set<McpAccessToken>()
+                .Where(token => token.RevokedUtc == null)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(token => token.RevokedUtc, occurredUtc)
+                        .SetProperty(token => token.RenewalHash, (string?)null)
+                        .SetProperty(token => token.RenewalSuffix, (string?)null)
+                        .SetProperty(token => token.RenewalExpiresUtc, (DateTime?)null)
+                        .SetProperty(token => token.RenewalSetUtc, (DateTime?)null),
+                    cancellationToken);
             await context.PendingSecurityChanges.ExecuteDeleteAsync(cancellationToken);
             await context.SignInCancelNotices.ExecuteDeleteAsync(cancellationToken);
         }

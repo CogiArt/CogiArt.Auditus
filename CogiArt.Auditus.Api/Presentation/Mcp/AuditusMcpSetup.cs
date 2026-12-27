@@ -27,6 +27,7 @@ namespace CogiArt.Auditus.Api.Presentation.Mcp;
 /// scopes masked (default) and unmasked, the second only with an explicit confirmation, the result limit of the chat, and the origins of
 /// <c>Auditus:Mcp:AllowedOrigins</c>; in the internet mode the token prefix is the server's own, so a token made in the local mode and
 /// carried to a server with the data folder is refused there), its tools (one per read skill, <see cref="AuditusMcpToolSource"/>), the knowledge resources, the
+/// one app root may issue a token for on a server (Ratio, masked, <see cref="AuditusAppTokenCommandLine"/>), the
 /// call log with its count per token in the list (<see cref="AuditusMcpCallCounter"/>), the pseudonym maps and the per-token call gate.
 /// The owner routes keep Auditus' session rules by kind (<see cref="KcEndpointKindPolicies"/>) and create no token in the internet mode
 /// (409 <c>NotAvailableInInternetMode</c>) unless MCP for programs on the same server is on (<see cref="McpSameMachineAccess"/>). The main switch and the installation's hard switch stay Auditus'
@@ -49,6 +50,7 @@ public static class AuditusMcpSetup
         mcp.Scopes = McpScopes.All;
         mcp.DefaultScope = McpScopes.Masked;
         mcp.ConfirmScopes = McpScopes.NeedConfirmation;
+        mcp.AppPartners = [new KcMcpAppPartner(McpDefaults.RatioApp, McpDefaults.RatioLabel, McpScopes.Masked)];
         mcp.Limits.MaxResultChars = AssistantDefaults.MaxToolResultChars;
     }
 

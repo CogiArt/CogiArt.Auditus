@@ -310,13 +310,13 @@ readonly limits_access='derived-sessions 1\napp-access 1\n'
 
 derived_server access-rollback "$knows_derived" "$limits_access"
 ACCESS_ANSWER="2 0" roll_back
-[[ $status -ne 0 && "$output" == *"other apps: 2. Sign in to Auditus"* && "$output" != *"--disconnect-all-apps"* && -z "$(calls)" ]] \
+[[ $status -ne 0 && "$output" == *"other apps: 2. End each with <app>-connect auditus --answer no"* && "$output" != *"--disconnect-all-apps"* && -z "$(calls)" ]] \
   && current_is "$second" || fail "a rollback is refused while tokens for other apps are valid and says that they end in Auditus"
 ACCESS_ANSWER="0 1" roll_back
-[[ $status -ne 0 && "$output" == *"codes: 1."*"auditus-owner --disconnect-all-apps"* && "$output" != *"Sign in to Auditus"* && -z "$(calls)" ]] \
+[[ $status -ne 0 && "$output" == *"codes: 1."*"auditus-owner --disconnect-all-apps"* && "$output" != *"connect auditus"* && -z "$(calls)" ]] \
   && current_is "$second" || fail "a rollback is refused while paired apps are connected and names the command that ends them"
 ACCESS_ANSWER="1 1" roll_back
-[[ $status -ne 0 && "$output" == *"Sign in to Auditus"*"--disconnect-all-apps"* ]] && current_is "$second" || fail "both reasons are named"
+[[ $status -ne 0 && "$output" == *"connect auditus"*"--disconnect-all-apps"* ]] && current_is "$second" || fail "both reasons are named"
 for answer in "" "ERROR" "0" "0 x"; do
   ACCESS_ANSWER="$answer" roll_back
   [[ $status -ne 0 && "$output" == *"The database did not say"* && -z "$(calls)" ]] && current_is "$second" \

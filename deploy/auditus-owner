@@ -2,19 +2,20 @@
 # Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 #
 # Root's commands on the sign-in of this installation, installed as /usr/local/sbin/auditus-owner: moving it to another app and back
-# (--move-*), pairing with that app, and the emergency link. It runs the API's own command as the service user with exactly the
+# (--move-*), pairing with that app, the token of another app on this server (--app-token), and the emergency link. It runs the API's own command as the service user with exactly the
 # environment of auditus-api.service, in a transient systemd unit behind /usr/local/lib/auditus/run-command.sh, so a stopped or hung
 # command is never taken for a finished one. When /etc/auditus/hosts exists (deploy/auditus-house-hosts), the unit sees it as
-# /etc/hosts, like the service. Standard input and output are handed over as they are: --move-export and --pair-offer write only into a
-# pipe, --link-to-house takes its code from one. The time limit is 15 minutes, or KC_COMMAND_SECONDS.
+# /etc/hosts, like the service. Standard input and output are handed over as they are: --move-export, --pair-offer and --app-token
+# issue and renew write only into a pipe, --link-to-house takes its code from one. The time limit is 15 minutes, or KC_COMMAND_SECONDS.
 #
 # It passes on only the commands below with exactly these arguments, and only to a release whose deploy/app.conf lists the word of the
-# command's group in RELEASE_COMMANDS (owner-handover, pairing, emergency-link): an older one does not know them and would start as a
-# second server. --move-begin, --link-to-house and --pair-offer refuse while a restore is unfinished (/etc/auditus/restore-pending).
+# command's group in RELEASE_COMMANDS (owner-handover, pairing, connections, emergency-link): an older one does not know them and would start as a
+# second server. --move-begin, --link-to-house, --pair-offer and --app-token issue and renew refuse while a restore is unfinished (/etc/auditus/restore-pending).
 # Exit codes of the commands: 0 done, 1 failed, 2 wrong call, 4 not possible now, 7 refused, 8 the database is older than the release.
 #
 # --move-begin, --move-commit and --move-abort take no lock: the script that moves the sign-in calls them and holds it. By hand only
-# when no installation or restore is running, because both stop them. The pairing commands hold the lock of the Auditus server scripts.
+# when no installation or restore is running, because both stop them. The same holds for --app-token, which <app>-connect of the other
+# app calls. Its deny works at any time; issue is not for calls by hand. The pairing commands hold the lock of the Auditus server scripts.
 #
 # --move-back is for a person at a terminal, never for a script, and so is a new emergency link. With --confirm --move-back holds the
 # lock and deletes the marker file /etc/auditus/sign-in-at-house as root, only after the command ended with 0 and the last line
@@ -24,6 +25,7 @@
 # Usage (as root): auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number>
 #                  | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server
 #                  | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps
+#                  | --app-token issue <app> [--again] | --app-token renew|deny|status <app>
 #                  | --emergency-link [revoke-all] | --forget-shared-ai [--confirm]
 #
 # --forget-shared-ai removes the stored choice of another app's AI model in the database itself, so it needs no release word; Auditus
@@ -39,7 +41,7 @@ readonly hosts="/etc/auditus/hosts"
 
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 usage() {
-  echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps | --emergency-link [revoke-all] | --forget-shared-ai [--confirm]" >&2
+  echo "Usage: auditus-owner --move-state [--ask-house] | --move-begin | --move-export | --move-commit <number> | --move-abort <number> | --move-back [--confirm] | --link-to-house | --forget-same-server | --pair-offer <app> --return-origin <origin> | --withdraw-pairing <id> | --disconnect-all-apps | --app-token issue <app> [--again] | --app-token renew|deny|status <app> | --emergency-link [revoke-all] | --forget-shared-ai [--confirm]" >&2
   exit 2
 }
 # Anything more than a command's own arguments would reach the program as settings of the unit.
@@ -48,6 +50,10 @@ case "${1:-}" in
   --link-to-house|--forget-same-server|--disconnect-all-apps) [[ $# -eq 1 ]] || usage; release_word="pairing" ;;
   --pair-offer) [[ $# -eq 4 && "$3" == "--return-origin" ]] || usage; release_word="pairing" ;;
   --withdraw-pairing) [[ $# -eq 2 ]] || usage; release_word="pairing" ;;
+  --app-token)
+    [[ ( $# -eq 3 && "$2" =~ ^(issue|renew|deny|status)$ ) || ( $# -eq 4 && "$2" == "issue" && "$4" == "--again" ) ]] || usage
+    [[ "$3" =~ ^[a-z][a-z0-9]{1,11}$ ]] || usage
+    release_word="connections" ;;
   --emergency-link) [[ $# -eq 1 || ( $# -eq 2 && "$2" == "revoke-all" ) ]] || usage; release_word="emergency-link" ;;
   --forget-shared-ai) [[ $# -eq 1 || ( $# -eq 2 && "$2" == "--confirm" ) ]] || usage ;;
   *) usage ;;
@@ -131,7 +137,7 @@ command=(systemd-run --quiet --wait --pipe --collect
 [[ ! -f "$hosts" ]] || command+=(--property=BindReadOnlyPaths="$hosts:/etc/hosts")
 program=(/bin/bash "$run_command" /usr/bin/dotnet "$current/api/CogiArt.Auditus.Api.dll" "$@")
 
-if [[ ( "$1" == "--move-begin" || "$1" == "--link-to-house" || "$1" == "--pair-offer" ) && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
+if [[ ( "$1" == "--move-begin" || "$1" == "--link-to-house" || "$1" == "--pair-offer" || ( "$1" == "--app-token" && ( "$2" == "issue" || "$2" == "renew" ) ) ) && ( -e "$restore_pending" || -L "$restore_pending" ) ]]; then
   echo "A restore of Auditus is unfinished ($restore_pending exists); nothing was started. Finish the restore first." >&2
   exit 1
 fi

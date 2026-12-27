@@ -234,7 +234,7 @@ refuse_while_app_access() {
   read -r tokens connections <<< "$count"
   if [[ "$count" != "0 0" ]]; then
     echo "Other apps on this server have valid access that $(basename "$1") does not limit to them and to this server; $2" >&2
-    [[ "$tokens" == 0 ]] || echo "Access tokens issued for other apps: $tokens. Sign in to Auditus and revoke them there; no command does it." >&2
+    [[ "$tokens" == 0 ]] || echo "Access tokens issued for other apps: $tokens. End each with <app>-connect auditus --answer no, or sign in to Auditus and revoke it there." >&2
     [[ "$connections" == 0 ]] || echo "Apps connected on this server by root, and pairing codes: $connections. End them at a terminal: auditus-owner --disconnect-all-apps" >&2
     echo "Then run auditus-install-release again." >&2
     exit 1

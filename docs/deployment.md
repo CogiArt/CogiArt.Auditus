@@ -359,6 +359,30 @@ traffic to Caddy over loopback (an SSH port forward, a tunnel, another local pro
 A caller that is not admitted gets 404 before any other check.
 Off again: remove the line and restart `auditus-api`. The Docker layout (`company-server/`) does not support this.
 
+### Connecting Ratio with one command
+
+`ratio-connect auditus` does steps 3 to 5 for Ratio after one yes of root. Ratio may then use the eleven reading tools; names and
+addresses reach it masked, and it cannot get the unmasked scope. Before it:
+
+1. Do step 1 above (the Caddyfile). The command asks `https://<host>/mcp` from the server's own outward address and stops unless the
+   answer is 404. It asks from this server only: check once from another network as well.
+2. Install this release, and renew `/usr/local/sbin/auditus-owner` from the `deploy/` folder of the release (`install -m 0755`).
+3. Add these two lines to `/etc/auditus/frame.conf`:
+   ```
+   SAME_SERVER_PATHS=/mcp
+   SAME_MACHINE_SWITCH=Auditus__Mcp__AllowFromSameMachine
+   ```
+   There must be no `/etc/auditus/server.conf`.
+4. Install the Ratio release that names Auditus in its `deploy/app.conf`, run Ratio's `setup.sh` again, then `ratio-connect auditus`.
+
+The yes switches "External AI tools (MCP)" on when the owner never touched that switch. An owner who switched it off is not overruled:
+the command then ends with a message. `auditus-owner --app-token status ratio` shows the state without a secret. The owner sees the token
+"Ratio" in the settings; revoking it there works at once, and only `ratio-connect auditus --again` connects after that.
+
+Way back: `ratio-connect auditus --answer no` ends the access and keeps the no. The line `Auditus__Mcp__AllowFromSameMachine=true` and the switch
+in the settings stay for other programs; remove the line and restart `auditus-api` to close `/mcp` altogether. Do the way back
+**before** a rollback to a release without `connections` in `RELEASE_COMMANDS`, which cannot end the access by command.
+
 ## Pairing with the app that handles the sign-in
 
 On a server these commands and those of the emergency link are called as `auditus-owner <command>`; the order for handing the sign-in
@@ -435,7 +459,7 @@ automatic switch back after a failed health check goes to it; after a failed che
 sudo -u postgres psql -d auditus -tAc "SELECT (SELECT count(*) FROM mcp_access_token WHERE issued_for IS NOT NULL AND revoked_utc IS NULL AND expires_utc > now()), (SELECT count(*) FROM app_link_client WHERE paired_by_root AND (state = 'Active' OR (state = 'Waiting' AND code_expires_utc > now())))"
 ```
 
-Expected: `0|0`. Otherwise revoke the tokens of the first number in Auditus (no command does it) and end the connections of the second
+Expected: `0|0`. Otherwise end each token of the first number with `<app>-connect auditus --answer no` (or revoke it in Auditus) and end the connections of the second
 at a terminal with `auditus-owner --disconnect-all-apps` (it needs an installed release that lists `pairing`, so `c31ba4e0` itself does
 not run it). The connection of step 4 counts in neither: Auditus keeps it in `app_link_source`.
 

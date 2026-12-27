@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -13,8 +14,12 @@ using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Mcp;
+using CogiArt.Common.Api.Mcp.Tokens;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Client;
@@ -27,6 +32,7 @@ namespace CogiArt.Auditus.Tests.Api;
 /// real unix domain socket, the way Caddy reaches it: the owner signs in from outside, switches MCP on and creates a token through the
 /// real routes, and <c>/mcp</c> answers only when the address the proxy reports is loopback. Every other caller gets the 404 of the
 /// switched-off state, with a valid token too, whatever headers it adds itself; a caller that is not the proxy socket never counts.
+/// Root's <c>--app-token</c> runs as the real program in a process of its own, because it hands a secret only to a pipe.
 /// </summary>
 [TestFixture]
 public class McpSameMachineApiTests
@@ -51,6 +57,15 @@ public class McpSameMachineApiTests
     private const string BearerChallenge = "Bearer";
     private static readonly TimeSpan PastFreshness = TimeSpan.FromMinutes(16);
 
+    private static readonly TimeSpan CommandLimit = TimeSpan.FromMinutes(2);
+
+    private static readonly string[] RatioTools =
+    [
+        "list_notes", "count_notes", "get_note", "list_failed_messages", "list_bulk_messages", "search_notes", "list_accounts",
+        "get_pipeline_status", "get_token_budget", "get_assistant_state", "explain_auditus",
+    ];
+
+    private Dictionary<string, string?> _settings = null!;
     private string _folder = null!;
     private string _codeFile = null!;
     private string _socket = null!;
@@ -94,6 +109,137 @@ public class McpSameMachineApiTests
     {
         var token = await StartWithTokenAsync();
 
+        (await ToolsAsync(token, address)).ShouldNotBeEmpty();
+        ServerAccess().ShouldBe(McpServerAccess.ThisMachine);
+    }
+
+    [Test]
+    public async Task Root_s_yes_lets_ratio_use_the_eleven_reading_tools_until_the_owner_revokes_it()
+    {
+        await StartAsync(allow: true);
+
+        var token = await IssueAsync();
+
+        token.ShouldStartWith(McpDefaults.ServerTokenPrefix);
+        (await ToolsAsync(token, Loopback)).ShouldBe(RatioTools, ignoreOrder: true);
+        await ShouldBeClosedAsync(await McpAsync(token, Outside));
+        var listed = (await ReadTokensAsync()).ShouldHaveSingleItem();
+        listed.GetProperty("label").GetString().ShouldBe(McpDefaults.RatioLabel);
+        listed.GetProperty("scope").GetString().ShouldBe(McpScopes.Masked);
+        (await RunCommandAsync("issue", McpDefaults.RatioApp)).ExitCode.ShouldBe(KcAppTokenCommandLine.AlreadyActiveExitCode);
+
+        (await OwnerAsync(HttpMethod.Delete, $"{TokensPath}/{listed.GetProperty("id").GetGuid()}", body: null)).IsSuccessStatusCode.ShouldBeTrue();
+
+        (await McpAsync(token, Loopback)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        var (exitCode, output, _) = await RunCommandAsync("issue", McpDefaults.RatioApp);
+        exitCode.ShouldBe(KcAppTokenCommandLine.ConsentNeededExitCode);
+        output.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Root_s_no_is_kept_and_opens_nothing_until_a_new_yes()
+    {
+        await StartAsync(allow: true);
+
+        (await RunCommandAsync("deny", McpDefaults.RatioApp)).ExitCode.ShouldBe(KcAppTokenCommandLine.SucceededExitCode);
+        (await RunCommandAsync("issue", McpDefaults.RatioApp)).ExitCode.ShouldBe(KcAppTokenCommandLine.ConsentNeededExitCode);
+        (await ReadSettingsAsync()).GetProperty("enabled").GetBoolean().ShouldBeFalse();
+
+        (await ToolsAsync(await IssueAsync(KcAppTokenCommandLine.AgainSwitch), Loopback)).Count.ShouldBe(RatioTools.Length);
+    }
+
+    [Test]
+    public async Task An_owner_who_switched_the_tools_off_is_not_overruled()
+    {
+        await StartAsync(allow: true);
+        (await OwnerAsync(HttpMethod.Put, SettingsPath, new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var (exitCode, output, _) = await RunCommandAsync("issue", McpDefaults.RatioApp, KcAppTokenCommandLine.AgainSwitch);
+
+        exitCode.ShouldBe(KcAppTokenCommandLine.FailedExitCode);
+        output.ShouldBeEmpty();
+        (await ReadSettingsAsync()).GetProperty("enabled").GetBoolean().ShouldBeFalse();
+        (await ReadTokensAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task The_token_of_the_owner_outlives_the_yes_and_the_no_to_ratio()
+    {
+        var own = await StartWithTokenAsync();
+
+        var issued = await IssueAsync();
+        (await RunCommandAsync("deny", McpDefaults.RatioApp)).ExitCode.ShouldBe(KcAppTokenCommandLine.SucceededExitCode);
+
+        (await McpAsync(issued, Loopback)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ToolsAsync(own, Loopback)).ShouldNotBeEmpty();
+    }
+
+    [Test]
+    public async Task Without_the_setting_or_for_another_app_nothing_is_issued()
+    {
+        await StartAsync(allow: false);
+
+        var closed = await RunCommandAsync("issue", McpDefaults.RatioApp);
+        var unknown = await RunCommandAsync("status", "dictor");
+
+        closed.ExitCode.ShouldBe(KcAppTokenCommandLine.FailedExitCode);
+        closed.Output.ShouldBeEmpty();
+        unknown.ExitCode.ShouldBe(KcAppTokenCommandLine.UsageExitCode);
+        (await RunCommandAsync("status", McpDefaults.RatioApp)).Output.Trim().ShouldBe("state=none");
+    }
+
+    private async Task<string> IssueAsync(params string[] again)
+    {
+        var (exitCode, output, error) = await RunCommandAsync(["issue", McpDefaults.RatioApp, .. again]);
+        exitCode.ShouldBe(KcAppTokenCommandLine.SucceededExitCode, error);
+        var line = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ShouldHaveSingleItem();
+        var token = JsonDocument.Parse(line[line.IndexOf('{')..]).RootElement.GetProperty("token").GetString()!;
+        error.ShouldNotContain(token);
+        return token;
+    }
+
+    /// <summary>The program itself with the settings of the running server, its standard output joined to a pipe.</summary>
+    private async Task<(int ExitCode, string Output, string Error)> RunCommandAsync(params string[] arguments)
+    {
+        var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location, KcAppTokenCommandLine.Switch, .. arguments])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = AppContext.BaseDirectory,
+        };
+        var configuration = _factory!.Services.GetRequiredService<IConfiguration>();
+        foreach (var key in _settings.Keys.Concat([WebHostDefaults.ServerUrlsKey, TestDatabase.ConnectionKey, "Security:KeyRingPath"]))
+        {
+            start.Environment[key.Replace(":", "__", StringComparison.Ordinal)] = configuration[key];
+        }
+
+        start.Environment["ASPNETCORE_ENVIRONMENT"] = Environments.Production;
+        using var process = Process.Start(start)!;
+        using var limit = new CancellationTokenSource(CommandLimit);
+        var output = process.StandardOutput.ReadToEndAsync(limit.Token);
+        var error = process.StandardError.ReadToEndAsync(limit.Token);
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        return (process.ExitCode, await output, await error);
+    }
+
+    private async Task<List<JsonElement>> ReadTokensAsync()
+    {
+        var response = await OwnerAsync(HttpMethod.Get, TokensPath, body: null);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return [.. JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.EnumerateArray()];
+    }
+
+    private async Task<IReadOnlyList<string>> ToolsAsync(string token, string address)
+    {
         using var proxy = UnixSocketHttp.Client(_socket, PublicHost);
         proxy.DefaultRequestHeaders.Add(ForwardedFor, address);
         var transport = new HttpClientTransport(
@@ -107,8 +253,7 @@ public class McpSameMachineApiTests
             ownsHttpClient: false);
         await using var mcp = await McpClient.CreateAsync(transport);
 
-        (await mcp.ListToolsAsync()).ShouldNotBeEmpty();
-        ServerAccess().ShouldBe(McpServerAccess.ThisMachine);
+        return [.. (await mcp.ListToolsAsync()).Select(tool => tool.Name)];
     }
 
     [Test]
@@ -285,6 +430,7 @@ public class McpSameMachineApiTests
         settings[SpeechApiKeySetting] = SpeechKey;
         settings[AllowKey] = allow.ToString();
         settings[AllowedKey] = allowedByConfiguration.ToString();
+        _settings = settings;
         _factory = AuditusApiFactory.StartOnUnixSocket(_socket, settings, services => services.AddSingleton<TimeProvider>(_clock));
         _client = UnixSocketHttp.Client(_socket, PublicHost);
         _client.DefaultRequestHeaders.Add(RequestGuardHeaders.RequiredHeaderName, RequestGuardHeaders.RequiredHeaderValue);

@@ -23,7 +23,9 @@ internal static class TestDatabase
         TestDatabaseGuard.Require(Environment.GetEnvironmentVariable(ConnectionVariable) ?? LocalDefault);
 
     /// <summary>The test database as a configuration argument of a command line entry point of the API.</summary>
-    internal static string ConnectionArgument => $"--ConnectionStrings:{AuditusDatabaseSetup.ConnectionStringName}={ConnectionString}";
+    internal static string ConnectionKey => $"ConnectionStrings:{AuditusDatabaseSetup.ConnectionStringName}";
+
+    internal static string ConnectionArgument => $"--{ConnectionKey}={ConnectionString}";
 
     internal static DbContextOptionsBuilder<AuditusDbContext> CreateOptionsBuilder() =>
         Configure(new DbContextOptionsBuilder<AuditusDbContext>());

@@ -49,7 +49,7 @@ unset STOP_FAILS KC_LOCK_HELD KC_COMMAND_SECONDS GATE KIND ECHO_INPUT ANSWER ANS
 server() {
   rm -rf -- "$CALL" "$marker" "$work/etc/auditus/restore-pending" "$work/etc/auditus/hosts" "$work/gate"
   : > "$work/lib/auditus/run-command.sh"
-  printf 'RELEASE_COMMANDS=owner-mark pairing emergency-link owner-handover\r\n' > "$work/opt/auditus/current/deploy/app.conf"
+  printf 'RELEASE_COMMANDS=owner-mark pairing connections emergency-link owner-handover\r\n' > "$work/opt/auditus/current/deploy/app.conf"
 }
 
 # run <arguments>: sets status and output
@@ -249,7 +249,8 @@ passed_on() { # <case> <argument>...: the program got exactly these arguments, a
 server
 for arguments in "--link-to-house code" "--forget-same-server now" "--disconnect-all-apps all" "--pair-offer auditus" \
   "--pair-offer auditus --origin https://a.example.org" "--withdraw-pairing" "--emergency-link --to-file" \
-  "--emergency-link revoke-all now"; do
+  "--emergency-link revoke-all now" "--app-token" "--app-token issue" "--app-token revoke-all" "--app-token issue ratio --unmasked" \
+  "--app-token renew ratio --again" "--app-token issue Ratio" "--app-token status ratio now"; do
   piped code $arguments
   nothing_ran 2 "'$arguments' is not passed on"
 done
@@ -259,7 +260,7 @@ group() {
   local word="$1"
   shift
   server
-  printf 'RELEASE_COMMANDS=%s\n' "$(echo "owner-mark pairing emergency-link owner-handover" | sed "s/ $word//")" \
+  printf 'RELEASE_COMMANDS=%s\n' "$(echo "owner-mark pairing connections emergency-link owner-handover" | sed "s/ $word//")" \
     > "$work/opt/auditus/current/deploy/app.conf"
   piped code "$@"
   nothing_ran 1 "$1 needs the word $word"
@@ -267,6 +268,9 @@ group() {
 for arguments in --link-to-house --forget-same-server --disconnect-all-apps "--pair-offer auditus --return-origin https://a.example.org" \
   "--withdraw-pairing $number"; do
   group pairing $arguments
+done
+for arguments in "issue ratio" "issue ratio --again" "renew ratio" "deny ratio" "status ratio"; do
+  group connections --app-token $arguments
 done
 group emergency-link --emergency-link
 group emergency-link --emergency-link revoke-all
@@ -293,6 +297,22 @@ piped code --link-to-house
 nothing_ran 1 "nothing is paired while a restore is unfinished"
 run --pair-offer auditus --return-origin https://a.example.org
 nothing_ran 1 "nothing is offered while a restore is unfinished"
+
+for verb in issue renew; do
+  run --app-token "$verb" ratio
+  nothing_ran 1 "no $verb while a restore is unfinished"
+done
+run --app-token deny ratio
+passed_on "a no is taken while a restore is unfinished" --app-token deny ratio
+
+# <app>-connect of the other app holds the lock of the Auditus server scripts itself.
+server
+mkdir -p "$work/run/kc"
+exec 8>"$work/run/kc/auditus.lock"
+flock -n 8 || fail "the lock is free"
+run --app-token issue ratio --again
+passed_on "a token is issued under the caller's lock" --app-token issue ratio --again
+exec 8>&-
 
 server
 run --forget-same-server
@@ -322,6 +342,7 @@ grep -qx -- "--property=BindReadOnlyPaths=$work/etc/auditus/hosts:/etc/hosts" "$
 # Against the app.conf that ships with the release: every word of a root command has its commands here, and no command has another word.
 declare -A commands=(
   [pairing]="--disconnect-all-apps --forget-same-server --link-to-house --pair-offer --withdraw-pairing"
+  [connections]="--app-token"
   [emergency-link]="--emergency-link"
   [owner-handover]="--move-abort --move-back --move-begin --move-commit --move-export --move-state"
 )
@@ -329,11 +350,12 @@ app_conf="$(dirname "$script")/app.conf"
 listed=" $(sed -n 's/\r$//; s/^RELEASE_COMMANDS=//p' "$app_conf") "
 for word in "${!commands[@]}"; do
   [[ "$listed" == *" $word "* ]] || fail "app.conf does not list $word"
-  forwarded="$(grep -E "^  --[a-z|-]+\).*release_word=\"$word\"" "$script" | sed 's/^ *//; s/).*//' | tr '|' '\n' | sort | paste -sd ' ')"
+  forwarded="$(sed '/^  --app-token)$/{N;N;N;s/\n */ /g}' "$script" | grep -E "^  --[a-z|-]+\).*release_word=\"$word\"" | sed 's/^ *//; s/).*//' | tr '|' '\n' | sort | paste -sd ' ')"
   [[ "$forwarded" == "${commands[$word]}" ]] || fail "$word forwards '$forwarded'"
   for switch in ${commands[$word]}; do
     case "$switch" in
       --pair-offer) arguments=("$switch" auditus --return-origin https://a.example.org) ;;
+      --app-token) arguments=("$switch" status ratio) ;;
       --withdraw-pairing|--move-commit|--move-abort) arguments=("$switch" "$number") ;;
       *) arguments=("$switch") ;;
     esac
@@ -343,7 +365,7 @@ for word in "${!commands[@]}"; do
     passed_on "$switch passes on for the shipped app.conf" "${arguments[@]}"
   done
 done
-[[ "$(grep -o 'release_word="[a-z-]*"' "$script" | sed 's/.*="//; s/"$//' | sort -u | paste -sd ' ')" == "emergency-link owner-handover pairing" ]] \
+[[ "$(grep -o 'release_word="[a-z-]*"' "$script" | sed 's/.*="//; s/"$//' | sort -u | paste -sd ' ')" == "connections emergency-link owner-handover pairing" ]] \
   || fail "the script knows a release word this test does not"
 
 # Every call of auditus-owner that install-release.sh makes or tells root to make is one this script passes on.

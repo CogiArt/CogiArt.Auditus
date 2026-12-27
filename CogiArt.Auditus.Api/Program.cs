@@ -47,6 +47,7 @@ using CogiArt.Auditus.Api.Presentation.Middleware;
 using CogiArt.Auditus.Api.Presentation.Security;
 using CogiArt.Auditus.Api.Presentation.Vault;
 using CogiArt.Common.Api.AppLink;
+using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Console;
@@ -81,7 +82,7 @@ if (AfterRestoreCommandLine.IsRequested(args) && !AfterRestoreCommandLine.IsConf
 }
 
 // Their arguments are no configuration.
-var hostArguments = KcPairingCommandLine.IsRequested(args) || AuditusEmergencyLinkCommandLine.IsRequested(args)
+var hostArguments = KcPairingCommandLine.IsRequested(args) || AuditusEmergencyLinkCommandLine.IsRequested(args) || KcAppTokenCommandLine.IsRequested(args)
     ? []
     : AfterRestoreCommandLine.ConfigurationArguments(args);
 if (UnknownSwitchCheck.Find(hostArguments) is { } unknownSwitch)
@@ -113,7 +114,7 @@ builder.Services.AddAuditusHealth();
 
 builder.Services.AddAuditusDataProtection(builder.Configuration);
 if (AfterRestoreCommandLine.IsRequested(args) || KcPairingCommandLine.IsRequested(args)
-    || AuditusEmergencyLinkCommandLine.IsRequested(args))
+    || AuditusEmergencyLinkCommandLine.IsRequested(args) || KcAppTokenCommandLine.IsRequested(args))
 {
     // A command writes no key of its own, and its standard output carries only its result.
     builder.Services.Configure<KeyManagementOptions>(keys => keys.AutoGenerateKeys = false);
@@ -499,6 +500,14 @@ if (AuditusEmergencyLinkCommandLine.IsRequested(args))
     await using (app)
     {
         return await AuditusEmergencyLinkCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
+    }
+}
+
+if (KcAppTokenCommandLine.IsRequested(args))
+{
+    await using (app)
+    {
+        return await AuditusAppTokenCommandLine.RunAsync(app.Services, args, Console.Out, Console.Error);
     }
 }
 
