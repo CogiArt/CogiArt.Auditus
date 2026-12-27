@@ -56,10 +56,13 @@ public static class AuditusAppTokenCommandLine
 
             await using var held = new StringWriter();
             var exitCode = await KcAppTokenCommandLine.RunAsync(services, args, held, error);
-            if (exitCode == KcAppTokenCommandLine.SucceededExitCode && switchedOn is null)
+            if (exitCode == KcAppTokenCommandLine.SucceededExitCode
+                && !await scope.ServiceProvider.GetRequiredService<IMcpSettingsRepository>()
+                    .EnableIfNeverSetAsync(services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, CancellationToken.None))
             {
-                await scope.ServiceProvider.GetRequiredService<IMcpSettingsRepository>()
-                    .SetEnabledAsync(true, services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, CancellationToken.None);
+                // Switched off meanwhile: the secret is dropped here, so nobody holds it.
+                await error.WriteLineAsync(SwitchedOffMessage);
+                return KcAppTokenCommandLine.FailedExitCode;
             }
 
             await output.WriteAsync(held.ToString());

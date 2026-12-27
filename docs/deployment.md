@@ -361,10 +361,17 @@ Off again: remove the line and restart `auditus-api`. The Docker layout (`compan
 
 ### Connecting Ratio with one command
 
-`ratio-connect auditus` does steps 3 to 5 for Ratio after one yes of root. Ratio may then use the eleven reading tools; names and
-addresses reach it masked, and it cannot get the unmasked scope. Before it:
+`ratio-connect auditus` does steps 3 to 5 for Ratio after one yes of root. Ratio may then use the eleven reading tools; the names and
+addresses Auditus recognizes reach it masked (names in the text of a note or in a subject can stay readable), and it cannot get the
+unmasked scope. Before it:
 
-1. Do step 1 above (the Caddyfile). The command asks `https://<host>/mcp` from the server's own outward address and stops unless the
+1. Do step 1 above and check it by hand, because the command cannot tell which line gave the 404. All three have to hold:
+   ```
+   grep -n 'auditus_mcp' /etc/caddy/Caddyfile          # the block and its use, as in deploy/Caddyfile of the release
+   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   systemctl reload caddy && systemctl is-active caddy
+   ```
+   In the block the 404 for every address that is not loopback has to stand before the allowlist. The command asks `https://<host>/mcp` from the server's own outward address and stops unless the
    answer is 404. It asks from this server only: check once from another network as well.
 2. Install this release, and renew `/usr/local/sbin/auditus-owner` from the `deploy/` folder of the release (`install -m 0755`).
 3. Add these two lines to `/etc/auditus/frame.conf`:
@@ -376,8 +383,11 @@ addresses reach it masked, and it cannot get the unmasked scope. Before it:
 4. Install the Ratio release that names Auditus in its `deploy/app.conf`, run Ratio's `setup.sh` again, then `ratio-connect auditus`.
 
 The yes switches "External AI tools (MCP)" on when the owner never touched that switch. An owner who switched it off is not overruled:
-the command then ends with a message. `auditus-owner --app-token status ratio` shows the state without a secret. The owner sees the token
+the command then ends with a message, and turns `AllowFromSameMachine` off again if it had turned it on. `auditus-owner --app-token status ratio` shows the state without a secret. The owner sees the token
 "Ratio" in the settings; revoking it there works at once, and only `ratio-connect auditus --again` connects after that.
+
+After `auditus-restore` Ratio has no access and the switch is off: the owner first switches "External AI tools (MCP)" on in the settings,
+then `ratio-connect auditus --again`. After a restore of Ratio alone the second is enough.
 
 Way back: `ratio-connect auditus --answer no` ends the access and keeps the no. The line `Auditus__Mcp__AllowFromSameMachine=true` and the switch
 in the settings stay for other programs; remove the line and restart `auditus-api` to close `/mcp` altogether. Do the way back
@@ -652,7 +662,8 @@ app: he cancels by signing in with that passkey, and the last passkey cannot be 
   ```
   A restore brings back the access data as it was at the time of the backup: password, authenticator app, passkeys, recovery
   codes and sessions. A passkey or authenticator app removed after the backup works again. The command `--after-restore` ends
-  every sign-in, token of an AI tool, connected app, browser extension device and emergency link before the service starts. The connection
+  every sign-in, token of an AI tool, connected app, browser extension device and emergency link before the service starts. It also turns
+  "External AI tools (MCP)" off and writes a lasting no for Ratio, because both may have been decided after the backup. The connection
   to an app that handles the sign-in stays, but no longer counts as one made on this server. After the start, sign in, check the password and the passkeys, change what is out of
   date, and delete `auditus_before_<time>` and `keyring.before-<time>` only after that.
   The stored secrets of a restored database open only with the key ring of the same backup and the certificate (on a new server from
@@ -675,7 +686,8 @@ It holds the lock of the Auditus server scripts for its whole run and refuses wh
 3. As the service user, in the unit `auditus-restore-command.service`, it asks the release `--check-key-ring` and runs `--after-restore --confirm`: the start check of a start (the
    key ring gets no new key), the migration, then in one transaction every sign-in, token of an AI tool, connected app and browser
    extension device ends, waiting link and pairing codes, announced changes and passkeys that were still in their wait are deleted
-   (a passkey confirmed shortly before may be among them), and the credential version is raised.
+   (a passkey confirmed shortly before may be among them), the credential version is raised and "External AI tools (MCP)" goes off; after
+   it every app root may connect gets a lasting no.
    Each counts as done only with its fixed answer (`yes`; the last line `after-restore=done`) **and** exit code 0, because
    `systemd-run --wait` reports 0 for a command ended by SIGTERM.
 4. When both succeed it removes the marker and starts the API. When one fails or the script is interrupted (Ctrl-C, SIGTERM), it

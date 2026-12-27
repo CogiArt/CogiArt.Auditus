@@ -11,4 +11,9 @@ public interface IMcpSettingsRepository
     /// <param name="enabled">Whether external AI tools may use the MCP endpoint</param>
     /// <param name="updatedUtc">The time of the change</param>
     Task SetEnabledAsync(bool enabled, DateTime updatedUtc, CancellationToken cancellationToken);
+
+    /// <summary>Turns the switch on only where the owner never touched it: inserts the row and leaves one that exists as it is.</summary>
+    /// <param name="updatedUtc">The time of the change</param>
+    /// <returns>Whether the switch is on now</returns>
+    Task<bool> EnableIfNeverSetAsync(DateTime updatedUtc, CancellationToken cancellationToken);
 }

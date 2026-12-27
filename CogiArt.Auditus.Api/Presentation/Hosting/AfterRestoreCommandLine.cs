@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
+using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -10,7 +11,8 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// The command after a restore: <c>CogiArt.Auditus.Api --after-restore</c> lists the access <see cref="AfterRestoreCleanup"/> would
 /// end and changes nothing; <c>--after-restore --confirm</c> ends it. The confirmed run uses the host of the API, without starting
 /// it: first the same start check as a start (with the key ring never getting a new key, so a key ring that does not belong to the
-/// installation refuses), then the migration, then the cleanup. A database that carries a migration this program does not know is
+/// installation refuses), then the migration, then the cleanup, then a lasting no for every app root may issue a token for, because the
+/// backup may be older than a no. A database that carries a migration this program does not know is
 /// refused. Every failure returns <see cref="FailedExitCode"/>, and the service must then stay stopped. Nothing it prints names a
 /// password, a code or a token.
 /// </summary>
@@ -29,6 +31,9 @@ public static class AfterRestoreCommandLine
 
     private const string EntityFrameworkCategory = "Microsoft.EntityFrameworkCore";
     private const string NotInThisDatabase = "not in this database yet";
+
+    private const string ToolsOffNotice =
+        "External AI tools (MCP) are off; only the owner switches them on again, in the settings. An app on this server that read Auditus needs a new yes after that.";
 
     private const string KeptNotice =
         "These stay as they were in the backup. Check them after the start: change the password if it was changed since the backup, remove the authenticator and passkeys you no longer have, and generate new recovery codes, because codes already used may be valid again. Also check the notification recipient, the AI providers and their addresses, and the accounts. A passkey that was still waiting when the backup was made is removed, also one you confirmed after that; add it again if it is yours.";
@@ -110,10 +115,16 @@ public static class AfterRestoreCommandLine
             var cleanup = new AfterRestoreCleanup(context);
             var now = TimeProvider.System.GetUtcNow().UtcDateTime;
             var ended = await cleanup.EndAsync(now, CancellationToken.None);
+            if (await context.OwnerAccounts.AnyAsync())
+            {
+                await scope.ServiceProvider.GetRequiredService<McpAppTokenService>().RevokeAllAsync(CancellationToken.None);
+            }
+
             scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AfterRestoreCommandLine))
                 .LogWarning("Access ended after a restore: {Ended}", ended);
             await output.WriteLineAsync("Ended:");
             await WriteAccessAsync(output, ended);
+            await output.WriteLineAsync(ToolsOffNotice);
             await WriteKeptAsync(output, await cleanup.FindKeptAsync(now, CancellationToken.None));
             await output.WriteLineAsync(DoneLine);
             return SucceededExitCode;

@@ -60,7 +60,7 @@ public class AfterRestoreLockOrderTests
         await cleanup.WaitAsync(Patience);
     }
 
-    private static async Task WaitForALockWaitAsync(Task task)
+    internal static async Task WaitForALockWaitAsync(Task task)
     {
         await using var observer = TestDatabase.CreateContext();
         using var timeout = new CancellationTokenSource(Patience);

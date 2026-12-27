@@ -7,11 +7,11 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ### 2026-12-27: Ratio lässt sich auf dem Server mit einem Befehl verbinden
 
-- Für dich: wer den Server verwaltet, kann Ratio mit `ratio-connect auditus` verbinden. Ratio liest dann mit den elf lesenden Werkzeugen, Namen
-  und Adressen maskiert. In den Einstellungen steht das Token «Ratio»; dort kannst du es jederzeit widerrufen.
+- Für dich: wer den Server verwaltet, kann Ratio mit `ratio-connect auditus` verbinden. Ratio liest dann mit den elf lesenden Werkzeugen, erkannte
+  Namen und Adressen maskiert; im Text oder Betreff können Namen lesbar bleiben. In den Einstellungen steht das Token «Ratio»; dort kannst du es jederzeit widerrufen.
 - Dodi: ja, der Wissenstext zu den externen KI-Werkzeugen nennt es.
 - Technical: `RELEASE_COMMANDS` names `connections`, `auditus-owner --app-token`; no migration. Steps: `docs/deployment.md`, "Connecting
-  Ratio with one command". A reset of the owner while another app handles the sign-in keeps the no to an app.
+  Ratio with one command". After a restore external AI tools are off and Ratio needs a new yes. A reset of the owner while another app handles the sign-in keeps the no to an app.
 
 ### 2026-12-27: App-Menü am Zeichen oben links, Karten ein oder zwei Spalten breit
 

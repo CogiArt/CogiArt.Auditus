@@ -20,7 +20,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// tool, connected app and browser extension device, deletes waiting link and pairing codes, announced changes and the passkeys that
 /// were still in their wait, and raises the credential version. As the library does after a restore, it also ends the emergency links,
 /// deletes the rows of sessions from another app without telling that app, and forgets that the connection to it was made on this
-/// server; the connection itself stays. A chosen AI model of that app is paused and loses its key. Password, authenticator, the other passkeys and the recovery codes
+/// server; the connection itself stays. The switch for external AI tools is off afterwards, whatever the backup held, because the owner
+/// may have switched it off since. A chosen AI model of that app is paused and loses its key. Password, authenticator, the other passkeys and the recovery codes
 /// stay. Which passkeys waited is read as in <see cref="RestoredState"/>.
 /// </summary>
 /// <param name="context">The database of the installation</param>
@@ -78,6 +79,7 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         var tokens = await context.Set<McpAccessToken>()
             .Where(token => token.RevokedUtc == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(token => token.RevokedUtc, nowUtc), cancellationToken);
+        await new McpSettingsRepository(context).SetEnabledAsync(false, nowUtc, cancellationToken);
         await context.EndEmergencyLinksAsync(nowUtc, cancellationToken);
         await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
         await context.Set<AppLinkSource>().ExecuteUpdateAsync(

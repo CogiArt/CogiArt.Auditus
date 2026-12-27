@@ -17,6 +17,7 @@ using CogiArt.Common.Api.Mcp;
 using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -160,6 +161,25 @@ public class McpSameMachineApiTests
         output.ShouldBeEmpty();
         (await ReadSettingsAsync()).GetProperty("enabled").GetBoolean().ShouldBeFalse();
         (await ReadTokensAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Tools_switched_off_while_the_token_is_made_stay_off_and_nothing_is_handed_over()
+    {
+        await StartAsync(allow: true);
+        await using var holding = TestDatabase.CreateContext();
+        await using var hold = await holding.Database.BeginTransactionAsync();
+        await holding.Database.ExecuteSqlRawAsync(McpTables.LockSql);
+        var issuing = RunCommandAsync("issue", McpDefaults.RatioApp);
+        await AfterRestoreLockOrderTests.WaitForALockWaitAsync(issuing);
+        (await OwnerAsync(HttpMethod.Put, SettingsPath, new { enabled = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await hold.CommitAsync();
+
+        var (exitCode, output, _) = await issuing;
+
+        exitCode.ShouldBe(KcAppTokenCommandLine.FailedExitCode);
+        output.ShouldBeEmpty();
+        (await ReadSettingsAsync()).GetProperty("enabled").GetBoolean().ShouldBeFalse();
     }
 
     [Test]

@@ -167,6 +167,34 @@ public class AfterRestoreTests
         (await check.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task A_no_and_switched_off_tools_from_after_the_backup_hold_after_the_restore(bool backupHasBoth)
+    {
+        await using var factory = new AuditusApiFactory();
+        var services = factory.Services;
+        await SeedAsync();
+        if (backupHasBoth)
+        {
+            await using var backup = TestDatabase.CreateContext();
+            await new McpSettingsRepository(backup).SetEnabledAsync(true, Now, CancellationToken.None);
+            backup.Set<McpAccessToken>().Add(new McpAccessToken
+            {
+                Id = Guid.NewGuid(), OwnerId = SingleRowIds.OwnerAccount, IssuedFor = McpDefaults.RatioApp, Label = McpDefaults.RatioLabel,
+                TokenHash = new string('f', 64), DisplaySuffix = "rati", CreatedUtc = Now, ExpiresUtc = Now.AddYears(9),
+            });
+            await backup.SaveChangesAsync();
+        }
+
+        var exit = await AfterRestoreCommandLine.ConfirmAsync(services, TextWriter.Null, TextWriter.Null);
+
+        exit.ShouldBe(AfterRestoreCommandLine.SucceededExitCode);
+        await using var check = TestDatabase.CreateContext();
+        (await check.McpSettings.Select(setting => setting.Enabled).ToListAsync()).ShouldBe([false]);
+        (await check.Set<McpAccessToken>().SingleAsync(token => token.IssuedFor == McpDefaults.RatioApp)).RevokedUtc.ShouldNotBeNull();
+        (await check.Set<McpAccessToken>().CountAsync(token => token.RevokedUtc == null)).ShouldBe(0);
+    }
+
     [Test]
     public async Task The_confirmed_run_refuses_a_database_newer_than_the_program_and_changes_nothing()
     {

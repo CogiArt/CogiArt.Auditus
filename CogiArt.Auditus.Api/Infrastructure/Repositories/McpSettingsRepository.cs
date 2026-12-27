@@ -41,6 +41,14 @@ public sealed class McpSettingsRepository(AuditusDbContext context) : IMcpSettin
         }
     }
 
+    public async Task<bool> EnableIfNeverSetAsync(DateTime updatedUtc, CancellationToken cancellationToken)
+    {
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO mcp_setting (id, enabled, updated_utc) VALUES ({SingleRowIds.McpSetting}, TRUE, {updatedUtc}) ON CONFLICT (id) DO NOTHING",
+            cancellationToken);
+        return await IsEnabledAsync(cancellationToken);
+    }
+
     private async Task<bool> UpdateAsync(bool enabled, DateTime updatedUtc, CancellationToken cancellationToken) =>
         await context.McpSettings
             .Where(setting => setting.Id == SingleRowIds.McpSetting)
