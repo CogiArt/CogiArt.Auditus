@@ -323,7 +323,7 @@ describe('AssistantBarComponent', () => {
 
       expect(bubble()).toBeNull();
       const lines = Array.from(host.querySelectorAll('#assistant-log .line'));
-      expect(lines.map((line) => [textOf(line.querySelector('.line-role')), textOf(line.querySelector('.line-text'))])).toEqual([
+      expect(lines.map((line) => [textOf(line.querySelector('.kc-chat-role')), textOf(line.querySelector('.line-text'))])).toEqual([
         ['Assistant', 'Welcome back.'],
         ['You', 'Earlier'],
       ]);

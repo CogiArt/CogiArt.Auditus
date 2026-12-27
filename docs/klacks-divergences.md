@@ -825,3 +825,12 @@ The commit is the head of the library's branch `next/five-day`. Not yet on the l
   and the log of the model update are double. Only the accounts card spans the whole width.
 - **Profile picture.** The shared page is told the address of the picture Auditus already gives its frame; nothing to change in Auditus.
 - **No migration, no new route, no server change.**
+
+### Pin ebcdf79360bd5f8b3afd344e6ec80e64778777e5: one chat line (2026-12-27)
+
+The commit is the head of the library's local branch `next/one-chat-2`. Not yet on the library's `main`.
+
+- **Chat line.** The assistant transcript draws each line with the shared `kc-chat-line` (an action card with its `plain` input);
+  Auditus keeps no own avatar or bubble styles. The symbol of the assistant is the ear of Auditus instead of the robot.
+- **Confirmation page.** The library also leads from a signed-out confirmation to a named sign-in page; Auditus names none.
+- **No migration, no new route, no server change.**

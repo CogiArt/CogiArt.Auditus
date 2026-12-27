@@ -23,7 +23,6 @@ import { speechTesting } from '../../../testing/speech.testing';
 import { startGreetingOf } from '../../../testing/start-greeting.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
 import { AssistantTranscriptComponent } from './assistant-transcript.component';
-import { cascadedValue } from '../../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/testing/cascade.testing';
 
 const HISTORY_URL = '/api/assistant/history';
 const LINE_UTC = '2026-12-09T08:30:00Z';
@@ -97,7 +96,7 @@ describe('AssistantTranscriptComponent', () => {
     const lines = Array.from(host.querySelectorAll('.line-text')).map((element) => element.textContent);
     expect(lines).toEqual(['<img src=x onerror=alert(1)> Who is <b>Anna</b>?', 'Line one\n<script>alert(2)</script>']);
     expect(host.querySelector('.transcript-body img, .transcript-body b, .transcript-body script')).toBeNull();
-    expect(Array.from(host.querySelectorAll('.line-role')).map((element) => textOf(element))).toEqual(['You', 'Assistant']);
+    expect(Array.from(host.querySelectorAll('.kc-chat-role')).map((element) => textOf(element))).toEqual(['You', 'Assistant']);
   });
 
   it('never changes what an answer says: stars, signs, comparison, list numbers and file names stay', async () => {
@@ -179,14 +178,14 @@ describe('AssistantTranscriptComponent', () => {
 
       expect(speakers().length).toBe(2);
       expect(speakers().map((button) => button.closest('.line')?.querySelector('.line-text')?.textContent)).toEqual(['You have 12 notes.', 'You have 3 mails.']);
-      expect(speakers().every((button) => button.closest('.line-actions') !== null)).toBe(true);
+      expect(speakers().every((button) => button.closest('.kc-chat-actions') !== null)).toBe(true);
       expect(host.querySelector('.line-user .message-speak')).toBeNull();
     });
 
     it('comes before the info icon in the same row', async () => {
       await thread();
 
-      const row = host.querySelector('.line-actions') as HTMLElement;
+      const row = host.querySelector('.without-lookup')!.parentElement as HTMLElement;
       expect(Array.from(row.children).map((child) => child.tagName.toLowerCase())).toEqual(['app-assistant-message-speak', 'span']);
     });
 
@@ -205,7 +204,7 @@ describe('AssistantTranscriptComponent', () => {
       await settle(fixture);
 
       expect(speakers()).toEqual([]);
-      expect(host.querySelectorAll('.line-actions').length).toBe(1);
+      expect(Array.from(host.querySelectorAll('.kc-chat-actions')).filter((row) => row.childElementCount > 0).length).toBe(1);
 
       setVoice({ ...READY_VOICE, ready: false, reason: 'VoiceNotInstalled' });
       await settle(fixture);
@@ -449,8 +448,10 @@ describe('AssistantTranscriptComponent', () => {
       canUndo: false,
     };
     const lineAt = (index: number): HTMLElement => host.querySelectorAll<HTMLElement>('#assistant-log .line')[index];
-    const avatarIcon = (line: HTMLElement): string | null =>
-      line.querySelector('.line-avatar svg')?.getAttribute('data-icon') ?? null;
+    const avatarIcon = (line: HTMLElement): string | null => {
+      const symbol = line.querySelector('.kc-chat-avatar kc-icon-ear, .kc-chat-avatar svg[data-icon]');
+      return symbol?.getAttribute('data-icon') ?? symbol?.tagName.toLowerCase() ?? null;
+    };
 
     afterEach(() => globalThis.localStorage.clear());
 
@@ -464,66 +465,46 @@ describe('AssistantTranscriptComponent', () => {
       await settle(fixture);
     });
 
-    it('puts the owner on the end side with the person avatar and the assistant on the start side with the robot', () => {
+    it('puts the owner on the end side with the person avatar and the assistant on the start side with the ear of Auditus', () => {
       expect(lineAt(0).classList.contains('line-user')).toBe(true);
       expect(lineAt(0).classList.contains('line-assistant')).toBe(false);
       expect(avatarIcon(lineAt(0))).toBe('user');
       expect(lineAt(1).classList.contains('line-assistant')).toBe(true);
       expect(lineAt(1).classList.contains('line-user')).toBe(false);
-      expect(avatarIcon(lineAt(1))).toBe('robot');
-      expect(lineAt(0).querySelector('.line-avatar')?.getAttribute('aria-hidden')).toBe('true');
+      expect(avatarIcon(lineAt(1))).toBe('kc-icon-ear');
+      expect(lineAt(0).querySelector('.kc-chat-avatar')?.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('keeps the role for screen readers as hidden text instead of a visible label', () => {
-      const roles = Array.from(host.querySelectorAll('.line-role'));
+      const roles = Array.from(host.querySelectorAll('.kc-chat-role'));
 
       expect(roles.map((role) => textOf(role))).toEqual(['You', 'Assistant', 'Assistant']);
-      expect(roles.every((role) => role.classList.contains('visually-hidden'))).toBe(true);
-    });
-
-    it('draws the bubbles like the chat of the other apps: one radius, the narrow padding, the own one in the listen colour without an edge', () => {
-      const declared = (element: Element, property: string): string =>
-        Array.from(document.styleSheets)
-          .map((sheet) => cascadedValue(element, sheet as CSSStyleSheet, property))
-          .filter((value) => value !== '')
-          .at(-1) ?? '';
-      const own = lineAt(0).querySelector('.line-bubble')!;
-      const answer = lineAt(1).querySelector('.line-bubble')!;
-
-      for (const bubble of [own, answer]) {
-        expect(declared(bubble, 'border-radius')).toBe('var(--radiusLg)');
-        expect(declared(bubble, 'padding')).toBe('var(--spaceSm) var(--spaceMd)');
-      }
-      expect(declared(answer, 'background-color')).toBe('var(--backgroundColorSubCards)');
-      expect(declared(own, 'border')).toBe('0px');
-      const transcript = host.querySelector('.transcript')!;
-      expect(declared(transcript, '--assistantOwnBubbleBackground')).toBe('var(--kcRoleFillListen)');
-      expect(declared(transcript, '--assistantOwnBubbleText')).toBe('var(--kcRoleFillText)');
+      expect(roles.every((role) => role.classList.contains('sr-only'))).toBe(true);
     });
 
     it('shows the date and time of each line in the UI language inside its bubble', () => {
-      const time = lineAt(0).querySelector('.line-bubble time.line-time');
+      const time = lineAt(0).querySelector('.kc-chat-bubble time');
 
       expect(time?.getAttribute('datetime')).toBe(LINE_UTC);
       expect(textOf(time)).toBe(formatTimestamp(LINE_UTC, TestBed.inject(LanguageService).language()));
-      expect(lineAt(1).querySelector('.line-bubble time.line-time')).not.toBeNull();
+      expect(lineAt(1).querySelector('.kc-chat-bubble time')).not.toBeNull();
     });
 
     it('puts the no-lookup icon below the bubble, not inside it', () => {
       const hint = lineAt(1).querySelector('.without-lookup');
 
-      expect(hint?.closest('.line-actions')).not.toBeNull();
-      expect(hint?.closest('.line-bubble')).toBeNull();
-      expect(lineAt(0).querySelector('.line-actions')).toBeNull();
+      expect(hint?.closest('.kc-chat-actions')).not.toBeNull();
+      expect(hint?.closest('.kc-chat-bubble')).toBeNull();
+      expect(lineAt(0).querySelector('.kc-chat-actions')!.childElementCount).toBe(0);
     });
 
     it('shows an action card without a bubble, on the assistant side and with its time', () => {
       const line = lineAt(2);
 
       expect(line.querySelector('app-assistant-action-card')).not.toBeNull();
-      expect(line.querySelector('.line-bubble')).toBeNull();
-      expect(avatarIcon(line)).toBe('robot');
-      expect(line.querySelector('time.line-time')?.getAttribute('datetime')).toBe(LINE_UTC);
+      expect(line.querySelector('.kc-chat-bubble')).toBeNull();
+      expect(avatarIcon(line)).toBe('kc-icon-ear');
+      expect(line.querySelector('time')?.getAttribute('datetime')).toBe(LINE_UTC);
     });
 
     it('shows the start greeting as an assistant bubble with its time and the speaker below it', async () => {
@@ -533,11 +514,11 @@ describe('AssistantTranscriptComponent', () => {
       const greetingLine = host.querySelector('#assistant-greeting-line') as HTMLElement;
       const shownUtc = TestBed.inject(StartGreetingService).shownUtc();
 
-      expect(avatarIcon(greetingLine)).toBe('robot');
+      expect(avatarIcon(greetingLine)).toBe('kc-icon-ear');
       expect(greetingLine.classList.contains('line-assistant')).toBe(true);
-      expect(greetingLine.querySelector('.line-bubble time.line-time')?.getAttribute('datetime')).toBe(shownUtc);
-      expect(greetingLine.querySelector('.line-actions app-assistant-greeting-speak')).not.toBeNull();
-      expect(greetingLine.querySelector('.line-bubble app-assistant-greeting-speak')).toBeNull();
+      expect(greetingLine.querySelector('.kc-chat-bubble time')?.getAttribute('datetime')).toBe(shownUtc);
+      expect(greetingLine.querySelector('.kc-chat-actions app-assistant-greeting-speak')).not.toBeNull();
+      expect(greetingLine.querySelector('.kc-chat-bubble app-assistant-greeting-speak')).toBeNull();
     });
   });
 });
