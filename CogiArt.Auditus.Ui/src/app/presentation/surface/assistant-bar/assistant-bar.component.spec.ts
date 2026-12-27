@@ -451,7 +451,13 @@ describe('AssistantBarComponent', () => {
 
     toggle().click();
     await settle(fixture);
-    await press('Escape', host.querySelector('#assistant-close') as Element);
+    await press('Escape', host.querySelector('.kc-panel-close') as Element);
+    expect(host.querySelector('app-assistant-transcript')).toBeNull();
+
+    toggle().click();
+    await settle(fixture);
+    (host.querySelector('.kc-panel-close') as HTMLButtonElement).click();
+    await settle(fixture);
     expect(host.querySelector('app-assistant-transcript')).toBeNull();
   });
 
@@ -1807,6 +1813,10 @@ describe('AssistantBarComponent', () => {
       const transcript = host.querySelector('app-assistant-transcript');
       expect(transcript).not.toBeNull();
       expect(transcript!.closest('kc-bar')).toBeNull();
+
+      transcript!.querySelector<HTMLButtonElement>('.kc-panel-close')!.click();
+      await flush();
+      expect(host.querySelector('app-assistant-transcript')).toBeNull();
     });
 
     it('hands the undoing of a smoothed recording along and carries it out', async () => {

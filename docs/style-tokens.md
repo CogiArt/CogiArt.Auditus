@@ -73,7 +73,7 @@ Since 2026-12-13 every file in `standard-styles` is Auditus' own (derived from K
 
 | Class | File | Look | Used by |
 |---|---|---|---|
-| `.surface-panel` | `standard-styles/standard-surface.scss` | thin card border, `--radiusLg`, card background | assistant action card, assistant transcript, briefing banner, briefing panel |
+| `.surface-panel` | `standard-styles/standard-surface.scss` | thin card border, `--radiusLg`, card background | assistant action card, briefing banner, briefing panel |
 | `.floating-bubble` | `standard-styles/standard-surface.scss` | thin card border, `--radius2xl`, card background, `--shadowRaised` | assistant greeting bubble, channel setup bubble |
 | `.modal-header` (with `.modal-title`), `.modal-body`, `.modal-footer` | `standard-styles/standard-modal.scss` | dialog frame: header and footer padding and divider lines, title size, footer wrap and gap (P3) | every dialog (31 templates) |
 | `.container-header`, `.container-line` | `standard-styles/standard-card-interior.scss` | card header (padding, `--fontSizeCardHeader`, 50px height) and divider line (P3) | the workplace cards (24 templates) |

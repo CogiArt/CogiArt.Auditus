@@ -2,39 +2,12 @@
   display: block;
 }
 
-.transcript {
-  display: flex;
-  flex-direction: column;
+.transcript-overlay {
   max-height: min(60vh, 520px, calc(var(--assistant-overlay-space, 100vh) - var(--assistantOverlayGap, var(--spaceMd))));
-  box-shadow: var(--shadowFloating);
-}
-
-:host(.transcript-fill) .transcript {
-  height: 100%;
-  max-height: none;
-}
-
-.transcript-head {
-  display: flex;
-  align-items: center;
-  gap: var(--spaceXs);
-  padding: var(--spaceMd) var(--spaceLg) var(--spaceXs) var(--spaceXl);
-}
-
-.transcript-title {
-  flex: 1;
-  margin: 0;
-  font-size: var(--fontSizeLabel);
-  font-weight: 600;
-  color: var(--colorLabel);
 }
 
 .transcript-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
   padding: var(--spaceXs) var(--spaceXl) var(--spaceLg);
-  overflow-y: auto;
 }
 
 $hint-size: 28px;

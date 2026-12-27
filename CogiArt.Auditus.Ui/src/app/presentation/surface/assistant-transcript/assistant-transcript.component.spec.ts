@@ -5,7 +5,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { VoiceStatus } from '@cogiart/common/speech';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { TranslateService } from '@ngx-translate/core';
 import { throwError } from 'rxjs';
+import libraryBarTexts from '../../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/bar/i18n/en.json';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
@@ -65,13 +67,15 @@ describe('AssistantTranscriptComponent', () => {
       ],
     });
     useEnglish();
+    // In the app the library's texts are merged under Auditus' own (kcTranslateLoader).
+    TestBed.inject(TranslateService).setTranslation('en', libraryBarTexts, true);
     http = TestBed.inject(HttpTestingController);
     turns = TestBed.inject(AssistantTurnService);
     fixture = TestBed.createComponent(AssistantTranscriptComponent);
     host = fixture.nativeElement as HTMLElement;
     await settle(fixture);
   };
-  const clearButton = (): HTMLButtonElement => host.querySelector('#assistant-clear') as HTMLButtonElement;
+  const clearButton = (): HTMLButtonElement => host.querySelector('.kc-panel-new') as HTMLButtonElement;
   const mockConfirm = (result: Promise<unknown>) => {
     const configure = vi.fn();
     const modalOpen = vi
@@ -309,19 +313,29 @@ describe('AssistantTranscriptComponent', () => {
     await settle(fixture);
 
     const buttons = Array.from(host.querySelectorAll('button'));
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Delete conversation', 'Hide conversation']);
-    expect(buttons.map((button) => button.getAttribute('title'))).toEqual(['Delete conversation', 'Hide conversation']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Delete conversation', 'Close']);
+    expect(buttons.map((button) => button.getAttribute('title'))).toEqual(['Delete conversation', 'Close']);
     expect(buttons.map((button) => textOf(button))).toEqual(['', '']);
     expect(clearButton().classList.contains('tone-danger')).toBe(true);
   });
 
-  it('hides the overlay with the close icon', async () => {
+  it('has the head of the shared panel: the ear and the name of Auditus, no list of all conversations on its own page', async () => {
     await open();
-    turns.overlayOpen.set(true);
 
-    (host.querySelector('#assistant-close') as HTMLButtonElement).click();
+    expect(host.querySelector('.kc-panel-role-icon kc-icon-ear')).not.toBeNull();
+    expect(textOf(host.querySelector('.kc-panel-role-name'))).toBe('Auditus');
+    expect(host.querySelector('.kc-panel-all')).toBeNull();
+    expect(host.querySelector('kc-panel-frame.kc-panel-fill')).toBeNull();
+  });
 
-    expect(turns.overlayOpen()).toBe(false);
+  it('leaves the closing to the place that shows it', async () => {
+    await open();
+    const closed = vi.fn();
+    fixture.componentInstance.closed.subscribe(closed);
+
+    (host.querySelector('.kc-panel-close') as HTMLButtonElement).click();
+
+    expect(closed).toHaveBeenCalledOnce();
   });
 
   describe('delete conversation', () => {

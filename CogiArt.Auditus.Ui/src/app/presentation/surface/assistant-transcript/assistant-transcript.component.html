@@ -1,27 +1,15 @@
-<section class="transcript surface-panel" aria-labelledby="assistant-transcript-title">
-  <header class="transcript-head">
-    <h2 class="transcript-title" id="assistant-transcript-title">{{ 'assistant.title' | translate }}</h2>
-    @if (chat?.showAll) {
-      <button appIconCommand type="button" id="assistant-all-conversations" [label]="'bar.all-conversations' | translate" (click)="chat!.showAll!()">
-        <fa-icon [icon]="icons.allConversations" aria-hidden="true" />
-      </button>
-    }
-    <button
-      appIconCommand
-      type="button"
-      id="assistant-clear"
-      tone="danger"
-      [label]="'assistant.clear.label' | translate"
-      [disabled]="!canClear()"
-      (click)="confirmClear()"
-    >
-      <fa-icon [icon]="icons.clear" aria-hidden="true" />
-    </button>
-    <button appIconCommand type="button" id="assistant-close" [label]="'assistant.overlay.close' | translate" (click)="turns.closeOverlay()">
-      <fa-icon [icon]="icons.close" aria-hidden="true" />
-    </button>
-  </header>
-  <div class="transcript-body" id="assistant-log" role="log" aria-live="polite" #body>
+<kc-panel-frame
+  [class.transcript-overlay]="!fill()"
+  [role]="role"
+  [roleName]="'assistant.bar.role-name' | translate"
+  [fill]="fill()"
+  [showNew]="true"
+  [newDisabled]="!canClear()"
+  [newLabel]="'assistant.clear.label' | translate"
+  (cleared)="confirmClear()"
+  (closed)="closed.emit()"
+>
+  <div class="transcript-body" id="assistant-log" role="log" aria-live="polite">
     @if (greeting.text(); as greetingText) {
       @let shownUtc = greeting.shownUtc();
       <kc-chat-line class="line line-assistant" id="assistant-greeting-line" [appRole]="role" [roleLabel]="'assistant.role.assistant' | translate"
@@ -86,4 +74,4 @@
       <p class="error-text" id="assistant-speech-error" role="alert">{{ key | translate }}</p>
     }
   </div>
-</section>
+</kc-panel-frame>
