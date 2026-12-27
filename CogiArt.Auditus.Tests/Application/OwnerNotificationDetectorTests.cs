@@ -648,7 +648,9 @@ public class OwnerNotificationDetectorTests
     {
         var settings = new FixedAuditusSettingsProvider(new EffectiveAuditusSettings("en", _budget, StartGreetingMode.Model));
         var detector = new OwnerNotificationDetector(
-            _source, new FixedClock(_now), _schedule, _usage, settings, _breaker, _status);
+            _source, new FixedClock(_now), _schedule, _usage, settings, _breaker, _status,
+            Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>(),
+            Microsoft.Extensions.Options.Options.Create(new CogiArt.Auditus.Api.Application.Options.AdministrationOptions()));
         return await detector.DetectAsync(CancellationToken.None);
     }
 }

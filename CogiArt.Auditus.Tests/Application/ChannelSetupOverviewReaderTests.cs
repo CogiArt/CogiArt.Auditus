@@ -150,7 +150,8 @@ public sealed class ChannelSetupOverviewReaderTests
     private ChannelSetupOverviewReader Reader() => new(
         _guides, _sources, _availability, _llmSettings,
         new SetupPlaybookRunReader(
-            new SetupPlaybookRunStore(TimeProvider.System), new SetupPlaybookCatalogue(), Options.Create(new MicrosoftSignInOptions())));
+            new SetupPlaybookRunStore(TimeProvider.System), new SetupPlaybookCatalogue(), Options.Create(new MicrosoftSignInOptions())),
+        Substitute.For<CogiArt.Auditus.Api.Application.Interfaces.ISharedAiSelectionRepository>());
 
     private void Guide(ChannelSetupGuide guide) =>
         _guides.FindAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(guide));

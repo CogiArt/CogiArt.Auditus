@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
@@ -232,6 +233,7 @@ public class OwnerNotificationWireTests
                     [OwnerNotificationKind.FetchFailing] = 1,
                     [OwnerNotificationKind.BudgetUsedUp] = 1,
                     [OwnerNotificationKind.DeadlineSoon] = 1,
+                    [OwnerNotificationKind.SharedAiPaused] = 1,
                 },
                 TextLanguage,
                 LinkBase)
@@ -251,6 +253,18 @@ public class OwnerNotificationWireTests
     private async Task SeedAllFourSituationsAsync(string noteText, string senderText)
     {
         var seeded = Midnight.AddHours(SeedHour);
+        await using (var context = TestDatabase.CreateContext())
+        {
+            await context.Set<SharedAiSelection>().ExecuteDeleteAsync();
+            context.Add(new SharedAiSelection
+            {
+                Id = SingleRowIds.SharedAiSelection, LinkId = Guid.NewGuid(), ProviderId = "shared", ProviderName = senderText,
+                BaseUrl = "https://provider.example.test/v1", ModelId = "shared-model", ModelName = noteText, ApiModelId = "shared-api-model",
+                Pause = SharedAiPause.Revoked, ChangedUtc = seeded,
+            });
+            await context.SaveChangesAsync();
+        }
+
         _noteId = await SeedNoteAsync(seeded, Day, noteText, noteText, senderText, senderText + "@example.org", noteText);
         _signInAccount = await SeedAccountAsync(
             seeded, AccountMarker + "-name", AccountMarker + "-user", AccountMarker.ToLowerInvariant() + ".example", needsSignIn: true);

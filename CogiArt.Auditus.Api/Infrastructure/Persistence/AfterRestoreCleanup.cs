@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Common.Api.AppLink.Linked;
@@ -19,7 +20,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// tool, connected app and browser extension device, deletes waiting link and pairing codes, announced changes and the passkeys that
 /// were still in their wait, and raises the credential version. As the library does after a restore, it also ends the emergency links,
 /// deletes the rows of sessions from another app without telling that app, and forgets that the connection to it was made on this
-/// server; the connection itself stays. Password, authenticator, the other passkeys and the recovery codes
+/// server; the connection itself stays. A chosen AI model of that app is paused and loses its key. Password, authenticator, the other passkeys and the recovery codes
 /// stay. Which passkeys waited is read as in <see cref="RestoredState"/>.
 /// </summary>
 /// <param name="context">The database of the installation</param>
@@ -81,6 +82,12 @@ public sealed class AfterRestoreCleanup(AuditusDbContext context)
         await context.Set<SignInDerivedSession>().ExecuteDeleteAsync(cancellationToken);
         await context.Set<AppLinkSource>().ExecuteUpdateAsync(
             setters => setters.SetProperty(source => source.SameServerLinkId, (Guid?)null), cancellationToken);
+        await context.Set<SharedAiSelection>().ExecuteUpdateAsync(
+            setters => setters
+                .SetProperty(choice => choice.ProtectedApiKey, (string?)null)
+                .SetProperty(choice => choice.Pause, SharedAiPause.NotPaired)
+                .SetProperty(choice => choice.Version, choice => choice.Version + 1),
+            cancellationToken);
         var pairingCodes = await context.VoidWaitingPairingCodeAsync(nowUtc, cancellationToken);
         var codes = await context.VoidWaitingAppLinkCodesAsync(cancellationToken);
         var apps = await context.Set<AppLinkClient>()

@@ -23,7 +23,8 @@ public static class OwnerNotificationTemplateTexts
                 BudgetUsedUp: "Das heutige KI-Budget ist aufgebraucht.",
                 OpenLink: "Öffnen: {0}",
                 NoLink: "Details findest du in Auditus.",
-                Test: "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an."),
+                Test: "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an.",
+                SharedAiPaused: "Der KI-Zugang vom gemeinsamen Ort ist pausiert. Entscheide in Auditus unter Einstellungen, KI."),
             [OwnerNotificationLanguages.En] = new(
                 Header: "Auditus: something needs your attention.",
                 DeadlineSoon: "Notes with a deadline today or tomorrow: {0}",
@@ -32,7 +33,8 @@ public static class OwnerNotificationTemplateTexts
                 BudgetUsedUp: "Today's AI budget is used up.",
                 OpenLink: "Open: {0}",
                 NoLink: "Details are in Auditus.",
-                Test: "Auditus: test message. Your notifications arrive here."),
+                Test: "Auditus: test message. Your notifications arrive here.",
+                SharedAiPaused: "The AI access from the shared place is paused. Decide in Auditus under Settings, AI."),
             [OwnerNotificationLanguages.Fr] = new(
                 Header: "Auditus : quelque chose demande votre attention.",
                 DeadlineSoon: "Notes avec une échéance aujourd'hui ou demain : {0}",
@@ -41,7 +43,8 @@ public static class OwnerNotificationTemplateTexts
                 BudgetUsedUp: "Le budget IA du jour est épuisé.",
                 OpenLink: "Ouvrir : {0}",
                 NoLink: "Les détails sont dans Auditus.",
-                Test: "Auditus : message de test. Vos notifications arrivent ici."),
+                Test: "Auditus : message de test. Vos notifications arrivent ici.",
+                SharedAiPaused: "L'accès IA de l'emplacement commun est en pause. Décidez dans Auditus, sous Paramètres, IA."),
             [OwnerNotificationLanguages.It] = new(
                 Header: "Auditus: c'è qualcosa che richiede la tua attenzione.",
                 DeadlineSoon: "Note con scadenza oggi o domani: {0}",
@@ -50,6 +53,7 @@ public static class OwnerNotificationTemplateTexts
                 BudgetUsedUp: "Il budget IA di oggi è esaurito.",
                 OpenLink: "Apri: {0}",
                 NoLink: "I dettagli sono in Auditus.",
-                Test: "Auditus: messaggio di prova. Le tue notifiche arrivano qui."),
+                Test: "Auditus: messaggio di prova. Le tue notifiche arrivano qui.",
+                SharedAiPaused: "L'accesso IA dal luogo comune è in pausa. Decidi in Auditus in Impostazioni, IA."),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

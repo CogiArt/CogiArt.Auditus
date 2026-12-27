@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Application.Commands;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Resources;
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Infrastructure.Mediator;
 
 namespace CogiArt.Auditus.Api.Application.Handlers;
@@ -18,18 +19,20 @@ namespace CogiArt.Auditus.Api.Application.Handlers;
 /// <param name="llmSettings">Tells whether a default model exists</param>
 /// <param name="overview">Builds the overview of a claimed guide</param>
 /// <param name="clock">The time of the claim</param>
+/// <param name="selections">The chosen model of the other app, which counts in place of the own one</param>
 public sealed class ClaimChannelSetupAutoOpenCommandHandler(
     IChannelSetupRepository guides,
     ISourceAccountRepository sources,
     ILlmSettingsRepository llmSettings,
     IChannelSetupOverviewReader overview,
-    IAuditusClock clock) : IRequestHandler<ClaimChannelSetupAutoOpenCommand, ChannelSetupAutoOpenAnswer>
+    IAuditusClock clock,
+    ISharedAiSelectionRepository selections) : IRequestHandler<ClaimChannelSetupAutoOpenCommand, ChannelSetupAutoOpenAnswer>
 {
     private static readonly ChannelSetupAutoOpenAnswer NotClaimed = new(false, null);
 
     public async Task<ChannelSetupAutoOpenAnswer> Handle(ClaimChannelSetupAutoOpenCommand request, CancellationToken cancellationToken)
     {
-        if (await llmSettings.FindDefaultModelAsync(cancellationToken) is null
+        if (!await AiModelPresence.HasModelAsync(llmSettings, selections, cancellationToken)
             || (await sources.ListKindStatsAsync(cancellationToken)).Count > 0
             || !(await guides.TryClaimAutoOpenAsync(clock.UtcNow, cancellationToken)
                 || (request.AtStart && await guides.TryClaimComebackAsync(clock.UtcNow, cancellationToken))))

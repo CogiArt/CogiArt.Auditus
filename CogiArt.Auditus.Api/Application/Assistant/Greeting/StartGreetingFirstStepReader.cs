@@ -2,6 +2,7 @@
 
 using CogiArt.Auditus.Api.Application.ChannelSetup;
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Application.SetupPlaybooks;
 
 namespace CogiArt.Auditus.Api.Application.Assistant.Greeting;
@@ -14,17 +15,18 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Greeting;
 /// counts per kind only, never a name or a secret.
 /// </summary>
 /// <param name="llmSettings">Reads whether a default model was ever chosen</param>
+/// <param name="selections">The chosen model of the other app, which counts in its place</param>
 /// <param name="sources">Counts the connected sources per kind</param>
 /// <param name="channelSetup">Reads the state and the chosen kinds of the channel setup guide</param>
 /// <param name="playbookRuns">Whether the run of a setup playbook still awaits the check of a mailbox, which keeps its kind open</param>
 public sealed class StartGreetingFirstStepReader(
     ILlmSettingsRepository llmSettings, ISourceAccountRepository sources, IChannelSetupRepository channelSetup,
-    SetupPlaybookRunReader playbookRuns)
+    SetupPlaybookRunReader playbookRuns, ISharedAiSelectionRepository selections)
     : IStartGreetingFirstStepReader
 {
     public async Task<StartGreetingFirstStep> ReadAsync(CancellationToken cancellationToken)
     {
-        if (await llmSettings.FindDefaultModelAsync(cancellationToken) is null)
+        if (!await AiModelPresence.HasModelAsync(llmSettings, selections, cancellationToken))
         {
             return StartGreetingFirstStep.ConnectAi;
         }

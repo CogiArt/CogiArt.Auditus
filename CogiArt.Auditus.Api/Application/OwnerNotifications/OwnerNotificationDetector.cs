@@ -3,6 +3,8 @@
 using System.Globalization;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Interfaces;
+using CogiArt.Auditus.Api.Application.Options;
+using Microsoft.Extensions.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
@@ -12,8 +14,8 @@ using CogiArt.Auditus.Api.Domain.Services;
 namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 
 /// <summary>
-/// Reads the four urgent situations as they are right now: a note deadline today or tomorrow, an account that needs a new sign-in,
-/// the daily token budget used up, and an account or the whole pass that fails to fetch. It returns ids, dates and counts in keys and
+/// Reads the urgent situations as they are right now: a note deadline today or tomorrow, an account that needs a new sign-in,
+/// the daily token budget used up, a paused AI access of the other app, and an account or the whole pass that fails to fetch. It returns ids, dates and counts in keys and
 /// nothing else; the time since which a situation lasts is the ledger's business, not the detector's. A read that fails throws, so
 /// the ledger never mistakes a failed read for "everything is fine". The AI budget 0 is no event (the owner switched the AI off
 /// himself). Fetch failures of pass-read accounts count only while the owner's effective polling is on (switch on, not disabled by the
@@ -29,6 +31,8 @@ namespace CogiArt.Auditus.Api.Application.OwnerNotifications;
 /// <param name="settings">The effective daily token budget</param>
 /// <param name="breaker">The tokens of the day whose usage could not be stored</param>
 /// <param name="status">The last pass of this process</param>
+/// <param name="selections">The chosen model of the other app, reported while it is paused</param>
+/// <param name="administration">The IT lock, which pauses that choice too</param>
 public sealed class OwnerNotificationDetector(
     IOwnerNotificationConditionSource source,
     IAuditusClock clock,
@@ -36,7 +40,9 @@ public sealed class OwnerNotificationDetector(
     ILlmUsageReader usage,
     IAuditusSettingsProvider settings,
     UsageRecordingBreaker breaker,
-    IPipelineStatusStore status)
+    IPipelineStatusStore status,
+    ISharedAiSelectionRepository selections,
+    IOptions<AdministrationOptions> administration)
 {
     private static readonly TimeSpan FetchFailureFloor = TimeSpan.FromHours(OwnerNotificationRules.FetchFailureHours);
     private static readonly TimeSpan FetchEvidenceFloor = TimeSpan.FromMinutes(OwnerNotificationRules.FetchEvidenceMaxAgeMinutes);
@@ -57,7 +63,29 @@ public sealed class OwnerNotificationDetector(
             conditions.Add(pass);
         }
 
+        if (await SharedAiAsync(cancellationToken) is { } shared)
+        {
+            conditions.Add(shared);
+        }
+
         return conditions;
+    }
+
+    private async Task<OwnerNotificationCondition?> SharedAiAsync(CancellationToken cancellationToken)
+    {
+        if (await selections.FindAsync(cancellationToken) is not { } choice)
+        {
+            return null;
+        }
+
+        var pause = choice.Pause != SharedAiPause.None ? choice.Pause
+            : administration.Value.ProviderSettingsLocked ? SharedAiPause.Locked
+            : SharedAiPause.None;
+        return pause == SharedAiPause.None
+            ? null
+            : new OwnerNotificationCondition(
+                OwnerNotificationKind.SharedAiPaused,
+                Key(OwnerNotificationRules.KeySharedAi, ((short)pause).ToString(CultureInfo.InvariantCulture)), TimeSpan.Zero);
     }
 
     private async Task<IEnumerable<OwnerNotificationCondition>> DeadlinesAsync(CancellationToken cancellationToken)

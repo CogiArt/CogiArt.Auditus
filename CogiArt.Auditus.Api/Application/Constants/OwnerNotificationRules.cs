@@ -55,6 +55,7 @@ public static class OwnerNotificationRules
     public const string KeyDeadline = "deadline";
     public const string KeySignIn = "signin";
     public const string KeyBudget = "budget";
+    public const string KeySharedAi = "shared-ai";
     public const string KeyFetch = "fetch";
     public const string PassSubject = "pass";
     public const string KeySeparator = ":";
