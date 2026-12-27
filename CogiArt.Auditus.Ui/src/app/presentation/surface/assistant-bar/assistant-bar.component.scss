@@ -93,7 +93,7 @@
   font-weight: 500;
   line-height: 1.5;
   /* Centres the first line where the one-line field had it. */
-  padding-block: calc((var(--controlHeight) - 1.5em - 2 * var(--borderWidthThin)) / 2);
+  padding-block: calc((var(--controlHeight) - var(--fontSizeBase) * 1.5 - 2 * var(--borderWidthThin)) / 2);
 
   /* A wrapped hint would let the empty field grow. */
   &::placeholder {
