@@ -20,7 +20,7 @@ public class RenewMastodonTokenCommandHandlerTests
     private const string OldSecret = "old-protected";
     private const string NewToken = "mastodon-new-token-marker-1a2b3c4d5e6f";
     private const string StoredHost = "social.example";
-    private const string OtherAccountId = "2002";
+    private const string OtherAccountId = "other-account-marker-2002";
     private const int RetryAfterSeconds = 90;
 
     private InMemorySourceAccountRepository _repository = null!;
