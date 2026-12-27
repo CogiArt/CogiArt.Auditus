@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { answerOwnAi } from '../../testing/shared-ai.testing';
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -113,6 +114,7 @@ describe('BarComponent: role recognition and hand-over', () => {
       http.expectOne(HISTORY_URL).flush([]);
       http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
       http.expectOne(MODELS_URL).flush(models);
+      answerOwnAi(http);
     }
     await pause();
   };
@@ -608,6 +610,7 @@ describe('BarComponent: role recognition and hand-over', () => {
       http.expectOne(HISTORY_URL).flush([]);
       http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
       http.expectOne(MODELS_URL).flush(models);
+      answerOwnAi(http);
       await pause();
       expect(field().value).toBe('');
     });
@@ -620,6 +623,7 @@ describe('BarComponent: role recognition and hand-over', () => {
       expect(answers()).toEqual([refusedWith('not-ready')]);
       http.expectOne(PROVIDERS_URL).flush([PROVIDER]);
       http.expectOne(MODELS_URL).flush([MODEL]);
+      answerOwnAi(http);
       await pause();
       await post(offer({ id: 'in-2' }));
       expect(answers()[1]).toBe(`${RESULT_PREFIX}id=in-2&status=taken`);

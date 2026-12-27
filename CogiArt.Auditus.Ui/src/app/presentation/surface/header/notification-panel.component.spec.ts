@@ -16,7 +16,7 @@ import { NotificationPanelComponent } from './notification-panel.component';
 const OPEN_URL = '/api/owner-notifications/open';
 const DUE = '2026-12-03T08:00:00Z';
 
-const group = (kind: 'DeadlineSoon' | 'SignInLost' | 'BudgetUsedUp' | 'FetchFailing', count: number) => ({ kind, count, firstDueUtc: DUE, reported: false });
+const group = (kind: 'DeadlineSoon' | 'SignInLost' | 'BudgetUsedUp' | 'FetchFailing' | 'SharedAiPaused', count: number) => ({ kind, count, firstDueUtc: DUE, reported: false });
 
 describe('NotificationPanelComponent', () => {
   let fixture: ComponentFixture<NotificationPanelComponent>;
@@ -73,6 +73,13 @@ describe('NotificationPanelComponent', () => {
         '/settings#ai',
       ]);
       expect(host.querySelector('#header-notifications-settings')?.getAttribute('href')).toBe('/settings#notifications');
+    });
+
+    it('says that the model of the common settings is paused and links to the AI section', async () => {
+      await create(ownerNotificationOverviewOf({ groups: [group('SharedAiPaused', 1)] }));
+
+      expect(textOf(host.querySelector('.bell-link'))).toBe('The model from the common settings is paused. Look in the AI section.');
+      expect(host.querySelector('.bell-link')?.getAttribute('href')).toBe('/settings#ai');
     });
 
     it('leaves out a group without a count and a kind it does not know', async () => {

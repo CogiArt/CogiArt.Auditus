@@ -1,6 +1,6 @@
 # Connected apps (shared AI providers)
 
-Auditus can hand its AI providers to another CogiArt app, so the owner enters them only once. Auditus is the source; it can also use one model of an app paired on the same server (no settings card yet).
+Auditus can hand its AI providers to another CogiArt app, so the owner enters them only once. Auditus is the source; in card "AI from the common settings" it can also use one model of an app paired on the same server.
 
 Connecting: settings, section "AI", card "Connected apps". "Create code" asks for a fresh sign-in and is refused to a session signed in with a recovery code. The code is shown once, works once and lasts 10 minutes; the owner copies it into the other app. Whoever holds an unused code gets the providers with their keys, so it is for the owner's own app only.
 

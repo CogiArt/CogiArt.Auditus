@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+import { answerOwnAi } from '../../../testing/shared-ai.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { answerLinkedDeviceReads } from '../../../testing/linked-devices.testing';
@@ -65,6 +66,7 @@ describe('SettingsComponent', () => {
     http.expectOne(BRIEFING_SETTINGS).flush(briefingSettingsOf());
     http.expectOne(ACCOUNTS).flush([]);
     http.expectOne(CONNECTED_APPS).flush({ locked: false, linked: false, clients: [] });
+    answerOwnAi(http);
   };
 
   const answerSpeech = (): void => {
@@ -564,6 +566,7 @@ describe('SettingsComponent', () => {
       http.expectOne(ACCOUNTS).flush([]);
       await settle(harness.fixture);
 
+      answerOwnAi(http);
       expect(scrolled.map((element) => element.id)).toEqual(['accounts', 'accounts']);
       expect(host.querySelector('#general-budget')).not.toBeNull();
     });
@@ -583,6 +586,7 @@ describe('SettingsComponent', () => {
       header(0).click();
       await settle(harness.fixture);
 
+      answerOwnAi(http);
       expect(scrolled.map((element) => element.id)).toEqual(['accounts', 'accounts']);
     });
 
@@ -728,7 +732,7 @@ describe('SettingsComponent inside a page of several apps', () => {
     expect(
       host.querySelector('#settings-headline, app-providers-card, app-models-card, app-connected-apps, app-sync-log-card, kc-speech-settings-card, kc-speech-glossary-card'),
     ).toBeNull();
-    expect(requests.map((request) => request.request.url).filter((url) => url.startsWith('/api/llm'))).toEqual([]);
+    expect(requests.map((request) => request.request.url).filter((url) => url.startsWith('/api/llm'))).toEqual(['/api/llm/shared']);
     expect(requests.map((request) => request.request.url)).toContain('/api/settings');
   });
 

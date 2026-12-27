@@ -1,0 +1,28 @@
+@use "../../page";
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.shared-ai-card {
+  height: 100%;
+}
+
+.card {
+  @include page.settings-card;
+}
+
+.card-head {
+  @include page.settings-card-head;
+}
+
+.card-body {
+  @include page.settings-card-body;
+}
+
+.commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spaceMd);
+}
