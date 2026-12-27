@@ -161,6 +161,18 @@ describe('BarComponent', () => {
     expect(signals['login']).toHaveBeenCalledOnce();
   });
 
+  it('opens the sign-in page itself in an ordinary browser, where no shell would do it', async () => {
+    await create('SignedOut');
+    (TestBed.inject(ShellWindowService) as { hosted: boolean }).hosted = false;
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    host.querySelector<HTMLButtonElement>('#bar-sign-in')!.click();
+
+    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(signals['login']).not.toHaveBeenCalled();
+  });
+
   it('empties itself when the session ends and never changes the route', async () => {
     await create();
     await ask('one');

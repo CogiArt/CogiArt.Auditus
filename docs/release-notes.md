@@ -9,6 +9,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: die Sprechblasen sehen aus wie in den anderen Apps, deine eigenen sind petrol. Das Eingabefeld der Leiste wächst mit dem
   Text (bis sechs Zeilen), Shift+Enter macht eine neue Zeile. Im Chatfenster einer gemeinsamen Seite gibt es «Alle Gespräche».
+  Auf der Seite `/bar` führt «Anmelden» auch im gewöhnlichen Browser zur Anmeldung.
 - Dodi: ja, der Wissenstext zur Leiste beschreibt das wachsende Feld.
 - Technical: UI only, no migration. The bar of the client window `/bar` stays one line.
 
