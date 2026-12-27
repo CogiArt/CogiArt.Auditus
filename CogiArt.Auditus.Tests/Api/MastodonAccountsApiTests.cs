@@ -23,7 +23,7 @@ public class MastodonAccountsApiTests
     private const string Token = "mastodon-token-marker-0123456789abcdef";
     private const string NewToken = "mastodon-new-token-marker-1a2b3c4d5e6f";
     private const string Instance = "social.example";
-    private const string OtherAccountId = "2002";
+    private const string OtherAccountId = "7770008888888";
     private const string JsonMediaType = "application/json";
     private const int TooLongTokenLength = 201;
     private const int TooLongNameLength = 201;
