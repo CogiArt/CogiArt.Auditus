@@ -70,6 +70,7 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("emergency link");
         text.ShouldContain("connects no account, adds no AI model");
         text.ShouldContain("works again after the normal sign-in");
+        text.ShouldContain("menu at the Auditus symbol at the top left");
     }
 
     [TestCaseSource(nameof(Topics))]

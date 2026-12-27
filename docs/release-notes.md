@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-27: App-Menü am Zeichen oben links, Karten ein oder zwei Spalten breit
+
+- Für dich: die Zeichen der anderen Apps in der Kopfzeile sind weg. Ein Rechtsklick (oder die Menütaste) auf das Zeichen oben links
+  oder der Pfeil daneben öffnet das Menü aller Apps. In den Einstellungen ist keine Karte mehr ganz breit ausser «Konten».
+- Dodi: ja, der Wissenstext zur Anmeldung über eine andere App nennt das Menü.
+- Technical: library pin 16c97547, UI only, no migration.
+
 ### 2026-12-27: Gleiches Aussehen wie in den anderen Apps
 
 - Für dich: die Sprechblasen sehen aus wie in den anderen Apps, deine eigenen sind petrol. Das Eingabefeld der Leiste wächst mit dem

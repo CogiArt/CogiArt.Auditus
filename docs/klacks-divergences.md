@@ -812,3 +812,16 @@ The commit is the head of the library's branch `next/five-day`: its `main`, the 
 fix that keeps the speech outage message away from the section heading. Not yet on the library's `main`.
 
 - **No migration.**
+
+### Pin 16c97547abd8e74a65d3af968573d9f8506ff15c: app menu, card widths (2026-12-27)
+
+The commit is the head of the library's branch `next/five-day`. Not yet on the library's `main`.
+
+- **App menu.** The row of app symbols in the head is gone (`kc-app-switcher` no longer exists); the symbol at the top left carries a
+  menu of all apps (`kc-app-menu`): a right click or the context key on the symbol, or the arrow beside it. Auditus keeps no copy;
+  `shell.component.spec.ts` covers the entries.
+- **Card widths.** A card is one column of the card grid or two (`container-setting-double`, from `kc-shared-looks.scss`, which Auditus
+  loads through `kc-adopt.scss`). Auditus' own rule that drew the double cards over the whole width is gone; the MCP card, the vault card
+  and the log of the model update are double. Only the accounts card spans the whole width.
+- **Profile picture.** The shared page is told the address of the picture Auditus already gives its frame; nothing to change in Auditus.
+- **No migration, no new route, no server change.**

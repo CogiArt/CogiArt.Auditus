@@ -198,7 +198,7 @@ describe('ShellComponent', () => {
     expect(host.querySelector('kc-app-frame')?.hasAttribute('role')).toBe(false);
   });
 
-  it('shows the other apps of the shared sign-in in its head once the owner signs in at the house', async () => {
+  it('offers the other apps of the shared sign-in in the menu at its symbol once the owner signs in at the house', async () => {
     configure();
     TestBed.inject(KcSessionRestrictionService).setKind(KcSessionKindValue.HOUSE);
     const host = await open();
@@ -213,7 +213,8 @@ describe('ShellComponent', () => {
       });
     shown?.detectChanges();
 
-    const signs = Array.from(host.querySelectorAll('header .kc-app-switcher-sign'));
+    expect(host.querySelector('header .kc-app-menu-toggle')).not.toBeNull();
+    const signs = Array.from(host.querySelectorAll('header .kc-app-menu-item'));
     expect(signs.map((sign) => sign.getAttribute('href'))).toEqual([null, 'https://dictor.example/', 'https://house.example/settings']);
     expect(signs[0].getAttribute('aria-label')).toContain('Auditus');
     expect(host.querySelector('#kc-frame-nav-settings')?.getAttribute('href')).toBe('https://house.example/settings');
