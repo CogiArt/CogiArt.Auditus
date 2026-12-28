@@ -522,7 +522,7 @@ Name:
   `kc-bar-circle` is not used (plan D4).
 - Fold and conversation toggle are the frame's (`canFold`, `foldRequested`, `conversationShown`, `conversationToggled`); the texts are
   the library's ("Fold the bar away", "Show conversation"/"Hide conversation"); the keys `assistant.bar.collapse` and
-  `assistant.overlay.open` are deleted (`assistant.overlay.close` stays: the transcript's close icon).
+  `assistant.overlay.open` are deleted (since the pin 3afa0eba also `assistant.overlay.close`: the shared panel names its cross).
 - Arrow-key step of the grip: the frame's step (10 px, `KC_BAR_GRIP_STEP`) replaces Auditus' 16 px (`moveOfKey` and the key table are
   deleted); the clamping, the stored place per device, the dialog lift and the folded icon are unchanged.
 - Taking the held space back: the field directive restores only a field that still holds exactly what the typed space produced
@@ -834,3 +834,18 @@ The commit is the head of the library's local branch `next/one-chat-2`. Not yet 
   Auditus keeps no own avatar or bubble styles. The symbol of the assistant is the ear of Auditus instead of the robot.
 - **Confirmation page.** The library also leads from a signed-out confirmation to a named sign-in page; Auditus names none.
 - **No migration, no new route, no server change.**
+
+### Pin 036694dc34a880d1a8b8ef5e7f8078b59247c828: one chat window (2026-12-27)
+
+The commit is the head of the library's branch `next/one-panel`. Not yet on the library's `main`.
+
+- **Chat panel.** The assistant transcript sits in the shared `kc-panel-frame`, on `/panel` (with `fill`) and as the overlay beside the
+  bar. Auditus keeps no own card, head or scrolling; its word for the bin ("Delete conversation") goes along as `newLabel`. The head
+  shows the ear and "Auditus" instead of "Assistant". The panel follows the newest line only while the owner has not scrolled up.
+- **A page of several apps** may draw card and head itself: `main.ts` starts with `panelOutside: true` (see `shared-page.md`).
+- **Escape** on `/panel` stays Auditus' own listener on the document; one from inside the panel is left to the panel, and none counts while the
+  page hides the app.
+- **Theme and language.** `kc-panel-frame` puts its window in the listening role inside the client. The overlay therefore must not be
+  shown in the client's text window; it is not, because that window has no input bar (`shell.component.spec.ts`).
+- **Speech.** A transcription in German, English, French or Italian holds no Cyrillic or Greek letters any more (library rule).
+- **No migration, no new route.**

@@ -24,8 +24,8 @@
         <app-channel-setup-bubble />
         <app-assistant-greeting-bubble />
       </div>
-      @if (turns.overlayOpen()) {
-        <app-assistant-transcript class="bar-transcript" />
+      @if (turns.overlayOpen() && !windowShown()) {
+        <app-assistant-transcript class="bar-transcript" (closed)="turns.closeOverlay()" />
       }
     }
     <kc-bar
@@ -66,7 +66,7 @@
         </div>
       }
       @if (turns.overlayOpen() && !drawn()) {
-        <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" />
+        <app-assistant-transcript kcBarTranscript class="bar-transcript" [class.bar-transcript-below]="overlaySide() === 'below'" (closed)="turns.closeOverlay()" />
       }
       <textarea
         class="form-control bar-input"

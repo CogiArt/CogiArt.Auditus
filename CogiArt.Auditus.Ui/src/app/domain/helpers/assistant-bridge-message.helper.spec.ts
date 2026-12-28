@@ -22,6 +22,7 @@ describe('assistantBridgeMessageOf', () => {
     { type: 'hello' },
     { type: 'signed-in' },
     { type: 'signed-out' },
+    { type: 'panel-shown' },
     { type: 'panel-closed' },
     { type: 'close-panel' },
     SETTINGS,

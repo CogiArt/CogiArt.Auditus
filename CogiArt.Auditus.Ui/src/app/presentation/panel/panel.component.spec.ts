@@ -3,7 +3,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
+import { KcShellAppearanceService } from '@cogiart/common/appearance/kc-shell-appearance.service';
+import { KC_FRAME_OUTSIDE, KcFrameAction, KcFrameChat } from '@cogiart/common/frame';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateService } from '@ngx-translate/core';
 import libraryBarTexts from '../../../../../common/CogiArt.Common/CogiArt.Common.Ui/src/bar/i18n/en.json';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
@@ -17,17 +19,26 @@ import { englishTranslation, useEnglish } from '../../testing/translation.testin
 import { PanelComponent } from './panel.component';
 
 const HISTORY_URL = '/api/assistant/history';
+const LINE_UTC = '2026-12-09T08:30:00Z';
+
+const closeButton = (host: HTMLElement): HTMLButtonElement => host.querySelector<HTMLButtonElement>('.kc-panel-close')!;
+
+const escape = (target: EventTarget, init: KeyboardEventInit = {}): void => {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init }));
+};
 
 describe('PanelComponent', () => {
   let fixture: ComponentFixture<PanelComponent>;
   let http: HttpTestingController;
   let bus: FakeBroadcast;
   let closePanel: ReturnType<typeof vi.fn>;
+  let listenOnly: ReturnType<typeof vi.fn>;
   let host: HTMLElement;
 
   beforeEach(async () => {
     bus = new FakeBroadcast();
     closePanel = vi.fn();
+    listenOnly = vi.fn();
     TestBed.configureTestingModule({
       imports: [PanelComponent],
       providers: [
@@ -38,12 +49,14 @@ describe('PanelComponent', () => {
         { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
         { provide: ShellWindowService, useValue: { hosted: true, usesMirror: false } },
         { provide: ShellSignalService, useValue: { closePanel } },
+        { provide: KcShellAppearanceService, useValue: { listenOnly } },
       ],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PanelComponent);
     host = fixture.nativeElement as HTMLElement;
+    document.body.append(host);
     fixture.detectChanges();
     http.expectOne(HISTORY_URL).flush([]);
     await settle(fixture);
@@ -56,17 +69,35 @@ describe('PanelComponent', () => {
     expect(host.querySelector('input, textarea')).toBeNull();
   });
 
+  it('fills the window with the shared card and its head: symbol, name of the app, delete and close', () => {
+    const frame = host.querySelector('kc-panel-frame')!;
+
+    expect([...frame.classList]).toEqual(expect.arrayContaining(['card-outline', 'kc-panel-fill']));
+    expect(frame.getAttribute('aria-label')).toBe('Auditus');
+    expect(frame.querySelector('.kc-panel-role-icon kc-icon-ear')).not.toBeNull();
+    expect(Array.from(frame.querySelectorAll('.kc-panel-head button')).map((button) => button.className.match(/kc-panel-\w+/)?.[0])).toEqual(['kc-panel-new', 'kc-panel-close']);
+  });
+
+  it('listens to theme and language of the client and never sends its own', () => {
+    expect(listenOnly).toHaveBeenCalledOnce();
+  });
+
   it('marks the page transparent', () => {
     expect(document.documentElement.classList).toContain('auditus-panel-page');
   });
 
   it('hides itself through the shell, tells the bar and keeps the conversation for the next showing', async () => {
-    host.querySelector<HTMLButtonElement>('#assistant-close')!.click();
+    TestBed.inject(AssistantTurnService).messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
+    closeButton(host).click();
     await settle(fixture);
 
     expect(closePanel).toHaveBeenCalledOnce();
     expect(bus.posted).toContainEqual({ type: 'panel-closed' });
-    expect(TestBed.inject(AssistantTurnService).overlayOpen()).toBe(true);
+    expect(host.querySelectorAll('#assistant-log .line')).toHaveLength(1);
+
+    closeButton(host).click();
+    await settle(fixture);
+    expect(closePanel).toHaveBeenCalledTimes(2);
   });
 
   it('hides when the bar asks for it', async () => {
@@ -77,16 +108,48 @@ describe('PanelComponent', () => {
   });
 
   it('hides on Escape', async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    escape(document);
     await settle(fixture);
 
     expect(closePanel).toHaveBeenCalledOnce();
   });
+
+  it('hides once on Escape inside the conversation', async () => {
+    escape(host.querySelector('#assistant-log')!);
+    await settle(fixture);
+
+    expect(closePanel).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Escape alone when it is held, was used by something else or belongs to an open dialog', async () => {
+    escape(document, { repeat: true });
+    const used = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    used.preventDefault();
+    document.dispatchEvent(used);
+    vi.spyOn(TestBed.inject(NgbModal), 'hasOpenModals').mockReturnValue(true);
+    escape(document);
+    await settle(fixture);
+
+    expect(closePanel).not.toHaveBeenCalled();
+  });
 });
 
 describe('PanelComponent in the chat window of a page of several apps', () => {
-  it('closes that window instead of hiding the conversation', async () => {
-    const close = vi.fn();
+  let fixture: ComponentFixture<PanelComponent>;
+  let host: HTMLElement;
+  let page: HTMLElement;
+  let act: (action: KcFrameAction) => void;
+  let listenOnly: ReturnType<typeof vi.fn>;
+  let bus: FakeBroadcast;
+
+  const open = async (chat: KcFrameChat): Promise<void> => {
+    listenOnly = vi.fn();
+    act = () => undefined;
+    bus = new FakeBroadcast();
+    const onAction = (handler: (action: KcFrameAction) => void) => {
+      act = handler;
+      return () => undefined;
+    };
     TestBed.configureTestingModule({
       imports: [PanelComponent],
       providers: [
@@ -94,21 +157,128 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
         provideHttpClientTesting(),
         englishTranslation(),
         ...speechTesting(),
-        { provide: BROADCAST_PORT_FACTORY, useValue: new FakeBroadcast().open },
-        { provide: KC_FRAME_OUTSIDE, useValue: { chat: { close, open: vi.fn() } } },
+        { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
+        { provide: KC_FRAME_OUTSIDE, useValue: { chat, onAction } },
+        { provide: KcShellAppearanceService, useValue: { listenOnly } },
       ],
     });
     useEnglish();
     // In the app the library's texts are merged under Auditus' own (kcTranslateLoader).
     TestBed.inject(TranslateService).setTranslation('en', libraryBarTexts, true);
-    const fixture = TestBed.createComponent(PanelComponent);
-    fixture.detectChanges();
+    fixture = TestBed.createComponent(PanelComponent);
+    host = fixture.nativeElement as HTMLElement;
+    page = document.createElement('div');
+    page.append(host);
+    document.body.append(page);
     await settle(fixture);
+  };
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#assistant-close')!.click();
+  afterEach(() => page.remove());
+
+  it('closes that window with the cross, also after it was closed and shown again', async () => {
+    const close = vi.fn();
+    await open({ close, open: vi.fn() });
+
+    closeButton(host).click();
     await settle(fixture);
+    expect(close).toHaveBeenCalledTimes(1);
 
+    closeButton(host).click();
+    await settle(fixture);
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the bar that it is there, also a bar that starts later, and that it goes', async () => {
+    const said = (type: string): number => bus.posted.filter((message) => (message as { type: string }).type === type).length;
+    await open({ close: vi.fn(), open: vi.fn() });
+    expect(said('panel-shown')).toBe(1);
+
+    const state = { running: false, currentSkill: null, errorCode: null, clearing: false, actionBusy: false, barVisible: true, speechFailureKey: null };
+    bus.open('auditus-assistant').postMessage({ type: 'state', state });
+    expect(said('panel-shown')).toBe(2);
+
+    closeButton(host).click();
+    expect(said('panel-closed')).toBe(1);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(said('panel-closed')).toBe(2);
+    fixture.destroy();
+    expect(said('panel-closed')).toBe(3);
+  });
+
+  it('closes that window with Escape, once each time it is shown, wherever the focus is', async () => {
+    const close = vi.fn();
+    await open({ close, open: vi.fn() });
+
+    escape(document.body);
+    await settle(fixture);
+    expect(close).toHaveBeenCalledTimes(1);
+
+    escape(host.querySelector('#assistant-log')!);
+    await settle(fixture);
+    expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves Escape to the list of all conversations that stands in its place', async () => {
+    const close = vi.fn();
+    await open({ close, open: vi.fn(), showAll: vi.fn() });
+    page.hidden = true;
+
+    escape(document.body);
+    await settle(fixture);
+    expect(close).not.toHaveBeenCalled();
+
+    page.hidden = false;
+    escape(document.body);
+    await settle(fixture);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  describe('that draws the card and the head itself', () => {
+    let close: ReturnType<typeof vi.fn<() => void>>;
+    let panel: ReturnType<typeof vi.fn<NonNullable<KcFrameChat['panel']>>>;
+
+    beforeEach(async () => {
+      close = vi.fn<() => void>();
+      panel = vi.fn<NonNullable<KcFrameChat['panel']>>();
+      await open({ close, open: vi.fn(), panel });
+    });
+
+    it('draws neither, keeps the conversation and still listens to the client', () => {
+      expect(host.querySelector('header, .card-outline, .kc-panel-fill')).toBeNull();
+      expect(host.querySelector('#assistant-log')).not.toBeNull();
+      expect(listenOnly).toHaveBeenCalledOnce();
+    });
+
+    it('reports the delete command with its own word, usable only while there is something to delete', async () => {
+      expect(panel).toHaveBeenLastCalledWith({ showNew: true, newDisabled: true, newLabel: 'Delete conversation', actions: [] });
+
+      TestBed.inject(AssistantTurnService).messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
+      await settle(fixture);
+      expect(panel).toHaveBeenLastCalledWith(expect.objectContaining({ newDisabled: false }));
+
+      fixture.destroy();
+      expect(panel).toHaveBeenLastCalledWith(null);
+    });
+
+    it('asks before it deletes, and closes, when the head around asks for it', async () => {
+      const configure = vi.fn();
+      const dialog = { componentInstance: { configure }, result: new Promise(() => undefined), dismiss: vi.fn() } as unknown as NgbModalRef;
+      const modalOpen = vi.spyOn(TestBed.inject(NgbModal), 'open').mockReturnValue(dialog);
+      const clearHistory = vi.spyOn(TestBed.inject(AssistantTurnService), 'clearHistory');
+
+      act({ type: 'panel', command: 'new' });
+      expect(modalOpen).not.toHaveBeenCalled();
+
+      TestBed.inject(AssistantTurnService).messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
+      await settle(fixture);
+      act({ type: 'panel', command: 'new' });
+      expect(modalOpen).toHaveBeenCalledOnce();
+      expect(clearHistory).not.toHaveBeenCalled();
+
+      act({ type: 'panel', command: 'close' });
+      act({ type: 'panel', command: 'close' });
+      expect(close).toHaveBeenCalledTimes(2);
+    });
   });
 });
 
@@ -136,7 +306,7 @@ describe('PanelComponent: all conversations', () => {
     await settle(fixture);
     return fixture.nativeElement as HTMLElement;
   };
-  const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('#assistant-all-conversations');
+  const button = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('.kc-panel-all');
 
   it('offers nothing of the kind on its own page', async () => {
     expect(button(await open())).toBeNull();

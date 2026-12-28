@@ -13,6 +13,7 @@ export const AssistantBridgeMessageType = {
   COMMAND: 'command',
   SIGNED_IN: 'signed-in',
   SIGNED_OUT: 'signed-out',
+  PANEL_SHOWN: 'panel-shown',
   PANEL_CLOSED: 'panel-closed',
   CLOSE_PANEL: 'close-panel',
   SETTINGS_CHANGED: 'settings-changed',

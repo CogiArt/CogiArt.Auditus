@@ -3,11 +3,12 @@
 /**
  * What the panel of the client shell does besides showing the turn: it hides itself through the shell and tells the input bar, so
  * the bar's conversation command offers "show" again. The bar asks the panel to hide with requestClose (its
- * session ended). In a plain browser it does nothing.
+ * session ended). In a plain browser it does nothing. In the chat window of a page of several apps it only tells the bar that the
+ * conversation is shown there (again whenever a bar reports its state, so one that starts later knows too) and that it went.
  * @param closeRequests - The bar asks the panel to hide
  */
 import { inject, Injectable } from '@angular/core';
-import { filter, Observable } from 'rxjs';
+import { filter, Observable, Subscription } from 'rxjs';
 import { AssistantBridgeMessageType } from '../../domain/constants/assistant-bridge.constants';
 import { AssistantBridgeChannel } from '../../infrastructure/broadcast/assistant-bridge.channel';
 import { ShellSignalService } from '../shell/shell-signal.service';
@@ -27,6 +28,16 @@ export class AssistantPanelService {
     if (!this.shellWindow.hosted) return;
     this.channel.connect();
     this.channel.post({ type: AssistantBridgeMessageType.CLOSE_PANEL });
+  }
+
+  announceWindow(): Subscription {
+    const shown = (): void => this.channel.post({ type: AssistantBridgeMessageType.PANEL_SHOWN });
+    shown();
+    return this.channel.messages.pipe(filter((message) => message.type === AssistantBridgeMessageType.STATE)).subscribe(shown);
+  }
+
+  windowGone(): void {
+    this.channel.post({ type: AssistantBridgeMessageType.PANEL_CLOSED });
   }
 
   close(): void {

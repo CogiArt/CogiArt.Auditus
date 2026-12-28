@@ -55,7 +55,7 @@ describe('ConfirmDialogComponent', () => {
   it('dismisses on cancel', () => {
     const { activeModal, host } = create();
 
-    (host.querySelector('.cancel-btn') as HTMLButtonElement).click();
+    (host.querySelector('.btn-secondary') as HTMLButtonElement).click();
 
     expect(activeModal.dismiss).toHaveBeenCalledTimes(1);
     expect(activeModal.close).not.toHaveBeenCalled();

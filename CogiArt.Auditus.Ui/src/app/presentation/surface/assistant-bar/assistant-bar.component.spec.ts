@@ -451,7 +451,13 @@ describe('AssistantBarComponent', () => {
 
     toggle().click();
     await settle(fixture);
-    await press('Escape', host.querySelector('#assistant-close') as Element);
+    await press('Escape', host.querySelector('.kc-panel-close') as Element);
+    expect(host.querySelector('app-assistant-transcript')).toBeNull();
+
+    toggle().click();
+    await settle(fixture);
+    (host.querySelector('.kc-panel-close') as HTMLButtonElement).click();
+    await settle(fixture);
     expect(host.querySelector('app-assistant-transcript')).toBeNull();
   });
 
@@ -1807,6 +1813,28 @@ describe('AssistantBarComponent', () => {
       const transcript = host.querySelector('app-assistant-transcript');
       expect(transcript).not.toBeNull();
       expect(transcript!.closest('kc-bar')).toBeNull();
+
+      transcript!.querySelector<HTMLButtonElement>('.kc-panel-close')!.click();
+      await flush();
+      expect(host.querySelector('app-assistant-transcript')).toBeNull();
+    });
+
+    it('leaves the conversation to the chat window while that is open, and stays closed when that closes', async () => {
+      await create();
+      const window = bus.open('auditus-assistant');
+      const shown = () => host.querySelector('app-assistant-transcript') !== null;
+      window.postMessage({ type: 'panel-shown' });
+      turns.overlayOpen.set(true);
+      await flush();
+      expect(shown()).toBe(false);
+
+      window.postMessage({ type: 'panel-closed' });
+      await flush();
+      expect(shown()).toBe(false);
+
+      turns.overlayOpen.set(true);
+      await flush();
+      expect(shown()).toBe(true);
     });
 
     it('hands the undoing of a smoothed recording along and carries it out', async () => {

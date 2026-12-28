@@ -1,4 +1,4 @@
-/// Looks shared by the assistant surface, loaded once by src/styles.scss: a bordered panel (action card, transcript, briefing
+/// Looks shared by the assistant surface, loaded once by src/styles.scss: a bordered panel (action card, briefing
 /// banner and panel) and the floating bubble over the page (greeting, channel setup). The component keeps its own spacing.
 .surface-panel {
   border: var(--borderWidthThin) solid var(--cardBorderColor);

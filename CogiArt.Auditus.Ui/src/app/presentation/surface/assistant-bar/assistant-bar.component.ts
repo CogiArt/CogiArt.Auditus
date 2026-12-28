@@ -143,6 +143,8 @@ export class AssistantBarComponent implements OnInit {
   protected readonly collapsed = computed(() => !this.barOutside && this.collapseState.collapsed());
   /** The bar is drawn by that page now: what stands around the field is shown here, the field's own buttons go along as data. */
   protected readonly drawn = computed(() => this.frame()?.remoteActive() === true);
+  /** The chat window of that page shows the conversation: this window then shows none, also not when that one closes. */
+  protected readonly windowShown = this.publisher.windowShown;
   private readonly relabeled = toSignal(merge(this.translate.onLangChange, this.translate.onTranslationChange), { initialValue: null });
   protected readonly content = computed<KcBarContent>(() => {
     this.relabeled();
@@ -195,6 +197,7 @@ export class AssistantBarComponent implements OnInit {
       this.input.text();
       untracked(() => afterNextRender(() => this.refit(), { injector: this.injector }));
     });
+    this.publisher.panelClosed.pipe(takeUntilDestroyed()).subscribe(() => this.turns.closeOverlay());
     this.explain.questions.pipe(takeUntilDestroyed()).subscribe((topic) => this.askExplanation(topic));
   }
 

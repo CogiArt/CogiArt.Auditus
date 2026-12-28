@@ -81,6 +81,7 @@ const isMessage = (value: Fields): boolean => {
     case AssistantBridgeMessageType.HELLO:
     case AssistantBridgeMessageType.SIGNED_IN:
     case AssistantBridgeMessageType.SIGNED_OUT:
+    case AssistantBridgeMessageType.PANEL_SHOWN:
     case AssistantBridgeMessageType.PANEL_CLOSED:
     case AssistantBridgeMessageType.CLOSE_PANEL:
       return true;

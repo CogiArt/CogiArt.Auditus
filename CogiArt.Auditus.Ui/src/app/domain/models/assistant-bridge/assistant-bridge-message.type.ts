@@ -15,6 +15,7 @@ export type AssistantBridgeMessage =
   | ({ readonly type: 'command' } & AssistantBridgeCommand)
   | { readonly type: 'signed-in' }
   | { readonly type: 'signed-out' }
+  | { readonly type: 'panel-shown' }
   | { readonly type: 'panel-closed' }
   | { readonly type: 'close-panel' }
   | ({ readonly type: 'settings-changed' } & AssistantBridgeSettings);

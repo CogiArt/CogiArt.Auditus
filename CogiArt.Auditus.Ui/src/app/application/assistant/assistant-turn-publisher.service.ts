@@ -7,11 +7,12 @@
  * names, so a mirror can never approve a card other than the one the owner saw. A fixed question (setup help, notification help) is refused while the bar
  * window is hidden, signed out or busy. It works in a shell window and in the window of a page of several apps that draws the
  * input bar, for that page's chat window; elsewhere it does nothing.
+ * @param windowShown - The chat window of a page of several apps shows the conversation
  * @param panelClosed - The panel was closed (its button or Escape there)
  */
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, effect, inject, Injectable, Injector, signal, untracked } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, Injector, Signal, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject } from 'rxjs';
 import { AssistantBridgeCommandName, AssistantBridgeMessageType } from '../../domain/constants/assistant-bridge.constants';
@@ -39,9 +40,11 @@ export class AssistantTurnPublisherService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly visible = signal(true);
   private readonly closed = new Subject<void>();
+  private readonly inWindow = signal(false);
   private published: readonly AssistantMessage[] | null = null;
   private started = false;
 
+  readonly windowShown: Signal<boolean> = this.inWindow.asReadonly();
   readonly panelClosed: Observable<void> = this.closed.asObservable();
 
   start(): void {
@@ -106,7 +109,11 @@ export class AssistantTurnPublisherService {
       case AssistantBridgeMessageType.COMMAND:
         this.execute(message);
         break;
+      case AssistantBridgeMessageType.PANEL_SHOWN:
+        this.inWindow.set(true);
+        break;
       case AssistantBridgeMessageType.PANEL_CLOSED:
+        this.inWindow.set(false);
         this.closed.next();
         break;
     }

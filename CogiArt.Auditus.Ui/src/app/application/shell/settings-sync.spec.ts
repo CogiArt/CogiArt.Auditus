@@ -1,16 +1,19 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { createEnvironmentInjector, EnvironmentInjector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { PreferenceSyncService } from '@cogiart/common/appearance';
 import { LanguageService } from '@cogiart/common/language';
 import { MicrophoneAccessService } from '@cogiart/common/speech/media/microphone-access.service';
 import { SpeechInputPreferencesService } from '@cogiart/common/speech/settings/speech-input-preferences.service';
 import { SpeechSettingsRevisionService } from '@cogiart/common/speech/settings/speech-settings-revision.service';
 import { ThemeService } from '@cogiart/common/theme';
 import { TranslateModule } from '@ngx-translate/core';
+import { SessionState } from '../../domain/models/session/session-state.type';
 import { AssistantBridgeChannel } from '../../infrastructure/broadcast/assistant-bridge.channel';
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
 import { FakeBroadcast } from '../../testing/fake-broadcast.testing';
+import { SessionService } from '../session/session.service';
 import { SettingsAnnouncerService } from './settings-announcer.service';
 import { SettingsFollowerService } from './settings-follower.service';
 import { ShellWindowService } from './shell-window.service';
@@ -19,6 +22,8 @@ describe('the settings of the text window in the other windows', () => {
   let bus: FakeBroadcast;
   let granted: boolean;
   let probe: ReturnType<typeof vi.fn>;
+  let session: ReturnType<typeof signal<SessionState | null>>;
+  let load: ReturnType<typeof vi.fn>;
   let text: EnvironmentInjector;
   let bar: EnvironmentInjector;
 
@@ -59,15 +64,44 @@ describe('the settings of the text window in the other windows', () => {
     bus = new FakeBroadcast();
     granted = true;
     probe = vi.fn().mockResolvedValue('ok');
+    session = signal<SessionState | null>(null);
+    load = vi.fn();
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
-      providers: [{ provide: BROADCAST_PORT_FACTORY, useValue: bus.open }],
+      providers: [
+        { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
+        { provide: SessionService, useValue: { state: session } },
+        { provide: PreferenceSyncService, useValue: { load } },
+      ],
     });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+  });
+
+  it('takes the theme and language the server keeps once the bar is signed in, at every sign-in', async () => {
+    await open();
+    expect(load).not.toHaveBeenCalled();
+
+    session.set('SignedIn');
+    await settled();
+    expect(load).toHaveBeenCalledOnce();
+
+    session.set('SignedOut');
+    await settled();
+    session.set('SignedIn');
+    await settled();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks the server for nothing outside a shell window', async () => {
+    await open(false);
+    session.set('SignedIn');
+    await settled();
+
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('says nothing when the window opens', async () => {
