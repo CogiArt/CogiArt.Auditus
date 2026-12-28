@@ -35,11 +35,12 @@ public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMa
         foreach (var token in _map.Used)
         {
             if (PseudonymDefaults.TryKindOf(token[..token.IndexOf(PseudonymDefaults.TokenSeparator)], out var kind)
-                && kinds.Contains(kind)
-                && _map.TryRestore(token, out var value)
-                && PseudonymPatterns.Find(value).All(match => kinds.Contains(match.Kind)))
+                && kinds.Contains(kind))
             {
-                values[token] = value;
+                values[token] = _map.TryRestore(token, out var value)
+                    && PseudonymPatterns.Find(value).All(match => kinds.Contains(match.Kind))
+                        ? value
+                        : string.Empty;
             }
         }
 

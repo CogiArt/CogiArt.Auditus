@@ -86,7 +86,7 @@ public class McpReadableNamesTests
     }
 
     [Test]
-    public async Task A_name_value_that_holds_another_kind_of_value_is_not_handed_back()
+    public async Task A_name_value_that_holds_another_kind_of_value_comes_as_its_token_without_the_value()
     {
         var sender = new ConfigurableAssistantSkill(
             ListName, McpExposure.Read,
@@ -94,7 +94,9 @@ public class McpReadableNamesTests
 
         var result = await CallAsync(_ratioToken, sameMachine: true, sender);
 
-        result.ReadableNames.ShouldNotBeNull().ToJsonString().ShouldNotContain("@");
+        var names = result.ReadableNames.ShouldNotBeNull();
+        names.Select(pair => (pair.Key, pair.Value!.GetValue<string>())).ShouldBe([("NAME-0001", string.Empty)]);
+        names.ToJsonString().ShouldNotContain("@");
     }
 
     [Test]
@@ -105,7 +107,9 @@ public class McpReadableNamesTests
 
         var result = await CallAsync(_ratioToken, sameMachine: true, skill, dictionary: PseudonymDictionary.Build(people, [], []));
 
-        result.ReadableNames!.Count.ShouldBe(McpDefaults.MaxReadableNames);
+        var names = result.ReadableNames.ShouldNotBeNull();
+        names.Count.ShouldBe(people.Length);
+        names.Count(pair => pair.Value!.GetValue<string>().Length > 0).ShouldBe(McpDefaults.MaxReadableNames);
     }
 
     [Test]

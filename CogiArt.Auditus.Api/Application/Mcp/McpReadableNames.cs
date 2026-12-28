@@ -11,7 +11,8 @@ namespace CogiArt.Auditus.Api.Application.Mcp;
 /// The values that go beside a masked result, token by token, so that Ratio can show the owner who is meant. They go only to the token
 /// root issued for Ratio, on an installation that serves programs on the same server, only for the kinds of
 /// <see cref="McpDefaults.ReadableKinds"/> and only for the tokens the call itself wrote. An eligible call answers a list even when it
-/// is empty; every other call answers null.
+/// is empty; every other call answers null. A token whose value is not handed over, because it holds another kind of value or is beyond
+/// <see cref="McpDefaults.MaxReadableNames"/>, comes with an empty value, so the receiver drops what it held for that token.
 /// </summary>
 /// <param name="sameMachine">Whether this installation serves programs on the same server</param>
 /// <param name="tokens">Says which token was issued for Ratio</param>
@@ -28,9 +29,12 @@ public sealed class McpReadableNames(McpSameMachineAccess sameMachine, IMcpToken
         }
 
         var names = new JsonObject();
-        foreach (var (token, value) in session.ValuesWritten(McpDefaults.ReadableKinds).Take(McpDefaults.MaxReadableNames))
+        var given = 0;
+        foreach (var (token, value) in session.ValuesWritten(McpDefaults.ReadableKinds))
         {
-            names[token] = value;
+            var isGiven = value.Length > 0 && given < McpDefaults.MaxReadableNames;
+            names[token] = isGiven ? value : string.Empty;
+            given += isGiven ? 1 : 0;
         }
 
         return names;
