@@ -18,7 +18,8 @@ public interface IPseudonymSession
 
     /// <summary>
     /// The values behind the tokens of the given kinds that this session wrote, in the order written. A value that itself holds a value
-    /// of another kind (an address inside a name) is left out.
+    /// of another kind (an address inside a name) is
+    /// given as empty.
     /// </summary>
     /// <param name="kinds">The kinds asked for</param>
     IReadOnlyDictionary<string, string> ValuesWritten(IReadOnlyCollection<PseudonymKind> kinds);
