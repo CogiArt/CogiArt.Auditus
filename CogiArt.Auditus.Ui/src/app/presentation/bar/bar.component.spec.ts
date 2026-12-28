@@ -26,6 +26,7 @@ import { BarComponent } from './bar.component';
 
 const SESSION_URL = '/api/session';
 const HISTORY_URL = '/api/assistant/history';
+const PREFERENCES_URL = '/api/preferences';
 const CARD = {
   pendingId: 'p1',
   logId: null,
@@ -88,7 +89,10 @@ describe('BarComponent', () => {
     fixture.detectChanges();
     http.expectOne(SESSION_URL).flush(session(state));
     await settle(fixture);
-    if (state === 'SignedIn') http.expectOne(HISTORY_URL).flush([]);
+    if (state === 'SignedIn') {
+      http.expectOne(HISTORY_URL).flush([]);
+      http.expectOne({ method: 'GET', url: PREFERENCES_URL }).flush({ theme: 'klacks', language: 'en' });
+    }
     await settle(fixture);
   };
 
@@ -129,6 +133,13 @@ describe('BarComponent', () => {
   afterEach(() => {
     http.verify();
     vi.restoreAllMocks();
+  });
+
+  it('shows the theme the server keeps, although the text window was never open here', async () => {
+    localStorage.clear();
+    await create();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('klacks');
   });
 
   it('reports ready once and asks for no start greeting and no setup guide', async () => {
