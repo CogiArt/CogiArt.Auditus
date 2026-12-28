@@ -140,10 +140,12 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
   let page: HTMLElement;
   let act: (action: KcFrameAction) => void;
   let listenOnly: ReturnType<typeof vi.fn>;
+  let bus: FakeBroadcast;
 
   const open = async (chat: KcFrameChat): Promise<void> => {
     listenOnly = vi.fn();
     act = () => undefined;
+    bus = new FakeBroadcast();
     const onAction = (handler: (action: KcFrameAction) => void) => {
       act = handler;
       return () => undefined;
@@ -155,7 +157,7 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
         provideHttpClientTesting(),
         englishTranslation(),
         ...speechTesting(),
-        { provide: BROADCAST_PORT_FACTORY, useValue: new FakeBroadcast().open },
+        { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
         { provide: KC_FRAME_OUTSIDE, useValue: { chat, onAction } },
         { provide: KcShellAppearanceService, useValue: { listenOnly } },
       ],
@@ -184,6 +186,23 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
     closeButton(host).click();
     await settle(fixture);
     expect(close).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the bar that it is there, also a bar that starts later, and that it goes', async () => {
+    const said = (type: string): number => bus.posted.filter((message) => (message as { type: string }).type === type).length;
+    await open({ close: vi.fn(), open: vi.fn() });
+    expect(said('panel-shown')).toBe(1);
+
+    const state = { running: false, currentSkill: null, errorCode: null, clearing: false, actionBusy: false, barVisible: true, speechFailureKey: null };
+    bus.open('auditus-assistant').postMessage({ type: 'state', state });
+    expect(said('panel-shown')).toBe(2);
+
+    closeButton(host).click();
+    expect(said('panel-closed')).toBe(1);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(said('panel-closed')).toBe(2);
+    fixture.destroy();
+    expect(said('panel-closed')).toBe(3);
   });
 
   it('closes that window with Escape, once each time it is shown, wherever the focus is', async () => {

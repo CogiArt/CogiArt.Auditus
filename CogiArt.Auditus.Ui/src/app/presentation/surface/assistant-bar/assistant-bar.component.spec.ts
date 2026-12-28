@@ -1819,6 +1819,24 @@ describe('AssistantBarComponent', () => {
       expect(host.querySelector('app-assistant-transcript')).toBeNull();
     });
 
+    it('leaves the conversation to the chat window while that is open, and stays closed when that closes', async () => {
+      await create();
+      const window = bus.open('auditus-assistant');
+      const shown = () => host.querySelector('app-assistant-transcript') !== null;
+      window.postMessage({ type: 'panel-shown' });
+      turns.overlayOpen.set(true);
+      await flush();
+      expect(shown()).toBe(false);
+
+      window.postMessage({ type: 'panel-closed' });
+      await flush();
+      expect(shown()).toBe(false);
+
+      turns.overlayOpen.set(true);
+      await flush();
+      expect(shown()).toBe(true);
+    });
+
     it('hands the undoing of a smoothed recording along and carries it out', async () => {
       await create();
       fixture.debugElement.injector

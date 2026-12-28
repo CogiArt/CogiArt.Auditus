@@ -24,7 +24,7 @@
         <app-channel-setup-bubble />
         <app-assistant-greeting-bubble />
       </div>
-      @if (turns.overlayOpen()) {
+      @if (turns.overlayOpen() && !windowShown()) {
         <app-assistant-transcript class="bar-transcript" (closed)="turns.closeOverlay()" />
       }
     }

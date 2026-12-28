@@ -4,7 +4,8 @@
  * The panel /panel of the client shell: a window of its own, docked to the input bar, outside the page frame. It shows the
  * conversation with the action cards (the transcript component; inside the shell its turn is the mirror of the bar's) and
  * has no input. Its close command and Escape (outside an open dialog) hide the panel and tell the bar; the conversation stays in the
- * page for the next showing. In the chat window of a page of several apps they close that window instead. Escape inside the panel is
+ * page for the next showing. In the chat window of a page of several apps they close that window instead, and the bar hears
+ * whether the conversation is shown there, so that it does not show a second one. Escape inside the panel is
  * the panel's own and closes once; while the page shows something else in its place (the list of all conversations) Escape is not
  * meant for it. It also hides when the bar asks for it, and takes over theme and
  * language changed in the text window. It asks for no start greeting and no setup guide.
@@ -29,7 +30,7 @@ const PANEL_FRAME_SELECTOR = 'kc-panel-frame';
   imports: [AssistantTranscriptComponent],
   template: '<app-assistant-transcript [fill]="true" (closed)="close()" />',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onKeydown($event)' },
+  host: { '(document:keydown)': 'onKeydown($event)', '(window:pagehide)': 'leave()' },
 })
 export class PanelComponent implements OnInit {
   private readonly turns = inject(AssistantTurnService);
@@ -51,6 +52,12 @@ export class PanelComponent implements OnInit {
     this.settings.start(false);
     this.panel.closeRequests.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.panel.close());
     this.turns.loadHistory();
+    if (this.chat === undefined) return;
+    const announced = this.panel.announceWindow();
+    this.destroyRef.onDestroy(() => {
+      announced.unsubscribe();
+      this.leave();
+    });
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -62,7 +69,15 @@ export class PanelComponent implements OnInit {
   }
 
   protected close(): void {
-    if (this.chat !== undefined) this.chat.close();
-    else this.panel.close();
+    if (this.chat === undefined) {
+      this.panel.close();
+      return;
+    }
+    this.leave();
+    this.chat.close();
+  }
+
+  protected leave(): void {
+    if (this.chat !== undefined) this.panel.windowGone();
   }
 }
