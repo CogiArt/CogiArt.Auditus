@@ -814,7 +814,7 @@ describe('AccountsCardComponent', () => {
       expect(body).toContain('Microsoft mailboxes do not accept a password in Auditus');
       expect(body).toContain('removes the entry "Firma" first, with its notes');
       expect(document.body.querySelector('ngb-modal-window input[type="password"]')).toBeNull();
-      inModal<HTMLButtonElement>('.modal-footer .cancel-btn').click();
+      inModal<HTMLButtonElement>('.modal-footer .btn-secondary').click();
       await render();
       http.expectNone({ method: 'DELETE', url: '/api/source-accounts/p-1' });
     });
@@ -910,7 +910,7 @@ describe('AccountsCardComponent', () => {
       await open();
       await clickDelete();
 
-      inModal<HTMLButtonElement>('.modal-footer .cancel-btn').click();
+      inModal<HTMLButtonElement>('.modal-footer .btn-secondary').click();
       await render();
 
       http.expectNone({ method: 'DELETE', url: '/api/source-accounts/a-1' });

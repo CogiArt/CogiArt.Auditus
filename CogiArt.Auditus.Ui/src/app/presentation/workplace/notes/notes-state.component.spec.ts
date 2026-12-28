@@ -824,7 +824,7 @@ describe('NotesComponent: note state', () => {
     const markAll = (): HTMLButtonElement => host.querySelector('.mark-all-shown') as HTMLButtonElement;
     const dialogText = (): string => text(document.querySelector('ngb-modal-window .modal-body'));
     const confirmButton = (): HTMLButtonElement => document.querySelector('ngb-modal-window .modal-footer .btn-danger') as HTMLButtonElement;
-    const cancelButton = (): HTMLButtonElement => document.querySelector('ngb-modal-window .modal-footer .cancel-btn') as HTMLButtonElement;
+    const cancelButton = (): HTMLButtonElement => document.querySelector('ngb-modal-window .modal-footer .btn-secondary') as HTMLButtonElement;
     const openDialog = async (): Promise<void> => {
       markAll().click();
       await renderAll(fixture);
