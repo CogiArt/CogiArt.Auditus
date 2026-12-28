@@ -30,14 +30,27 @@
 
   <div class="container-profilline">
     <app-shared-ai-card class="container-setting-small border-right-card border-bottom-card" />
-    @if (!generalOnly()) {
+    @if (ownCards() === 'shown') {
       <app-providers-card class="container-setting-small border-right-card border-bottom-card" />
       <app-models-card class="container-setting-small border-right-card border-bottom-card" />
     }
     <app-general-settings-card class="container-setting-small border-right-card border-bottom-card" />
     @if (!generalOnly()) {
       <app-connected-apps class="container-setting-small border-right-card border-bottom-card" />
+    }
+    @if (ownCards() === 'shown') {
       <app-sync-log-card class="container-setting-small container-setting-double border-right-card border-bottom-card" />
     }
   </div>
+
+  @if (ownCards() === 'folded') {
+    <details class="own-providers">
+      <summary>{{ 'ai-settings.shared.own-for-apps' | translate }}</summary>
+      <div class="container-profilline">
+        <app-providers-card class="container-setting-small border-right-card border-bottom-card" />
+        <app-models-card class="container-setting-small border-right-card border-bottom-card" />
+        <app-sync-log-card class="container-setting-small container-setting-double border-right-card border-bottom-card" />
+      </div>
+    </details>
+  }
 </div>

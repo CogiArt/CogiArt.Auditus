@@ -4,7 +4,9 @@
  * The section "KI" of the settings page: what the AI provider receives, a notice when the default model cannot write notes, and
  * the cards: first the AI of the common settings (own providers by default), then the AI providers (address, key, on/off), the models (update, add, switch on or off, delete, choose the
  * default), the log of the model update, the general settings (daily token budget) and the connected apps (the library's card:
- * other CogiArt apps that pull the AI providers; creating its code asks for a fresh sign-in). The page service loads the three lists
+ * other CogiArt apps that pull the AI providers; creating its code asks for a fresh sign-in). While a model of the common settings is
+ * chosen (paused or not), providers, models and log are hidden, or folded under their own heading when connected apps get the own
+ * providers. While the choice loads or cannot be loaded, all cards show. The page service loads the three lists
  * and the log when the section opens and is shared by the cards and their dialogs; it ends with the section.
  * @param loaded - Emits once, when the first load of the three lists has ended (answered or failed), so the page can scroll again after the cards have grown
  */
@@ -35,6 +37,12 @@ export class AiSettingsComponent implements OnInit {
   /** Inside a page of several apps only Auditus' own values are shown; providers and models are that page's. */
   readonly generalOnly = input(false);
   readonly loaded = output<void>();
+  /** Where providers, models and the log of the model update stand. */
+  protected readonly ownCards = computed(() => {
+    if (this.generalOnly()) return 'none';
+    if (!this.sharedChosen()) return 'shown';
+    return this.shared.status()?.connectedApps ? 'folded' : 'hidden';
+  });
 
   constructor() {
     let seenLoading = false;

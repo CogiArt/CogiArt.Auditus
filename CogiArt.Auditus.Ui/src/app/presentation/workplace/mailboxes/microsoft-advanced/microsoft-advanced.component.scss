@@ -8,11 +8,7 @@
   padding: var(--spaceLg) var(--cardInset) 0;
 
   summary {
-    margin-bottom: var(--spaceMd);
-    cursor: pointer;
-    font-size: var(--fontSizeLabel);
-    font-weight: 600;
-    color: var(--standartTextColor);
+    @include page.folded-summary;
   }
 }
 

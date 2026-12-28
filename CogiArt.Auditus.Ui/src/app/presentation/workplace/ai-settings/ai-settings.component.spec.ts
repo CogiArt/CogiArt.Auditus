@@ -234,6 +234,109 @@ describe('AiSettingsComponent', () => {
     });
   });
 
+  describe('the own providers beside the AI of the common settings', () => {
+    const chosen = (pause = 'None'): object => ({
+      providerId: 'p1',
+      providerName: 'Invented',
+      address: 'https://x.example.test',
+      modelId: 'm',
+      modelName: 'M',
+      apiModelId: 'm-1',
+      pause,
+    });
+    const RESTING = "Auditus' own providers are resting.";
+    const lists = (): void => {
+      http.expectOne('/api/llm/providers').flush([providerOf()]);
+      http.expectOne('/api/llm/models').flush([modelOf({ isDefault: true })]);
+      http.expectOne('/api/settings').flush(settingsOf());
+      http.expectOne(SYNC_LOG).flush([]);
+      http.expectOne('/api/app-link/clients').flush({ locked: false, linked: false, clients: [] });
+    };
+    const openWith = async (choice: object | null, connectedApps = false): Promise<void> => {
+      await create();
+      lists();
+      http.expectOne('/api/llm/shared').flush({ paired: true, locked: false, connectedApps, choice });
+      await settle(fixture);
+    };
+    const ownCards = (): number => host.querySelectorAll('app-providers-card, app-models-card, app-sync-log-card').length;
+    const resting = (): string => textOf(host.querySelector('#shared-ai-resting'));
+
+    it('hides providers, models and the log and says they rest once a model of the common settings is chosen', async () => {
+      await openWith(chosen());
+
+      expect(ownCards()).toBe(0);
+      expect(resting()).toBe(RESTING);
+      expect(host.querySelector('details')?.querySelector('app-providers-card') ?? null).toBeNull();
+      expect(host.querySelector('app-general-settings-card')).not.toBeNull();
+      expect(host.querySelector('app-connected-apps')).not.toBeNull();
+    });
+
+    it('shows the cards and says nothing about resting while the own providers are in use', async () => {
+      await openWith(null);
+
+      expect(ownCards()).toBe(3);
+      expect(host.querySelector('#shared-ai-resting')).toBeNull();
+      expect(host.querySelector('.own-providers')).toBeNull();
+    });
+
+    it('keeps the own cards hidden while the choice is paused, with the reason and the way back', async () => {
+      await openWith(chosen('Revoked'));
+
+      expect(ownCards()).toBe(0);
+      expect(resting()).toBe(RESTING);
+      expect(host.querySelector('#shared-ai-pause')).not.toBeNull();
+      expect(host.querySelector('#shared-ai-view')).not.toBeNull();
+      expect(host.querySelector('#shared-ai-own')).not.toBeNull();
+    });
+
+    it('keeps the cards, folded under their own heading, while connected apps get the own providers', async () => {
+      await openWith(chosen(), true);
+
+      const folded = host.querySelector('details.own-providers') as HTMLDetailsElement;
+      expect(folded.open).toBe(false);
+      expect(textOf(folded.querySelector('summary'))).toBe("Auditus' own providers (for connected apps)");
+      expect(folded.querySelectorAll('app-providers-card, app-models-card, app-sync-log-card').length).toBe(3);
+      expect(ownCards()).toBe(3);
+      expect(host.querySelector('#shared-ai-resting')).toBeNull();
+    });
+
+    for (const connectedApps of [false, true]) {
+      it(`inside a page of several apps says they rest only without connected apps, and shows no own cards (connected apps: ${connectedApps})`, async () => {
+        await create();
+        lists();
+        http.expectOne('/api/llm/shared').flush({ paired: true, locked: false, connectedApps, choice: chosen() });
+        fixture.componentRef.setInput('generalOnly', true);
+        await settle(fixture);
+
+        expect(ownCards()).toBe(0);
+        expect(host.querySelector('.own-providers')).toBeNull();
+        expect(resting()).toBe(connectedApps ? '' : RESTING);
+      });
+    }
+
+    it('claims nothing while the choice loads', async () => {
+      await create();
+      lists();
+      await settle(fixture);
+
+      expect(ownCards()).toBe(3);
+      expect(host.querySelector('#shared-ai-resting')).toBeNull();
+      expect(host.querySelector('.own-providers')).toBeNull();
+      http.expectOne('/api/llm/shared').flush({ paired: true, locked: false, connectedApps: false, choice: null });
+    });
+
+    it('claims nothing when the choice cannot be loaded', async () => {
+      await create();
+      lists();
+      http.expectOne('/api/llm/shared').flush(null, { status: 500, statusText: 'Server Error' });
+      await settle(fixture);
+
+      expect(ownCards()).toBe(3);
+      expect(host.querySelector('#shared-ai-resting')).toBeNull();
+      expect(host.querySelector('.own-providers')).toBeNull();
+    });
+  });
+
   it('says that Auditus does not answer when the API is unreachable', async () => {
     await create();
     http.expectOne('/api/llm/providers').error(new ProgressEvent('error'));

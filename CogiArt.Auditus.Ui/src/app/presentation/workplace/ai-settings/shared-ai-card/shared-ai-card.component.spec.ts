@@ -225,6 +225,12 @@ describe('SharedAiCardComponent', () => {
     expect(host.querySelector('#shared-ai-connected')).toBeNull();
   });
 
+  it('inside a page of several apps says as well that the own providers rest, also while paused', async () => {
+    await create(statusOf({ choice: { ...CHOICE, pause: 'Revoked' } }), true);
+
+    expect(textOf(host.querySelector('#shared-ai-resting'))).toBe("Auditus' own providers are resting.");
+  });
+
   it('inside a page of several apps looks, but sends the switch to the own page', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await create(statusOf({ choice: CHOICE }), true);

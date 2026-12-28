@@ -115,6 +115,15 @@
 // slot its width, height and border), a header with the title and its icon commands, a line, and a body that scrolls when it is
 // taller than the card.
 
+// The heading of a part that is folded away (the summary of a details element).
+@mixin folded-summary {
+  margin-bottom: var(--spaceMd);
+  cursor: pointer;
+  font-size: var(--fontSizeLabel);
+  font-weight: 600;
+  color: var(--standartTextColor);
+}
+
 @mixin settings-card {
   display: flex;
   flex-direction: column;

@@ -26,3 +26,11 @@
 .container-setting-small {
   display: block;
 }
+
+.own-providers {
+  margin-top: var(--spaceLg);
+
+  summary {
+    @include page.folded-summary;
+  }
+}

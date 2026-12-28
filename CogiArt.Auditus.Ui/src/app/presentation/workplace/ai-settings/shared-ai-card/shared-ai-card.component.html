@@ -27,6 +27,9 @@
             {{ 'ai-settings.shared.current.own' | translate }}
           }
         </p>
+        @if (choice() !== null && !known.connectedApps) {
+          <p id="shared-ai-resting">{{ 'ai-settings.shared.resting' | translate }}</p>
+        }
         @if (pauseKey(); as pause) {
           <div class="alert alert-warning" role="status" id="shared-ai-pause">
             {{ pause | translate }} {{ effectKey() | translate }}
