@@ -86,6 +86,7 @@ public static class AuditusMcpSetup
         });
         services.AddSingleton<McpPseudonymMapStore>();
         services.AddScoped<McpSessionFactory>();
+        services.AddScoped<McpReadableNames>();
         services.AddScoped<McpKnowledgeResources>();
         services.AddScoped<McpSkillCallHandler>();
         services.AddScoped<McpCallRecorder>();

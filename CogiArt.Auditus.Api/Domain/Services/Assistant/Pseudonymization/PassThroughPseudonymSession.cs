@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Nodes;
+using CogiArt.Auditus.Api.Domain.Enums;
 
 namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 
@@ -11,6 +12,9 @@ namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 public sealed class PassThroughPseudonymSession : IPseudonymSession
 {
     public bool IsActive => false;
+
+    public IReadOnlyDictionary<string, string> ValuesWritten(IReadOnlyCollection<PseudonymKind> kinds) =>
+        new Dictionary<string, string>(StringComparer.Ordinal);
 
     public string PseudonymizeText(string raw) => raw;
 

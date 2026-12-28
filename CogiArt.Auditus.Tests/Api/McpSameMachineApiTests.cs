@@ -9,6 +9,7 @@ using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Mcp;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.Core;
@@ -24,6 +25,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Api;
@@ -55,6 +57,8 @@ public class McpSameMachineApiTests
     private const string Loopback = "127.0.0.1";
     private const string Outside = "203.0.113.9";
     private const string Label = "ratio";
+    private const string ListAccounts = "list_accounts";
+    private const string Sentinel = "Vera Testname";
     private const string BearerChallenge = "Bearer";
     private static readonly TimeSpan PastFreshness = TimeSpan.FromMinutes(16);
 
@@ -206,6 +210,58 @@ public class McpSameMachineApiTests
         closed.Output.ShouldBeEmpty();
         unknown.ExitCode.ShouldBe(KcAppTokenCommandLine.UsageExitCode);
         (await RunCommandAsync("status", McpDefaults.RatioApp)).Output.Trim().ShouldBe("state=none");
+    }
+
+    [Test]
+    public async Task Only_ratio_s_own_token_reads_who_stands_behind_a_placeholder_and_only_beside_the_result()
+    {
+        var own = await StartWithTokenAsync();
+        await SeedAccountAsync(Sentinel);
+        var issued = await IssueAsync();
+
+        var forRatio = await CallAsync(issued, ListAccounts);
+        var forTheOwner = await CallAsync(own, ListAccounts);
+
+        var text = forRatio.Content.OfType<TextContentBlock>().ShouldHaveSingleItem().Text;
+        text.ShouldContain("NAME-");
+        text.ShouldNotContain(Sentinel);
+        forRatio.StructuredContent.ShouldBeNull();
+        var names = forRatio.Meta.ShouldNotBeNull()[McpDefaults.ReadableNamesMetaKey]!.AsObject();
+        names.Select(pair => pair.Value!.GetValue<string>()).ShouldContain(Sentinel);
+        names.ShouldAllBe(pair => text.Contains(pair.Key));
+        (forTheOwner.Meta?.ContainsKey(McpDefaults.ReadableNamesMetaKey) ?? false).ShouldBeFalse();
+        forTheOwner.Content.OfType<TextContentBlock>().ShouldHaveSingleItem().Text.ShouldNotContain(Sentinel);
+    }
+
+    private async Task<CallToolResult> CallAsync(string token, string tool)
+    {
+        using var proxy = UnixSocketHttp.Client(_socket, PublicHost);
+        proxy.DefaultRequestHeaders.Add(ForwardedFor, Loopback);
+        var transport = new HttpClientTransport(
+            new HttpClientTransportOptions
+            {
+                Endpoint = new Uri(proxy.BaseAddress!, McpPath),
+                TransportMode = HttpTransportMode.StreamableHttp,
+                AdditionalHeaders = new Dictionary<string, string> { [HeaderNames.Authorization] = $"Bearer {token}" },
+            },
+            proxy,
+            ownsHttpClient: false);
+        await using var mcp = await McpClient.CreateAsync(transport);
+
+        return await mcp.CallToolAsync(tool);
+    }
+
+    private static async Task SeedAccountAsync(string name)
+    {
+        var account = new SourceAccount
+        {
+            Id = Guid.NewGuid(), Kind = SourceKind.Imap, AuthKind = SourceAuthKind.Password, DisplayName = name,
+            Host = "mail.example.org", Port = 993, UseSsl = true, UserName = "owner-handle", ProtectedSecret = "protected",
+            Folder = string.Empty, IsEnabled = true, ProcessingMode = SourceProcessingMode.Distill,
+        };
+        await using var context = TestDatabase.CreateContext();
+        context.SourceAccounts.Add(account);
+        await context.SaveChangesAsync();
     }
 
     private async Task<string> IssueAsync(params string[] again)

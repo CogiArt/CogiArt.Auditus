@@ -60,6 +60,12 @@ public static class McpRequestAudit
                 throw;
             }
 
+            if (result.IsError != true && call.Current.ReadableNames is { } names)
+            {
+                result.Meta ??= [];
+                result.Meta[McpDefaults.ReadableNamesMetaKey] = names;
+            }
+
             var text = result.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text ?? string.Empty;
             report.ResultChars = text.Length;
             if (!report.ReportedByTool)

@@ -32,6 +32,7 @@ public sealed class AuditusSkillMcpTool(IAssistantSkill skill, McpSkillCallHandl
             report.ReportedByTool = true;
         }
 
+        current.ReadableNames = result.ReadableNames;
         return new McpToolResult(result.IsError, result.Data);
     }
 }

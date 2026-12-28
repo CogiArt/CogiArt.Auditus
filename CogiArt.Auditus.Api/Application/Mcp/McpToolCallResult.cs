@@ -25,6 +25,9 @@ public sealed record McpToolCallResult(JsonNode? Data, bool IsError, McpCallOutc
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <summary>The values that go beside the result and never into it; null when this caller gets none.</summary>
+    public JsonObject? ReadableNames { get; init; }
+
     public static McpToolCallResult Failure(
         string code, McpCallOutcome outcome, string tool, bool masked, IReadOnlyList<string>? details = null, string? message = null) =>
         new(JsonSerializer.SerializeToNode(new McpErrorBody(code, details ?? [], message), ErrorJson), true, outcome, tool, masked);

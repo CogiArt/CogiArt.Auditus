@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Security.Cryptography;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 
@@ -10,13 +11,17 @@ namespace CogiArt.Auditus.Api.Application.Mcp;
 /// as long as its token keeps calling: one unused for <see cref="McpDefaults.PseudonymMapLifetimeHours"/> hours is removed on the next
 /// access. A new map begins in place of the old one when it holds <see cref="McpDefaults.MaxPseudonymMapTokens"/> tokens, when one kind
 /// comes within <see cref="McpDefaults.PseudonymOrdinalHeadroom"/> of the last number, or when the caller rotates it after the numbers
-/// ran out during a call; the tokens of the old map are then unknown. Two tokens never share a map. The dictionary of maps is locked;
+/// ran out during a call; the tokens of the old map are then unknown. Two tokens never share a map. A new map begins its numbers at a random place, so that a number read in an old text rarely stands for
+/// another person now. The dictionary of maps is locked;
 /// a map itself is not thread-safe and relies on one call per token at a time. The string form prints counts only.
 /// </summary>
 /// <param name="timeProvider">Current time, for the idle lifetime</param>
-public sealed class McpPseudonymMapStore(TimeProvider timeProvider)
+/// <param name="startOffset">Where the numbers of a new map begin; random unless given</param>
+public sealed class McpPseudonymMapStore(TimeProvider timeProvider, Func<int>? startOffset = null)
 {
     private static readonly TimeSpan IdleLifetime = TimeSpan.FromHours(McpDefaults.PseudonymMapLifetimeHours);
+
+    private readonly Func<int> _startOffset = startOffset ?? (static () => RandomNumberGenerator.GetInt32(PseudonymDefaults.MaxOrdinal));
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, (PseudonymMap Map, DateTimeOffset LastUsed)> _maps = [];
@@ -29,7 +34,7 @@ public sealed class McpPseudonymMapStore(TimeProvider timeProvider)
         {
             var now = timeProvider.GetUtcNow();
             RemoveIdle(now);
-            var map = _maps.TryGetValue(tokenId, out var held) && !IsFull(held.Map) ? held.Map : new PseudonymMap();
+            var map = _maps.TryGetValue(tokenId, out var held) && !IsFull(held.Map) ? held.Map : NewMap();
             _maps[tokenId] = (map, now);
             return map;
         }
@@ -41,7 +46,7 @@ public sealed class McpPseudonymMapStore(TimeProvider timeProvider)
     {
         lock (_gate)
         {
-            _maps[tokenId] = (new PseudonymMap(), timeProvider.GetUtcNow());
+            _maps[tokenId] = (NewMap(), timeProvider.GetUtcNow());
         }
     }
 
@@ -55,7 +60,9 @@ public sealed class McpPseudonymMapStore(TimeProvider timeProvider)
 
     private static bool IsFull(PseudonymMap map) =>
         map.TokenCount >= McpDefaults.MaxPseudonymMapTokens
-        || map.HighestOrdinal >= PseudonymDefaults.MaxOrdinal - McpDefaults.PseudonymOrdinalHeadroom;
+        || map.HighestCount >= PseudonymDefaults.MaxOrdinal - McpDefaults.PseudonymOrdinalHeadroom;
+
+    private PseudonymMap NewMap() => new(_startOffset());
 
     private void RemoveIdle(DateTimeOffset now)
     {

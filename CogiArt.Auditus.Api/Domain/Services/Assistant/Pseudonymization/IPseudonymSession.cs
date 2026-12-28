@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json.Nodes;
+using CogiArt.Auditus.Api.Domain.Enums;
 
 namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 
@@ -14,6 +15,13 @@ public interface IPseudonymSession
 {
     /// <summary>True when this session masks; false for the pass-through session.</summary>
     bool IsActive { get; }
+
+    /// <summary>
+    /// The values behind the tokens of the given kinds that this session wrote, in the order written. A value that itself holds a value
+    /// of another kind (an address inside a name) is left out.
+    /// </summary>
+    /// <param name="kinds">The kinds asked for</param>
+    IReadOnlyDictionary<string, string> ValuesWritten(IReadOnlyCollection<PseudonymKind> kinds);
 
     /// <summary>Masks one raw text: pattern values, names, handles and hosts become tokens, token-shaped foreign text is neutralised.</summary>
     /// <param name="raw">The raw text from the owner, the history or a note</param>

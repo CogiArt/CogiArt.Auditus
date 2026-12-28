@@ -1,5 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Domain.Enums;
+
 namespace CogiArt.Auditus.Api.Domain.Constants;
 
 /// <summary>
@@ -19,6 +21,12 @@ public static class McpDefaults
 
     public const string RatioApp = "ratio";
     public const string RatioLabel = "Ratio";
+
+    public const string ReadableNamesMetaKey = "cogiart.com/readable-names";
+    public const int MaxReadableNames = 200;
+
+    /// <summary>The kinds of token whose values go beside a result to Ratio. A further kind is added here and nowhere else.</summary>
+    public static readonly IReadOnlyList<PseudonymKind> ReadableKinds = [PseudonymKind.Name];
 
     public const int CallLogRetentionDays = 30;
     public const int CallCountWindowDays = 30;

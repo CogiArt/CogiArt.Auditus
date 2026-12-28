@@ -28,12 +28,14 @@ namespace CogiArt.Auditus.Api.Application.Mcp;
 /// <param name="maps">Renews the map of a token whose numbers ran out</param>
 /// <param name="gate">Lets one call of a token run at a time</param>
 /// <param name="limits">How long a call waits and runs</param>
+/// <param name="names">Says what goes beside a masked result</param>
 /// <param name="logger">Receives skill names and exception types from the check chain</param>
 public sealed class McpSkillCallHandler(
     McpSessionFactory sessions,
     McpPseudonymMapStore maps,
     McpTokenCallGate gate,
     McpCallLimits limits,
+    McpReadableNames names,
     ILogger<McpSkillCallHandler> logger)
 {
     private readonly AssistantSkillInvoker _invoker = new(logger);
@@ -96,7 +98,10 @@ public sealed class McpSkillCallHandler(
                 message: McpServerTexts.ResultWithheld);
         }
 
-        return new McpToolCallResult(node, false, McpCallOutcome.Ok, skill.Name, context.IsMasked);
+        return new McpToolCallResult(node, false, McpCallOutcome.Ok, skill.Name, context.IsMasked)
+        {
+            ReadableNames = await names.OfAsync(context, session, cancellationToken),
+        };
     }
 
     private static McpToolCallResult Failed(McpCallContext context, IAssistantSkill skill, AssistantSkillInvocation invocation)

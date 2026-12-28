@@ -12,7 +12,9 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 using CogiArt.Auditus.Tests.Api;
 using CogiArt.Auditus.Tests.Infrastructure;
+using CogiArt.Common.Api.Mcp.Tokens;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Application;
@@ -58,7 +60,7 @@ public class McpSkillCallHandlerTests
     {
         _skills = new Dictionary<string, IAssistantSkill>(StringComparer.Ordinal);
         _logs = new LogCapture();
-        _maps = new McpPseudonymMapStore(new AdjustableTimeProvider(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero)));
+        _maps = new McpPseudonymMapStore(new AdjustableTimeProvider(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero)), () => 0);
         _dictionary = new FixedPseudonymDictionarySource(PseudonymDictionary.Build([Person], [], []));
     }
 
@@ -361,7 +363,7 @@ public class McpSkillCallHandlerTests
         names.ShouldBe(
         [
             nameof(McpSessionFactory), nameof(McpPseudonymMapStore), nameof(McpTokenCallGate),
-            nameof(McpCallLimits), "ILogger`1",
+            nameof(McpCallLimits), nameof(McpReadableNames), "ILogger`1",
         ]);
     }
 
@@ -394,6 +396,7 @@ public class McpSkillCallHandlerTests
             _maps,
             new McpTokenCallGate(effective),
             effective,
+            new McpReadableNames(new McpSameMachineAccess(false), Substitute.For<IMcpTokenRepository>()),
             new CapturingLogger<McpSkillCallHandler>(_logs));
     }
 

@@ -3,6 +3,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 
 namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
@@ -18,7 +19,7 @@ namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 /// <param name="map">The map the tokens are minted in and restored from</param>
 public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMap map) : IPseudonymSession
 {
-    private readonly PseudonymMap _map = map;
+    private readonly PseudonymMap _map = Begin(map);
 
     /// <param name="dictionary">The names, handles and hosts that are masked</param>
     public PseudonymSession(PseudonymDictionary dictionary)
@@ -27,6 +28,23 @@ public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMa
     }
 
     public bool IsActive => true;
+
+    public IReadOnlyDictionary<string, string> ValuesWritten(IReadOnlyCollection<PseudonymKind> kinds)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var token in _map.Used)
+        {
+            if (PseudonymDefaults.TryKindOf(token[..token.IndexOf(PseudonymDefaults.TokenSeparator)], out var kind)
+                && kinds.Contains(kind)
+                && _map.TryRestore(token, out var value)
+                && PseudonymPatterns.Find(value).All(match => kinds.Contains(match.Kind)))
+            {
+                values[token] = value;
+            }
+        }
+
+        return values;
+    }
 
     public string PseudonymizeText(string raw) => PseudonymTextPseudonymizer.Pseudonymize(raw, dictionary, _map);
 
@@ -94,6 +112,12 @@ public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMa
     public PseudonymStreamRestorer CreateStreamRestorer() => new(_map);
 
     public override string ToString() => $"{nameof(PseudonymSession)} ({_map})";
+
+    private static PseudonymMap Begin(PseudonymMap map)
+    {
+        map.BeginUse();
+        return map;
+    }
 
     private static string Boundaried(string surface)
     {

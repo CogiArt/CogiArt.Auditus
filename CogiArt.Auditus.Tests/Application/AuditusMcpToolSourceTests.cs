@@ -14,6 +14,10 @@ using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
+using CogiArt.Common.Api.Mcp.Tokens;
+
+using NSubstitute;
+
 namespace CogiArt.Auditus.Tests.Application;
 
 /// <summary>
@@ -107,6 +111,7 @@ public class AuditusMcpToolSourceTests
             _maps,
             new McpTokenCallGate(McpCallLimits.Default),
             McpCallLimits.Default,
+            new McpReadableNames(new McpSameMachineAccess(false), Substitute.For<IMcpTokenRepository>()),
             new CapturingLogger<McpSkillCallHandler>(_logs));
         var services = new ServiceCollection().AddSingleton(new AssistantSkillCatalogue(skills)).BuildServiceProvider();
         return new AuditusMcpToolSource(services, handler, current, new CapturingLogger<AuditusMcpToolSource>(_logs));

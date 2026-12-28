@@ -100,3 +100,4 @@ server, and gets the same tools. The `ModelContextProtocol.Core` assembly knows 
     `UseRateLimiter` must run after `UseAuthorization` so that the policy can partition by the token-id claim.
   - The tool annotations `ReadOnlyHint` and `OpenWorldHint` arrive at the client as set; a capability appears only for a registered
     handler type (no prompts handler, so no prompts capability).
+- A CallTool filter may set `CallToolResult.Meta`; a client of either protocol era reads it beside `content` (test `McpSdkFactsTests`).

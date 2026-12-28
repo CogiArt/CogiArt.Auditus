@@ -99,7 +99,7 @@ public partial class PseudonymMapSurfaceKeyTests
         map.TokenFor(PseudonymKind.Mail, "b@example.ch");
         map.TokenFor(PseudonymKind.Phone, "+41 79 000 00 00");
 
-        map.HighestOrdinal.ShouldBe(2);
+        map.HighestCount.ShouldBe(2);
     }
 
     [Test]

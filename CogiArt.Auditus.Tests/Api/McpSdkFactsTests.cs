@@ -2,6 +2,7 @@
 
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,10 @@ public class McpSdkFactsTests
     private const string ToolName = "sdk_fact_tool";
     private const string EmptyObjectSchema = "{\"type\":\"object\"}";
     private const string ExpectedPattern = "/mcp/";
+    private const string MetaKey = "example.org/fact";
+    private const string MetaEntry = "entry";
+    private const string MetaValue = "beside";
+    private const string MetaContent = "content";
 
     private sealed record ObservedRequest(string? UserName, bool UserAuthenticated, string? ContextVersion, bool MetaHasProtocolVersion);
 
@@ -110,6 +115,27 @@ public class McpSdkFactsTests
         client.ServerCapabilities.Resources.ShouldBeNull();
         (await host.Client.GetAsync(McpSdkTestHost.Route)).StatusCode.ShouldBe(System.Net.HttpStatusCode.MethodNotAllowed);
         (await host.Client.DeleteAsync(McpSdkTestHost.Route)).StatusCode.ShouldBe(System.Net.HttpStatusCode.MethodNotAllowed);
+    }
+
+    [TestCase(ModernVersion)]
+    [TestCase(LegacyVersion)]
+    public async Task A_call_tool_filter_can_add_meta_that_the_client_reads_beside_the_content(string version)
+    {
+        await using var host = await McpSdkTestHost.StartAsync(builder => builder
+            .WithRequestFilters(filters => filters.AddCallToolFilter(next => async (request, cancellationToken) =>
+            {
+                var result = await next(request, cancellationToken);
+                result.Meta = new JsonObject { [MetaKey] = new JsonObject { [MetaEntry] = MetaValue } };
+                return result;
+            }))
+            .WithCallToolHandler((_, _) => ValueTask.FromResult(new CallToolResult { Content = [new TextContentBlock { Text = MetaContent }] })));
+
+        await using var client = await host.ConnectAsync(version);
+        var answer = await client.CallToolAsync(ToolName);
+
+        answer.Meta![MetaKey]![MetaEntry]!.GetValue<string>().ShouldBe(MetaValue);
+        answer.Content.OfType<TextContentBlock>().ShouldHaveSingleItem().Text.ShouldBe(MetaContent);
+        answer.StructuredContent.ShouldBeNull();
     }
 
     private static ListToolsResult OneTool() => new()

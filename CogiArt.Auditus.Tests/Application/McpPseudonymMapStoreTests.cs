@@ -83,7 +83,7 @@ public class McpPseudonymMapStoreTests
         }
 
         first.TokenCount.ShouldBeGreaterThanOrEqualTo(McpDefaults.MaxPseudonymMapTokens);
-        first.HighestOrdinal.ShouldBeLessThan(PseudonymDefaults.MaxOrdinal - McpDefaults.PseudonymOrdinalHeadroom);
+        first.HighestCount.ShouldBeLessThan(PseudonymDefaults.MaxOrdinal - McpDefaults.PseudonymOrdinalHeadroom);
 
         _store.MapFor(_tokenA).ShouldNotBeSameAs(first);
     }

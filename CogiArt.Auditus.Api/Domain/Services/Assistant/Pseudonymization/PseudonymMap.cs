@@ -7,8 +7,9 @@
 /// entry is known by its surface (ordinal), not by the object, so a dictionary built again for a later call gives the same person the
 /// same number; a name part the entry carries that was not minted yet is minted when the entry is emitted again. A token is restored
 /// only when this map minted it, so a code the model invents, or one the owner typed, is unknown. When a kind runs out of numbers the
-/// map throws <see cref="PseudonymOrdinalLimitException"/>; <see cref="HighestOrdinal"/> lets a caller that keeps the map start a new
-/// one before that. The map is not thread-safe: one turn uses it one step at a time. Its string form prints a count and never a value.
+/// map throws <see cref="PseudonymOrdinalLimitException"/>; <see cref="HighestCount"/> lets a caller that keeps the map start a new
+/// one before that. A map may begin its numbers anywhere (<c>startOffset</c>) and counts round the four digits, so it gives out as
+/// many numbers from every start. It notes which tokens were written since <see cref="BeginUse"/>. The map is not thread-safe: one turn uses it one step at a time. Its string form prints a count and never a value.
 /// </summary>
 
 using System.Globalization;
@@ -25,9 +26,25 @@ public sealed class PseudonymMap
     private readonly List<(string Token, string Surface)> _minted = [];
     private readonly int[] _counters = new int[Enum.GetValues<PseudonymKind>().Length];
 
+    private readonly List<string> _used = [];
+    private readonly HashSet<string> _usedSet = new(StringComparer.Ordinal);
+    private readonly int _startOffset;
+
+    /// <param name="startOffset">How far the first number of every kind is from 1</param>
+    public PseudonymMap(int startOffset = 0) => _startOffset = startOffset;
+
     public int TokenCount => _reverse.Count;
 
-    public int HighestOrdinal => _counters.Max();
+    public int HighestCount => _counters.Max();
+
+    /// <summary>The tokens written since <see cref="BeginUse"/>, in the order they were first written.</summary>
+    internal IReadOnlyList<string> Used => _used;
+
+    internal void BeginUse()
+    {
+        _used.Clear();
+        _usedSet.Clear();
+    }
 
     public string TokenFor(PseudonymKind kind, string value)
     {
@@ -38,7 +55,7 @@ public sealed class PseudonymMap
             Mint(Token(kind, ordinal), value);
         }
 
-        return Token(kind, ordinal);
+        return Use(Token(kind, ordinal));
     }
 
     public string TokenFor(PseudonymEntry entry, int partNumber)
@@ -60,7 +77,7 @@ public sealed class PseudonymMap
             }
         }
 
-        return partNumber == 0 ? baseToken : PartToken(baseToken, partNumber);
+        return Use(partNumber == 0 ? baseToken : PartToken(baseToken, partNumber));
     }
 
     public bool TryRestore(string canonicalToken, out string surface) => _reverse.TryGetValue(canonicalToken, out surface!);
@@ -68,6 +85,16 @@ public sealed class PseudonymMap
     internal IReadOnlyList<(string Token, string Surface)> Minted => _minted;
 
     public override string ToString() => $"{nameof(PseudonymMap)} (tokens = {TokenCount})";
+
+    private string Use(string token)
+    {
+        if (_usedSet.Add(token))
+        {
+            _used.Add(token);
+        }
+
+        return token;
+    }
 
     private void Mint(string token, string surface)
     {
@@ -77,13 +104,13 @@ public sealed class PseudonymMap
 
     private int NextOrdinal(PseudonymKind kind)
     {
-        var next = ++_counters[(int)kind];
-        if (next > PseudonymDefaults.MaxOrdinal)
+        var count = ++_counters[(int)kind];
+        if (count > PseudonymDefaults.MaxOrdinal)
         {
             throw new PseudonymOrdinalLimitException();
         }
 
-        return next;
+        return (_startOffset + count - 1) % PseudonymDefaults.MaxOrdinal + 1;
     }
 
     private static string PartToken(string baseToken, int partNumber) =>
