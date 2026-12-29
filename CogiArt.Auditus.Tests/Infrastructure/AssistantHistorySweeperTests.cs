@@ -21,6 +21,7 @@ public class AssistantHistorySweeperTests
 
     private static readonly DateTimeOffset Start = new(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Interval = TimeSpan.FromHours(AssistantDefaults.HistorySweepIntervalHours);
+    private static readonly TimeSpan Retry = TimeSpan.FromMinutes(1);
 
     [Test]
     public async Task The_sweeper_runs_at_start_and_then_daily()
@@ -30,15 +31,17 @@ public class AssistantHistorySweeperTests
         repository.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
             swept.Release();
-            return Task.FromResult(0);
+            return Task.FromResult<int?>(0);
         });
         var time = new ManualTimeProvider(Start);
         await using var provider = Provider(repository);
         using var sweeper = new AssistantHistorySweeper(
             provider.GetRequiredService<IServiceScopeFactory>(), time, new CapturingLogger<AssistantHistorySweeper>(new LogCapture()));
 
+        var waiting = time.NextTimerCreated();
         await sweeper.StartAsync(CancellationToken.None);
         (await swept.WaitAsync(TimeSpan.FromSeconds(GuardSeconds))).ShouldBeTrue();
+        await waiting.WaitAsync(TimeSpan.FromSeconds(GuardSeconds));
         (await swept.WaitAsync(TimeSpan.FromMilliseconds(200))).ShouldBeFalse();
 
         time.Advance(Interval - TimeSpan.FromMinutes(1));
@@ -51,6 +54,37 @@ public class AssistantHistorySweeperTests
     }
 
     [Test]
+    public async Task While_the_retention_is_not_known_the_sweeper_tries_again_after_a_minute()
+    {
+        var swept = new SemaphoreSlim(0);
+        var answers = new Queue<int?>([null, 0]);
+        var repository = Substitute.For<IAssistantHistoryRepository>();
+        repository.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            swept.Release();
+            return Task.FromResult(answers.TryDequeue(out var answer) ? answer : 0);
+        });
+        var time = new ManualTimeProvider(Start);
+        await using var provider = Provider(repository);
+        using var sweeper = new AssistantHistorySweeper(
+            provider.GetRequiredService<IServiceScopeFactory>(), time, new CapturingLogger<AssistantHistorySweeper>(new LogCapture()));
+
+        var waiting = time.NextTimerCreated();
+        await sweeper.StartAsync(CancellationToken.None);
+        (await swept.WaitAsync(TimeSpan.FromSeconds(GuardSeconds))).ShouldBeTrue();
+        await waiting.WaitAsync(TimeSpan.FromSeconds(GuardSeconds));
+
+        waiting = time.NextTimerCreated();
+        time.Advance(Retry);
+        (await swept.WaitAsync(TimeSpan.FromSeconds(GuardSeconds))).ShouldBeTrue();
+        await waiting.WaitAsync(TimeSpan.FromSeconds(GuardSeconds));
+
+        time.Advance(Retry);
+        (await swept.WaitAsync(TimeSpan.FromMilliseconds(200))).ShouldBeFalse();
+        await sweeper.StopAsync(CancellationToken.None);
+    }
+
+    [Test]
     public async Task A_failing_sweep_logs_the_exception_type_only_and_keeps_running()
     {
         var swept = new SemaphoreSlim(0);
@@ -58,7 +92,7 @@ public class AssistantHistorySweeperTests
         repository.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
             swept.Release();
-            return Task.FromException<int>(new InvalidOperationException(FailureMarker));
+            return Task.FromException<int?>(new InvalidOperationException(FailureMarker));
         });
         var capture = new LogCapture();
         var time = new ManualTimeProvider(Start);
@@ -66,8 +100,10 @@ public class AssistantHistorySweeperTests
         using var sweeper = new AssistantHistorySweeper(
             provider.GetRequiredService<IServiceScopeFactory>(), time, new CapturingLogger<AssistantHistorySweeper>(capture));
 
+        var waiting = time.NextTimerCreated();
         await sweeper.StartAsync(CancellationToken.None);
         (await swept.WaitAsync(TimeSpan.FromSeconds(GuardSeconds))).ShouldBeTrue();
+        await waiting.WaitAsync(TimeSpan.FromSeconds(GuardSeconds));
         time.Advance(Interval);
         (await swept.WaitAsync(TimeSpan.FromSeconds(GuardSeconds))).ShouldBeTrue();
         await sweeper.StopAsync(CancellationToken.None);
@@ -82,7 +118,7 @@ public class AssistantHistorySweeperTests
     public async Task The_sweeper_stops_cleanly_when_the_application_stops_during_the_wait()
     {
         var repository = Substitute.For<IAssistantHistoryRepository>();
-        repository.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(0));
+        repository.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<int?>(0));
         await using var provider = Provider(repository);
         using var sweeper = new AssistantHistorySweeper(
             provider.GetRequiredService<IServiceScopeFactory>(), new ManualTimeProvider(Start), new CapturingLogger<AssistantHistorySweeper>(new LogCapture()));
@@ -100,7 +136,7 @@ public class AssistantHistorySweeperTests
         var swept = new SemaphoreSlim(0);
         var repository = Substitute.For<IAssistantHistoryRepository>();
         repository.DeleteExpiredAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<int>(new InvalidOperationException(FailureMarker)));
+            .Returns(Task.FromException<int?>(new InvalidOperationException(FailureMarker)));
         var audit = Substitute.For<IAssistantActionLogRepository>();
         audit.DeleteExpiredAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {

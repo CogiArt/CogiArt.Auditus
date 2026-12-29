@@ -849,3 +849,12 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   shown in the client's text window; it is not, because that window has no input bar (`shell.component.spec.ts`).
 - **Speech.** A transcription in German, English, French or Italian holds no Cyrillic or Greek letters any more (library rule).
 - **No migration, no new route.**
+
+### Pin 3d556dc0: the owner sets how long conversations are kept (2026-12-29)
+
+- **Conversations.** The library's fixed 5 days are gone. Auditus follows the house's setting over the shared sign-in
+  (`IConversationRetention`, 92 days without a house) and keeps the last valid value in its own table `kept_conversation_retention`
+  (`KeptConversationRetentionStore`). It still counts per message of its one running thread. No new pairing or right.
+- **Migration** `KeptConversationRetention`, one table.
+- **Also in this pin, not switched on in Auditus:** the details about the owner ("About me") and the readable names beside an MCP
+  tool answer.

@@ -79,6 +79,7 @@ export const ApiRoutes = {
   PIPELINE_STATUS: '/api/pipeline/status',
   ASSISTANT_TURNS: '/api/assistant/turns',
   ASSISTANT_HISTORY: '/api/assistant/history',
+  ASSISTANT_HISTORY_RETENTION: '/api/assistant/history/retention',
   ASSISTANT_ACTIONS: '/api/assistant/actions',
   ASSISTANT_WELCOME: '/api/assistant/welcome',
   OWNER_NOTIFICATIONS_SETTINGS: '/api/owner-notifications/settings',

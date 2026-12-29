@@ -44,6 +44,7 @@ import { ASSISTANT_TRANSCRIPT_ICONS } from './assistant-transcript-icons.constan
 
 const CLEAR_TITLE_KEY = 'assistant.clear.title';
 const CLEAR_MESSAGE_KEY = 'assistant.clear.message';
+const CLEAR_MESSAGE_UNKNOWN_KEY = 'assistant.clear.message-unknown';
 const CLEAR_CONFIRM_KEY = 'assistant.clear.confirm';
 const ROLE_USER_KEY = 'assistant.role.user';
 const ROLE_ASSISTANT_KEY = 'assistant.role.assistant';
@@ -67,6 +68,7 @@ export class AssistantTranscriptComponent {
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
   private readonly translate = inject(TranslateService);
+  private askingToClear = false;
 
   protected readonly icons = ASSISTANT_TRANSCRIPT_ICONS;
   protected readonly role = KcBarRole.LISTEN;
@@ -93,14 +95,22 @@ export class AssistantTranscriptComponent {
   }
 
   protected confirmClear(): void {
-    if (!this.canClear()) return;
+    if (!this.canClear() || this.askingToClear) return;
+    this.askingToClear = true;
+    this.turns.keptDays().subscribe((days) => {
+      this.askingToClear = false;
+      this.askToClear(days);
+    });
+  }
+
+  private askToClear(days: number | null): void {
     const dialog = openGuardedDialog(this.modal, ConfirmDialogComponent, {
       injector: this.injector,
       titleId: CONFIRM_DIALOG_TITLE_ID,
       configure: (confirm) =>
         confirm.configure({
           titleKey: CLEAR_TITLE_KEY,
-          message: this.translate.instant(CLEAR_MESSAGE_KEY),
+          message: this.translate.instant(days === null ? CLEAR_MESSAGE_UNKNOWN_KEY : CLEAR_MESSAGE_KEY, { days }),
           confirmKey: CLEAR_CONFIRM_KEY,
         }),
     });

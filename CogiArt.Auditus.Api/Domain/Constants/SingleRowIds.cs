@@ -20,4 +20,5 @@ public static class SingleRowIds
     public const int BriefingMark = 1;
     public const int StartGreetingDayMark = 1;
     public const int SharedAiSelection = 1;
+    public const int KeptConversationRetention = 1;
 }

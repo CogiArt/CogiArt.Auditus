@@ -199,6 +199,10 @@ Caddyfile and `/usr/local/sbin/auditus-install-release` of the same time restore
 caddy`), then `--rollback`. A database migration is not rolled back; restore
 the pre-deploy dump for that (see "Restore").
 
+**Going back deletes older messages of the assistant again.** A release from before the shared setting for how long conversations are
+kept deletes with its fixed time of 5 days (older ones: 30 days) at its start: every message older than that is gone, also one the
+longer time had kept. Take a backup first (`auditus-backup`, see "Backups and restore").
+
 **Derived sessions** (opened by a sign-in at another app or with an emergency link) mean nothing to a release that does not know them; it would take them for
 ordinary ones. A release that knows them has the line `derived-sessions 1` in `RELEASE`. Before
 `auditus-install-release` switches from such a release to one without the line (`--rollback`, the switch back after a failed check, an

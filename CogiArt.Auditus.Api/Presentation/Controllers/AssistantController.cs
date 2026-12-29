@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Text.Json;
+using CogiArt.Common.Api.Core;
 using CogiArt.Auditus.Api.Application.Assistant.Greeting;
 using CogiArt.Auditus.Api.Application.Assistant.Resources;
 using CogiArt.Auditus.Api.Application.Assistant;
@@ -26,7 +27,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// before any stream: 400 InvalidRequest (a body that is no turn, an empty message, a message over the character limit), 409 TurnRunning,
 /// 424 NoModel, 500 Internal. After the start every failure is an <c>error</c> event with a code; the text of an exception, of a provider
 /// answer or of a message never reaches the client. The guard header and the session are checked before this code runs. The history is
-/// <c>GET</c> (the thread within the retention time) and <c>DELETE</c> (all of it, 204). The start greeting is
+/// <c>GET</c> (the thread within the retention time), <c>GET history/retention</c> (that time in days, null while not known) and
+/// <c>DELETE</c> (all of it, 204). The start greeting is
 /// <c>POST /api/assistant/welcome</c> with <c>{ "language": "de|en|fr|it" }</c> (the same body rules as a turn; other members, such as the
 /// <c>sinceUtc</c> an older page still sends, are ignored): 200 with the greeting, 204 when the owner switched it off, 400 InvalidRequest
 /// (a body that is no request, a language that is none of the four); a missing model, the budget, a slow or wrong answer are no error but a template in the 200 answer.
@@ -108,6 +110,9 @@ public sealed class AssistantController(
     [HttpGet("history")]
     public Task<IReadOnlyList<AssistantHistoryItem>> History(CancellationToken cancellationToken) =>
         mediator.Send(new ListAssistantHistoryQuery(), cancellationToken);
+
+    [HttpGet("history/retention")]
+    public AssistantRetention Retention([FromServices] IConversationRetention retention) => new(retention.Days);
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpDelete("history")]

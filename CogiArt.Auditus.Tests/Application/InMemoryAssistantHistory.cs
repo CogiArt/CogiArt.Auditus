@@ -24,7 +24,7 @@ internal sealed class InMemoryAssistantHistory : IAssistantHistoryRepository
     public Task<IReadOnlyList<AssistantMessage>> ListAsync(int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AssistantMessage>>(Stored.TakeLast(Math.Max(take, 0)).ToList());
 
-    public Task<int> DeleteExpiredAsync(CancellationToken cancellationToken) => Task.FromResult(0);
+    public Task<int?> DeleteExpiredAsync(CancellationToken cancellationToken) => Task.FromResult<int?>(0);
 
     public Task<int> DeleteAllAsync(CancellationToken cancellationToken)
     {

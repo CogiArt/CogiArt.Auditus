@@ -4,8 +4,8 @@
  * The state of the assistant for the bar and the transcript: the running thread, whether a turn runs, the skill that runs now, the
  * code of the last failure and whether the transcript overlay is open. A turn is one question and one streamed answer: send adds the
  * question and grows the answer with each content event; stop aborts the request and ends the turn at once; a failure is kept as
- * a code, never as text. There is one thread: loadHistory reads what the API holds (the last 5 days), clearHistory deletes all of
- * it. The question is never repeated by the client. answerEvents tells a listener (the spoken reply) when an answer begins, each
+ * a code, never as text. There is one thread: loadHistory reads what the API holds (at most the newest 500 messages within the
+ * retention time), clearHistory deletes all of it. The question is never repeated by the client. answerEvents tells a listener (the spoken reply) when an answer begins, each
  * piece of its text as shown, and whether it ended or was cut off; history and failures of other actions say nothing. An answer that
  * holds a number although no skill ran in its turn is marked withoutLookup when the turn ends. Actions: a proposed action becomes a
  * card line (a newer one replaces an older open card); its question is read aloud after the answer. Every question carries the id of
@@ -32,7 +32,7 @@
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { Subject, Subscription } from 'rxjs';
+import { catchError, map, Observable, of, Subject, Subscription } from 'rxjs';
 import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../domain/constants/owner-notification-assistant.constants';
 import { ASSISTANT_ACTION_QUESTION_KEY, ASSISTANT_ACTION_SPOKEN_PAUSE, AssistantActionErrorCodes } from '../../domain/constants/assistant-action.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS, SETUP_HELP_ASK_KEY } from '../../domain/constants/assistant.constants';
@@ -177,6 +177,14 @@ export class AssistantTurnService {
       },
       error: () => undefined,
     });
+  }
+
+  /** How many days a message of the thread is kept, asked now; null when the API does not know or does not answer. */
+  keptDays(): Observable<number | null> {
+    return this.history.retention().pipe(
+      map(({ days }) => days),
+      catchError(() => of(null)),
+    );
   }
 
   clearHistory(): void {

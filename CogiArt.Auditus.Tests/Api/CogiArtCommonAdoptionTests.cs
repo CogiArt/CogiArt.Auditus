@@ -43,6 +43,8 @@ namespace CogiArt.Auditus.Tests.Api;
 public class CogiArtCommonAdoptionTests
 {
     private const string PreferencesPath = "/api/preferences";
+    private const string RetentionLoadService = "ConversationRetentionLoadService";
+    private const string RetentionRefreshService = "ConversationRetentionRefreshService";
     private const string InstanceSecretPublisherService = "KcInstanceSecretPublisher";
     private const string LocalAppStateService = "LocalAppStateStartupService";
     private const string McpJobStopService = "McpJobStopService";
@@ -119,14 +121,15 @@ public class CogiArtCommonAdoptionTests
     }
 
     [Test]
-    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_its_local_app_state_the_three_of_the_mcp_area_and_the_delivery_of_the_shared_sign_in()
+    public void The_only_hosted_services_of_the_library_are_its_model_check_its_hosting_start_check_its_instance_secret_publisher_its_local_app_state_the_three_of_the_mcp_area_the_delivery_of_the_shared_sign_in_and_the_two_of_the_conversation_retention()
     {
         _factory.Services.GetServices<IHostedService>()
             .Where(service => service.GetType().Assembly == typeof(CogiArtCommonOptions).Assembly)
             .Select(service => service.GetType().Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(KcHostingStartCheckService), InstanceSecretPublisherService,
-                    LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService, nameof(SignInDeliveryService)],
+                    LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService, nameof(SignInDeliveryService),
+                    RetentionLoadService, RetentionRefreshService],
                 ignoreOrder: true);
     }
 
@@ -163,7 +166,8 @@ public class CogiArtCommonAdoptionTests
             .Select(type => type.Name)
             .ShouldBe(
                 [typeof(CogiArtCommonModelCheckService<AuditusDbContext>).Name, nameof(SpeechModelInstallService), nameof(KcHostingStartCheckService),
-                    LocalAppStateService, McpJobStopService, McpToolCheckService, nameof(SignInDeliveryService)],
+                    LocalAppStateService, McpJobStopService, McpToolCheckService, nameof(SignInDeliveryService),
+                    RetentionLoadService, RetentionRefreshService],
                 ignoreOrder: true);
         services.Select(descriptor => descriptor.ServiceType.Namespace ?? string.Empty)
             .Concat(services.Select(descriptor => descriptor.ImplementationType?.Namespace ?? string.Empty))

@@ -22,9 +22,10 @@ public interface IAssistantHistoryRepository
     Task<IReadOnlyList<AssistantMessage>> ListAsync(int take, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the messages whose retention time is over; returns how many.
+    /// Deletes the messages whose retention time is over.
     /// </summary>
-    Task<int> DeleteExpiredAsync(CancellationToken cancellationToken);
+    /// <returns>How many; null when the retention time is not known and nothing was deleted</returns>
+    Task<int?> DeleteExpiredAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes every message; returns how many.

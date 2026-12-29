@@ -36,6 +36,8 @@ namespace CogiArt.Auditus.Tests.Architecture;
 /// <see cref="AddressFamilyOnly"/> file). In Auditus the sign-in-only side registers them.
 /// Since 2026-12-26 Auditus itself asks the paired app for its AI providers, through the library's client over those senders and only
 /// for the link root made (the owner's choice, a check before a pass); <c>AppLink.LinkedEnabled</c> stays off.
+/// Since pin 61666d26 the library also asks that app, over the same client, for the one section <c>conversation-retention</c>: at
+/// start, every check interval and before each deletion run, and only while such a connection exists.
 /// </summary>
 [TestFixture]
 public class CommonOutboundHttpGuardTests

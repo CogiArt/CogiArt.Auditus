@@ -394,6 +394,15 @@ public class AuditusDbContext(DbContextOptions<AuditusDbContext> options) : DbCo
             entity.Property(selection => selection.Id).ValueGeneratedNever();
         });
 
+        modelBuilder.Entity<KeptConversationRetention>(entity =>
+        {
+            entity.ToTable("kept_conversation_retention", table =>
+                table.HasCheckConstraint("ck_kept_conversation_retention_single_row", $"id = {SingleRowIds.KeptConversationRetention}"));
+            // The store writes by SQL, so the names it uses are fixed here.
+            entity.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(row => row.Content).HasColumnName("content");
+        });
+
         modelBuilder.Entity<BriefingMark>(entity =>
         {
             entity.ToTable("briefing_mark", table =>

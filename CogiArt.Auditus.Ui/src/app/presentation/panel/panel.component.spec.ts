@@ -272,6 +272,7 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
       TestBed.inject(AssistantTurnService).messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
       await settle(fixture);
       act({ type: 'panel', command: 'new' });
+      TestBed.inject(HttpTestingController).expectOne('/api/assistant/history/retention').flush({ days: 92 });
       expect(modalOpen).toHaveBeenCalledOnce();
       expect(clearHistory).not.toHaveBeenCalled();
 

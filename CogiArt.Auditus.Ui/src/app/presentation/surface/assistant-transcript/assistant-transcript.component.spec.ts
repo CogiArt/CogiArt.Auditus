@@ -27,6 +27,7 @@ import { englishTranslation, useEnglish } from '../../../testing/translation.tes
 import { AssistantTranscriptComponent } from './assistant-transcript.component';
 
 const HISTORY_URL = '/api/assistant/history';
+const RETENTION_URL = '/api/assistant/history/retention';
 const LINE_UTC = '2026-12-09T08:30:00Z';
 const ERROR_TEXTS: Readonly<Record<AssistantErrorCode, string>> = {
   NoModel: 'No AI model is set as the default. Choose one in the AI settings.',
@@ -344,6 +345,11 @@ describe('AssistantTranscriptComponent', () => {
       turns.messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
       await settle(fixture);
     };
+    const askToClear = async (days: number | null = 92): Promise<void> => {
+      clearButton().click();
+      http.expectOne({ method: 'GET', url: RETENTION_URL }).flush({ days });
+      await settle(fixture);
+    };
     const answerConfirm = async (): Promise<void> => {
       await settle(fixture);
       await Promise.resolve();
@@ -367,24 +373,41 @@ describe('AssistantTranscriptComponent', () => {
       await withThread();
       const { modalOpen, configure } = mockConfirm(new Promise(() => undefined));
 
-      clearButton().click();
-      await settle(fixture);
+      await askToClear(30);
 
       expect(modalOpen).toHaveBeenCalledTimes(1);
       expect(configure).toHaveBeenCalledWith({
         titleKey: 'assistant.clear.title',
-        message: 'The whole conversation with the assistant (messages kept for 5 days) is deleted. This cannot be undone. Your notes are not touched.',
+        message: 'The whole conversation with the assistant (each message is kept for 30 days) is deleted. This cannot be undone. Your notes are not touched.',
         confirmKey: 'assistant.clear.confirm',
       });
       http.expectNone({ method: 'DELETE', url: HISTORY_URL });
       expect(turns.messages().length).toBe(1);
     });
 
+    it.each([
+      ['is not known', { days: null }, 200],
+      ['cannot be asked', 'no answer', 500],
+    ])('names no number of days while the time %s', async (_case, body, status) => {
+      await withThread();
+      const { configure } = mockConfirm(new Promise(() => undefined));
+
+      clearButton().click();
+      clearButton().click();
+      http.expectOne({ method: 'GET', url: RETENTION_URL }).flush(body, { status, statusText: 'Answer' });
+      await settle(fixture);
+
+      expect(configure).toHaveBeenCalledTimes(1);
+      expect(configure.mock.calls[0][0].message).toBe(
+        'The whole conversation with the assistant is deleted. This cannot be undone. Your notes are not touched.',
+      );
+    });
+
     it('calls DELETE after the confirmation and empties the thread', async () => {
       await withThread();
       mockConfirm(Promise.resolve(true));
 
-      clearButton().click();
+      await askToClear();
       await answerConfirm();
       http.expectOne({ method: 'DELETE', url: HISTORY_URL }).flush(null, { status: 204, statusText: 'No Content' });
       await settle(fixture);
@@ -396,7 +419,7 @@ describe('AssistantTranscriptComponent', () => {
       await withThread();
       mockConfirm(Promise.reject(new Error('dismissed')));
 
-      clearButton().click();
+      await askToClear();
       await answerConfirm();
 
       http.expectNone({ method: 'DELETE', url: HISTORY_URL });

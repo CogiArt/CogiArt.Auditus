@@ -152,11 +152,13 @@ public class AuditusKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_history_nugget_names_the_five_days_the_delete_command_the_plain_text_and_the_answer_formatting()
+    public void The_history_nugget_names_the_shared_setting_without_a_number_the_delete_command_the_plain_text_and_the_answer_formatting()
     {
         var text = _knowledge.Read(AuditusKnowledgeTopic.AssistantHistory);
 
-        text.ShouldContain("5 days");
+        text.ShouldContain("set in the shared settings");
+        text.ShouldNotContain("5 days");
+        text.ShouldContain($"at most the newest {AssistantDefaults.MaxHistoryItemsRead} messages");
         text.ShouldContain("delete");
         text.ShouldContain("plain text");
         text.ShouldContain("simple formatting");

@@ -4,4 +4,4 @@ A note is kept for 90 days. After that the retention purge deletes it, together 
 
 While the purge is on, a note whose 90 days are over is no longer shown, also in the short time before the next pass deletes it. The assistant sees the same: it does not see expired notes. With the purge switched off, every note stays and the assistant sees it.
 
-The messages of the assistant's own conversation are deleted after 5 days, a different and shorter time. Marking a note done does not delete it.
+The messages of the assistant's own conversation have their own time, not the one of the notes: they are kept for as long as the owner set in the shared settings. Marking a note done does not delete it.

@@ -14,6 +14,7 @@ using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Common.Api.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
@@ -417,6 +418,20 @@ public class AssistantControllerTests
         stillThere.ShouldBe(2);
         deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         after.ShouldBe(0);
+    }
+
+    [TestCase(365, "{\"days\":365}")]
+    [TestCase(null, "{\"days\":null}")]
+    public async Task The_history_names_how_long_it_is_kept_or_that_this_is_not_known(int? days, string expected)
+    {
+        using var factory = new AuditusApiFactory(services =>
+        {
+            services.RemoveAll<IConversationRetention>();
+            services.AddSingleton<IConversationRetention>(new FixedConversationRetention(days));
+        });
+        using var client = await factory.CreateSignedInClientAsync();
+
+        (await client.GetStringAsync(HistoryPath + "/retention")).ShouldBe(expected);
     }
 
     [Test]

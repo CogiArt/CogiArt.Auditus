@@ -8,6 +8,7 @@ using CogiArt.Common.Api.Core.Notices;
 using CogiArt.Common.Api.Core.Usage;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Preferences;
+using CogiArt.Common.Api.Retention;
 using CogiArt.Common.Api.Speech;
 using CogiArt.Common.Api.Speech.Cloud;
 using CogiArt.Common.Api.Speech.Correction;
@@ -53,6 +54,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// see <see cref="DeploymentSetup"/>, the request guard and the security headers), the local mode otherwise. The routes get
 /// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>; the speech endpoints with <see cref="SpeechEndpointPolicies"/>); their JSON writes enums as strings, as
 /// Auditus' controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Auditus).
+/// How long conversations are kept follows the house over the shared sign-in (<see cref="KeptConversationRetentionStore"/>).
 /// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
 /// </summary>
 public static class CogiArtCommonSetup
@@ -103,6 +105,7 @@ public static class CogiArtCommonSetup
             options.Hosting.FrameOrigins = AuditusHostingProfile.FrameOriginsOf(configuration);
             AuditusAppLinkSetup.Apply(options.AppLink, configuration);
         });
+        services.AddCogiArtCommonKeptConversationRetention<KeptConversationRetentionStore>();
         services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
             (options, speech) => AuditusSpeechAddresses.Apply(speech.Value, options.Speech));
         return services;

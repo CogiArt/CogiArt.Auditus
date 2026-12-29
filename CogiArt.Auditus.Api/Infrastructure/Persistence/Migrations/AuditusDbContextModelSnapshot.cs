@@ -509,6 +509,26 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.KeptConversationRetention", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kept_conversation_retention");
+
+                    b.ToTable("kept_conversation_retention", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_kept_conversation_retention_single_row", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("CogiArt.Auditus.Api.Domain.Models.LinkedDeviceKeyRow", b =>
                 {
                     b.Property<int>("Id")
@@ -1767,7 +1787,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("requires_api_key");
 
-                                        b.Property<Guid>("Stamp")
+                    b.Property<Guid>("Stamp")
                         .HasColumnType("uuid")
                         .HasColumnName("stamp");
 
