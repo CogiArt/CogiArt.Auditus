@@ -25,8 +25,11 @@ public class SecurityNoticeTemplatesTests
         [OwnerNotificationLanguages.It] = "«{0}»",
     };
 
+    private static IEnumerable<OwnerSecurityNoticeKind> ToldKinds() =>
+        Enum.GetValues<OwnerSecurityNoticeKind>().Where(kind => kind != OwnerSecurityNoticeKind.ConversationRetentionShortened);
+
     private static IEnumerable<TestCaseData> EveryText() =>
-        from kind in Enum.GetValues<OwnerSecurityNoticeKind>()
+        from kind in ToldKinds()
         from language in OwnerNotificationLanguages.All
         select new TestCaseData(kind, language);
 
@@ -58,7 +61,7 @@ public class SecurityNoticeTemplatesTests
     [Test]
     public void The_languages_differ_and_an_unknown_one_falls_back_to_the_default()
     {
-        foreach (var kind in Enum.GetValues<OwnerSecurityNoticeKind>())
+        foreach (var kind in ToldKinds())
         {
             OwnerNotificationLanguages.All.Select(language => OwnerNotificationTemplates.RenderNotice(kind, Name, At, language).Value)
                 .ShouldBeUnique();

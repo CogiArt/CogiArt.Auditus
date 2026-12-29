@@ -850,11 +850,14 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Speech.** A transcription in German, English, French or Italian holds no Cyrillic or Greek letters any more (library rule).
 - **No migration, no new route.**
 
-### Pin 8362ed526c11b4e8c653355266e76a1a2b5644e9: the owner sets how long conversations are kept (2026-12-29)
+### Pin 37fe8599ce15d7890045aab7e73da87c867b9a51: the owner sets how long conversations are kept (2026-12-29)
 
 - **Conversations.** The library's fixed 5 days are gone. Auditus follows the house's setting over the shared sign-in
   (`IConversationRetention`, 92 days without a house) and keeps the last valid value in its own table `kept_conversation_retention`
-  (`KeptConversationRetentionStore`). It still counts per message of its one running thread. No new pairing or right.
+  (`KeptConversationRetentionStore`); while the house cannot be heard, the sweeper deletes by 365 days only. It still counts per message of its one running thread. No new pairing or right.
 - **Migration** `KeptConversationRetention`, one table.
-- **Also in this pin, not switched on in Auditus:** the details about the owner ("About me") and the readable names beside an MCP
-  tool answer.
+- **Also in this pin, not switched on in Auditus:** the details about the owner ("About me"), the readable names beside an MCP
+  tool answer, the sign-in log by post and the own proof for model changes (Auditus has its own sign-in and log and keeps the
+  library's models off), a number at a frame page, and the
+  notice kind `ConversationRetentionShortened`, which only the house raises: Auditus stores no notice of a kind it has no
+  text for.

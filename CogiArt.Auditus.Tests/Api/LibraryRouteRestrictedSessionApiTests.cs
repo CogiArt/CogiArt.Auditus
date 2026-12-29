@@ -65,6 +65,7 @@ public partial class LibraryRouteRestrictedSessionApiTests
         ["POST api/app-link/sign-in/once"] = (null, Anonymous),
         ["GET api/app-link/sections/ai-providers"] = (HttpStatusCode.Unauthorized, LinkToken),
         ["GET api/app-link/sections/apps"] = (HttpStatusCode.Unauthorized, LinkToken),
+        ["GET api/app-link/sections/conversation-retention"] = (HttpStatusCode.Unauthorized, LinkToken),
         ["GET api/app-link/sections/profile"] = (HttpStatusCode.Unauthorized, LinkToken),
         ["GET api/app-link/sections/speech"] = (HttpStatusCode.Unauthorized, LinkToken),
         ["GET api/app-link/sections/speech-glossary"] = (HttpStatusCode.Unauthorized, LinkToken),

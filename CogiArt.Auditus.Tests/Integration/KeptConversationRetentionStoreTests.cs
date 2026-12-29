@@ -67,7 +67,7 @@ public class KeptConversationRetentionStoreTests
     [Test]
     public async Task The_running_app_keeps_it_over_a_restart_and_the_library_reads_it()
     {
-        var content = Encoding.UTF8.GetBytes("""{"days":365,"chosen":true}""");
+        var content = Encoding.UTF8.GetBytes("""{"days":180}""");
         using (var factory = new AuditusApiFactory())
         {
             (await LoadedDaysAsync(factory)).ShouldBe(KcConversationRetention.DefaultDays);
@@ -84,7 +84,7 @@ public class KeptConversationRetentionStoreTests
         using var restarted = new AuditusApiFactory();
 
         (await ReadInScopeAsync(restarted)).ShouldBe(content);
-        (await LoadedDaysAsync(restarted)).ShouldBe(365);
+        (await LoadedDaysAsync(restarted)).ShouldBe(180);
     }
 
     [Test]

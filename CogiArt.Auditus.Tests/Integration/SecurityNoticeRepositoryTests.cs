@@ -26,7 +26,8 @@ public class SecurityNoticeRepositoryTests
     [Test]
     public async Task Every_kind_that_is_told_is_stored_with_its_alert()
     {
-        var kinds = Enum.GetValues<OwnerSecurityNoticeKind>().Where(kind => kind != OwnerSecurityNoticeKind.AppConnected).ToList();
+        var kinds = Enum.GetValues<OwnerSecurityNoticeKind>().Where(kind => kind is not (
+            OwnerSecurityNoticeKind.AppConnected or OwnerSecurityNoticeKind.ConversationRetentionShortened)).ToList();
         foreach (var kind in kinds)
         {
             await NoticeAsync(Guid.NewGuid(), kind, Now);

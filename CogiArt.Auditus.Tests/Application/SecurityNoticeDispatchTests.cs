@@ -84,6 +84,16 @@ public class SecurityNoticeDispatchTests
         SecurityAlertTriggers.IsAlert(SignInEventKind.AppConnected, SignInEventOutcome.Succeeded).ShouldBeTrue();
     }
 
+    [TestCase(OwnerSecurityNoticeKind.ConversationRetentionShortened)]
+    [TestCase((OwnerSecurityNoticeKind)999)]
+    public async Task A_kind_without_a_text_is_taken_and_not_stored(OwnerSecurityNoticeKind kind)
+    {
+        await NoticeAsync(Guid.NewGuid(), kind, Now);
+
+        _store.Rows.ShouldBeEmpty();
+        _store.Notices.ShouldBeEmpty();
+    }
+
     [Test]
     public async Task Old_notices_wait_for_a_recipient_and_then_go_one_by_one()
     {

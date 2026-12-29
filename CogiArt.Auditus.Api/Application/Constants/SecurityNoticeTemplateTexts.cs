@@ -13,6 +13,9 @@ namespace CogiArt.Auditus.Api.Application.Constants;
 /// </summary>
 public static class SecurityNoticeTemplateTexts
 {
+    /// <summary>The kinds Auditus can be told. The library has more: a kind only the house raises has no text here.</summary>
+    public static IEnumerable<OwnerSecurityNoticeKind> Kinds => ByLanguage[OwnerNotificationLanguages.Default].Keys;
+
     public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<OwnerSecurityNoticeKind, SecurityNoticeTemplate>> ByLanguage =
         new Dictionary<string, IReadOnlyDictionary<OwnerSecurityNoticeKind, SecurityNoticeTemplate>>
         {

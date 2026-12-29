@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Common.Api.Core.Notices;
@@ -37,7 +38,8 @@ public static class OwnerNotificationCheckConstraints
     public static string EventKind { get; } =
         $"kind IN ({string.Join(", ", Enum.GetValues<OwnerNotificationKind>().Select(kind => (short)kind))})";
 
-    public static string NoticeKind { get; } = EnumCheckSql.InRange<OwnerSecurityNoticeKind>("kind");
+    public static string NoticeKind { get; } =
+        $"kind IN ({string.Join(", ", SecurityNoticeTemplateTexts.Kinds.Select(kind => (short)kind).Order())})";
 
     public static string EventSubjectKey { get; } = $"subject_key ~ '^[a-z0-9:-]{{1,{FieldLimits.NotificationSubjectKeyLength}}}$'";
 }

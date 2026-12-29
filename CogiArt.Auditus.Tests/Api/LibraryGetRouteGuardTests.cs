@@ -39,6 +39,7 @@ public class LibraryGetRouteGuardTests
             "anonymous for the framework: the route asks for the session itself, 401 without one and 403 to a restricted one",
         ["GET api/app-link/sections/ai-providers"] = LinkToken,
         ["GET api/app-link/sections/apps"] = LinkToken,
+        ["GET api/app-link/sections/conversation-retention"] = LinkToken,
         ["GET api/app-link/sections/profile"] = LinkToken,
         ["GET api/app-link/sections/speech"] = LinkToken,
         ["GET api/app-link/sections/speech-glossary"] = LinkToken,
