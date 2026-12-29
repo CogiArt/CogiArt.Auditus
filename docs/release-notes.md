@@ -9,7 +9,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: wie lange Nachrichten an den Assistenten gespeichert bleiben (5, 30, 92, 180 oder 365 Tage, ohne Wahl 92), stellst du in
   der App ein, die die Anmeldung macht; Auditus übernimmt es. Ohne eine solche App sind es 92 Tage statt 5. Eine kürzere Zeit
-  gilt erst nach einem Tag. Vor dem Löschen des Gesprächs nennt Auditus die Frist.
+  gilt erst nach einem Tag. Was schon gelöscht ist, kommt nicht zurück. Vor dem Löschen des Gesprächs nennt Auditus die Frist.
 - Dodi: ja, die Wissenstexte zum Verlauf und zu den Fristen nennen die gemeinsame Einstellung.
 - Technical: library pin 3d556dc0, migration `KeptConversationRetention` (one table), route `GET /api/assistant/history/retention`.
   Going back to an older release deletes messages older than 5 days again (`docs/deployment.md`).
