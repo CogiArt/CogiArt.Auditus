@@ -11,6 +11,8 @@ import libraryBarTexts from '../../../../../common/CogiArt.Common/CogiArt.Common
 import { BROADCAST_PORT_FACTORY } from '../../infrastructure/broadcast/broadcast-port-factory.token';
 import { ShellWindowService } from '../../application/shell/shell-window.service';
 import { ShellSignalService } from '../../application/shell/shell-signal.service';
+import { AssistantTurnMirrorService } from '../../application/assistant/assistant-turn-mirror.service';
+import { assistantTurnServiceFactory } from '../../application/assistant/assistant-turn-service.factory';
 import { AssistantTurnService } from '../../application/assistant/assistant-turn.service';
 import { settle } from '../../testing/dom.testing';
 import { FakeBroadcast } from '../../testing/fake-broadcast.testing';
@@ -280,6 +282,45 @@ describe('PanelComponent in the chat window of a page of several apps', () => {
       act({ type: 'panel', command: 'close' });
       expect(close).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('PanelComponent in a mirror of the input bar', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('names the days in the delete confirmation and hands the deletion to the bar', async () => {
+    const bus = new FakeBroadcast();
+    TestBed.configureTestingModule({
+      imports: [PanelComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        englishTranslation(),
+        ...speechTesting(),
+        { provide: BROADCAST_PORT_FACTORY, useValue: bus.open },
+        { provide: ShellWindowService, useValue: { hosted: true, usesMirror: true } },
+        { provide: ShellSignalService, useValue: { closePanel: vi.fn() } },
+        { provide: KcShellAppearanceService, useValue: { listenOnly: vi.fn() } },
+        { provide: AssistantTurnService, useFactory: assistantTurnServiceFactory },
+      ],
+    });
+    useEnglish();
+    const configure = vi.fn();
+    const dialog = { componentInstance: { configure }, result: Promise.resolve(true), dismiss: vi.fn() } as unknown as NgbModalRef;
+    vi.spyOn(TestBed.inject(NgbModal), 'open').mockReturnValue(dialog);
+    const fixture = TestBed.createComponent(PanelComponent);
+    fixture.detectChanges();
+    const turns = TestBed.inject(AssistantTurnService);
+    expect(turns).toBeInstanceOf(AssistantTurnMirrorService);
+    turns.messages.set([{ key: '1', role: 'User', createdUtc: LINE_UTC, content: 'Hi' }]);
+    await settle(fixture);
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.kc-panel-new')!.click();
+    TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: `${HISTORY_URL}/retention` }).flush({ days: 30 });
+    await settle(fixture);
+
+    expect(configure.mock.calls[0][0].message).toContain('kept for 30 days');
+    expect(bus.posted).toContainEqual({ type: 'command', command: 'clear' });
   });
 });
 

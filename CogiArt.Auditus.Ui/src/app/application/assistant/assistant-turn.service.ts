@@ -32,7 +32,7 @@
  */
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { catchError, map, Observable, of, Subject, Subscription } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { OWNER_NOTIFICATION_ASSISTANT_QUESTION_KEY } from '../../domain/constants/owner-notification-assistant.constants';
 import { ASSISTANT_ACTION_QUESTION_KEY, ASSISTANT_ACTION_SPOKEN_PAUSE, AssistantActionErrorCodes } from '../../domain/constants/assistant-action.constants';
 import { ASSISTANT_MESSAGE_MAX_CHARS, SETUP_HELP_ASK_KEY } from '../../domain/constants/assistant.constants';
@@ -177,14 +177,6 @@ export class AssistantTurnService {
       },
       error: () => undefined,
     });
-  }
-
-  /** How many days a message of the thread is kept, asked now; null when the API does not know or does not answer. */
-  keptDays(): Observable<number | null> {
-    return this.history.retention().pipe(
-      map(({ days }) => days),
-      catchError(() => of(null)),
-    );
   }
 
   clearHistory(): void {

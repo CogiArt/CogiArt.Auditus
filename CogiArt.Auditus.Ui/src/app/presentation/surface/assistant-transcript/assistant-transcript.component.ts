@@ -24,6 +24,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, Injector, input, 
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbModal, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AssistantRetentionService } from '../../../application/assistant/assistant-retention.service';
 import { AssistantSpeechService } from '../../../application/assistant/assistant-speech.service';
 import { AssistantTurnService } from '../../../application/assistant/assistant-turn.service';
 import { StartGreetingService } from '../../../application/assistant/start-greeting.service';
@@ -68,6 +69,7 @@ export class AssistantTranscriptComponent {
   private readonly modal = inject(NgbModal);
   private readonly injector = inject(Injector);
   private readonly translate = inject(TranslateService);
+  private readonly retention = inject(AssistantRetentionService);
   private askingToClear = false;
 
   protected readonly icons = ASSISTANT_TRANSCRIPT_ICONS;
@@ -97,7 +99,7 @@ export class AssistantTranscriptComponent {
   protected confirmClear(): void {
     if (!this.canClear() || this.askingToClear) return;
     this.askingToClear = true;
-    this.turns.keptDays().subscribe((days) => {
+    this.retention.keptDays().subscribe((days) => {
       this.askingToClear = false;
       this.askToClear(days);
     });
