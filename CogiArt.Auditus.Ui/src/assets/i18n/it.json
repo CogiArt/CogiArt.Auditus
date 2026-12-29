@@ -2027,7 +2027,7 @@
   "privacy.outside-title": "5. Altre connessioni verso l'esterno",
   "privacy.responsible-text": "Responsabile del trattamento dei dati è chi gestisce questa istanza di Auditus. Auditus funziona sul computer o sul server del gestore; i dati non vanno all'editore del software. Le note legali indicano l'editore del software, non il gestore di questa istanza.",
   "privacy.responsible-title": "1. Responsabile",
-  "privacy.retention-assistant": "Conversazione con l'assistente: i messaggi vengono eliminati dopo 5 giorni; il titolare può eliminarla in qualsiasi momento prima.",
+  "privacy.retention-assistant": "Conversazione con l'assistente: ogni messaggio viene eliminato quando, da quando è stato scritto, è trascorsa la durata scelta nelle impostazioni comuni per la conservazione delle conversazioni. Il controllo avviene una volta al giorno. Se Auditus non è collegato alle impostazioni comuni, vale l'ultima durata ripresa, ma almeno quella predefinita. Se al momento non sono raggiungibili, Auditus per ora elimina solo ciò che è più vecchio della durata più lunga selezionabile. Il titolare può eliminare la conversazione in qualsiasi momento prima.",
   "privacy.retention-mcp": "Registro delle chiamate degli strumenti di IA esterni, senza contenuti: 30 giorni.",
   "privacy.retention-notes": "Note: 90 giorni, poi Auditus le elimina automaticamente; il gestore può disattivare questa eliminazione nella configurazione.",
   "privacy.retention-outside": "Ciò che si trova negli account collegati stessi e presso i fornitori di IA segue le condizioni di questi servizi.",
