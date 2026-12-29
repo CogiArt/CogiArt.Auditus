@@ -2027,7 +2027,7 @@
   "privacy.outside-title": "5. Weitere Verbindungen nach aussen",
   "privacy.responsible-text": "Verantwortlich für die Datenverarbeitung ist, wer diese Auditus-Instanz betreibt. Auditus läuft auf dem Computer oder Server des Betreibers, die Daten gehen nicht an den Herausgeber der Software. Das Impressum nennt den Herausgeber der Software, nicht den Betreiber dieser Instanz.",
   "privacy.responsible-title": "1. Verantwortlich",
-  "privacy.retention-assistant": "Gespräch mit dem Assistenten: Nachrichten werden nach 5 Tagen gelöscht; der Inhaber kann es jederzeit vorher löschen.",
+  "privacy.retention-assistant": "Gespräch mit dem Assistenten: Jede Nachricht wird gelöscht, wenn seit dem Schreiben die Dauer vergangen ist, die in den gemeinsamen Einstellungen für die Aufbewahrung von Gesprächen gewählt ist. Geprüft wird einmal am Tag. Ist Auditus nicht mit den gemeinsamen Einstellungen verbunden, gilt die zuletzt übernommene Dauer, mindestens aber die Vorgabe. Sind sie gerade nicht erreichbar, löscht Auditus vorerst nur, was älter ist als die längste wählbare Dauer. Der Inhaber kann das Gespräch jederzeit vorher löschen.",
   "privacy.retention-mcp": "Protokoll der Aufrufe externer KI-Werkzeuge, ohne Inhalte: 30 Tage.",
   "privacy.retention-notes": "Notizen: 90 Tage, danach löscht Auditus sie automatisch; der Betreiber kann diese Löschung in der Konfiguration abschalten.",
   "privacy.retention-outside": "Was in den verbundenen Konten selbst und bei den KI-Anbietern liegt, richtet sich nach den Bedingungen dieser Dienste.",

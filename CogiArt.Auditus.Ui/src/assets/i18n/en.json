@@ -2027,7 +2027,7 @@
   "privacy.outside-title": "5. Other connections to the outside",
   "privacy.responsible-text": "The data processing is the responsibility of whoever operates this Auditus instance. Auditus runs on the operator's own computer or server; the data does not go to the publisher of the software. The legal notice names the publisher of the software, not the operator of this instance.",
   "privacy.responsible-title": "1. Responsible party",
-  "privacy.retention-assistant": "Conversation with the assistant: messages are deleted after 5 days; the owner can delete it at any time before.",
+  "privacy.retention-assistant": "Conversation with the assistant: each message is deleted once the time has passed since it was written that is chosen in the shared settings for keeping conversations. This is checked once a day. If Auditus is not connected to the shared settings, the time taken over last applies, but at least the default. If they cannot be reached at the moment, Auditus for now deletes only what is older than the longest time that can be chosen. The owner can delete the conversation at any time before.",
   "privacy.retention-mcp": "Log of the calls of external AI tools, without content: 30 days.",
   "privacy.retention-notes": "Notes: 90 days, then Auditus deletes them automatically; the operator can switch this deletion off in the configuration.",
   "privacy.retention-outside": "What is stored in the connected accounts themselves and at the AI providers follows the terms of those services.",
