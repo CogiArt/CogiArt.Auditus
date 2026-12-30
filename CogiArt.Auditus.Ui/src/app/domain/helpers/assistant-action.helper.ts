@@ -5,7 +5,8 @@
  * a route answer and gives null for anything of the wrong shape (an unknown kind, a missing count); stateOfOutcome maps the outcome the
  * API names to the state of the card; actionTextKey and actionStateKey give the translation keys of what the card does and where it
  * stands; a daily token limit of 0 is described as "AI off"; mergedCard lays a later state of a card over the earlier one and keeps
- * what the later one does not carry (a cancel result has no notes or values).
+ * what the later one does not carry (a cancel result has no notes or values). voiceLabelKey
+ * names a voice of spoken replies.
  * @param data - The parsed JSON of the event or the answer
  * @param state - The state of a card read from an action_proposed event or a route answer
  */
@@ -34,6 +35,19 @@ const OUTCOME_STATES: Readonly<Record<string, AssistantActionCardState>> = {
   ChangedMeanwhile: 'changed-meanwhile',
   TargetGone: 'target-gone',
   Refused: 'refused',
+};
+
+const VOICE_KEYS: Readonly<Record<string, string>> = {
+  'supertonic:F1': 'settings.speech.voice-f1',
+  'supertonic:F2': 'settings.speech.voice-f2',
+  'supertonic:F3': 'settings.speech.voice-f3',
+  'supertonic:F4': 'settings.speech.voice-f4',
+  'supertonic:F5': 'settings.speech.voice-f5',
+  'supertonic:M1': 'settings.speech.voice-m1',
+  'supertonic:M2': 'settings.speech.voice-m2',
+  'supertonic:M3': 'settings.speech.voice-m3',
+  'supertonic:M4': 'settings.speech.voice-m4',
+  'supertonic:M5': 'settings.speech.voice-m5',
 };
 
 const RESTRICTED_STATE: AssistantActionCardState = 'refused-restricted';
@@ -110,6 +124,11 @@ export function mergedCard(old: AssistantActionCard, next: AssistantActionCard):
     value: next.value ?? old.value,
     before: next.before ?? old.before,
   };
+}
+
+/** The key of a voice's name as the voice select shows it, or null for a voice this build does not know. */
+export function voiceLabelKey(voice: string): string | null {
+  return Object.hasOwn(VOICE_KEYS, voice) ? VOICE_KEYS[voice] : null;
 }
 
 export function actionStateKey(card: Pick<AssistantActionCard, 'state'>): string {

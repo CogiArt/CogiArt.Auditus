@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Wortwahl zur gemeinsamen Anmeldung, lesbare Stimmennamen
+
+- Für dich: wo Auditus die gemeinsame Anmeldung meinte, steht jetzt «gemeinsame Anmeldung» (beim KI-Anbieter «gemeinsame
+  Einstellungen») statt «andere App», «verbundene App» oder «die App, über die du dich anmeldest», auch in
+  Sicherheitsmeldungen. Die Ja-Karte zum Ändern der Stimme nennt die Stimmen wie die Auswahl, nicht mehr mit ihrer Kennung.
+  Ein Apostroph im französischen und italienischen Datenschutzsatz der externen KI-Werkzeuge ist angeglichen.
+- Dodi: ja, die Wissenstexte zur gemeinsamen Anmeldung sind entsprechend angepasst.
+- Technical: wording and card display only; no migration, no route change.
+
 ### 2026-12-30: Die Stimme kommt aus den gemeinsamen Einstellungen
 
 - Für dich: ist Auditus mit der App der gemeinsamen Anmeldung verbunden, liest die dort gewählte Stimme vor (solange dort

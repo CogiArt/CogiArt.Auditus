@@ -12,7 +12,7 @@ import { AssistantActionKind } from '../models/assistant/assistant-action-kind.t
 import { AssistantActionLogItem } from '../models/assistant/assistant-action-log-item.interface';
 import { ChangeLogEntry } from '../models/assistant/change-log-entry.interface';
 import { ChangeLogValue } from '../models/assistant/change-log-value.type';
-import { actionStateKey, stateOfOutcome } from './assistant-action.helper';
+import { actionStateKey, stateOfOutcome, voiceLabelKey } from './assistant-action.helper';
 import { formatCount } from './number-format.helper';
 
 const KINDS_WITHOUT_VALUES: readonly AssistantActionKind[] = ['FetchNow', 'NotesDone', 'NotesKeptOpen'];
@@ -51,19 +51,6 @@ const ORIGIN_KEYS: Readonly<Record<string, string>> = {
   ConfirmIcon: 'settings.changes.origin.confirm-icon',
   ConfirmMessage: 'settings.changes.origin.confirm-message',
   Undo: 'settings.changes.origin.undo',
-};
-
-const VOICE_KEYS: Readonly<Record<string, string>> = {
-  'supertonic:F1': 'settings.speech.voice-f1',
-  'supertonic:F2': 'settings.speech.voice-f2',
-  'supertonic:F3': 'settings.speech.voice-f3',
-  'supertonic:F4': 'settings.speech.voice-f4',
-  'supertonic:F5': 'settings.speech.voice-f5',
-  'supertonic:M1': 'settings.speech.voice-m1',
-  'supertonic:M2': 'settings.speech.voice-m2',
-  'supertonic:M3': 'settings.speech.voice-m3',
-  'supertonic:M4': 'settings.speech.voice-m4',
-  'supertonic:M5': 'settings.speech.voice-m5',
 };
 
 const KNOWN_OUTCOMES: readonly string[] = [
@@ -117,7 +104,7 @@ function valueOf(kind: string, value: string, language: string): ChangeLogValue 
     case 'NotificationLanguage':
       return { text: languageName(value, language) };
     case 'ReplyVoice': {
-      const key = ownValue(VOICE_KEYS, value);
+      const key = voiceLabelKey(value);
       return key ? { key } : { text: value };
     }
     default:

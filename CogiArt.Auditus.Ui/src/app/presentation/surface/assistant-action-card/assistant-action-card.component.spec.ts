@@ -2,6 +2,7 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
+import { TranslateService } from '@ngx-translate/core';
 import { AssistantActionCard } from '../../../domain/models/assistant/assistant-action-card.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -45,6 +46,24 @@ describe('AssistantActionCardComponent', () => {
     expect(element.querySelector('.action-cancel')?.getAttribute('aria-label')).toBe('Discard');
     expect(textOf(element.querySelector('.action-confirm'))).toBe('');
     expect(element.querySelector('.action-undo')).toBeNull();
+  });
+
+  it.each([
+    ['de', 'Stimme auf Stimme F3 (weiblich) setzen (bisher Stimme M4 (männlich))'],
+    ['en', 'Set the voice to Voice F3 (female) (was Voice M4 (male))'],
+    ['fr', 'Choisir la voix Voix F3 (féminine) (avant Voix M4 (masculine))'],
+    ['it', 'Imposta la voce Voce F3 (femminile) (prima Voce M4 (maschile))'],
+  ])('names the current and the new voice as the voice select does (%s)', async (language, text) => {
+    TestBed.inject(TranslateService).use(language);
+    const element = await render({ ...pending, kind: 'ReplyVoice', value: 'supertonic:F3', before: 'supertonic:M4' });
+
+    expect(textOf(element.querySelector('.action-text'))).toBe(text);
+  });
+
+  it('keeps a voice it does not know as it is', async () => {
+    const element = await render({ ...pending, kind: 'ReplyVoice', value: 'other:X1', before: 'supertonic:M4' });
+
+    expect(textOf(element.querySelector('.action-text'))).toBe('Set the voice to other:X1 (was Voice M4 (male))');
   });
 
   it('emits confirm and cancel, and disables them while busy', async () => {
