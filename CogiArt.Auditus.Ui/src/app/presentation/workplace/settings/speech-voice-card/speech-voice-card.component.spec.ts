@@ -8,6 +8,7 @@ import { SharedAiService } from '../../../../application/ai-settings/shared-ai.s
 import { AuditusSpeechVoiceCardComponent } from './speech-voice-card.component';
 
 const STATUS_URL = '/api/llm/shared';
+const STORED = { engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] };
 const SENTENCE = 'You choose the voice in the shared settings.';
 const REFUSAL = 'The settings come from the connected app.';
 
@@ -27,7 +28,7 @@ describe('the voice card of Auditus', () => {
     host = fixture.nativeElement as HTMLElement;
     await settle();
     for (const request of http.match('/api/speech/settings')) {
-      request.flush({ engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] });
+      request.flush(STORED);
     }
     await settle();
   };
@@ -69,6 +70,43 @@ describe('the voice card of Auditus', () => {
     expect(shown('#kc-voice-generated')).toBe(true);
     expect(shown('#kc-voice-replies')).toBe(true);
     expect(host.querySelector('#app-voice-from-house')?.textContent?.trim()).toBe(SENTENCE);
+  });
+
+  const expectSentenceAtTheChoice = (): void => {
+    const note = host.querySelector('#app-voice-from-house') as HTMLElement;
+    expect(note.parentElement).toBe(host.querySelector('#kc-voice-select')?.parentElement);
+    expect(note.closest('section.card .card-body')).not.toBeNull();
+    expect(note.previousElementSibling?.id).toBe('kc-voice-generated');
+    expect(host.querySelectorAll('#app-voice-from-house').length).toBe(1);
+  };
+
+  it('puts the sentence inside the card, where the choice stands', async () => {
+    await open();
+    await answer(true);
+
+    expectSentenceAtTheChoice();
+  });
+
+  it('puts the sentence there also when the state is answered before the card has its settings', async () => {
+    fixture = TestBed.createComponent(AuditusSpeechVoiceCardComponent);
+    host = fixture.nativeElement as HTMLElement;
+    await settle();
+    await answer(true);
+    for (const request of http.match('/api/speech/settings')) request.flush(STORED);
+    await settle();
+
+    expectSentenceAtTheChoice();
+  });
+
+  it('keeps the sentence inside the card when the settings of the card cannot be read', async () => {
+    fixture = TestBed.createComponent(AuditusSpeechVoiceCardComponent);
+    host = fixture.nativeElement as HTMLElement;
+    await settle();
+    await answer(true);
+    for (const request of http.match('/api/speech/settings')) request.flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(host.querySelector('#app-voice-from-house')?.closest('section.card .card-body')).not.toBeNull();
   });
 
   it('reads the state again each time it opens, so a later change of the link shows', async () => {
