@@ -40,6 +40,7 @@ describe('the link to one note', () => {
   let router: Router;
   let http: HttpTestingController;
   let notesPageOpens = true;
+  let notesPageElsewhere = false;
   let notes: readonly NoteListItem[] = [];
   const methods: string[] = [];
   const listRequests: TestRequest[] = [];
@@ -78,6 +79,7 @@ describe('the link to one note', () => {
 
   beforeEach(async () => {
     notesPageOpens = true;
+    notesPageElsewhere = false;
     notes = [noteOf({ messageRefId: OTHER_ID }), noteOf({ messageRefId: ID, state: 'Done' })];
     methods.length = 0;
     listRequests.length = 0;
@@ -88,7 +90,7 @@ describe('the link to one note', () => {
         provideHttpClientTesting(),
         provideRouter([
           linkRoute(),
-          { path: 'notes', component: NotesComponent, canActivate: [() => notesPageOpens] },
+          { path: 'notes', component: NotesComponent, canActivate: [() => (notesPageElsewhere ? TestBed.inject(Router).parseUrl('/login') : notesPageOpens)] },
           { path: '**', component: BlankComponent },
         ]),
         { provide: APP_BASE_HREF, useValue: '/auditus' },
@@ -175,6 +177,36 @@ describe('the link to one note', () => {
     await open(`/notes/${ID}`);
 
     expect(TestBed.inject(NoteFocusRequestService).pending()).toBeNull();
+  });
+
+  it('keeps no request for later when a guard leads to another page, such as the sign-in', async () => {
+    notesPageElsewhere = true;
+
+    await open(`/notes/${ID}`);
+
+    expect(router.url).toBe('/login');
+    expect(TestBed.inject(NoteFocusRequestService).pending()).toBeNull();
+  });
+});
+
+describe('the link to one note among the real pages', () => {
+  const pages = routes.find((route) => route.path === '' && route.children !== undefined)?.children ?? [];
+
+  const matched = async (address: string): Promise<Route | null> => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', children: pages }, { path: '**', children: [] }])] });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(address);
+    let route = router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return route.routeConfig;
+  };
+
+  it('is matched by the link route', async () => {
+    expect((await matched(`/notes/${ID}`))?.matcher).toBe(noteLinkMatcher);
+  });
+
+  it.each([[`/notes/${ID};x=1`], [`/notes/${ID}/done`], ['/notes/1']])('leaves %s to the catch-all route', async (address) => {
+    expect((await matched(address))?.path).toBe('**');
   });
 });
 

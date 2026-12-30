@@ -3,7 +3,7 @@
 /**
  * The address of one note. It shows nothing itself: it goes to the notes page in the tab "All" without any filter or search, the
  * only selection that holds every note, and once there asks for the card of the note, as a jump from the briefing does. The
- * request is made only when that navigation happened, so none is left waiting for a later visit. It takes this address's place
+ * request is made only when the notes page is where that navigation ended, so none is left waiting for a later visit. It takes this address's place
  * in the history.
  */
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
@@ -26,7 +26,7 @@ export class NoteLinkComponent implements OnInit {
     void this.router
       .navigate(['/', AppPaths.NOTES], { queryParams: { [NOTE_FILTER_QUERY.state]: NOTE_STATE_ALL }, replaceUrl: true })
       .then((navigated) => {
-        if (navigated) this.focusRequest.request(id, NOTE_LINK_NOT_FOUND_KEY);
+        if (navigated && this.router.url.startsWith(`/${AppPaths.NOTES}?`)) this.focusRequest.request(id, NOTE_LINK_NOT_FOUND_KEY);
       });
   }
 }
