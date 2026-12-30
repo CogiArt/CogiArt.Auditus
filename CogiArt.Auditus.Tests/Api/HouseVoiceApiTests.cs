@@ -124,6 +124,42 @@ public class HouseVoiceApiTests
     }
 
     [Test]
+    public async Task Another_voice_saved_while_the_shared_voice_applies_is_refused_and_nothing_is_stored()
+    {
+        await PairAsync();
+        await RefreshAsync();
+
+        var response = await _client.PutAsJsonAsync("/api/speech/settings", new { engine = "LocalStt", replyVoice = "supertonic:M1" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).ShouldContain(SpeechErrorTexts.ManagedElsewhereTitle);
+        (await StoredVoiceAsync()).ShouldBe(OwnVoice);
+    }
+
+    [Test]
+    public async Task The_unchanged_voice_and_the_reply_switch_are_saved_while_the_shared_voice_applies()
+    {
+        await PairAsync();
+        await RefreshAsync();
+
+        var unchanged = await _client.PutAsJsonAsync("/api/speech/settings", new { engine = "LocalStt", replyVoice = OwnVoice });
+        var replies = await _client.PutAsJsonAsync("/api/speech/voice/spoken-replies", new { spokenReplies = false });
+
+        unchanged.IsSuccessStatusCode.ShouldBeTrue();
+        replies.IsSuccessStatusCode.ShouldBeTrue();
+        (await StoredVoiceAsync()).ShouldBe(OwnVoice);
+    }
+
+    [Test]
+    public async Task Without_a_link_another_voice_is_saved()
+    {
+        var response = await _client.PutAsJsonAsync("/api/speech/settings", new { engine = "LocalStt", replyVoice = "supertonic:M1" });
+
+        response.IsSuccessStatusCode.ShouldBeTrue();
+        (await StoredVoiceAsync()).ShouldBe("supertonic:M1");
+    }
+
+    [Test]
     public async Task A_house_that_cannot_be_reached_leaves_the_last_value()
     {
         await PairAsync();

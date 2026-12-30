@@ -875,3 +875,11 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Also in this pin, not switched on in Auditus:** the conversation mode (no host of it is provided), the small window for the
   notices, and the proof for a shorter time for keeping conversations (the house's part).
 - **No migration, no new route.**
+
+### The voice of the shared settings (2026-12-30)
+
+- While linked, Auditus reads with the voice chosen in the app that holds the shared settings (see "Voice from the shared
+  settings" in `docs/api.md`). The library has no such follower for an app that keeps its own speech settings, so Auditus lays
+  the voice over the library's repository.
+- **Apps linked to Auditus itself** with the right on the speech section receive that voice too: the `speech` section Auditus offers as source reads the same
+  repository, so it names the voice that applies, not the stored one.

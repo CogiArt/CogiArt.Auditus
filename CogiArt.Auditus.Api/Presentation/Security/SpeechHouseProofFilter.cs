@@ -1,11 +1,8 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
-using System.Text.Json;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Common.Api.Speech.Cloud;
 using CogiArt.Common.Api.Speech.Settings;
-using Microsoft.AspNetCore.Http.Json;
-using Microsoft.Extensions.Options;
 
 namespace CogiArt.Auditus.Api.Presentation.Security;
 
@@ -40,7 +37,7 @@ public static class SpeechHouseProofFilter
     private static async Task<bool> SendsAnewAsync(HttpContext http, bool namedHostCounts)
     {
         // The whole body is read before the other app is asked, so its answer does not grow old while a slow request still arrives.
-        if (await ReadAsync(http) is not { } input)
+        if (await SpeechSettingsBody.ReadAsync(http) is not { } input)
         {
             return true;
         }
@@ -60,33 +57,5 @@ public static class SpeechHouseProofFilter
         var model = input.RecognitionModel ?? current.RecognitionModel;
         return (CloudSpeechModels.Find(model) is not null && !(on && string.Equals(current.RecognitionModel, model, StringComparison.Ordinal)))
             || ((input.AiCorrection ?? current.AiCorrection) && !(on && current.AiCorrection));
-    }
-
-    private static async Task<SpeechSettingsInput?> ReadAsync(HttpContext http)
-    {
-        var request = http.Request;
-        if (!request.HasJsonContentType())
-        {
-            return null;
-        }
-
-        request.EnableBuffering();
-        var buffer = new byte[SpeechFieldLimits.MaxSettingsBodyBytes + 1];
-        var length = await request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, http.RequestAborted);
-        request.Body.Position = 0;
-        if (length > SpeechFieldLimits.MaxSettingsBodyBytes)
-        {
-            return null;
-        }
-
-        var json = http.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
-        try
-        {
-            return JsonSerializer.Deserialize<SpeechSettingsInput>(buffer.AsSpan(0, length), json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
     }
 }

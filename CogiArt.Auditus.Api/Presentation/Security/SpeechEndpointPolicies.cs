@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Api.Presentation.Security;
 /// (<see cref="KcEndpointKindPolicies"/>) and, for a PUT of <see cref="RecoveryRefusedSettings"/>, an unrestricted session on top, or
 /// <see cref="SwitchingOffOnlyFilter"/> where a restricted session may switch the setting off. The library lets a recovery session use
 /// these routes; the app's own policy and filter on the endpoint are checked independently of that. The PUT of the speech settings takes
-/// the proof step (<see cref="SpeechHouseProofFilter"/>) and is taken from Auditus' own page only. Starting the installation of speech models needs an unrestricted session too:
+/// the proof step (<see cref="SpeechHouseProofFilter"/>) and is taken from Auditus' own page only, and it changes no voice while the shared one applies (<see cref="SharedVoiceFilter"/>). Starting the installation of speech models needs an unrestricted session too:
 /// the library closes it to a restricted one by a check that reads its own sessions, it starts a large download, and choosing the model
 /// is refused to such a session already.
 /// </summary>
@@ -53,6 +53,7 @@ public static class SpeechEndpointPolicies
                 // The choice of the voice and engine is made on Auditus' own page; the switch for reading aloud has its own route.
                 route.Metadata.Add(new KcWriteAttribute(KcWriteKind.OwnPage));
                 route.Metadata.Add(new ConditionalFreshSignInStepMetadata());
+                route.FilterFactories.Add((_, next) => context => SharedVoiceFilter.InvokeAsync(context, next));
                 route.FilterFactories.Add((_, next) => context => SpeechHouseProofFilter.SettingsAsync(context, next));
             }
 

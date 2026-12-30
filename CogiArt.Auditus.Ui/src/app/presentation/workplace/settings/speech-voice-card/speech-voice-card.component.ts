@@ -3,7 +3,8 @@
 /**
  * The library's voice card with Auditus' answer to where the voice is chosen: while the voice of the shared settings applies here,
  * the choice of the voice is not shown and one sentence in the card says where it is chosen; otherwise the card is the library's.
- * What applies comes with the stored state of the shared AI status; without an answer the choice is shown.
+ * What applies comes with the stored state of the shared AI status, read again each time the card opens; without an answer the choice
+ * is shown, and the API refuses another voice while the shared one applies.
  * @param fromHouse - The voice of the shared settings applies here
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
@@ -24,6 +25,6 @@ export class AuditusSpeechVoiceCardComponent implements OnInit {
   protected readonly fromHouse = computed(() => this.shared.status()?.voiceAtHouse === true);
 
   ngOnInit(): void {
-    this.shared.ensureLoaded();
+    this.shared.load();
   }
 }

@@ -12,7 +12,8 @@ One dated section per deploy, with a short German summary for the owner (plan
   Fragst du Dodi nach einer anderen Stimme, nennt Dodi dir die gemeinsamen Einstellungen; eine offene Ja-Karte und
   «Rückgängig» zur Stimme ändern nichts. Deine in Auditus gewählte Stimme bleibt gespeichert und gilt wieder ohne Verbindung.
   Ist die andere App nicht erreichbar, gilt die zuletzt erhaltene Stimme; nach einem Neustart bis zur ersten Antwort deine.
-  Eine Änderung dort wirkt nach bis zu 5 Minuten. Ohne Verbindung ändert sich nichts.
+  Eine Änderung dort wirkt nach bis zu 5 Minuten. Zeigt die Karte die Auswahl trotzdem (der Stand konnte nicht gelesen
+  werden), wird eine andere Stimme nicht gespeichert, und die Karte sagt es. Ohne Verbindung ändert sich nichts.
 - Dodi: ja, der Wissenstext zur gemeinsamen Anmeldung und die Beschreibung der Stimmen-Aktion nennen es.
 - Technical: no migration, no new route. `GET /api/llm/shared` carries `voiceAtHouse`; the action answers carry `voiceAtHouse`
   and the undo route can answer `VoiceChosenInSharedSettings`.

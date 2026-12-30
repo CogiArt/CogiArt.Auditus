@@ -754,7 +754,7 @@ describe('SettingsComponent inside a page of several apps', () => {
     expect(
       host.querySelector('#settings-headline, app-providers-card, app-models-card, app-connected-apps, app-sync-log-card, kc-speech-settings-card, kc-speech-glossary-card'),
     ).toBeNull();
-    expect(requests.map((request) => request.request.url).filter((url) => url.startsWith('/api/llm'))).toEqual(['/api/llm/shared']);
+    expect(requests.filter((request) => !request.cancelled).map((request) => request.request.url).filter((url) => url.startsWith('/api/llm'))).toEqual(['/api/llm/shared']);
     expect(requests.map((request) => request.request.url)).toContain('/api/settings');
   });
 

@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { SharedAiService } from '../../../../application/ai-settings/shared-ai.service';
 import { AuditusSpeechVoiceCardComponent } from './speech-voice-card.component';
 
 const STATUS_URL = '/api/llm/shared';
@@ -32,12 +33,13 @@ describe('the voice card of Auditus', () => {
 
   const answer = async (voiceAtHouse: boolean): Promise<void> => {
     http.expectOne(STATUS_URL).flush({ paired: true, locked: false, connectedApps: false, choice: null, voiceAtHouse });
-    await settle();
+    if (fixture) await settle();
   };
 
   const shown = (selector: string): boolean => getComputedStyle(host.querySelector(selector) as Element).display !== 'none';
 
   beforeEach(() => {
+    fixture = undefined as unknown as ComponentFixture<AuditusSpeechVoiceCardComponent>;
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -66,6 +68,20 @@ describe('the voice card of Auditus', () => {
     expect(shown('#kc-voice-generated')).toBe(true);
     expect(shown('#kc-voice-replies')).toBe(true);
     expect(host.querySelector('#app-voice-from-house')?.textContent?.trim()).toBe(SENTENCE);
+  });
+
+  it('reads the state again each time it opens, so a later change of the link shows', async () => {
+    TestBed.inject(SharedAiService).load();
+    await answer(false);
+
+    await open();
+    await answer(true);
+    expect(shown('#kc-voice-select')).toBe(false);
+
+    fixture.destroy();
+    await open();
+    await answer(false);
+    expect(shown('#kc-voice-select')).toBe(true);
   });
 
   it('shows the choice when the state cannot be read', async () => {
