@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Die gemeinsame Bibliothek ist nochmals neuer
+
+- Für dich: nichts Sichtbares.
+- Dodi: nein, die Bedienung bleibt gleich.
+- Technical: library pin f5c97f9b, no migration.
+
 ### 2026-12-30: Wortwahl zur gemeinsamen Anmeldung, lesbare Stimmennamen
 
 - Für dich: wo Auditus die gemeinsame Anmeldung meinte, steht jetzt «gemeinsame Anmeldung» (beim KI-Anbieter «gemeinsame

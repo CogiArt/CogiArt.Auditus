@@ -883,3 +883,10 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   the voice over the library's repository.
 - **Apps linked to Auditus itself** with the right on the speech section receive that voice too: the `speech` section Auditus offers as source reads the same
   repository, so it names the voice that applies, not the stored one.
+
+### Pin f5c97f9b54d80b993cc3d3000db655e06b53c371: one more question before a call is sent (2026-12-30)
+
+- **MCP client of the library:** right before a tool call it reads connection and tool from the store once more, a new failure
+  value `Withheld` exists, and a log row of a call names its connection by id only while it is stored. Auditus does not switch the
+  MCP client on, so there is nothing to adapt.
+- **No migration, no new route, no new text.**
