@@ -9,6 +9,7 @@ import { AuditusSpeechVoiceCardComponent } from './speech-voice-card.component';
 
 const STATUS_URL = '/api/llm/shared';
 const SENTENCE = 'You choose the voice in the shared settings.';
+const REFUSAL = 'The settings come from the connected app.';
 
 describe('the voice card of Auditus', () => {
   let fixture: ComponentFixture<AuditusSpeechVoiceCardComponent>;
@@ -45,7 +46,7 @@ describe('the voice card of Auditus', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('en', { 'settings.speech.voice-from-house': SENTENCE });
+    translate.setTranslation('en', { 'settings.speech.voice-from-house': SENTENCE, 'speech.save-error.managed': REFUSAL });
     translate.use('en');
     http = TestBed.inject(HttpTestingController);
   });
@@ -82,6 +83,23 @@ describe('the voice card of Auditus', () => {
     await open();
     await answer(false);
     expect(shown('#kc-voice-select')).toBe(true);
+  });
+
+  it('says that the voice is not chosen here and puts the choice back when a shown choice is refused', async () => {
+    await open();
+    http.expectOne(STATUS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    const select = host.querySelector('#kc-voice-select') as HTMLSelectElement;
+
+    select.value = 'supertonic:M1';
+    select.dispatchEvent(new Event('change'));
+    http
+      .expectOne((request) => request.method === 'PUT' && request.url === '/api/speech/settings')
+      .flush({ title: 'speechManagedElsewhere', status: 409 }, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    expect(host.querySelector('#kc-voice-error')?.textContent?.trim()).toBe(REFUSAL);
+    expect(select.value).toBe('supertonic:F1');
   });
 
   it('shows the choice when the state cannot be read', async () => {
