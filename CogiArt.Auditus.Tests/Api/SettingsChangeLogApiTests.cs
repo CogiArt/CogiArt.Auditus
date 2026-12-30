@@ -123,6 +123,38 @@ public class SettingsChangeLogApiTests
     }
 
     [Test]
+    public async Task A_save_and_a_yes_to_a_card_at_once_let_the_yes_see_the_saved_value()
+    {
+        await Save(PollingPath, ReadingOn);
+        var card = Open(AssistantActionKind.AutomaticReading, "true", "false");
+
+        var written = await AtOnceAsync(LockPollingAsync, () => _client.PutAsync(PollingPath, Json(ReadingOff)),
+            () => _client.PostAsync($"{ActionsPath}/{card.Id}/confirm", null));
+
+        ShouldTellTheStory(written, "true", "false", "false");
+        written.OrderBy(entry => entry.CreatedUtc).Select(entry => $"{entry.Origin} {entry.Outcome}")
+            .ShouldBe(["SettingsPage Executed", "ConfirmIcon NothingToChange"]);
+    }
+
+    [Test]
+    public async Task A_save_and_an_undo_at_once_leave_the_saved_value_and_undo_nothing()
+    {
+        await Save(PollingPath, ReadingOn);
+        var card = Open(AssistantActionKind.AutomaticReading, "true", "false");
+        var confirmed = await _client.PostAsync($"{ActionsPath}/{card.Id}/confirm", null);
+        var logId = JsonDocument.Parse(await confirmed.Content.ReadAsStringAsync()).RootElement.GetProperty("logId").GetGuid();
+
+        var (saved, undone, written) = await BothAtOnceAsync(LockPollingAsync, () => _client.PutAsync(PollingPath, Json(ReadingOn)),
+            () => _client.PostAsync($"{ActionsPath}/log/{logId}/undo", null));
+
+        saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        undone.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await undone.Content.ReadAsStringAsync()).ShouldContain("ChangedMeanwhile");
+        written.Select(entry => $"{entry.Origin} {entry.BeforeValue} {entry.AfterValue}").ShouldBe(["SettingsPage false true"]);
+        (await StoredAsync(PollingPath)).ShouldContain("\"autoPollingEnabled\":true");
+    }
+
+    [Test]
     public async Task Two_values_changed_in_one_save_give_two_entries()
     {
         await Save(PollingPath, ReadingOn);
@@ -155,11 +187,22 @@ public class SettingsChangeLogApiTests
         (await StoredAsync(path)).ShouldBe(stored);
     }
 
+    private static async Task<List<AssistantActionLogEntry>> AtOnceAsync(
+        Func<CogiArt.Auditus.Api.Infrastructure.Persistence.AuditusDbContext, Task> hold,
+        Func<Task<HttpResponseMessage>> first,
+        Func<Task<HttpResponseMessage>> second)
+    {
+        var (one, two, written) = await BothAtOnceAsync(hold, first, second);
+        one.IsSuccessStatusCode.ShouldBeTrue();
+        two.IsSuccessStatusCode.ShouldBeTrue();
+        return written;
+    }
+
     /// <summary>
     /// Holds the row both requests write, starts the first and then the second once the one before waits, and lets go: both are inside
     /// their write at the same time, so a value read without waiting for the other one would be the old one.
     /// </summary>
-    private static async Task<List<AssistantActionLogEntry>> AtOnceAsync(
+    private static async Task<(HttpResponseMessage First, HttpResponseMessage Second, List<AssistantActionLogEntry> Written)> BothAtOnceAsync(
         Func<CogiArt.Auditus.Api.Infrastructure.Persistence.AuditusDbContext, Task> hold,
         Func<Task<HttpResponseMessage>> first,
         Func<Task<HttpResponseMessage>> second)
@@ -178,9 +221,7 @@ public class SettingsChangeLogApiTests
             await transaction.CommitAsync();
         }
 
-        (await one).IsSuccessStatusCode.ShouldBeTrue();
-        (await two).IsSuccessStatusCode.ShouldBeTrue();
-        return await EntriesSinceAsync(earlier);
+        return (await one, await two, await EntriesSinceAsync(earlier));
     }
 
     private static void ShouldTellTheStory(List<AssistantActionLogEntry> written, string start, string changed, string stored) =>

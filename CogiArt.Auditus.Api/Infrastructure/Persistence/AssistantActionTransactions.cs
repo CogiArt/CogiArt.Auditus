@@ -8,7 +8,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Persistence;
 /// <summary>
 /// Opens an action transaction on the database context of the scope, which the narrow commands and the audit repository share, so the
 /// change of an action and its audit entry commit together. Disposing without a commit rolls back.
-/// Each one holds a common database lock until it ends, so a value read inside it is still the value when its entry is written.
+/// Each one holds a common database lock until it ends, so between writers that take this lock a value read inside it is still the value when its entry is written.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class AssistantActionTransactions(AuditusDbContext context) : IAssistantActionTransactions
