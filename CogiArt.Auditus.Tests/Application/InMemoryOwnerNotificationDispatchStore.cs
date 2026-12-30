@@ -189,7 +189,8 @@ internal sealed class InMemoryOwnerNotificationDispatchStore
         return Task.CompletedTask;
     }
 
-    public Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken)
+    public Task AddNoticeAsync(
+        OwnerSecurityNotice notice, OwnerNotificationEvent alert, SignInEvent? logRow, CancellationToken cancellationToken)
     {
         if (Notices.All(stored => stored.Id != notice.Id))
         {

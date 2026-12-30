@@ -19,6 +19,12 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 /// the sign-in to another app and ended that without a change, <c>SignInHandedOver</c> that the other app handles it from then on,
 /// <c>SignInHandedOverAtStart</c> the same step done by the start because of the marker file, and <c>SignInTakenBack</c> that root took the
 /// sign-in back and removed the owner.
+/// The kinds from <c>ConnectedToHouse</c> to <c>HouseCredentialsNotNamed</c> are the library's notices about the connection with the app
+/// that handles the sign-in, logged when the notice is stored (<see cref="Services.SignInNoticeRows"/>): root connected this app with it
+/// (<c>ConnectedToHouse</c>), it moved an AI service to another address (<c>HouseAiAddressChanged</c>), the owner's credentials there
+/// changed or the owner signed out everywhere there (<c>HouseCredentialsChanged</c>), it has not answered for about an hour
+/// (<c>HouseUnreachable</c>) or answers again (<c>HouseReachableAgain</c>), the connection was ended there (<c>HouseLinkEnded</c>), or it
+/// no longer says whether the credentials changed (<c>HouseCredentialsNotNamed</c>).
 /// </summary>
 public enum SignInEventKind : short
 {
@@ -56,4 +62,11 @@ public enum SignInEventKind : short
     SignInHandedOver = 31,
     SignInHandedOverAtStart = 32,
     SignInTakenBack = 33,
+    ConnectedToHouse = 34,
+    HouseAiAddressChanged = 35,
+    HouseCredentialsChanged = 36,
+    HouseUnreachable = 37,
+    HouseReachableAgain = 38,
+    HouseLinkEnded = 39,
+    HouseCredentialsNotNamed = 40,
 }

@@ -1,12 +1,16 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Reflection;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.AppLink.Source;
 using CogiArt.Common.Api.Core;
+using CogiArt.Common.Api.Core.Notices;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,6 +76,36 @@ public class AuditusHousePairingApiTests
         house.Accepted.ShouldBe(true);
     }
 
+    // The command line pairing hands its notice over like the running service: stored with its row, apart from the state of the database.
+    [Test]
+    public async Task The_pairing_command_stores_its_notice_and_the_row_of_it()
+    {
+        const string returnOrigin = "http://localhost:5090";
+        var house = new ExchangeAtHouseHandler { AnswersWithGrant = true };
+        using var factory = new AuditusApiFactory(
+            services =>
+            {
+                services.PostConfigure<CogiArtCommonOptions>(options => options.AppLink.ReturnOrigin = returnOrigin);
+                services.AddHttpClient(AppLinkHttpClientNames.SourceOfThisServer).ConfigurePrimaryHttpMessageHandler(() => house);
+            },
+            settings: new Dictionary<string, string?> { [WebHostDefaults.ServerUrlsKey] = "http://127.0.0.1:5080" });
+        house.Services = factory.Services;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var (_, created) = await scope.ServiceProvider.GetRequiredService<AppLinkSourceService>()
+            .OfferPairingAsync("auditus", returnOrigin, CancellationToken.None);
+        await using var context = TestDatabase.CreateContext();
+        var before = await context.SignInEvents.MaxAsync(row => row.OccurredUtc);
+        using var error = new StringWriter();
+
+        var exitCode = await LinkWithPipedCodeAsync(factory.Services, created!.Code, error);
+
+        exitCode.ShouldBe(KcPairingCommandLine.SucceededExitCode, error.ToString());
+        (await context.OwnerSecurityNotices.AsNoTracking().SingleAsync()).Kind.ShouldBe(OwnerSecurityNoticeKind.ConnectedToHouse);
+        var row = await context.SignInEvents.AsNoTracking().SingleAsync(entry => entry.Kind == SignInEventKind.ConnectedToHouse);
+        row.OccurredUtc.ShouldBeGreaterThan(before);
+        (await context.ReadStateUtcAsync(row.OccurredUtc.AddMinutes(1), CancellationToken.None)).ShouldBe(before);
+    }
+
     // With this the library's pairing neither writes the mark of the own door nor ends a session.
     [Test]
     public void A_pairing_leaves_the_own_sign_in_alone() =>
@@ -102,6 +136,15 @@ public class AuditusHousePairingApiTests
 
         (await AttestedAsync()).ShouldBeFalse();
         (await RunAsync(KcPairingCommandLine.LinkSwitch)).ExitCode.ShouldNotBe(AuditusPairingCommandLine.RefusedExitCode);
+    }
+
+    // The command takes the code only from a piped input, which a test run does not have: the library's overload that is told so.
+    private static Task<int> LinkWithPipedCodeAsync(IServiceProvider services, string code, TextWriter error)
+    {
+        var run = typeof(KcPairingCommandLine).GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+            .Single(method => method.Name == nameof(KcPairingCommandLine.RunAsync));
+        return (Task<int>)run.Invoke(
+            null, [services, new[] { KcPairingCommandLine.LinkSwitch }, new StringReader(AppLinkPairingCodeLine.Write(code)), TextWriter.Null, error, true, false])!;
     }
 
     private CogiArtCommonOptions Options => _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value;

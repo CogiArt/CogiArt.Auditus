@@ -113,6 +113,16 @@ describe('ProfileSignInsComponent', () => {
     expect(names).toEqual(['Passkey added · reminder', 'Announced changes cancelled · failed']);
   });
 
+  it('names the row of a notice and shows it as a plain step', async () => {
+    const notice: SignInEvent = { ...SIGN_OUT, kind: 'HouseCredentialsChanged', platform: 'Unknown', browser: 'Other' };
+
+    await create(pageOf([notice]));
+
+    expect(textOf(rows()[0].querySelector('.sign-in-name'))).toBe(
+      'Notice: Credentials changed in the other app, or signed out everywhere there',
+    );
+  });
+
   it('sets failed steps and locks apart and leaves the others plain', async () => {
     await create(pageOf([SIGN_IN, FAILED, LOCK, SIGN_OUT]));
 

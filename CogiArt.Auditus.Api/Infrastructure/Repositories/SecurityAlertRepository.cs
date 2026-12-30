@@ -14,7 +14,8 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// is never claimed twice; the release touches only rows that are claimed (the dispatcher passes <see cref="CancellationToken.None"/>
 /// to it after a delivery, so a release is never cut off). The rows of one message share one claim time and two messages never do (the
 /// dispatcher sees to it), so the count of distinct claim times is the count of messages.
-/// The primary key of a notice is the library's id, so also two hand-overs at the same moment store it once.
+/// The primary key of a notice is the library's id, so also two hand-overs at the same moment store it once. A notice, its alert and its
+/// row of the sign-in log are written in one save: all or nothing.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurityAlertRepository
@@ -64,7 +65,8 @@ public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurit
                 cancellationToken);
     }
 
-    public async Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken)
+    public async Task AddNoticeAsync(
+        OwnerSecurityNotice notice, OwnerNotificationEvent alert, SignInEvent? logRow, CancellationToken cancellationToken)
     {
         if (await context.OwnerSecurityNotices.AnyAsync(row => row.Id == notice.Id, cancellationToken))
         {
@@ -73,6 +75,11 @@ public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurit
 
         context.OwnerSecurityNotices.Add(notice);
         context.OwnerNotificationEvents.Add(alert);
+        if (logRow is not null)
+        {
+            context.SignInEvents.Add(logRow);
+        }
+
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -84,6 +91,10 @@ public sealed class SecurityAlertRepository(AuditusDbContext context) : ISecurit
         {
             context.Entry(notice).State = EntityState.Detached;
             context.Entry(alert).State = EntityState.Detached;
+            if (logRow is not null)
+            {
+                context.Entry(logRow).State = EntityState.Detached;
+            }
         }
     }
 

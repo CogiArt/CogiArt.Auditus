@@ -35,6 +35,13 @@ export const SIGN_IN_EVENT_KIND_KEYS: Readonly<Record<string, string>> = {
   SignInHandedOverAtStart: 'profile.sign-ins.kind.sign-in-handed-over-at-start',
   SignInTakenBack: 'profile.sign-ins.kind.sign-in-taken-back',
   PendingChangesCancelled: 'profile.sign-ins.kind.pending-changes-cancelled',
+  ConnectedToHouse: 'profile.sign-ins.kind.connected-to-house',
+  HouseAiAddressChanged: 'profile.sign-ins.kind.house-ai-address-changed',
+  HouseCredentialsChanged: 'profile.sign-ins.kind.house-credentials-changed',
+  HouseUnreachable: 'profile.sign-ins.kind.house-unreachable',
+  HouseReachableAgain: 'profile.sign-ins.kind.house-reachable-again',
+  HouseLinkEnded: 'profile.sign-ins.kind.house-link-ended',
+  HouseCredentialsNotNamed: 'profile.sign-ins.kind.house-credentials-not-named',
 };
 
 export const SIGN_IN_EVENT_METHOD_KEYS: Readonly<Record<string, string>> = {

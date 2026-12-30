@@ -8,7 +8,8 @@ using CogiArt.Auditus.Api.Domain.Models;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// The one place that builds the rows of the sign-in log (login design §9) and, except for the reminders (written by the pending
+/// Builds the rows of the steps of the sign-in log (login design §9; the rows of the library's notices are built by
+/// <see cref="Domain.Services.SignInNoticeRows"/>) and, except for the reminders (written by the pending
 /// changes together with their mark, <see cref="RecoveryReminderWriter"/>), writes them: a row holds the moment, the kind and outcome from closed lists, the
 /// sign-in method when one applies, the client address and the device as <see cref="SignInDevice"/> carries them, and the session the
 /// step concerns. Nothing else reaches a row, so no password, code, token or User-Agent can. A failed attempt that locked a counter adds

@@ -16,6 +16,9 @@ internal sealed class ExchangeAtHouseHandler : HttpMessageHandler
 {
     public IServiceProvider Services { get; set; } = null!;
 
+    /// <summary>Hands the grant of an accepted exchange back, so the pairing is completed.</summary>
+    public bool AnswersWithGrant { get; init; }
+
     /// <summary>Null while no request came.</summary>
     public bool? Accepted { get; private set; }
 
@@ -26,6 +29,8 @@ internal sealed class ExchangeAtHouseHandler : HttpMessageHandler
         var outcome = await scope.ServiceProvider.GetRequiredService<AppLinkSourceService>()
             .ExchangeAsync(exchange!, fromThisServer: true, cancellationToken);
         Accepted = outcome?.Response is not null;
-        return new HttpResponseMessage(HttpStatusCode.NotFound);
+        return AnswersWithGrant && outcome?.Response is { } grant
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(grant) }
+            : new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 }

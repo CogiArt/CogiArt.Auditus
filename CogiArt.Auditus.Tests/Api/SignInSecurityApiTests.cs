@@ -10,6 +10,7 @@ using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
+using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Presentation.Constants;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
@@ -204,6 +205,41 @@ public class SignInSecurityApiTests
         page.GetProperty("page").GetInt32().ShouldBe(2);
         page.GetProperty("pageSize").GetInt32().ShouldBe(1);
         page.GetProperty("items").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe(nameof(SignInEventKind.Setup));
+    }
+
+    // A database that a newer release has used may hold kinds this one does not name.
+    [Test]
+    public async Task A_row_of_a_kind_without_a_name_is_listed_with_its_number()
+    {
+        const short unnamedKind = 999;
+        var time = new AdjustableTimeProvider(Start);
+        using var factory = LocalFactory(time);
+        using var client = factory.CreateGuardedClient();
+        await StepAsync(time, client, SetupPath, new { password = Password });
+        try
+        {
+            await SignInKindCheck.ReplaceAsync("kind >= 0");
+            await using (var context = TestDatabase.CreateContext())
+            {
+                context.SignInEvents.Add(new SignInEvent
+                {
+                    Id = Guid.NewGuid(), OccurredUtc = time.GetUtcNow().UtcDateTime.AddSeconds(1), Kind = (SignInEventKind)unnamedKind,
+                    Outcome = SignInEventOutcome.Succeeded, DevicePlatform = DevicePlatform.Unknown, DeviceBrowser = DeviceBrowser.Other,
+                });
+                await context.SaveChangesAsync();
+            }
+
+            var page = JsonDocument.Parse(await client.GetStringAsync(EventsPath)).RootElement;
+
+            page.GetProperty("items").EnumerateArray().First().GetProperty("kind").GetInt32().ShouldBe(unnamedKind);
+            await using var check = TestDatabase.CreateContext();
+            (await new SignInEventRepository(check).ListAlertsSinceAsync(Start.UtcDateTime, CancellationToken.None))
+                .ShouldNotContain(row => row.Kind == (SignInEventKind)unnamedKind);
+        }
+        finally
+        {
+            await SignInKindCheck.RestoreAsync();
+        }
     }
 
     [Test]

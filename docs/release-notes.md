@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Mitteilungen stehen auch im Anmeldeprotokoll
+
+- Für dich: unter «Profil», «Sicherheit: Anmeldungen» steht jetzt jede Mitteilung über die Verbindung mit einer anderen App als
+  eigene Zeile, ohne Namen und Adresse. Frühere Mitteilungen werden nicht nachgetragen.
+- Dodi: ja, die Wissenstexte zur Anmeldung und zu den Sicherheitsmeldungen nennen die Zeilen.
+- Technical: migration `SignInNoticeEvents` (the kind check of `sign_in_event` gets 34 to 40). An older release starts on the migrated
+  database and lists these rows as another step; the `Down` of the migration deletes them.
+
 ### 2026-12-29: Wie lange das Gespräch bleibt, stellst du an einer Stelle ein
 
 - Für dich: wie lange Nachrichten an den Assistenten gespeichert bleiben (5, 30, 92, 180 oder 365 Tage, ohne Wahl 92), stellst du in

@@ -62,6 +62,19 @@ public class SecurityNoticeDispatchTests
     }
 
     [Test]
+    public async Task A_notice_is_told_with_its_own_text_although_the_sign_in_log_holds_a_row_with_its_id()
+    {
+        var id = Guid.NewGuid();
+        await NoticeAsync(id, OwnerSecurityNoticeKind.HouseLinkEnded, Now);
+        var row = SignInNoticeRows.For(_store.Notices.Single()).ShouldNotBeNull();
+        await _signIns.AddAsync(row, CancellationToken.None);
+
+        await DispatchAsync();
+
+        _channel.Texts.ShouldBe([Expected(OwnerSecurityNoticeKind.HouseLinkEnded, Now)]);
+    }
+
+    [Test]
     public async Task The_same_id_is_told_once_also_after_the_message()
     {
         var id = Guid.NewGuid();

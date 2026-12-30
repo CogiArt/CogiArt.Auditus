@@ -33,10 +33,13 @@ public interface ISecurityAlertRepository
     /// <param name="dueUtc">When they may be tried again</param>
     Task ReleaseAsync(IReadOnlyList<Guid> ids, DateTime dueUtc, CancellationToken cancellationToken);
 
-    /// <summary>Stores a notice of the library and its open alert in one step; a notice whose id is stored already changes nothing.</summary>
+    /// <summary>Stores a notice of the library, its open alert and its row of the sign-in log in one step; a notice whose id is stored
+    /// already changes nothing.</summary>
     /// <param name="notice">The notice</param>
     /// <param name="alert">Its row of the ledger</param>
-    Task AddNoticeAsync(OwnerSecurityNotice notice, OwnerNotificationEvent alert, CancellationToken cancellationToken);
+    /// <param name="logRow">Its row of the sign-in log, or null for a kind without one</param>
+    Task AddNoticeAsync(
+        OwnerSecurityNotice notice, OwnerNotificationEvent alert, SignInEvent? logRow, CancellationToken cancellationToken);
 
     /// <summary>The stored notices with these ids.</summary>
     /// <param name="ids">The ids the ledger keys name</param>
