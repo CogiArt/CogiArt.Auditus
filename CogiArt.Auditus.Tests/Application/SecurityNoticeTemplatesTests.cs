@@ -35,8 +35,9 @@ public class SecurityNoticeTemplatesTests
         from language in OwnerNotificationLanguages.All
         select new TestCaseData(kind, language);
 
-    // The library writes these kinds into its own notice table only, never through IOwnerSecurityNotices, and only for a model
-    // that has that table. An app that gets the table needs a text for every one of them.
+    // The library writes these kinds into its own notice table, and only for a model that has that table; an app that gets the
+    // table needs a text for every one of them. The shortened keeping time can also be handed to IOwnerSecurityNotices by the
+    // house's retention route, which Auditus does not map.
     [Test]
     public void The_model_has_no_notice_table_of_the_library_so_it_writes_none_of_the_kinds_without_a_text()
     {
