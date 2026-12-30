@@ -1,11 +1,11 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Card "Protokoll: Änderungen" of the settings section of the pass: what the assistant did and, of what is saved in the settings, only
- * the automatic reading and its interval, the briefing and the language of the notification messages (not when the notification card
- * saves it), for 30 days and at most 500 entries, newest first and page by page, each entry with what was changed, the value before and after, its time, from where and how it ended. Read
- * only: nothing can be changed, undone or confirmed here; the one command reads the list again, for a change made on the page since
- * it opened. The card provides the page service, so the data ends with it.
+ * Card "Log: changes" of the settings section of the pass: what the assistant did and, of what the owner changes, only the
+ * automatic reading and its interval, the briefing and the language of the notification messages (recorded when the UI language is
+ * changed, not when the notification card saves it), for 30 days and at most 500 entries, newest first and page by page, each entry
+ * with what was changed, the value before and after, its time, from where and how it ended. Read only: nothing can be changed, undone
+ * or confirmed here; the one command reads the list again, for a change made on the page since it opened. The card provides the page service, so the data ends with it.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { LanguageService } from '@cogiart/common/language';

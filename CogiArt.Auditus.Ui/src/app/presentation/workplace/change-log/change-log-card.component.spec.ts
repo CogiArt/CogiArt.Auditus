@@ -61,7 +61,7 @@ describe('ChangeLogCardComponent', () => {
     expect(textOf(host.querySelector('#change-log-title'))).toBe('Log: changes');
     expect(part(rows()[0], '.change-name')).toBe('Automatic reading');
     expect(part(rows()[0], '.change-values')).toBe('Before: on · After: off');
-    expect(part(rows()[0], '.change-detail')).toMatch(/\d{2}:\d{2}.*· saved in the settings$/);
+    expect(part(rows()[0], '.change-detail')).toMatch(/\d{2}:\d{2}.*· changed by you$/);
   });
 
   it('says what of the settings is recorded and how far the list goes', async () => {

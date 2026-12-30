@@ -23,8 +23,8 @@ page and draws no header, navigation, footer or messages of its own.
 - **Input bar.** When the page draws one bar for all apps, the assistant hands its bar over; conversation and greeting stay in
   Auditus.
 - **Changed where the page stands.** The automatic reading and its interval, the briefing, the language of the notification
-  messages and the switch for reading answers aloud. Saving the automatic reading, the briefing or the
-  language writes one entry per changed value into the action log (`GET /api/assistant/actions`), from either page. Saving the language through the notification card of Auditus' own
+  messages and the switch for reading answers aloud. Saving the automatic reading or the briefing, or changing the
+  language of the interface, writes one entry per changed value into the action log (`GET /api/assistant/actions`), from either page. Saving the language through the notification card of Auditus' own
   page (`PUT /api/owner-notifications/settings`) writes no entry. The settings list this log in the section of the pass, read only, on either page. Accounts, the choice
   of the voice, the daily token limit and everything that gives access stay on Auditus' own page. A page that does not pass one of these
   routes on answers 404: the cards of the automatic reading and the briefing then say so, while the language of the messages is not
