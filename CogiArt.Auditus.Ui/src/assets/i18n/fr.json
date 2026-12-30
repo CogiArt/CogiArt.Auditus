@@ -1782,6 +1782,7 @@
   "notes.hide-sender.whole-domain": "Masquer tout le domaine",
   "notes.hide-sender.whole-domain-warning": "Cela masque toutes les adresses de {{domain}}, y compris les vrais messages et les avis de sécurité de ce service.",
   "notes.importance": "Importance {{value}}",
+  "notes.link.not-found": "Cette note n'existe pas (ou plus).",
   "notes.mailbox": "Compte : {{name}}",
   "notes.notice.deleted": "Supprimé par l'expéditeur.",
   "notes.notice.disappearing": "Un message éphémère ou à vue unique. Auditus n'en montre rien.",

@@ -4,6 +4,7 @@
  * Carries one request "bring this note card into view" from another part of the page (a point of the briefing) to the notes page,
  * which focuses the card once its list is there and then clears the request. Only the newest request counts.
  * @param pending - The message reference id of the requested card; null when there is none
+ * @param notFoundKey - i18n key of the sentence the newest request wants when the note is not there; null for the page's own
  */
 import { Injectable, signal } from '@angular/core';
 
@@ -11,9 +12,16 @@ import { Injectable, signal } from '@angular/core';
 export class NoteFocusRequestService {
   private readonly requested = signal<string | null>(null);
 
+  private missing: string | null = null;
+
   readonly pending = this.requested.asReadonly();
 
-  request(messageRefId: string): void {
+  get notFoundKey(): string | null {
+    return this.missing;
+  }
+
+  request(messageRefId: string, notFoundKey: string | null = null): void {
+    this.missing = notFoundKey;
     this.requested.set(messageRefId);
   }
 

@@ -20,6 +20,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: ja, die Wissenstexte zur gemeinsamen Anmeldung sind entsprechend angepasst.
 - Technical: wording and card display only; no migration, no route change.
 
+### 2026-12-30: Eine Adresse führt zu einer Notiz
+
+- Für dich: die Adresse `/notes/<Kennung der Notiz>` öffnet die Liste «Alle» ohne Filter und Suche und springt zur Karte
+  dieser Notiz, wie ein Sprung aus dem Überblick. So kann eine andere App eine Notiz verlinken. Gibt es die Notiz nicht (mehr),
+  steht da «Diese Notiz gibt es nicht (mehr).». Geändert wird dabei nichts an der Notiz; die Filter der Liste stehen danach
+  auf «Alle».
+- Dodi: ja, der Wissenstext zur Bedienung der Notizseite nennt es.
+- Technical: web app only, no migration, no new route of the API (the list's `focus` parameter).
+
 ### 2026-12-30: Die Stimme kommt aus den gemeinsamen Einstellungen
 
 - Für dich: ist Auditus mit der App der gemeinsamen Anmeldung verbunden, liest die dort gewählte Stimme vor (solange dort

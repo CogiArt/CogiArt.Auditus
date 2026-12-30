@@ -6,7 +6,7 @@
  * it the active card), marks it as the card the owner jumped to (landedId, shown with a lasting outline that does not depend on the
  * focus) and clears the request. When the loaded list does not hold that note, it asks once for the page that holds it (locate; the
  * page reads the list again under the same filter) and waits for that list; only when that list does not hold it either (the note is
- * no longer open, or the list is empty) a toast says so and the request is cleared. The mark ends when another card gets the focus or
+ * no longer open, or the list is empty) a toast says so (with the sentence the request names, if it names one) and the request is cleared. The mark ends when another card gets the focus or
  * a new request comes. It sits on the tab panel, which stands whatever the list shows, and clears a waiting request when the notes
  * page goes away, so a request never fires later on another visit.
  * @param notes - The notes of the list as shown
@@ -71,8 +71,9 @@ export class NoteFocusRequestDirective {
       return;
     }
     this.located = null;
+    const notFoundKey = this.requests.notFoundKey ?? NOT_FOUND_KEY;
     this.requests.clear();
-    this.toast.showError(this.translate.instant(NOT_FOUND_KEY));
+    this.toast.showError(this.translate.instant(notFoundKey));
   }
 
   private bringIntoView(id: string): void {

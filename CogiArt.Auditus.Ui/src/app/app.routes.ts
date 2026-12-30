@@ -9,6 +9,7 @@ import { setupRequiredGuard } from './application/session/setup-required.guard';
 import { signedInGuard } from './application/session/signed-in.guard';
 import { signedOutGuard } from './application/session/signed-out.guard';
 import { AppPaths, SETTINGS_ACCOUNTS_FRAGMENT } from './domain/constants/app-paths.constants';
+import { noteLinkMatcher } from './presentation/workplace/notes/note-link/note-link.matcher';
 import { HEADER_SEARCH_ROUTE_DATA, MESSAGES_HEADER_SEARCH, NOTES_HEADER_SEARCH } from './presentation/surface/header/header-search.constants';
 import { ShellComponent } from './presentation/surface/shell/shell.component';
 
@@ -70,6 +71,10 @@ export const routes: Routes = [
         path: AppPaths.NOTES,
         data: { [HEADER_SEARCH_ROUTE_DATA]: NOTES_HEADER_SEARCH },
         loadComponent: () => import('./presentation/workplace/notes/notes.component').then((m) => m.NotesComponent),
+      },
+      {
+        matcher: noteLinkMatcher,
+        loadComponent: () => import('./presentation/workplace/notes/note-link/note-link.component').then((m) => m.NoteLinkComponent),
       },
       {
         path: AppPaths.MAILBOXES,
