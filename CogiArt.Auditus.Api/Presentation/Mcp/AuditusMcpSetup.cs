@@ -50,7 +50,7 @@ public static class AuditusMcpSetup
         mcp.Scopes = McpScopes.All;
         mcp.DefaultScope = McpScopes.Masked;
         mcp.ConfirmScopes = McpScopes.NeedConfirmation;
-        // A command of the server composes the library without AddAuditusMcpServer, which opens this for the service.
+        // A command of the server composes the library without AddAuditusMcpServer, which decides this for the service.
         mcp.ServerAccess = McpServerAccess.Closed;
         mcp.AppPartners = [new KcMcpAppPartner(McpDefaults.RatioApp, McpDefaults.RatioLabel, McpScopes.Masked)];
         mcp.Limits.MaxResultChars = AssistantDefaults.MaxToolResultChars;

@@ -116,6 +116,7 @@ public class OwnerMoveCommandLineTests
     [Test]
     public async Task On_a_server_the_state_asks_the_house_as_well()
     {
+        Directory.Delete(_keyRing, recursive: true);
         var server = InternetModeApiTests.InternetSettings(_codeFile, null)
             .Where(setting => setting.Value is not null && setting.Key != SetupCodePathKey)
             .Select(setting => $"--{setting.Key}={setting.Value}");
