@@ -1782,6 +1782,7 @@
   "notes.hide-sender.whole-domain": "Ganze Domain ausblenden",
   "notes.hide-sender.whole-domain-warning": "Damit verschwinden alle Adressen von {{domain}}, auch echte Nachrichten und Sicherheitshinweise dieses Dienstes.",
   "notes.importance": "Wichtigkeit {{value}}",
+  "notes.link.not-found": "Diese Notiz gibt es nicht (mehr).",
   "notes.mailbox": "Konto: {{name}}",
   "notes.notice.deleted": "Vom Absender gelöscht.",
   "notes.notice.disappearing": "Eine Nachricht, die sich selbst löscht oder nur einmal angesehen werden kann. Auditus zeigt davon nichts.",

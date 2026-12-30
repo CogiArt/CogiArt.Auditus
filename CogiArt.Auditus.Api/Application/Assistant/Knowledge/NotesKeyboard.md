@@ -16,3 +16,5 @@ Keys on the chosen card:
 - ?: shows a small overview of these keys; Esc closes it.
 
 The tooltips of the commands name their key, for example "Erledigt (Taste E oder Entf)". The keys do nothing while the owner types in a field (the search, the assistant's input, any text field), while a dialog is open, or together with Ctrl, Alt or Cmd; a held letter key or Delete acts once. A key only does what the card offers: E on a done note or P on a done note does nothing.
+
+Link to one note: another app can open a note by its address. It shows the tab "All" without any filter or search and jumps to the card; if the note is gone, a short sentence says so. Opening it changes nothing on the note.

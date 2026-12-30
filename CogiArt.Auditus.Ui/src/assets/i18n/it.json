@@ -1782,6 +1782,7 @@
   "notes.hide-sender.whole-domain": "Nascondi l'intero dominio",
   "notes.hide-sender.whole-domain-warning": "Così spariscono tutti gli indirizzi di {{domain}}, anche i messaggi veri e gli avvisi di sicurezza di questo servizio.",
   "notes.importance": "Importanza {{value}}",
+  "notes.link.not-found": "Questa nota non esiste (più).",
   "notes.mailbox": "Account: {{name}}",
   "notes.notice.deleted": "Eliminato dal mittente.",
   "notes.notice.disappearing": "Un messaggio che si cancella da solo o si può vedere una sola volta. Auditus non ne mostra nulla.",
