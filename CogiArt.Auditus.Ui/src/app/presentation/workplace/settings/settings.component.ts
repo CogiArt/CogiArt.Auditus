@@ -26,7 +26,6 @@ import {
   SpeechGlossaryCardComponent,
   SpeechMicrophoneTestCardComponent,
   SpeechSettingsCardComponent,
-  SpeechVoiceCardComponent,
 } from '@cogiart/common/speech';
 import { KcShellRoleNames } from '@cogiart/common/core';
 import { KC_FRAME_OUTSIDE, KcAppSectionsComponent, KcHouseNavService } from '@cogiart/common/frame';
@@ -56,6 +55,7 @@ import { OwnerNotificationSettingsCardComponent } from '../owner-notifications/o
 import { PrivateDestinationsCardComponent } from '../private-destinations/private-destinations-card.component';
 import { SenderBlockCardComponent } from '../sender-block/sender-block-card.component';
 import { VaultSettingsCardComponent } from '../vault/vault-settings-card.component';
+import { AuditusSpeechVoiceCardComponent } from './speech-voice-card/speech-voice-card.component';
 import {
   SETTINGS_GUIDE_CARD_SELECTOR,
   SETTINGS_GUIDE_FALLBACK_TABINDEX,
@@ -83,6 +83,7 @@ const LOADING_SECTION_COUNT = 2;
     FaIconComponent,
     IconCommandDirective,
     SettingsSectionHeaderComponent,
+    AuditusSpeechVoiceCardComponent,
     KcAppSectionsComponent,
     OwnPageOnlyDirective,
     NgTemplateOutlet,
@@ -94,7 +95,6 @@ const LOADING_SECTION_COUNT = 2;
     ChannelPluginsCardComponent,
     SpeechSettingsCardComponent,
     SpeechGlossaryCardComponent,
-    SpeechVoiceCardComponent,
     SpeechMicrophoneTestCardComponent,
     OwnerNotificationSettingsCardComponent,
     McpSettingsCardComponent,

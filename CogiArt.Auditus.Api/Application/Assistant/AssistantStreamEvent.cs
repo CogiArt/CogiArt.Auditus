@@ -63,6 +63,11 @@ public sealed record AssistantStreamEvent(string Name, IReadOnlyDictionary<strin
             data[AssistantSseEvents.RecoveryRestrictedField] = true;
         }
 
+        if (result.VoiceAtHouse)
+        {
+            data[AssistantSseEvents.VoiceAtHouseField] = true;
+        }
+
         if (execution.PendingId is { } pendingId)
         {
             data[AssistantSseEvents.PendingIdField] = pendingId;

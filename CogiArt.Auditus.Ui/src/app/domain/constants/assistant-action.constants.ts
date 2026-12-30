@@ -11,5 +11,6 @@ export const ASSISTANT_ACTION_SPOKEN_PAUSE = String.fromCharCode(10).repeat(2);
 export const AssistantActionErrorCodes = {
   CHANGED_MEANWHILE: 'ChangedMeanwhile',
   NOT_UNDOABLE: 'NotUndoable',
+  VOICE_AT_HOUSE: 'VoiceChosenInSharedSettings',
   ACTION_NOT_FOUND: 'ActionNotFound',
 } as const;

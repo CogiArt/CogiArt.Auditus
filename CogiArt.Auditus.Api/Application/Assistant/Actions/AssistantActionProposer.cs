@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Actions;
 /// into an action that runs at once through the action service. Each kind runs at most once per turn (a second valid call gets
 /// OneActionPerTurn and nothing happens; a refused call does not use up the turn's one call of its kind). The value must fit the domain of its kind and every note must be one the assistant may see, otherwise the
 /// whole call is refused (InvalidParameter, InvalidId) and nothing is proposed. A change of automatic reading or its interval while
-/// the server configuration has switched automatic reading off is refused (SwitchedOffByServer): it would have no effect. A proposal stores the value before (for the card) and
+/// the server configuration has switched automatic reading off is refused (SwitchedOffByServer): it would have no effect. A change of the voice while it is chosen in the shared settings is refused (VoiceChosenInSharedSettings). A proposal stores the value before (for the card) and
 /// the topics read by id, replaces an open proposal and ends the turn; the model is told only that the owner must confirm.
 /// </summary>
 /// <param name="store">Holds the one open proposal</param>
@@ -56,6 +56,11 @@ public sealed class AssistantActionProposer(
         if (await current.SwitchedOffByServerAsync(request.Kind, cancellationToken))
         {
             return SkillResult.Failure(AssistantSkillErrors.SwitchedOffByServer);
+        }
+
+        if (await current.ChosenAtHouseAsync(request.Kind, cancellationToken))
+        {
+            return SkillResult.Failure(AssistantSkillErrors.VoiceChosenInSharedSettings);
         }
 
         if (!turn.TryUse(request.Kind))

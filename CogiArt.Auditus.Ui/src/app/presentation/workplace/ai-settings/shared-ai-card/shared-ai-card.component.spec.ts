@@ -27,6 +27,7 @@ const statusOf = (part: Partial<SharedAiStatus> = {}): SharedAiStatus => ({
   locked: false,
   connectedApps: false,
   choice: null,
+  voiceAtHouse: false,
   ...part,
 });
 

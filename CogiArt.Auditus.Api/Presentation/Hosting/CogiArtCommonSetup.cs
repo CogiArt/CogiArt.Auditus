@@ -13,6 +13,7 @@ using CogiArt.Common.Api.Speech;
 using CogiArt.Common.Api.Speech.Cloud;
 using CogiArt.Common.Api.Speech.Correction;
 using CogiArt.Common.Api.Speech.Glossary;
+using CogiArt.Common.Api.Speech.Settings;
 using CogiArt.Common.Api.Speech.Synthesis;
 using CogiArt.Auditus.Api.Application.Assistant;
 using CogiArt.Auditus.Api.Application.Assistant.SpeechCorrection;
@@ -29,6 +30,7 @@ using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Presentation.Mcp;
 using CogiArt.Auditus.Api.Presentation.Security;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -54,6 +56,7 @@ namespace CogiArt.Auditus.Api.Presentation.Hosting;
 /// see <see cref="DeploymentSetup"/>, the request guard and the security headers), the local mode otherwise. The routes get
 /// Auditus' session rules by their kind (<see cref="KcEndpointKindPolicies"/>; the speech endpoints with <see cref="SpeechEndpointPolicies"/>); their JSON writes enums as strings, as
 /// Auditus' controllers do (the converter applies to every minimal-API route; today only the library maps such routes in Auditus).
+/// While linked, the voice chosen in the shared settings reads the answers (<see cref="HouseVoice"/>).
 /// How long conversations are kept follows the house over the shared sign-in (<see cref="KeptConversationRetentionStore"/>).
 /// The library's two speech clients keep no cookie jar (the library sets it, <see cref="CommonSpeechHttpClients"/>).
 /// </summary>
@@ -106,9 +109,22 @@ public static class CogiArtCommonSetup
             AuditusAppLinkSetup.Apply(options.AppLink, configuration);
         });
         services.AddCogiArtCommonKeptConversationRetention<KeptConversationRetentionStore>();
+        AddHouseVoice(services);
         services.AddOptions<CogiArtCommonOptions>().Configure<IOptions<SpeechServiceOptions>>(
             (options, speech) => AuditusSpeechAddresses.Apply(speech.Value, options.Speech));
         return services;
+    }
+
+    // The voice of the shared settings is laid over the library's repository, so every reader of the speech settings gets it.
+    private static void AddHouseVoice(IServiceCollection services)
+    {
+        services.AddSingleton<HouseVoiceMemory>();
+        services.AddScoped<HouseLinkReader>();
+        services.AddScoped<IHouseVoice, HouseVoice>();
+        var library = services.Single(descriptor => descriptor.ServiceType == typeof(ISpeechSettingsRepository));
+        services.Replace(ServiceDescriptor.Scoped<ISpeechSettingsRepository>(provider => new HouseVoiceSpeechSettingsRepository(
+            (ISpeechSettingsRepository)library.ImplementationFactory!(provider), provider.GetRequiredService<IHouseVoice>(),
+            provider.GetRequiredService<LocalSpeechTarget>())));
     }
 
     /// <summary>

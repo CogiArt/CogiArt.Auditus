@@ -36,6 +36,11 @@ export class SharedAiService {
     return this.data.useOwn();
   }
 
+  /** Reads the state unless it is held or being read. */
+  ensureLoaded(): void {
+    if (this.value() === null && (this.reading === null || this.reading.closed)) this.load();
+  }
+
   load(): void {
     this.reading?.unsubscribe();
     this.reading = this.data.status().subscribe({

@@ -17,8 +17,9 @@ using Microsoft.Extensions.Options;
 namespace CogiArt.Auditus.Api.Presentation.Hosting;
 
 /// <summary>
-/// Auditus as the source of the library's AppLink: linked CogiArt apps pull the AI providers, sealed and read-only. Auditus pulls no
-/// settings from another app (the linked side stays off); it can take the owner's sign-in from one and keeps its own sessions
+/// Auditus as the source of the library's AppLink: linked CogiArt apps pull the AI providers, sealed and read-only. The library's linked
+/// side stays off, so it takes over no settings of another app; what Auditus reads over that link it reads itself (the AI providers on
+/// the owner's choice, and the voice, see <see cref="Infrastructure.Security.HouseVoice"/>). It can take the owner's sign-in from one and keeps its own sessions
 /// (<see cref="AuditusSignInAppSessions"/>). That switch is on in every installation, because the library's tables and the switch belong
 /// together; an installation in a local network has no route for it (<see cref="MapAuditusSharedSignIn"/>). The address in the link code is decided by the installation alone (<see cref="EffectiveLinkBaseUrl"/>: the public origin
 /// in the internet mode, the loopback address Auditus listens on otherwise), never by a request. The source is always on, because the

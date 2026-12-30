@@ -565,6 +565,19 @@ describe('AssistantTurnService', () => {
       expect(service.actionBusy()).toBe(false);
     });
 
+    it('says on the card that the voice is chosen in the shared settings when an undo is refused for it', async () => {
+      await propose('p-1');
+      service.confirmCard(cards()[0].key);
+      http
+        .expectOne(`${ACTIONS_URL}/p-1/confirm`)
+        .flush({ logId: 'l-1', kind: 'ReplyVoice', outcome: 'Executed', count: 0, value: 'supertonic:M2', before: 'supertonic:F1', canUndo: true, notes: [] });
+
+      service.undoCard(cards()[0].key);
+      http.expectOne(`${ACTIONS_URL}/log/l-1/undo`).flush({ code: 'VoiceChosenInSharedSettings' }, { status: 409, statusText: 'Conflict' });
+
+      expect(cards()[0].card).toEqual(expect.objectContaining({ state: 'refused-voice-at-house', canUndo: false }));
+    });
+
     it('keeps the undo offer after a network failure or a failed undo and shows the failure; not undoable ends the offer', async () => {
       await propose('p-1');
       service.confirmCard(cards()[0].key);

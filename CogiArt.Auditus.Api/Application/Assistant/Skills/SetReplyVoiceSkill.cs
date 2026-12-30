@@ -16,7 +16,8 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Skills;
 public sealed class SetReplyVoiceSkill(IAssistantActionProposer proposer) : IAssistantActionSkill
 {
     private const string Text =
-        "Propose the voice that reads the answers aloud: F1 to F5 are female, M1 to M5 male. Nothing changes until the owner confirms on the card or answers yes.";
+        "Propose the voice that reads the answers aloud: F1 to F5 are female, M1 to M5 male. Nothing changes until the owner confirms on the card or answers yes. " +
+        "The error VoiceChosenInSharedSettings means that the voice is chosen in the shared settings, for all apps together: say so and offer no card.";
 
     public string Name => AssistantSkillNames.SetReplyVoice;
 

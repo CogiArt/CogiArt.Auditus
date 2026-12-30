@@ -4,7 +4,6 @@ using System.Text;
 using CogiArt.Common.Api.AppLink;
 using CogiArt.Common.Api.AppLink.Linked;
 using CogiArt.Common.Api.AppLink.Protocol;
-using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.AppLink.Wire;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Application.Services;
@@ -17,22 +16,21 @@ namespace CogiArt.Auditus.Api.Infrastructure.Security;
 
 /// <summary>
 /// Reads the AI providers of the other app over the link root made, with the library's own client, which opens the sealed answer. Only
-/// that link counts: an active one that root attested and that the sign-in has not seen revoked. Nothing of the link is written here, and the call never leaves this machine.
+/// the link of <see cref="HouseLinkReader"/> counts. Nothing of the link is written here, and the call never leaves this machine.
 /// </summary>
-/// <param name="links">The link row</param>
+/// <param name="links">The link that counts</param>
 /// <param name="protector">Opens token and link key</param>
 /// <param name="client">Talks to the other app</param>
-/// <param name="marks">What the sign-in knows about a revoked link</param>
 public sealed class HouseAiReader(
-    IAppLinkLinkedStore links, AppLinkSecretProtector protector, AppLinkSourceClient client, ISignInLinkedRepository marks)
+    HouseLinkReader links, AppLinkSecretProtector protector, AppLinkSourceClient client)
     : IHouseAiReader
 {
     public async Task<Guid?> PairedLinkIdAsync(CancellationToken cancellationToken) =>
-        (await PairedAsync(cancellationToken))?.LinkId;
+        (await links.ReadAsync(cancellationToken))?.LinkId;
 
     public async Task<HouseAiRead> ReadAsync(CancellationToken cancellationToken)
     {
-        if (await PairedAsync(cancellationToken) is not { } link)
+        if (await links.ReadAsync(cancellationToken) is not { } link)
         {
             return new HouseAiRead { Outcome = HouseAiOutcome.NotPaired };
         }
@@ -57,12 +55,6 @@ public sealed class HouseAiReader(
             _ => Failed(HouseAiOutcome.Unreadable, link),
         };
     }
-
-    private async Task<AppLinkSource?> PairedAsync(CancellationToken cancellationToken) =>
-        await links.ReadAsync(cancellationToken) is { State: AppLinkLinkState.Active } link && link.SameServerLinkId == link.LinkId
-        && (await marks.ReadMarkAsync(cancellationToken))?.RevokedLinkId != link.LinkId
-            ? link
-            : null;
 
     private static string Name(string name) => TextSanitizer.CleanName(name, FieldLimits.NameLength);
 

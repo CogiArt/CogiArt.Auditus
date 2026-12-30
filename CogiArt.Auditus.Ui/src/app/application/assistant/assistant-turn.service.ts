@@ -231,6 +231,8 @@ export class AssistantTurnService {
         const code = routeErrorCodeOf(error);
         if (code === AssistantActionErrorCodes.CHANGED_MEANWHILE) {
           this.updateCard(key, (old) => ({ ...old, state: 'changed-meanwhile', canUndo: false }));
+        } else if (code === AssistantActionErrorCodes.VOICE_AT_HOUSE) {
+          this.updateCard(key, (old) => ({ ...old, state: 'refused-voice-at-house', canUndo: false }));
         } else if (code === AssistantActionErrorCodes.NOT_UNDOABLE || code === AssistantActionErrorCodes.ACTION_NOT_FOUND) {
           this.updateCard(key, (old) => ({ ...old, canUndo: false }));
         } else if (!(error instanceof RecoveryWayHandledError)) {

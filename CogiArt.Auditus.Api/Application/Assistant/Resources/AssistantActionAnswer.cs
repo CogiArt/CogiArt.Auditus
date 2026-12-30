@@ -19,6 +19,7 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Resources;
 /// <param name="CanUndo">True when it can be undone from its card</param>
 /// <param name="Notes">The notes with their stored topics</param>
 /// <param name="RecoveryRestricted">True when it was refused because the session is restricted to the recovery way</param>
+/// <param name="VoiceAtHouse">True when it was refused because the voice is chosen in the shared settings</param>
 public sealed record AssistantActionAnswer(
     Guid? LogId,
     AssistantActionKind Kind,
@@ -28,7 +29,8 @@ public sealed record AssistantActionAnswer(
     string? Before,
     bool CanUndo,
     IReadOnlyList<AssistantActionNote> Notes,
-    bool RecoveryRestricted)
+    bool RecoveryRestricted,
+    bool VoiceAtHouse)
 {
     public static AssistantActionAnswer From(AssistantActionResult result, IReadOnlyList<AssistantActionNote> notes) =>
         new(
@@ -40,7 +42,8 @@ public sealed record AssistantActionAnswer(
             result.BeforeValue,
             result.LogId is not null && result.Outcome == AssistantActionOutcome.Executed && AssistantActionClassTable.CanBeUndone(result.Kind),
             notes,
-            result.RecoveryRestricted);
+            result.RecoveryRestricted,
+            result.VoiceAtHouse);
 
     private bool PrintMembers(StringBuilder builder)
     {

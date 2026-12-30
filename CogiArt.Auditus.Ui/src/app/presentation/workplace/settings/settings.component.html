@@ -137,7 +137,7 @@
     @for (read of [reads()]; track read) {
       <div class="container-profilline" [id]="speechFragment">
         <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
-        <kc-speech-voice-card
+        <app-speech-voice-card
           class="container-setting-small border-right-card border-bottom-card"
           [appOwnPageOnly]="ownPage.speech"
           (returned)="readAgain()"
@@ -168,7 +168,7 @@
     <div class="container-profilline">
       <kc-speech-settings-card [id]="speechFragment" class="container-setting-small border-right-card border-bottom-card" />
       <kc-speech-glossary-card class="container-setting-small border-right-card border-bottom-card" />
-      <kc-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
+      <app-speech-voice-card class="container-setting-small border-right-card border-bottom-card" />
       <kc-speech-microphone-test-card class="container-setting-small border-right-card border-bottom-card" />
     </div>
   </div>

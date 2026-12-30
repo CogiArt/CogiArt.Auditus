@@ -28,6 +28,9 @@ public sealed record AssistantActionResult(
     /// <summary>True when nothing was done because this kind is confirmed on Auditus' own page only.</summary>
     public bool OwnPageOnly { get; init; }
 
+    /// <summary>True when nothing was done because the voice is chosen in the shared settings.</summary>
+    public bool VoiceAtHouse { get; init; }
+
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append(nameof(Kind)).Append(" = ").Append(Kind).Append(", ");

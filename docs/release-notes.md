@@ -5,10 +5,24 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Die Stimme kommt aus den gemeinsamen Einstellungen
+
+- Für dich: ist Auditus mit der App der gemeinsamen Anmeldung verbunden, liest die dort gewählte Stimme vor (solange dort
+  keine gewählt ist, deren Vorgabe). In der Karte «Sprachausgabe» steht statt der Auswahl ein Satz, wo du die Stimme wählst.
+  Fragst du Dodi nach einer anderen Stimme, nennt Dodi dir die gemeinsamen Einstellungen; eine offene Ja-Karte und
+  «Rückgängig» zur Stimme ändern nichts. Deine in Auditus gewählte Stimme bleibt gespeichert und gilt wieder ohne Verbindung.
+  Ist die andere App nicht erreichbar, gilt die zuletzt erhaltene Stimme; nach einem Neustart bis zur ersten Antwort deine.
+  Eine Änderung dort wirkt nach bis zu 5 Minuten. Ohne Verbindung ändert sich nichts.
+- Dodi: ja, der Wissenstext zur gemeinsamen Anmeldung und die Beschreibung der Stimmen-Aktion nennen es.
+- Technical: no migration, no new route. `GET /api/llm/shared` carries `voiceAtHouse`; the action answers carry `voiceAtHouse`
+  and the undo route can answer `VoiceChosenInSharedSettings`.
+
 ### 2026-12-30: Die gemeinsame Bibliothek ist neuer
 
-- Für dich: an der Bedienung ändert sich nichts. Zwei kleine Fehler beim Sprechen sind behoben: eine unterbrochene Tonausgabe
-  läuft wieder an, und eine neue Aufnahme wird nicht mehr von einer noch öffnenden alten beendet.
+- Für dich: die Bibliothek allein ändert an der Bedienung nichts Sichtbares. Ihr neuer Hinweis «Die Stimme wählst du in den
+  gemeinsamen Einstellungen» erscheint in Auditus erst mit dem Eintrag «Die Stimme kommt aus den gemeinsamen Einstellungen»
+  oben. Zwei kleine Fehler beim Sprechen sind behoben: eine unterbrochene Tonausgabe läuft wieder an, und eine neue Aufnahme
+  wird nicht mehr von einer noch öffnenden alten beendet.
 - Dodi: nein, die Bedienung bleibt gleich.
 - Technical: library pin 73ecfbd7, no migration. The route that marks the notice of an emergency link as seen is taken from
   Auditus' own page only. `GET /api/speech/status` can carry `localRecognition`, `GET /api/speech/settings`

@@ -84,6 +84,11 @@ public sealed class AssistantActionsController(
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
+        if (undone.Result.VoiceAtHouse)
+        {
+            return Conflict(new AssistantActionErrorAnswer(AssistantActionErrorCode.VoiceChosenInSharedSettings));
+        }
+
         return undone.Result.Outcome switch
         {
             AssistantActionOutcome.Executed => Ok(AssistantActionAnswer.From(undone.Result, undone.Notes) with { CanUndo = false }),

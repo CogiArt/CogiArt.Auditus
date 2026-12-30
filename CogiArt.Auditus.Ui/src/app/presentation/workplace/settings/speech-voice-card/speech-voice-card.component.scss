@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+/* The card is the library's and has no switch for its choice of the voice, so the two elements of that choice are hidden by their ids. */
+:host(.voice-from-house) ::ng-deep :is(#kc-voice-select, label[for='kc-voice-select']) {
+  display: none;
+}
+
+.house-note {
+  margin: 0;
+  padding: 0 var(--cardInset) var(--spaceXl);
+  color: var(--colorLabel);
+}

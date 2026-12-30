@@ -3,7 +3,8 @@
 /**
  * Where a card of an assistant action stands: waiting for the owner, carried out, nothing to change, cancelled (by the owner or by his
  * next message), replaced by a newer card, expired (5 minutes), not carried out (the card says why: changed meanwhile, a note no
- * longer visible, refused, refused for a session of the recovery way, failed),
+ * longer visible, refused, refused for a session of the recovery way, refused because the voice is chosen in the
+ * shared settings, failed),
  * or undone.
  */
 export type AssistantActionCardState =
@@ -17,5 +18,6 @@ export type AssistantActionCardState =
   | 'target-gone'
   | 'refused'
   | 'refused-restricted'
+  | 'refused-voice-at-house'
   | 'failed'
   | 'undone';

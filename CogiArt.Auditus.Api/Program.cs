@@ -318,6 +318,7 @@ builder.Services.AddScoped<IConnectedAppsReader, ConnectedAppsReader>();
 builder.Services.AddScoped<SharedAiCheck>();
 builder.Services.AddScoped<SharedAiState>();
 builder.Services.AddSingleton<SharedAiRetryHold>();
+builder.Services.AddHostedService<HouseVoiceRefreshService>();
 builder.Services.AddScoped<ILlmProviderFactory, ChosenAiProviderFactory>();
 builder.Services.AddScoped<ILlmModelSyncLogRepository, LlmModelSyncLogRepository>();
 builder.Services.AddScoped<ILlmModelEndpointClient, LlmModelEndpointClient>();

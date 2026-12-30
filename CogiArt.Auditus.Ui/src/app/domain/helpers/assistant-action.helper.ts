@@ -37,6 +37,7 @@ const OUTCOME_STATES: Readonly<Record<string, AssistantActionCardState>> = {
 };
 
 const RESTRICTED_STATE: AssistantActionCardState = 'refused-restricted';
+const VOICE_AT_HOUSE_STATE: AssistantActionCardState = 'refused-voice-at-house';
 const TRUE_VALUE = 'true';
 const AI_OFF_VALUE = '0';
 const TEXT_KEY_PREFIX = 'assistant.action.text.';
@@ -52,8 +53,10 @@ export function stateOfOutcome(outcome: unknown): AssistantActionCardState {
   return typeof outcome === 'string' && Object.hasOwn(OUTCOME_STATES, outcome) ? OUTCOME_STATES[outcome] : 'failed';
 }
 
-const stateOfAnswer = (data: Record<string, unknown>): AssistantActionCardState =>
-  data['recoveryRestricted'] === true ? RESTRICTED_STATE : stateOfOutcome(data['outcome']);
+const stateOfAnswer = (data: Record<string, unknown>): AssistantActionCardState => {
+  if (data['voiceAtHouse'] === true) return VOICE_AT_HOUSE_STATE;
+  return data['recoveryRestricted'] === true ? RESTRICTED_STATE : stateOfOutcome(data['outcome']);
+};
 
 export function actionCardOf(data: unknown, state: AssistantActionCardState | null): AssistantActionCard | null {
   if (!isRecord(data) || !isKind(data['kind'])) return null;

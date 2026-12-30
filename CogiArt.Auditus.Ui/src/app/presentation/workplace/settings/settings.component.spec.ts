@@ -310,7 +310,7 @@ describe('SettingsComponent', () => {
     expect(cards.map((card) => card.tagName.toLowerCase())).toEqual([
       'kc-speech-settings-card',
       'kc-speech-glossary-card',
-      'kc-speech-voice-card',
+      'app-speech-voice-card',
       'kc-speech-microphone-test-card',
     ]);
     expect(cards.every((card) => card.classList.contains('container-setting-small'))).toBe(true);

@@ -13,4 +13,5 @@ public enum AssistantActionErrorCode
     NotUndoable,
     ChangedMeanwhile,
     Failed,
+    VoiceChosenInSharedSettings,
 }

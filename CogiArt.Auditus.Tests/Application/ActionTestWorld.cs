@@ -75,6 +75,8 @@ internal sealed class ActionTestWorld : IMediator
 
     internal FakeSpeechSettingsRepository Speech { get; } = new();
 
+    internal FakeHouseVoice House { get; } = new();
+
     internal FakeAssistantActionLog Audit { get; } = new();
 
     internal FakeAssistantActionTransactions Transactions => _transactions ??= new(Audit);
@@ -141,7 +143,7 @@ internal sealed class ActionTestWorld : IMediator
     {
         var options = Microsoft.Extensions.Options.Options.Create(
             new AuditusOptions { NoteLanguage = "en", DailyTokenBudget = 2_000_000, PollingEnabled = PollingEnabledByServer });
-        return new(Settings, options, Speech, TestSpeechTarget.Create(), new PollingScheduleProvider(Settings, options));
+        return new(Settings, options, Speech, TestSpeechTarget.Create(), new PollingScheduleProvider(Settings, options), House);
     }
 
     public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)

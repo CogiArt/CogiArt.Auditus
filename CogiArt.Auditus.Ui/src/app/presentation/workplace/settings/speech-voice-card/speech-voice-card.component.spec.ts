@@ -1,0 +1,79 @@
+// Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
+
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AuditusSpeechVoiceCardComponent } from './speech-voice-card.component';
+
+const STATUS_URL = '/api/llm/shared';
+const SENTENCE = 'You choose the voice in the shared settings.';
+
+describe('the voice card of Auditus', () => {
+  let fixture: ComponentFixture<AuditusSpeechVoiceCardComponent>;
+  let http: HttpTestingController;
+  let host: HTMLElement;
+
+  const settle = async (): Promise<void> => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const open = async (): Promise<void> => {
+    fixture = TestBed.createComponent(AuditusSpeechVoiceCardComponent);
+    host = fixture.nativeElement as HTMLElement;
+    await settle();
+    for (const request of http.match('/api/speech/settings')) {
+      request.flush({ engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] });
+    }
+    await settle();
+  };
+
+  const answer = async (voiceAtHouse: boolean): Promise<void> => {
+    http.expectOne(STATUS_URL).flush({ paired: true, locked: false, connectedApps: false, choice: null, voiceAtHouse });
+    await settle();
+  };
+
+  const shown = (selector: string): boolean => getComputedStyle(host.querySelector(selector) as Element).display !== 'none';
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { 'settings.speech.voice-from-house': SENTENCE });
+    translate.use('en');
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('shows the choice of the voice and no sentence while the own voice applies', async () => {
+    await open();
+    await answer(false);
+
+    expect(shown('#kc-voice-select')).toBe(true);
+    expect(shown('label[for="kc-voice-select"]')).toBe(true);
+    expect(host.querySelector('#app-voice-from-house')).toBeNull();
+  });
+
+  it('shows the sentence in place of the choice while the shared voice applies and keeps the rest of the card', async () => {
+    await open();
+    await answer(true);
+
+    expect(shown('#kc-voice-select')).toBe(false);
+    expect(shown('label[for="kc-voice-select"]')).toBe(false);
+    expect(shown('#kc-voice-generated')).toBe(true);
+    expect(shown('#kc-voice-replies')).toBe(true);
+    expect(host.querySelector('#app-voice-from-house')?.textContent?.trim()).toBe(SENTENCE);
+  });
+
+  it('shows the choice when the state cannot be read', async () => {
+    await open();
+    http.expectOne(STATUS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(shown('#kc-voice-select')).toBe(true);
+    expect(host.querySelector('#app-voice-from-house')).toBeNull();
+  });
+});

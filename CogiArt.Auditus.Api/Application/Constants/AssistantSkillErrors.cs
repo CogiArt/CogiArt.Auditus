@@ -16,6 +16,7 @@ public static class AssistantSkillErrors
     public const string TooManyCalls = "TooManyCalls";
     public const string OneActionPerTurn = "OneActionPerTurn";
     public const string SwitchedOffByServer = "SwitchedOffByServer";
+    public const string VoiceChosenInSharedSettings = "VoiceChosenInSharedSettings";
     public const string ChannelUnavailable = "ChannelUnavailable";
     public const string OneNavigationPerTurn = "OneNavigationPerTurn";
 }

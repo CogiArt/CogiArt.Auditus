@@ -7,4 +7,5 @@ export interface SharedAiStatus {
   readonly locked: boolean;
   readonly connectedApps: boolean;
   readonly choice: SharedAiChoice | null;
+  readonly voiceAtHouse: boolean;
 }

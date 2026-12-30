@@ -24,7 +24,8 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Actions;
 /// so it never pins a note; the pin set by a reopen stays when that reopen is undone. Outcomes without a change (Refused, TargetGone,
 /// NothingToChange, AlreadyRunning, Failed) are logged on a best-effort basis. Only the wait for the turn is cancellable: once the
 /// executor writes, it finishes without the caller's token. Executions and undos run one at a time; logs carry kind, origin, outcome,
-/// count and duration, never a value or a note. A session restricted to the recovery way may neither raise the daily token limit
+/// count and duration, never a value or a note. While the voice is chosen in the shared settings, neither a confirmed card nor an
+/// undo changes it: that ends Refused, marked <see cref="AssistantActionResult.VoiceAtHouse"/>. A session restricted to the recovery way may neither raise the daily token limit
 /// (<see cref="DailyTokenBudgetRules"/>) nor change a setting of <see cref="RecoveryRefusedSettings"/>, by a confirmed card or by an
 /// undo: that ends Refused, marked <see cref="AssistantActionResult.RecoveryRestricted"/>, and changes nothing.
 /// </summary>
@@ -161,6 +162,13 @@ public sealed class AssistantActionExecutor(
     {
         await using var transaction = await transactions.BeginAsync(CancellationToken.None);
         var now = await current.ReadAsync(kind, CancellationToken.None);
+        if (await current.ChosenAtHouseAsync(kind, CancellationToken.None))
+        {
+            var chosenElsewhere = await RecordAsync(kind, origin, AssistantActionOutcome.Refused, now, value);
+            await transaction.CommitAsync(CancellationToken.None);
+            return chosenElsewhere with { VoiceAtHouse = true };
+        }
+
         if (string.Equals(now, value, StringComparison.Ordinal))
         {
             var unchanged = await RecordAsync(kind, origin, AssistantActionOutcome.NothingToChange, now, value);
@@ -198,6 +206,14 @@ public sealed class AssistantActionExecutor(
         try
         {
             await using var transaction = await transactions.BeginAsync(CancellationToken.None);
+            if (await current.ChosenAtHouseAsync(entry.Kind, CancellationToken.None))
+            {
+                return new AssistantActionResult(null, entry.Kind, AssistantActionOutcome.Refused, [], entry.AfterValue, entry.BeforeValue)
+                {
+                    VoiceAtHouse = true,
+                };
+            }
+
             if (!await StillAsSetAsync(entry))
             {
                 return new AssistantActionResult(
