@@ -64,6 +64,7 @@
   "ai-settings.connected-apps.at-house": "Les nouveaux codes de liaison se créent dans l’application par laquelle vous vous connectez.",
   "ai-settings.connected-apps.no-alert-recipient": "Aucune alerte de sécurité ne vous parvient : vous ne saurez pas qu'une application s'est connectée.",
   "ai-settings.connected-apps.set-up-notifications": "Configurer les notifications",
+  "ai-settings.error.not-from-this-page": "Impossible d’enregistrer cela ici pour le moment. Modifiez-le sur la propre page d’Auditus.",
   "ai-settings.general.budget": "Limite journalière (tokens)",
   "ai-settings.general.budget-confirm": "Avec 0, Auditus n'appelle plus du tout l'IA : les e-mails, les messages Slack, Mastodon, Telegram, Hacker News, Discourse et Misskey en mode « Résumer avec l'IA » ne reçoivent aucune nouvelle note et attendent jusqu'à ce que vous releviez la limite. Les comptes Slack, Mastodon, Telegram, Hacker News, Discourse et Misskey en mode « Seulement signaler » continuent de recevoir des notes sans IA.",
   "ai-settings.general.budget-confirm-title": "Enregistrer la limite journalière 0 ?",

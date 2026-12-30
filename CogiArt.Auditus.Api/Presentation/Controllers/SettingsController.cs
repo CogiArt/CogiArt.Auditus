@@ -20,7 +20,9 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// the note language follows it until the owner chose a note language himself (204; 400 for a value that is not a short language code). The
 /// web UI no longer calls it: it stores its language with PUT api/preferences/language, which runs the same follow.
 /// The briefing settings (GET/PUT …/briefing) hold the switch of the briefing sentence and the pause after which the briefing is offered.
-/// Changing the briefing settings or the schedule of the automatic reading needs an unrestricted session.
+/// Changing the briefing settings or the schedule of the automatic reading needs an unrestricted session. Both are ordinary work and
+/// are taken from a page of several apps too; each takes its two named members and refuses any other (400). PUT api/settings, which
+/// holds the daily token budget, is taken from Auditus' own page only.
 /// </summary>
 /// <param name="mediator">Dispatches commands and queries</param>
 [ApiController]
@@ -64,7 +66,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
     /// <response code="204">Stored; the sentence follows from the next distilled note on, the pause at the next briefing read.</response>
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("briefing")]
-    [KcWrite(KcWriteKind.OwnPage)]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> UpdateBriefing([FromBody] BriefingSettingsInput input, CancellationToken cancellationToken)
     {
         await mediator.Send(new UpdateBriefingSettingsCommand(input), cancellationToken);
@@ -77,7 +79,7 @@ public sealed class SettingsController(IMediator mediator) : ControllerBase
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("polling")]
-    [KcWrite(KcWriteKind.OwnPage)]
+    [KcWrite(KcWriteKind.Ordinary)]
     public async Task<IActionResult> UpdatePolling([FromBody] PollingSettingsInput input, CancellationToken cancellationToken)
     {
         await mediator.Send(new UpdatePollingSettingsCommand(input), cancellationToken);

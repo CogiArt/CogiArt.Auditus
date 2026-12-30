@@ -139,10 +139,27 @@ describe('AssistantActionCardComponent inside a page of several apps', () => {
     const undone = vi.fn<() => void>();
     fixture.componentInstance.undone.subscribe(undone);
 
-    await press({ ...pending, kind: 'ReadingInterval', state: 'executed', logId: 'l-1', canUndo: true }, '.action-undo');
+    await press({ ...pending, kind: 'ReplyVoice', state: 'executed', logId: 'l-1', canUndo: true }, '.action-undo');
 
     expect(undone).not.toHaveBeenCalled();
-    expect(open).toHaveBeenCalledWith(`${OWN_ORIGIN}/settings#settings-section-run`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith(`${OWN_ORIGIN}/settings#speech`, '_blank', 'noopener,noreferrer');
+  });
+
+  it.each(['AutomaticReading', 'ReadingInterval', 'SpokenReplies'] as const)('answers %s where the card stands', async (kind) => {
+    await press({ ...pending, kind }, '.action-confirm');
+
+    expect(confirmed).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it.each(['AutomaticReading', 'ReadingInterval', 'SpokenReplies'] as const)('undoes %s where the card stands', async (kind) => {
+    const undone = vi.fn<() => void>();
+    fixture.componentInstance.undone.subscribe(undone);
+
+    await press({ ...pending, kind, state: 'executed', logId: 'l-1', canUndo: true }, '.action-undo');
+
+    expect(undone).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('keeps the yes to work on notes where the card stands', async () => {

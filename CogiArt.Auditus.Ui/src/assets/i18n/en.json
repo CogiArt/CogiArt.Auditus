@@ -64,6 +64,7 @@
   "ai-settings.connected-apps.at-house": "New link codes are created in the app that handles your sign-in.",
   "ai-settings.connected-apps.no-alert-recipient": "No security alert reaches you, so you will not learn that an app connected.",
   "ai-settings.connected-apps.set-up-notifications": "Set up notifications",
+  "ai-settings.error.not-from-this-page": "This cannot be saved here yet. Change it on Auditus' own page.",
   "ai-settings.general.budget": "Daily limit (tokens)",
   "ai-settings.general.budget-confirm": "With 0 Auditus stops calling the AI altogether: mails, Slack, Mastodon, Telegram, Hacker News, Discourse and Misskey messages in the mode \"Summarise with AI\" get no new notes and wait until you raise the limit again. Slack, Mastodon, Telegram, Hacker News, Discourse and Misskey accounts in the mode \"Only notify\" keep getting notes without AI.",
   "ai-settings.general.budget-confirm-title": "Save the daily limit 0?",

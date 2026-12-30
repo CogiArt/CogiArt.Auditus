@@ -48,12 +48,17 @@ export const MODEL_SYNC_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = 
   [HttpStatus.CONFLICT]: 'ai-settings.model.error.sync-running',
 };
 
+/** A page of several apps that does not pass this route on yet answers 404. */
+const NOT_FROM_THIS_PAGE_KEY = 'ai-settings.error.not-from-this-page';
+
 export const POLLING_UPDATE_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.BAD_REQUEST]: 'ai-settings.polling.error.invalid',
+  [HttpStatus.NOT_FOUND]: NOT_FROM_THIS_PAGE_KEY,
 };
 
 export const BRIEFING_UPDATE_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {
   [HttpStatus.BAD_REQUEST]: 'ai-settings.briefing.error.invalid',
+  [HttpStatus.NOT_FOUND]: NOT_FROM_THIS_PAGE_KEY,
 };
 
 export const SETTINGS_UPDATE_ERROR_KEYS: Readonly<Partial<Record<number, string>>> = {

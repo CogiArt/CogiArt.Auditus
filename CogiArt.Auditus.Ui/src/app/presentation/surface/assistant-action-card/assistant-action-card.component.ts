@@ -4,7 +4,8 @@
  * One card of an assistant action in the transcript: what it does (from the fixed value domain; a daily token limit of 0 reads "AI
  * off"), the topics of its notes as Auditus read them, where it stands, and its commands as icons with tooltips: confirm and cancel
  * while it waits, undo after it ran when the server offers it. The card never shows text of the model. Inside a page of several
- * apps the yes and the undo of a change of a setting open Auditus' own page instead and send nothing.
+ * apps the yes and the undo of the daily token limit, the note language and the reply voice open Auditus' own page instead and send
+ * nothing.
  * @param card - The card to show
  * @param busy - Another card command or a turn is running; the commands are disabled
  */

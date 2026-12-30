@@ -765,12 +765,31 @@ describe('SettingsComponent inside a page of several apps', () => {
       return !event.defaultPrevented;
     };
 
-    for (const free of ['#kc-voice-sample', '#kc-voice-status-refresh', '#kc-voice-barge-in', 'label[for="kc-voice-barge-in"]']) {
+    for (const free of ['#kc-voice-sample', '#kc-voice-status-refresh', '#kc-voice-barge-in', 'label[for="kc-voice-barge-in"]', '#kc-voice-replies', 'label[for="kc-voice-replies"]']) {
       expect(passes(free), free).toBe(true);
     }
-    expect(passes('#kc-voice-replies')).toBe(false);
+    expect(passes('#kc-voice-select')).toBe(false);
     (host.querySelector('#kc-voice-select') as HTMLElement).click();
     expect(view).toHaveBeenCalledWith('https://auditus.example.org/settings#speech', '_blank', 'noopener,noreferrer');
+    view.mockRestore();
+  });
+
+  it('lets the pass section be used where it stands and holds the sections that give access', async () => {
+    const { host } = await render();
+    const view = vi.spyOn(window, 'open').mockReturnValue(null);
+    const passes = (selector: string): boolean => {
+      const probe = document.createElement('button');
+      (host.querySelector(selector) as HTMLElement).appendChild(probe);
+      const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+      probe.dispatchEvent(event);
+      probe.remove();
+      return !event.defaultPrevented;
+    };
+
+    expect(passes('#settings-section-run')).toBe(true);
+    for (const held of ['#settings-section-accounts', '#settings-section-notifications', '#settings-section-mcp', '#settings-section-vault', '#settings-section-ai']) {
+      expect(passes(held), held).toBe(false);
+    }
     view.mockRestore();
   });
 

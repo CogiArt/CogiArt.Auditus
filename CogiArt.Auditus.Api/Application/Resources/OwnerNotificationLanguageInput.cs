@@ -1,6 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using CogiArt.Auditus.Api.Domain.Constants;
 
 namespace CogiArt.Auditus.Api.Application.Resources;
@@ -10,6 +11,7 @@ namespace CogiArt.Auditus.Api.Application.Resources;
 /// follow the language of the page. Every other notification setting stays as it is. The string form names the type only.
 /// </summary>
 /// <param name="Language">One of the four message languages</param>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class OwnerNotificationLanguageInput
 {
     [Required]

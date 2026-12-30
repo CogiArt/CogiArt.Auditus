@@ -54,7 +54,7 @@
           [expanded]="isOpen('run')"
           (toggled)="toggle('run')"
         />
-        <div id="settings-section-run" [hidden]="!isOpen('run')" [appOwnPageOnly]="ownPage.run" (returned)="readAgain()">
+        <div id="settings-section-run" [hidden]="!isOpen('run')">
           @for (read of [reads()]; track read) {
             <div class="container-profilline">
               <app-polling-settings-card class="container-setting-small border-right-card border-bottom-card" />

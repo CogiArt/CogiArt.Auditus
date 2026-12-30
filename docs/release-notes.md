@@ -5,6 +5,16 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Einige Einstellungen änderst du direkt in der gemeinsamen Oberfläche
+
+- Für dich: automatisch abrufen und Takt, Briefing, Antworten vorlesen und die Ja-Karten dazu gehen dort direkt, ohne ein
+  eigenes Fenster. Auch die Sprache der Mitteilungen darf dort gespeichert werden. Das braucht eine Oberfläche, die diese
+  Schritte weitergibt; bei Abruf und Briefing sagt die Karte sonst, dass du es auf der eigenen Seite von Auditus änderst.
+- Dodi: nein, die Bedienung bleibt gleich.
+- Technical: no migration, library pin unchanged. The three settings routes refuse members they do not name (400).
+  `PUT /api/speech/settings` is taken from Auditus' own page only. CogiArt.Home has to pass on `PUT /api/settings/polling`,
+  `PUT /api/settings/briefing` and `PUT /api/owner-notifications/language`.
+
 ### 2026-12-30: Mitteilungen stehen auch im Anmeldeprotokoll
 
 - Für dich: unter «Profil», «Sicherheit: Anmeldungen» steht jede Mitteilung über die Verbindung mit einer anderen App als

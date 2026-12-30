@@ -18,7 +18,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// The owner's notification settings and the pairing with the owner's own bot. The settings route takes the bot token in its body
 /// (limited like every secret route, never returned): a refused field is a 400 with the field key, a bot service that cannot be asked
 /// is a 424. The language route changes the message language alone (the UI sends it when the owner changes the profile language);
-/// it carries no secret and no recipient, so it needs no fresh sign-in, and a language outside the four is a 400. The pairing routes
+/// it carries no secret and no recipient, so it needs no fresh sign-in and is taken from a page of several apps too; it takes this one
+/// member and refuses any other (400), and a language outside the four is a 400. The pairing routes
 /// do not need a ready channel (a rejected token or an unreachable chat is paired again): start answers the link with the one-time
 /// code (409 without a bot), check looks once (409 while another look runs), confirm takes no value and
 /// stores the chat the server itself found (409 when none was found or the window ended), cancel and removing the recipient answer
@@ -55,7 +56,7 @@ public sealed class OwnerNotificationsController(IMediator mediator) : Controlle
 
     [Authorize(Policy = UnrestrictedSessionRequirement.SessionPolicyName)]
     [HttpPut("language")]
-    [KcWrite(KcWriteKind.OwnPage)]
+    [KcWrite(KcWriteKind.Ordinary)]
     [RequestSizeLimit(OwnerNotificationRequestLimits.SettingsBodyBytes)]
     public async Task<IActionResult> UpdateLanguage([FromBody] OwnerNotificationLanguageInput input, CancellationToken cancellationToken)
     {

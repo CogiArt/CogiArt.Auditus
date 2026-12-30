@@ -335,11 +335,11 @@ public class AssistantActionExecutorTests
     [TestCase(AssistantActionKind.NotesKeptOpen, false)]
     [TestCase(AssistantActionKind.DailyTokenLimit, true)]
     [TestCase(AssistantActionKind.NoteLanguage, true)]
-    [TestCase(AssistantActionKind.SpokenReplies, true)]
+    [TestCase(AssistantActionKind.SpokenReplies, false)]
     [TestCase(AssistantActionKind.ReplyVoice, true)]
-    [TestCase(AssistantActionKind.AutomaticReading, true)]
-    [TestCase(AssistantActionKind.ReadingInterval, true)]
-    public void Only_work_on_mails_and_notes_is_confirmed_outside_the_own_page(AssistantActionKind kind, bool ownPage) =>
+    [TestCase(AssistantActionKind.AutomaticReading, false)]
+    [TestCase(AssistantActionKind.ReadingInterval, false)]
+    public void Only_the_listed_kinds_are_confirmed_outside_the_own_page(AssistantActionKind kind, bool ownPage) =>
         AssistantActionClassTable.NeedsOwnPage(kind).ShouldBe(ownPage);
 
     [Test]

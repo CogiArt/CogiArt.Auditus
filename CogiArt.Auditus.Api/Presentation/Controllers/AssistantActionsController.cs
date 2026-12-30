@@ -19,7 +19,8 @@ namespace CogiArt.Auditus.Api.Presentation.Controllers;
 /// (204, also when it was no longer open); <c>POST actions/log/{logId}/undo</c> runs the inverse of an audit entry (404 ActionNotFound,
 /// 409 NotUndoable or ChangedMeanwhile, 500 Failed, 403 with the restricted mark when a session restricted to the
 /// recovery way may not undo it; a confirm it may not run answers 200 with the outcome Refused and recoveryRestricted); <c>GET actions/waiting</c> says kind and end of the card that waits for a yes (204 without one), for a bell outside Auditus;
-/// a yes or an undo of a change of a setting from a page of several apps is 403 with the own-page mark, and the card stays open;
+/// a yes or an undo from a page of several apps of a change that needs the own page (<c>AssistantActionClassTable.NeedsOwnPage</c>) is
+/// 403 with the own-page mark, and the card stays open;
 /// <c>GET actions</c> lists the audit of the retention time, newest first. Answers
 /// carry codes, kinds, values of the fixed domain and the topics of the notes read by id, never an exception text. The guard header
 /// and the session are checked before this code runs.

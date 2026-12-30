@@ -20,9 +20,13 @@ public static class AssistantActionClassTable
         _ => AssistantActionClass.Confirm,
     };
 
-    /// <summary>Whether a yes or an undo counts only on Auditus' own page: true for every change of a setting.</summary>
+    /// <summary>
+    /// Whether a yes or an undo counts only on Auditus' own page: true for every change of a setting except the automatic reading, its
+    /// interval and reading answers aloud. A kind not named here needs the own page.
+    /// </summary>
     public static bool NeedsOwnPage(AssistantActionKind kind) =>
-        kind is not (AssistantActionKind.FetchNow or AssistantActionKind.NotesDone or AssistantActionKind.NotesKeptOpen);
+        kind is not (AssistantActionKind.FetchNow or AssistantActionKind.NotesDone or AssistantActionKind.NotesKeptOpen
+            or AssistantActionKind.AutomaticReading or AssistantActionKind.ReadingInterval or AssistantActionKind.SpokenReplies);
 
     public static bool CanBeUndone(AssistantActionKind kind) => kind != AssistantActionKind.FetchNow;
 }

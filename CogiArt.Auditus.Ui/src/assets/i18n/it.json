@@ -64,6 +64,7 @@
   "ai-settings.connected-apps.at-house": "I nuovi codici di collegamento si creano nell’app con cui accedi.",
   "ai-settings.connected-apps.no-alert-recipient": "Nessun avviso di sicurezza ti raggiunge: non saprai che un'app si è collegata.",
   "ai-settings.connected-apps.set-up-notifications": "Configura le notifiche",
+  "ai-settings.error.not-from-this-page": "Qui non è ancora possibile salvarlo. Cambialo sulla pagina propria di Auditus.",
   "ai-settings.general.budget": "Limite giornaliero (token)",
   "ai-settings.general.budget-confirm": "Con 0 Auditus non chiama più l'IA: le mail, i messaggi Slack, Mastodon, Telegram, Hacker News, Discourse e Misskey nella modalità «Riassumere con l'IA» non ricevono nuove note e aspettano finché non alzi di nuovo il limite. Gli account Slack, Mastodon, Telegram, Hacker News, Discourse e Misskey nella modalità «Solo segnalare» continuano a ricevere note senza IA.",
   "ai-settings.general.budget-confirm-title": "Salvare il limite giornaliero 0?",

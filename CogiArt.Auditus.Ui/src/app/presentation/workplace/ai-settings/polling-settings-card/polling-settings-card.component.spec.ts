@@ -302,6 +302,17 @@ describe('PollingSettingsCardComponent', () => {
       expect(TestBed.inject(ToastService).toasts()).toEqual([]);
     });
 
+    it('says where to change it when the page around several apps does not pass the save on', async () => {
+      await open();
+
+      await change('20');
+      putRequest().flush(null, { status: 404, statusText: 'Not Found' });
+      await settle(fixture);
+
+      expect(alertText()).toContain('This cannot be saved here yet');
+      expect(TestBed.inject(ToastService).toasts()).toEqual([]);
+    });
+
     it('says that Auditus does not answer when the API is unreachable', async () => {
       await open();
 

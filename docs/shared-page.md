@@ -22,8 +22,12 @@ page and draws no header, navigation, footer or messages of its own.
   playing a voice sample stay usable where they are.
 - **Input bar.** When the page draws one bar for all apps, the assistant hands its bar over; conversation and greeting stay in
   Auditus.
-- **Cards of the assistant.** A change of a setting is confirmed and undone on Auditus' own page; work on mails and notes is
-  answered where the card stands. `GET /api/assistant/actions/waiting` says that a card waits.
+- **Changed where the page stands.** The automatic reading and its interval, the briefing, the language of the notification
+  messages and the switch for reading answers aloud. Accounts, the choice of the voice, the daily token limit and everything that
+  gives access stay on Auditus' own page. A page that does not pass one of these routes on answers 404, and the card says so.
+- **Cards of the assistant.** A change of the daily token limit, the note language or the reply voice is confirmed and undone on
+  Auditus' own page; work on mails and notes, the automatic reading, its interval and reading answers aloud are answered where the
+  card stands. `GET /api/assistant/actions/waiting` says that a card waits.
 - **Chat window.** `/panel` shows the conversation of the main window. Where that window can list the conversations of every app, the head has a command
   for that list; nothing is listed until it is used. A page that draws card and head itself gets the delete command from the app and passes on
   what is done there; the app asks and closes as on its own page.

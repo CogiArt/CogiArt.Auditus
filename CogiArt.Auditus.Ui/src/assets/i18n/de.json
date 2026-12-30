@@ -64,6 +64,7 @@
   "ai-settings.connected-apps.at-house": "Neue Verknüpfungscodes erstellst du in der App, über die du dich anmeldest.",
   "ai-settings.connected-apps.no-alert-recipient": "Für Sicherheitsmeldungen gibt es keinen Empfänger. Du erfährst also nicht, wenn sich eine App verbindet.",
   "ai-settings.connected-apps.set-up-notifications": "Benachrichtigungen einrichten",
+  "ai-settings.error.not-from-this-page": "Das lässt sich hier noch nicht speichern. Ändere es auf der eigenen Seite von Auditus.",
   "ai-settings.general.budget": "Tageslimit (Tokens)",
   "ai-settings.general.budget-confirm": "Mit 0 ruft Auditus die KI gar nicht mehr auf: Mails, Slack-, Mastodon-, Telegram-, Hacker-News-, Discourse- und Misskey-Nachrichten im Modus «Mit KI verdichten» bekommen keine neuen Notizen und warten, bis du das Limit wieder erhöhst. Slack-, Mastodon-, Telegram-, Hacker-News-, Discourse- und Misskey-Konten im Modus «Nur melden» bekommen weiter Notizen ohne KI.",
   "ai-settings.general.budget-confirm-title": "Tageslimit 0 speichern?",

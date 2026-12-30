@@ -111,7 +111,7 @@ export class SettingsComponent implements OnInit {
   private keeper: SettingsScrollKeeper | null = null;
 
   protected readonly role = KcShellRoleNames.LISTEN;
-  /** Inside a page of several apps that page shows the title and folds all sections; writing is left to Auditus' own page. */
+  /** Inside a page of several apps that page shows the title and folds all sections; writing what gives access is left to Auditus' own page. */
   protected readonly framed = inject(KC_FRAME_OUTSIDE, { optional: true }) !== null;
   protected readonly ownPage = SETTINGS_OWN_PAGE_PATHS;
   protected readonly reads = signal(0);
