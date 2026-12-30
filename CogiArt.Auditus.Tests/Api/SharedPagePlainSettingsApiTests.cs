@@ -68,6 +68,19 @@ public class SharedPagePlainSettingsApiTests
     }
 
     [Test]
+    public async Task The_shared_page_reads_the_action_log_with_its_kinds_and_origins_as_names()
+    {
+        await ShouldChange(_ownOrigin, PollingPath, """{"autoPollingEnabled":true,"pollIntervalMinutes":30}""");
+        await ShouldChange(FrameOrigin, PollingPath, """{"autoPollingEnabled":false,"pollIntervalMinutes":30}""");
+
+        var list = await _client.GetStringAsync("/api/assistant/actions");
+
+        list.ShouldContain("\"kind\":\"AutomaticReading\"");
+        list.ShouldContain("\"origin\":\"SettingsPage\"");
+        list.ShouldContain("\"outcome\":\"Executed\"");
+    }
+
+    [Test]
     public async Task The_shared_page_changes_the_schedule_of_the_automatic_reading_with_its_two_values()
     {
         await ShouldChange(_ownOrigin, PollingPath, """{"autoPollingEnabled":true,"pollIntervalMinutes":30}""");

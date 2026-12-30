@@ -79,9 +79,9 @@ describe('ProfileChangesComponent', () => {
   });
 
   it('offers nothing to press', async () => {
-    await create([ITEM]);
+    await create([{ ...ITEM, canUndo: true } as AssistantActionLogItem]);
 
-    expect(host.querySelector('button:not([appExplainButton]), input, select, textarea, a')).toBeNull();
+    expect(host.querySelector('button, input, select, textarea, a')).toBeNull();
   });
 
   it('shows the log page by page and asks the server once', async () => {
@@ -123,9 +123,10 @@ describe('ProfileChangesComponent', () => {
 
   it('names a failed load for an answer that is not a list', async () => {
     const request = await create(null);
-    request.flush('<html></html>');
+    request.flush({ items: [] });
     await settle(fixture);
 
+    expect(host.querySelector('.log-error')?.getAttribute('role')).toBe('alert');
     expect(rows()).toEqual([]);
   });
 });

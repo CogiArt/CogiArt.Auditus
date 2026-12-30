@@ -12,6 +12,7 @@ import { AssistantActionLogItem } from '../models/assistant/assistant-action-log
 import { ChangeLogEntry } from '../models/assistant/change-log-entry.interface';
 import { ChangeLogValue } from '../models/assistant/change-log-value.type';
 import { actionStateKey, actionTextKey, stateOfOutcome } from './assistant-action.helper';
+import { formatCount } from './number-format.helper';
 
 const CARD_WORDED_KINDS: readonly AssistantActionKind[] = ['FetchNow', 'NotesDone', 'NotesKeptOpen'];
 
@@ -90,7 +91,7 @@ function valueOf(kind: string, value: string, language: string): ChangeLogValue 
       return flagValue(value);
     case 'DailyTokenLimit':
       if (value === '0') return { key: 'profile.changes.value.ai-off' };
-      return { text: DIGITS.test(value) ? new Intl.NumberFormat(language).format(Number(value)) : value };
+      return { text: DIGITS.test(value) ? formatCount(Number(value), language) : value };
     case 'ReadingInterval':
       return { key: 'profile.changes.value.minutes', params: { count: value } };
     case 'BriefingPause':
