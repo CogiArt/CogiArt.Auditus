@@ -19,31 +19,31 @@ const entryOf = (change: Partial<AssistantActionLogItem>) => changeLogEntryOf({ 
 
 describe('changeLogEntryOf', () => {
   it.each([
-    ['SpokenReplies', 'profile.changes.what.spoken-replies'],
-    ['AutomaticReading', 'profile.changes.what.automatic-reading'],
-    ['BriefingSentence', 'profile.changes.what.briefing-sentence'],
+    ['SpokenReplies', 'settings.changes.what.spoken-replies'],
+    ['AutomaticReading', 'settings.changes.what.automatic-reading'],
+    ['BriefingSentence', 'settings.changes.what.briefing-sentence'],
   ])('words %s with on and off', (kind, what) => {
     const entry = entryOf({ kind });
 
     expect(entry.whatKey).toBe(what);
-    expect(entry.before).toEqual({ key: 'profile.changes.value.on' });
-    expect(entry.after).toEqual({ key: 'profile.changes.value.off' });
+    expect(entry.before).toEqual({ key: 'settings.changes.value.on' });
+    expect(entry.after).toEqual({ key: 'settings.changes.value.off' });
   });
 
   it('says AI off for a daily limit of 0 and writes another limit as a number', () => {
     const entry = entryOf({ kind: 'DailyTokenLimit', beforeValue: '150000', afterValue: '0' });
 
     expect(entry.before).toEqual({ text: '150,000' });
-    expect(entry.after).toEqual({ key: 'profile.changes.value.ai-off' });
+    expect(entry.after).toEqual({ key: 'settings.changes.value.ai-off' });
   });
 
   it('names the unit of the reading interval and of the briefing pause', () => {
     expect(entryOf({ kind: 'ReadingInterval', afterValue: '60' }).after).toEqual({
-      key: 'profile.changes.value.minutes',
+      key: 'settings.changes.value.minutes',
       params: { count: '60' },
     });
     expect(entryOf({ kind: 'BriefingPause', afterValue: '8' }).after).toEqual({
-      key: 'profile.changes.value.hours',
+      key: 'settings.changes.value.hours',
       params: { count: '8' },
     });
   });
@@ -75,13 +75,24 @@ describe('changeLogEntryOf', () => {
   });
 
   it.each([
-    ['SettingsPage', 'profile.changes.origin.settings-page'],
-    ['Direct', 'profile.changes.origin.direct'],
-    ['ConfirmIcon', 'profile.changes.origin.confirm-icon'],
-    ['ConfirmMessage', 'profile.changes.origin.confirm-message'],
-    ['Undo', 'profile.changes.origin.undo'],
-    ['SomethingNew', 'profile.changes.origin.unknown'],
-    ['toString', 'profile.changes.origin.unknown'],
+    ['NotesDone', 'Failed', null, 0, 'settings.changes.what.notes-done'],
+    ['NotesDone', 'TargetGone', null, 0, 'settings.changes.what.notes-done'],
+    ['NotesKeptOpen', 'Refused', null, 0, 'settings.changes.what.notes-kept-open'],
+    ['NotesKeptOpen', 'NothingToChange', 'true', 0, 'settings.changes.what.notes-kept-open'],
+  ])('claims no direction or number for %s that ended as %s', (kind, outcome, afterValue, targetCount, what) => {
+    const entry = entryOf({ kind, outcome, beforeValue: afterValue, afterValue, targetCount });
+
+    expect(entry.whatKey).toBe(what);
+  });
+
+  it.each([
+    ['SettingsPage', 'settings.changes.origin.settings-page'],
+    ['Direct', 'settings.changes.origin.direct'],
+    ['ConfirmIcon', 'settings.changes.origin.confirm-icon'],
+    ['ConfirmMessage', 'settings.changes.origin.confirm-message'],
+    ['Undo', 'settings.changes.origin.undo'],
+    ['SomethingNew', 'settings.changes.origin.unknown'],
+    ['toString', 'settings.changes.origin.unknown'],
   ])('says from where for %s', (origin, key) => {
     expect(entryOf({ origin }).originKey).toBe(key);
   });
@@ -89,7 +100,7 @@ describe('changeLogEntryOf', () => {
   it('takes an unknown kind and shows its values as they are', () => {
     const entry = entryOf({ kind: 'SomethingNew', beforeValue: 'a', afterValue: 'b' });
 
-    expect(entry.whatKey).toBe('profile.changes.what.unknown');
+    expect(entry.whatKey).toBe('settings.changes.what.unknown');
     expect(entry.before).toEqual({ text: 'a' });
     expect(entry.after).toEqual({ text: 'b' });
   });
@@ -98,9 +109,9 @@ describe('changeLogEntryOf', () => {
     const odd = 99 as unknown as string;
     const entry = entryOf({ kind: odd, origin: odd, outcome: odd });
 
-    expect(entry.whatKey).toBe('profile.changes.what.unknown');
-    expect(entry.originKey).toBe('profile.changes.origin.unknown');
-    expect(entry.stateKey).toBe('profile.changes.outcome-unknown');
+    expect(entry.whatKey).toBe('settings.changes.what.unknown');
+    expect(entry.originKey).toBe('settings.changes.origin.unknown');
+    expect(entry.stateKey).toBe('settings.changes.outcome-unknown');
   });
 
   it.each([
@@ -109,7 +120,7 @@ describe('changeLogEntryOf', () => {
     ['Refused', 'assistant.action.state.refused'],
     ['Failed', 'assistant.action.state.failed'],
     ['ChangedMeanwhile', 'assistant.action.state.changed-meanwhile'],
-    ['SomethingNew', 'profile.changes.outcome-unknown'],
+    ['SomethingNew', 'settings.changes.outcome-unknown'],
   ])('shows no change for the outcome %s, only how it ended', (outcome, stateKey) => {
     const entry = entryOf({ outcome });
 

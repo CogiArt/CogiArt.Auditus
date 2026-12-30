@@ -5,12 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
-### 2026-12-30: Unter «Profil» siehst du, was geändert wurde
+### 2026-12-30: In den Einstellungen siehst du, was geändert wurde
 
-- Für dich: unter «Profil», «Protokoll: Änderungen» steht, was der Assistent getan hat und was in den Einstellungen gespeichert
-  wurde, mit altem und neuem Wert, Zeitpunkt und Herkunft. Die Liste zeigt nur an.
+- Für dich: in den Einstellungen, Bereich «Abruf», Karte «Protokoll: Änderungen» steht, was der Assistent getan hat, mit altem
+  und neuem Wert, Zeitpunkt und Herkunft. Von dem, was du in den Einstellungen speicherst, stehen nur der automatische Abruf mit
+  seinem Takt, der Überblick und die Sprache der Mitteilungen darin (diese nicht, wenn du sie in der Karte der Benachrichtigungen
+  speicherst), nicht das Vorlesen, die Stimme oder das Tageslimit. 30 Tage, höchstens 500 Einträge. Die Liste zeigt nur an; nach
+  einer Änderung lädst du sie mit dem Knopf neu. Sie steht auch in der gemeinsamen Oberfläche.
 - Dodi: ja, der Wissenstext zu den Aktionen nennt die Liste.
-- Technical: web app only, no migration, no new route (the list of `GET /api/assistant/actions`, the last 30 days).
+- Technical: web app only, no migration, no new route (the list of `GET /api/assistant/actions`, the last 30 days, at most 500 entries).
 
 ### 2026-12-30: Einige Einstellungen änderst du direkt in der gemeinsamen Oberfläche
 

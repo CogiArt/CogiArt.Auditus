@@ -1,12 +1,14 @@
-<div id="profile-changes-container" class="container-dashboard">
-  <h2 id="profile-changes-header" class="container-header">
-    {{ 'profile.changes.title' | translate }}
-  </h2>
-
+<section class="card" aria-labelledby="change-log-title">
+  <div class="card-head">
+    <h3 class="container-header" id="change-log-title">{{ 'settings.changes.title' | translate }}</h3>
+    <button appIconCommand type="button" id="change-log-reload" [label]="'settings.changes.reload' | translate" (click)="log.load()">
+      <fa-icon [icon]="reloadIcon" aria-hidden="true" />
+    </button>
+  </div>
   <div class="container-line"></div>
 
-  <div class="custom-container">
-    <p class="record-hint">{{ 'profile.changes.hint' | translate }}</p>
+  <div class="card-body">
+    <p class="record-hint">{{ 'settings.changes.hint' | translate }}</p>
 
     @if (log.errorKey(); as key) {
       <p class="log-error" role="alert">{{ key | translate }}</p>
@@ -14,15 +16,15 @@
 
     @if (log.items(); as items) {
       @if (items.length === 0) {
-        <p id="profile-changes-empty" class="record-hint">{{ 'profile.changes.empty' | translate }}</p>
+        <p id="change-log-empty" class="record-hint">{{ 'settings.changes.empty' | translate }}</p>
       }
-      <ul id="profile-changes-list" class="record-list">
+      <ul id="change-log-list" class="record-list">
         @for (row of rows(); track $index) {
           <li class="change record">
             <span class="change-name record-name">{{ row.entry.whatKey | translate: { count: row.entry.count } }}</span>
             @if (row.entry.before && row.entry.after) {
               <span class="change-values">{{
-                'profile.changes.values' | translate: { before: shown(row.entry.before), after: shown(row.entry.after) }
+                'settings.changes.values' | translate: { before: shown(row.entry.before), after: shown(row.entry.after) }
               }}</span>
             }
             <span class="change-detail record-detail">
@@ -46,6 +48,4 @@
       }
     }
   </div>
-
-  <div class="bottom-border-space"></div>
-</div>
+</section>

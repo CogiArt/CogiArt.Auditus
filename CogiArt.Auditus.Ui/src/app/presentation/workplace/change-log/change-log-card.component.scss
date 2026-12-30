@@ -1,0 +1,22 @@
+@use "../page";
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.card {
+  @include page.settings-card;
+}
+
+.card-head {
+  @include page.settings-card-head;
+}
+
+.card-body {
+  @include page.settings-card-body;
+}
+
+.change-values {
+  overflow-wrap: anywhere;
+}

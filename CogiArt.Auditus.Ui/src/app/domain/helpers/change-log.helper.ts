@@ -3,7 +3,7 @@
 /**
  * Words one entry of the action log for the owner: what was changed, the value before and after, from where, and how it ended. A kind,
  * origin or outcome this build does not know gets a neutral wording. An entry that changed nothing shows no values, only how it ended.
- * Work on mails and notes is worded as on its card.
+ * Work on mails and notes is worded as on its card; a note entry that names no direction or no note is named without both.
  * @param item - The entry as the server sends it
  * @param language - UI language for numbers and language names
  */
@@ -17,23 +17,28 @@ import { formatCount } from './number-format.helper';
 const CARD_WORDED_KINDS: readonly AssistantActionKind[] = ['FetchNow', 'NotesDone', 'NotesKeptOpen'];
 
 const WHAT_KEYS: Readonly<Record<string, string>> = {
-  DailyTokenLimit: 'profile.changes.what.daily-token-limit',
-  NoteLanguage: 'profile.changes.what.note-language',
-  SpokenReplies: 'profile.changes.what.spoken-replies',
-  ReplyVoice: 'profile.changes.what.reply-voice',
-  AutomaticReading: 'profile.changes.what.automatic-reading',
-  ReadingInterval: 'profile.changes.what.reading-interval',
-  BriefingSentence: 'profile.changes.what.briefing-sentence',
-  BriefingPause: 'profile.changes.what.briefing-pause',
-  NotificationLanguage: 'profile.changes.what.notification-language',
+  DailyTokenLimit: 'settings.changes.what.daily-token-limit',
+  NoteLanguage: 'settings.changes.what.note-language',
+  SpokenReplies: 'settings.changes.what.spoken-replies',
+  ReplyVoice: 'settings.changes.what.reply-voice',
+  AutomaticReading: 'settings.changes.what.automatic-reading',
+  ReadingInterval: 'settings.changes.what.reading-interval',
+  BriefingSentence: 'settings.changes.what.briefing-sentence',
+  BriefingPause: 'settings.changes.what.briefing-pause',
+  NotificationLanguage: 'settings.changes.what.notification-language',
+};
+
+const NOTE_WHAT_KEYS: Readonly<Record<string, string>> = {
+  NotesDone: 'settings.changes.what.notes-done',
+  NotesKeptOpen: 'settings.changes.what.notes-kept-open',
 };
 
 const ORIGIN_KEYS: Readonly<Record<string, string>> = {
-  SettingsPage: 'profile.changes.origin.settings-page',
-  Direct: 'profile.changes.origin.direct',
-  ConfirmIcon: 'profile.changes.origin.confirm-icon',
-  ConfirmMessage: 'profile.changes.origin.confirm-message',
-  Undo: 'profile.changes.origin.undo',
+  SettingsPage: 'settings.changes.origin.settings-page',
+  Direct: 'settings.changes.origin.direct',
+  ConfirmIcon: 'settings.changes.origin.confirm-icon',
+  ConfirmMessage: 'settings.changes.origin.confirm-message',
+  Undo: 'settings.changes.origin.undo',
 };
 
 const VOICE_KEYS: Readonly<Record<string, string>> = {
@@ -60,9 +65,9 @@ const KNOWN_OUTCOMES: readonly string[] = [
   'Cancelled',
 ];
 
-const WHAT_FALLBACK_KEY = 'profile.changes.what.unknown';
-const ORIGIN_FALLBACK_KEY = 'profile.changes.origin.unknown';
-const OUTCOME_FALLBACK_KEY = 'profile.changes.outcome-unknown';
+const WHAT_FALLBACK_KEY = 'settings.changes.what.unknown';
+const ORIGIN_FALLBACK_KEY = 'settings.changes.origin.unknown';
+const OUTCOME_FALLBACK_KEY = 'settings.changes.outcome-unknown';
 const UNDONE_KEY = 'assistant.action.state.undone';
 const EXECUTED_STATE = 'executed';
 const DIGITS = /^\d+$/;
@@ -78,8 +83,8 @@ const languageName = (code: string, language: string): string => {
 };
 
 const flagValue = (value: string): ChangeLogValue => {
-  if (value === 'true') return { key: 'profile.changes.value.on' };
-  if (value === 'false') return { key: 'profile.changes.value.off' };
+  if (value === 'true') return { key: 'settings.changes.value.on' };
+  if (value === 'false') return { key: 'settings.changes.value.off' };
   return { text: value };
 };
 
@@ -90,12 +95,12 @@ function valueOf(kind: string, value: string, language: string): ChangeLogValue 
     case 'BriefingSentence':
       return flagValue(value);
     case 'DailyTokenLimit':
-      if (value === '0') return { key: 'profile.changes.value.ai-off' };
+      if (value === '0') return { key: 'settings.changes.value.ai-off' };
       return { text: DIGITS.test(value) ? formatCount(Number(value), language) : value };
     case 'ReadingInterval':
-      return { key: 'profile.changes.value.minutes', params: { count: value } };
+      return { key: 'settings.changes.value.minutes', params: { count: value } };
     case 'BriefingPause':
-      return { key: 'profile.changes.value.hours', params: { count: value } };
+      return { key: 'settings.changes.value.hours', params: { count: value } };
     case 'NoteLanguage':
     case 'NotificationLanguage':
       return { text: languageName(value, language) };
@@ -109,6 +114,8 @@ function valueOf(kind: string, value: string, language: string): ChangeLogValue 
 }
 
 function whatKeyOf(item: AssistantActionLogItem): string {
+  const noteKey = ownValue(NOTE_WHAT_KEYS, item.kind);
+  if (noteKey && (item.targetCount <= 0 || (item.afterValue !== 'true' && item.afterValue !== 'false'))) return noteKey;
   const cardKind = CARD_WORDED_KINDS.find((kind) => kind === item.kind);
   if (cardKind) return actionTextKey({ kind: cardKind, value: item.afterValue });
   return ownValue(WHAT_KEYS, item.kind) ?? WHAT_FALLBACK_KEY;

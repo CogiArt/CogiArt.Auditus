@@ -5,7 +5,7 @@
  * apps holds the AI (providers, models, general) and the speech recognition (name list, voice and the test of the microphone, the
  * four cards of CogiArt.Common, worded by Auditus' language files). The section "Auditus" holds the accounts (mailboxes, Slack,
  * Telegram) with the hidden senders, the approved private destinations, the channel plugins and the closed block "Advanced" (an own
- * Microsoft application id), the pass (automatic reading and the start briefing), the notifications, the external AI tools (MCP)
+ * Microsoft application id), the pass (automatic reading, the start briefing and the log of changes), the notifications, the external AI tools (MCP)
  * and the channel vault. Theme and language stay on the profile page. Each group has a header that opens and closes it (all open
  * when the page opens; a closed group stays in the page, only hidden, so its data and open dialogs are not lost), and two icon
  * commands next to the title open or close all at once.
@@ -45,6 +45,7 @@ import { OwnPageOnlyDirective } from '../../shared/own-page-only/own-page-only.d
 import { IconCommandDirective } from '../../shared/icon-command/icon-command.directive';
 import { SettingsSectionHeaderComponent } from '../../shared/settings-section-header/settings-section-header.component';
 import { AiSettingsComponent } from '../ai-settings/ai-settings.component';
+import { ChangeLogCardComponent } from '../change-log/change-log-card.component';
 import { BriefingSettingsCardComponent } from '../ai-settings/briefing-settings-card/briefing-settings-card.component';
 import { PollingSettingsCardComponent } from '../ai-settings/polling-settings-card/polling-settings-card.component';
 import { AccountsCardComponent } from '../mailboxes/accounts-card.component';
@@ -78,6 +79,7 @@ const LOADING_SECTION_COUNT = 2;
     TranslateModule,
     PollingSettingsCardComponent,
     BriefingSettingsCardComponent,
+    ChangeLogCardComponent,
     FaIconComponent,
     IconCommandDirective,
     SettingsSectionHeaderComponent,

@@ -47,6 +47,7 @@ const SENDER_BLOCK_RULES = '/api/sender-block-rules';
 const PRIVATE_DESTINATIONS = '/api/private-destinations';
 const SETTINGS_URL = '/settings';
 const CONNECTED_APPS = '/api/app-link/clients';
+const ACTION_LOG = '/api/assistant/actions';
 const I18N_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'assets', 'i18n');
 
 describe('SettingsComponent', () => {
@@ -65,6 +66,7 @@ describe('SettingsComponent', () => {
     http.expectOne(POLLING).flush(pollingSettingsOf());
     http.expectOne(PIPELINE_STATUS).flush(dashboardStatus());
     http.expectOne(BRIEFING_SETTINGS).flush(briefingSettingsOf());
+    http.expectOne(ACTION_LOG).flush([]);
     http.expectOne(ACCOUNTS).flush([]);
     http.expectOne(CONNECTED_APPS).flush({ locked: false, linked: false, clients: [] });
     answerOwnAi(http);
@@ -159,6 +161,7 @@ describe('SettingsComponent', () => {
     expect(body('settings-section-speech').querySelector('kc-speech-microphone-test-card')).not.toBeNull();
     expect(body('settings-section-run').querySelector('app-polling-settings-card')).not.toBeNull();
     expect(body('settings-section-run').querySelector('app-briefing-settings-card')).not.toBeNull();
+    expect(body('settings-section-run').querySelector('app-change-log-card.container-setting-double')).not.toBeNull();
     expect(body('settings-section-notifications').querySelector('app-owner-notification-settings-card')).not.toBeNull();
     expect(body('settings-section-mcp').querySelector('app-mcp-settings-card')).not.toBeNull();
     expect(body('settings-section-vault').querySelector('app-vault-settings-card')).not.toBeNull();
@@ -214,6 +217,7 @@ describe('SettingsComponent', () => {
       body('settings-section-ai').querySelector('app-sync-log-card') as HTMLElement,
       body('settings-section-mcp').querySelector('app-mcp-settings-card') as HTMLElement,
       body('settings-section-vault').querySelector('app-vault-settings-card') as HTMLElement,
+      body('settings-section-run').querySelector('app-change-log-card') as HTMLElement,
     ];
     const sheets = Array.from(document.styleSheets) as CSSStyleSheet[];
     for (const card of double) {
@@ -576,6 +580,7 @@ describe('SettingsComponent', () => {
       http.expectOne(POLLING).flush(pollingSettingsOf());
       http.expectOne(PIPELINE_STATUS).flush(dashboardStatus());
       http.expectOne(BRIEFING_SETTINGS).flush(briefingSettingsOf());
+      http.expectOne(ACTION_LOG).flush([]);
       await settle(harness.fixture);
       expect(scrolled.length).toBe(1);
 
@@ -597,6 +602,7 @@ describe('SettingsComponent', () => {
       http.expectOne(POLLING).error(new ProgressEvent('error'));
       http.expectOne(PIPELINE_STATUS).error(new ProgressEvent('error'));
       http.expectOne(BRIEFING_SETTINGS).error(new ProgressEvent('error'));
+      http.expectOne(ACTION_LOG).error(new ProgressEvent('error'));
       http.expectOne(ACCOUNTS).error(new ProgressEvent('error'));
       await settle(harness.fixture);
       header(0).click();
@@ -789,6 +795,22 @@ describe('SettingsComponent inside a page of several apps', () => {
     expect(saved.request.method).toBe('PUT');
     expect(saved.request.body).toEqual({ spokenReplies: false });
     http.expectNone('/api/speech/settings');
+    expect(view).not.toHaveBeenCalled();
+    view.mockRestore();
+  });
+
+  it.each([false, true])('shows the log of changes in the pass section and lets it be read again there (inside a house: %s)', async (inHouse) => {
+    const { host, redraw } = await render(inHouse);
+    const http = TestBed.inject(HttpTestingController);
+    for (const request of http.match('/api/assistant/actions')) request.flush([]);
+    await redraw();
+    const view = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    const card = host.querySelector('#settings-section-run app-change-log-card') as HTMLElement;
+    expect(textOf(card.querySelector('#change-log-title'))).toBe('Log: changes');
+    (card.querySelector('#change-log-reload') as HTMLButtonElement).click();
+
+    expect(http.expectOne('/api/assistant/actions').request.method).toBe('GET');
     expect(view).not.toHaveBeenCalled();
     view.mockRestore();
   });

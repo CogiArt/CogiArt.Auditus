@@ -3,10 +3,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AssistantActionLogItem } from '../../../../domain/models/assistant/assistant-action-log-item.interface';
-import { settle, textOf } from '../../../../testing/dom.testing';
-import { englishTranslation, useEnglish } from '../../../../testing/translation.testing';
-import { ProfileChangesComponent } from './profile-changes.component';
+import { AssistantActionLogItem } from '../../../domain/models/assistant/assistant-action-log-item.interface';
+import { settle, textOf } from '../../../testing/dom.testing';
+import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
+import { ChangeLogCardComponent } from './change-log-card.component';
 
 const LOG_URL = '/api/assistant/actions';
 const ITEM: AssistantActionLogItem = {
@@ -21,19 +21,19 @@ const ITEM: AssistantActionLogItem = {
   undone: false,
 };
 
-describe('ProfileChangesComponent', () => {
-  let fixture: ComponentFixture<ProfileChangesComponent>;
+describe('ChangeLogCardComponent', () => {
+  let fixture: ComponentFixture<ChangeLogCardComponent>;
   let host: HTMLElement;
   let http: HttpTestingController;
 
   const create = async (answer: readonly AssistantActionLogItem[] | null): Promise<TestRequest> => {
     TestBed.configureTestingModule({
-      imports: [ProfileChangesComponent],
+      imports: [ChangeLogCardComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), englishTranslation()],
     });
     useEnglish();
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(ProfileChangesComponent);
+    fixture = TestBed.createComponent(ChangeLogCardComponent);
     host = fixture.nativeElement as HTMLElement;
     await settle(fixture);
     const request = http.expectOne((candidate) => candidate.method === 'GET' && candidate.url === LOG_URL);
@@ -58,10 +58,20 @@ describe('ProfileChangesComponent', () => {
   it('shows what changed, the old and the new value, when and from where', async () => {
     await create([ITEM]);
 
-    expect(textOf(host.querySelector('#profile-changes-header'))).toBe('Log: changes');
+    expect(textOf(host.querySelector('#change-log-title'))).toBe('Log: changes');
     expect(part(rows()[0], '.change-name')).toBe('Automatic reading');
     expect(part(rows()[0], '.change-values')).toBe('Before: on · After: off');
     expect(part(rows()[0], '.change-detail')).toMatch(/\d{2}:\d{2}.*· saved in the settings$/);
+  });
+
+  it('says what of the settings is recorded and how far the list goes', async () => {
+    await create([]);
+
+    const hint = textOf(host.querySelector('.record-hint'));
+    expect(hint).toContain('last 30 days');
+    expect(hint).toContain('500 entries');
+    expect(hint).toContain('only automatic reading and its interval, the briefing and the language of the notification messages');
+    expect(hint).toContain('not reading aloud, the voice or the daily limit');
   });
 
   it('words an unknown entry and an entry that changed nothing without breaking', async () => {
@@ -78,10 +88,25 @@ describe('ProfileChangesComponent', () => {
     expect(part(rows()[2], '.change-detail')).toContain('· Undone');
   });
 
-  it('offers nothing to press', async () => {
+  it('offers nothing but reading the list again', async () => {
     await create([{ ...ITEM, canUndo: true } as AssistantActionLogItem]);
 
-    expect(host.querySelector('button, input, select, textarea, a')).toBeNull();
+    expect(Array.from(host.querySelectorAll('button, input, select, textarea, a')).map((control) => control.id)).toEqual(['change-log-reload']);
+  });
+
+  it('reads the list again on the button and shows it from its first page', async () => {
+    const items = Array.from({ length: 12 }, (_, index) => ({ ...ITEM, id: String(index) }));
+    await create(items);
+    const links = Array.from(host.querySelectorAll('ngb-pagination a.page-link'));
+    (links.find((link) => textOf(link) === '2') as HTMLElement).click();
+    await settle(fixture);
+
+    (host.querySelector('#change-log-reload') as HTMLButtonElement).click();
+    http.expectOne(LOG_URL).flush([{ ...ITEM, id: 'new', kind: 'ReadingInterval', beforeValue: '30', afterValue: '60' }, ...items]);
+    await settle(fixture);
+
+    expect(rows()).toHaveLength(10);
+    expect(part(rows()[0], '.change-name')).toBe('Reading interval');
   });
 
   it('shows the log page by page and asks the server once', async () => {
@@ -99,7 +124,7 @@ describe('ProfileChangesComponent', () => {
   it('says so when nothing was changed', async () => {
     await create([]);
 
-    expect(textOf(host.querySelector('#profile-changes-empty'))).toBe('No changes yet.');
+    expect(textOf(host.querySelector('#change-log-empty'))).toBe('No changes yet.');
     expect(host.querySelector('app-simple-pagination')).toBeNull();
   });
 
