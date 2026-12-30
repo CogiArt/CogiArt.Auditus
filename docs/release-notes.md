@@ -8,7 +8,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2026-12-30: In den Einstellungen siehst du, was geändert wurde
 
 - Für dich: in den Einstellungen, Bereich «Abruf», Karte «Protokoll: Änderungen» steht, was der Assistent getan hat, mit altem
-  und neuem Wert, Zeitpunkt und Herkunft. Von dem, was du selbst änderst, stehen nur der automatische Abruf mit
+  und neuem Wert, Zeitpunkt und Herkunft. Von dem, was auf den Seiten geändert wird, stehen nur der automatische Abruf mit
   seinem Takt, der Überblick und die Sprache der Mitteilungen darin (diese, wenn du die Sprache der Oberfläche wechselst, nicht
   wenn die Karte der Benachrichtigungen sie speichert), nicht das Vorlesen, die Stimme oder das Tageslimit. 30 Tage, höchstens 500 Einträge. Die Liste zeigt nur an; nach
   einer Änderung lädst du sie mit dem Knopf neu. Sie steht auch in der gemeinsamen Oberfläche.

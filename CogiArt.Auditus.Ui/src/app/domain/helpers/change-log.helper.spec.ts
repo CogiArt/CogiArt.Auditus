@@ -62,24 +62,35 @@ describe('changeLogEntryOf', () => {
   });
 
   it.each([
-    ['FetchNow', null, 'assistant.action.text.fetch-now'],
-    ['NotesDone', 'true', 'assistant.action.text.notes-done'],
-    ['NotesKeptOpen', 'false', 'assistant.action.text.notes-not-kept-open'],
-  ])('words %s as its card does, without values', (kind, afterValue, what) => {
-    const entry = entryOf({ kind, afterValue, targetCount: 3 });
+    ['FetchNow', null, 0, 'settings.changes.what.fetch-started'],
+    ['NotesDone', 'true', 3, 'settings.changes.what.notes-marked-done'],
+    ['NotesDone', 'true', 1, 'settings.changes.what.notes-marked-done-one'],
+    ['NotesDone', 'false', 3, 'settings.changes.what.notes-reopened'],
+    ['NotesDone', 'false', 1, 'settings.changes.what.notes-reopened-one'],
+    ['NotesKeptOpen', 'true', 3, 'settings.changes.what.notes-now-kept-open'],
+    ['NotesKeptOpen', 'true', 1, 'settings.changes.what.notes-now-kept-open-one'],
+    ['NotesKeptOpen', 'false', 3, 'settings.changes.what.notes-released'],
+    ['NotesKeptOpen', 'false', 1, 'settings.changes.what.notes-released-one'],
+  ])('tells what was done for %s to %s of %s, without values', (kind, afterValue, targetCount, what) => {
+    const entry = entryOf({ kind, beforeValue: afterValue, afterValue, targetCount });
 
     expect(entry.whatKey).toBe(what);
-    expect(entry.count).toBe(3);
+    expect(entry.count).toBe(targetCount);
     expect(entry.before).toBeNull();
     expect(entry.after).toBeNull();
   });
 
   it.each([
+    ['FetchNow', 'Failed', null, 0, 'settings.changes.what.fetch'],
+    ['FetchNow', 'AlreadyRunning', null, 0, 'settings.changes.what.fetch'],
     ['NotesDone', 'Failed', null, 0, 'settings.changes.what.notes-done'],
+    ['NotesDone', 'Failed', 'true', 2, 'settings.changes.what.notes-done'],
     ['NotesDone', 'TargetGone', null, 0, 'settings.changes.what.notes-done'],
-    ['NotesKeptOpen', 'Refused', null, 0, 'settings.changes.what.notes-kept-open'],
+    ['NotesDone', 'Executed', null, 2, 'settings.changes.what.notes-done'],
+    ['NotesKeptOpen', 'Refused', 'false', 2, 'settings.changes.what.notes-kept-open'],
     ['NotesKeptOpen', 'NothingToChange', 'true', 0, 'settings.changes.what.notes-kept-open'],
-  ])('claims no direction or number for %s that ended as %s', (kind, outcome, afterValue, targetCount, what) => {
+    ['NotesKeptOpen', 'Executed', 'true', 0, 'settings.changes.what.notes-kept-open'],
+  ])('only names the thing for %s that ended as %s with %s of %s', (kind, outcome, afterValue, targetCount, what) => {
     const entry = entryOf({ kind, outcome, beforeValue: afterValue, afterValue, targetCount });
 
     expect(entry.whatKey).toBe(what);

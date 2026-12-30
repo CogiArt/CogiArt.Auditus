@@ -61,17 +61,17 @@ describe('ChangeLogCardComponent', () => {
     expect(textOf(host.querySelector('#change-log-title'))).toBe('Log: changes');
     expect(part(rows()[0], '.change-name')).toBe('Automatic reading');
     expect(part(rows()[0], '.change-values')).toBe('Before: on · After: off');
-    expect(part(rows()[0], '.change-detail')).toMatch(/\d{2}:\d{2}.*· changed by you$/);
+    expect(part(rows()[0], '.change-detail')).toMatch(/\d{2}:\d{2}.*· changed on the page$/);
   });
 
-  it('says what of the settings is recorded and how far the list goes', async () => {
+  it('explains the list in three short sentences', async () => {
     await create([]);
 
-    const hint = textOf(host.querySelector('.record-hint'));
-    expect(hint).toContain('last 30 days');
-    expect(hint).toContain('500 entries');
-    expect(hint).toContain('only automatic reading and its interval, the briefing and the language of the notification messages');
-    expect(hint).toContain('not reading aloud, the voice or the daily limit');
+    expect(textOf(host.querySelector('.record-hint'))).toBe(
+      'What was changed in the last 30 days, at most 500 entries. ' +
+        'Everything from the assistant is listed, from the pages only fetching, the briefing and the language of the messages. ' +
+        'Nothing can be changed here.',
+    );
   });
 
   it('words an unknown entry and an entry that changed nothing without breaking', async () => {
@@ -81,7 +81,7 @@ describe('ChangeLogCardComponent', () => {
       { ...ITEM, id: '4', kind: 'NotesDone', origin: 'Direct', afterValue: 'true', targetCount: 2, undone: true },
     ]);
 
-    expect(rows().map((row) => part(row, '.change-name'))).toEqual(['Another change', 'Daily limit of tokens', 'Mark 2 note(s) as done']);
+    expect(rows().map((row) => part(row, '.change-name'))).toEqual(['Another change', 'Daily limit of tokens', '2 notes marked as done']);
     expect(rows().map((row) => row.querySelector('.change-values'))).toEqual([null, null, null]);
     expect(part(rows()[0], '.change-detail')).toContain('· unknown origin');
     expect(part(rows()[1], '.change-detail')).toContain('· Not carried out: Auditus refused the value');

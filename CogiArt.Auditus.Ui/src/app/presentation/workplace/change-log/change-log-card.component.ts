@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Card "Log: changes" of the settings section of the pass: what the assistant did and, of what the owner changes, only the
+ * Card "Log: changes" of the settings section of the pass: what the assistant did and, of what is changed on the pages, only the
  * automatic reading and its interval, the briefing and the language of the notification messages (recorded when the UI language is
  * changed, not when the notification card saves it), for 30 days and at most 500 entries, newest first and page by page, each entry
  * with what was changed, the value before and after, its time, from where and how it ended. Read only: nothing can be changed, undone

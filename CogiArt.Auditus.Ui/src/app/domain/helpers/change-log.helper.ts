@@ -3,7 +3,8 @@
 /**
  * Words one entry of the action log for the owner: what was changed, the value before and after, from where, and how it ended. A kind,
  * origin or outcome this build does not know gets a neutral wording. An entry that changed nothing shows no values, only how it ended.
- * Work on mails and notes is worded as on its card; a note entry that names no direction or no note is named without both.
+ * A pass and work on notes are told in the past only when the entry says it was carried out; every other one, and a note entry that
+ * names no direction or no note, only names the thing, and its outcome says the rest.
  * @param item - The entry as the server sends it
  * @param language - UI language for numbers and language names
  */
@@ -11,10 +12,10 @@ import { AssistantActionKind } from '../models/assistant/assistant-action-kind.t
 import { AssistantActionLogItem } from '../models/assistant/assistant-action-log-item.interface';
 import { ChangeLogEntry } from '../models/assistant/change-log-entry.interface';
 import { ChangeLogValue } from '../models/assistant/change-log-value.type';
-import { actionStateKey, actionTextKey, stateOfOutcome } from './assistant-action.helper';
+import { actionStateKey, stateOfOutcome } from './assistant-action.helper';
 import { formatCount } from './number-format.helper';
 
-const CARD_WORDED_KINDS: readonly AssistantActionKind[] = ['FetchNow', 'NotesDone', 'NotesKeptOpen'];
+const KINDS_WITHOUT_VALUES: readonly AssistantActionKind[] = ['FetchNow', 'NotesDone', 'NotesKeptOpen'];
 
 const WHAT_KEYS: Readonly<Record<string, string>> = {
   DailyTokenLimit: 'settings.changes.what.daily-token-limit',
@@ -28,9 +29,20 @@ const WHAT_KEYS: Readonly<Record<string, string>> = {
   NotificationLanguage: 'settings.changes.what.notification-language',
 };
 
-const NOTE_WHAT_KEYS: Readonly<Record<string, string>> = {
+const THING_WHAT_KEYS: Readonly<Record<string, string>> = {
+  FetchNow: 'settings.changes.what.fetch',
   NotesDone: 'settings.changes.what.notes-done',
   NotesKeptOpen: 'settings.changes.what.notes-kept-open',
+};
+
+const FETCH_STARTED_KEY = 'settings.changes.what.fetch-started';
+
+/** Per kind and value: the key for one note and the key for several. */
+const NOTES_TOLD_KEYS: Readonly<Record<string, readonly [string, string]>> = {
+  'NotesDone:true': ['settings.changes.what.notes-marked-done-one', 'settings.changes.what.notes-marked-done'],
+  'NotesDone:false': ['settings.changes.what.notes-reopened-one', 'settings.changes.what.notes-reopened'],
+  'NotesKeptOpen:true': ['settings.changes.what.notes-now-kept-open-one', 'settings.changes.what.notes-now-kept-open'],
+  'NotesKeptOpen:false': ['settings.changes.what.notes-released-one', 'settings.changes.what.notes-released'],
 };
 
 const ORIGIN_KEYS: Readonly<Record<string, string>> = {
@@ -113,11 +125,18 @@ function valueOf(kind: string, value: string, language: string): ChangeLogValue 
   }
 }
 
+function toldKeyOf(item: AssistantActionLogItem): string | null {
+  if (item.outcome !== 'Executed') return null;
+  if (item.kind === 'FetchNow') return FETCH_STARTED_KEY;
+  const key = `${item.kind}:${item.afterValue}`;
+  if (item.targetCount <= 0 || !Object.hasOwn(NOTES_TOLD_KEYS, key)) return null;
+  const [one, several] = NOTES_TOLD_KEYS[key];
+  return item.targetCount === 1 ? one : several;
+}
+
 function whatKeyOf(item: AssistantActionLogItem): string {
-  const noteKey = ownValue(NOTE_WHAT_KEYS, item.kind);
-  if (noteKey && (item.targetCount <= 0 || (item.afterValue !== 'true' && item.afterValue !== 'false'))) return noteKey;
-  const cardKind = CARD_WORDED_KINDS.find((kind) => kind === item.kind);
-  if (cardKind) return actionTextKey({ kind: cardKind, value: item.afterValue });
+  const thing = ownValue(THING_WHAT_KEYS, item.kind);
+  if (thing) return toldKeyOf(item) ?? thing;
   return ownValue(WHAT_KEYS, item.kind) ?? WHAT_FALLBACK_KEY;
 }
 
@@ -131,7 +150,7 @@ function stateKeyOf(item: AssistantActionLogItem): string | null {
 export function changeLogEntryOf(item: AssistantActionLogItem, language: string): ChangeLogEntry {
   const changed =
     item.outcome === 'Executed' &&
-    !CARD_WORDED_KINDS.some((kind) => kind === item.kind) &&
+    !KINDS_WITHOUT_VALUES.some((kind) => kind === item.kind) &&
     typeof item.beforeValue === 'string' &&
     typeof item.afterValue === 'string';
   return {
