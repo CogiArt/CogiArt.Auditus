@@ -134,7 +134,7 @@ public static class SecurityNoticeTemplateTexts
                     "Auditus non sa che cosa. Non sei tu? Controlla lì i dispositivi collegati e cambia lì la password."),
                 [OwnerSecurityNoticeKind.HouseUnreachable] = new(
                     "«{0}» non risponde ad Auditus da circa un'ora. Stato: {1}.",
-                    "Controlla che l’accesso comune sia in funzione. Auditus ti avvisa appena risponde di nuovo."),
+                    "Controlla che l'accesso comune sia in funzione. Auditus ti avvisa appena risponde di nuovo."),
                 [OwnerSecurityNoticeKind.HouseReachableAgain] = new(
                     "«{0}» risponde di nuovo normalmente ad Auditus: {1}.",
                     "Non devi fare nulla."),
@@ -143,7 +143,7 @@ public static class SecurityNoticeTemplateTexts
                     "Non sei tu? Controlla lì i dispositivi collegati e cambia lì la password."),
                 [OwnerSecurityNoticeKind.HouseCredentialsNotNamed] = new(
                     "«{0}» risponde, ma da circa un'ora non dice più ad Auditus se i tuoi dati di accesso lì sono cambiati. Stato: {1}.",
-                    "Controlla lì se qualcuno ha modificato qualcosa e se l’accesso comune è aggiornato."),
+                    "Controlla lì se qualcuno ha modificato qualcosa e se l'accesso comune è aggiornato."),
                 [OwnerSecurityNoticeKind.PasskeyAdded] = new(
                     "È stata aggiunta una passkey di nome «{0}»: {1}.",
                     "Non sei tu? Rimuovila tra le passkey, cambia la password e disconnettiti ovunque."),
