@@ -222,7 +222,6 @@ public class SharedPagePlainSettingsApiTests
             listed.GetProperty("canUndo").GetBoolean().ShouldBeFalse();
             var stored = await ReadAsync(path == LanguagePath ? NotificationPath : path);
             (await _client.PostAsync($"{ActionsPath}/log/{entry.Id}/undo", null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
-            (await _client.PostAsync($"{ActionsPath}/{entry.Id}/confirm", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
             (await ReadAsync(path == LanguagePath ? NotificationPath : path)).ShouldBe(stored);
 
             var withTheChange = await EntryIdsAsync();

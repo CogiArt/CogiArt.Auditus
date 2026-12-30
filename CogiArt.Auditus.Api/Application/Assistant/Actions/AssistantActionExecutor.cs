@@ -159,18 +159,22 @@ public sealed class AssistantActionExecutor(
 
     private async Task<AssistantActionResult> SetSettingAsync(AssistantActionKind kind, string value, AssistantActionOrigin origin)
     {
+        await using var transaction = await transactions.BeginAsync(CancellationToken.None);
         var now = await current.ReadAsync(kind, CancellationToken.None);
         if (string.Equals(now, value, StringComparison.Ordinal))
         {
-            return await RecordAsync(kind, origin, AssistantActionOutcome.NothingToChange, now, value);
+            var unchanged = await RecordAsync(kind, origin, AssistantActionOutcome.NothingToChange, now, value);
+            await transaction.CommitAsync(CancellationToken.None);
+            return unchanged;
         }
 
         if (RefusedInRestrictedSession(kind, now, value))
         {
-            return (await RecordAsync(kind, origin, AssistantActionOutcome.Refused, now, value)) with { RecoveryRestricted = true };
+            var refused = await RecordAsync(kind, origin, AssistantActionOutcome.Refused, now, value);
+            await transaction.CommitAsync(CancellationToken.None);
+            return refused with { RecoveryRestricted = true };
         }
 
-        await using var transaction = await transactions.BeginAsync(CancellationToken.None);
         await SendSettingAsync(kind, value);
         var entry = Entry(kind, origin, AssistantActionOutcome.Executed, [], now, value);
         await audit.AddAsync(entry, CancellationToken.None);
@@ -193,6 +197,7 @@ public sealed class AssistantActionExecutor(
 
         try
         {
+            await using var transaction = await transactions.BeginAsync(CancellationToken.None);
             if (!await StillAsSetAsync(entry))
             {
                 return new AssistantActionResult(
@@ -215,7 +220,6 @@ public sealed class AssistantActionExecutor(
                 };
             }
 
-            await using var transaction = await transactions.BeginAsync(CancellationToken.None);
             var changed = IsNoteKind(entry.Kind)
                 ? await SendFactsAsync(entry.TargetIds, FactOf(entry.Kind), AssistantActionValueRules.IsTrue(entry.BeforeValue), undo: true)
                 : await SendSettingThenNoIdsAsync(entry.Kind, entry.BeforeValue!);
