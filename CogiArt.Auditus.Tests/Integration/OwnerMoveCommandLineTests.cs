@@ -114,6 +114,19 @@ public class OwnerMoveCommandLineTests
     }
 
     [Test]
+    public async Task On_a_server_the_state_asks_the_house_as_well()
+    {
+        var server = InternetModeApiTests.InternetSettings(_codeFile, null)
+            .Where(setting => setting.Value is not null && setting.Key != SetupCodePathKey)
+            .Select(setting => $"--{setting.Key}={setting.Value}");
+
+        (await RunAsync(["--move-state", Ask, .. server, "--Urls=http://unix:/run/auditus/api.sock"]))
+            .ShouldBe(OwnerMoveCommandLine.SucceededExitCode, _error);
+
+        Lines().ShouldBe(["state=none", "house-link=none", "house-answer=none"]);
+    }
+
+    [Test]
     public async Task A_connection_whose_secrets_do_not_open_is_named_and_asks_nobody()
     {
         await HouseSignInRows.SeedAsync(Guid.NewGuid(), DateTime.UtcNow);
