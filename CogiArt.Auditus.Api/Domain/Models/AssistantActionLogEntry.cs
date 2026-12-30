@@ -7,7 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 namespace CogiArt.Auditus.Api.Domain.Models;
 
 /// <summary>
-/// One row of the audit of the assistant's actions: what ran, from where, how it ended, which notes it actually changed and the value
+/// One row of the action log (the assistant's actions and saved settings): what ran, from where, how it ended, which notes it actually changed and the value
 /// before and after, all from the fixed domain of the kind (never note text, never model text, never a topic). Kept for the audit
 /// retention time, not deleted with the assistant history. An entry that was undone names the entry of its undo.
 /// </summary>

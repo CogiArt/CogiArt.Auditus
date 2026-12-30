@@ -10,7 +10,7 @@ using CogiArt.Auditus.Api.Infrastructure.Mediator;
 namespace CogiArt.Auditus.Api.Application.Handlers;
 
 /// <summary>
-/// Reads the audit of the assistant's actions within the retention time, newest first, at most
+/// Reads the action log (the assistant's actions and saved settings) within the retention time, newest first, at most
 /// <see cref="AssistantDefaults.MaxHistoryItemsRead"/> entries.
 /// </summary>
 /// <param name="repository">Reads the audit</param>

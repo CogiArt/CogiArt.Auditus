@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using CogiArt.Auditus.Api.Application.Interfaces;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Models.Assistant;
 using CogiArt.Auditus.Api.Presentation.Hosting;
 using CogiArt.Auditus.Tests.Integration;
@@ -161,14 +162,16 @@ public class SharedPagePlainSettingsApiTests
         await ShouldChange(_ownOrigin, PollingPath, """{"autoPollingEnabled":true,"pollIntervalMinutes":30}""");
         await ShouldChange(_ownOrigin, SpokenRepliesPath, """{"spokenReplies":false}""");
 
+        var presets = (await RecordsAsync()).Count;
+
         await ConfirmAndUndoAsync(_ownOrigin, kind, before, value);
         var onTheOwnPage = await RecordsAsync();
         await ConfirmAndUndoAsync(FrameOrigin, kind, before, value);
 
         var records = await RecordsAsync();
-        onTheOwnPage.Count.ShouldBe(2);
-        records.Count.ShouldBe(4);
-        records.ShouldBe(onTheOwnPage.Concat(onTheOwnPage), ignoreOrder: true);
+        (onTheOwnPage.Count - presets).ShouldBe(2);
+        (records.Count - onTheOwnPage.Count).ShouldBe(2);
+        records.Take(records.Count - onTheOwnPage.Count).ShouldBe(onTheOwnPage.Take(onTheOwnPage.Count - presets), ignoreOrder: true);
     }
 
     [TestCase(AssistantActionKind.DailyTokenLimit, "40000", "1000")]
@@ -187,19 +190,70 @@ public class SharedPagePlainSettingsApiTests
         (await RecordsAsync()).ShouldBeEmpty();
     }
 
-    [TestCase(PollingPath, """{"autoPollingEnabled":false,"pollIntervalMinutes":45}""")]
-    [TestCase(BriefingPath, """{"sentenceEnabled":false,"pauseHours":6}""")]
-    [TestCase(LanguagePath, """{"language":"fr"}""")]
-    public async Task A_direct_change_leaves_the_same_records_from_both_pages(string path, string body)
+    [TestCase(PollingPath, """{"autoPollingEnabled":true,"pollIntervalMinutes":30}""",
+        """{"autoPollingEnabled":true,"pollIntervalMinutes":60}""", AssistantActionKind.ReadingInterval, "30", "60")]
+    [TestCase(PollingPath, """{"autoPollingEnabled":true,"pollIntervalMinutes":30}""",
+        """{"autoPollingEnabled":false,"pollIntervalMinutes":30}""", AssistantActionKind.AutomaticReading, "true", "false")]
+    [TestCase(BriefingPath, """{"sentenceEnabled":true,"pauseHours":4}""",
+        """{"sentenceEnabled":true,"pauseHours":8}""", AssistantActionKind.BriefingPause, "4", "8")]
+    [TestCase(BriefingPath, """{"sentenceEnabled":true,"pauseHours":4}""",
+        """{"sentenceEnabled":false,"pauseHours":4}""", AssistantActionKind.BriefingSentence, "true", "false")]
+    [TestCase(LanguagePath, """{"language":"de"}""", """{"language":"fr"}""", AssistantActionKind.NotificationLanguage, "de", "fr")]
+    public async Task A_change_writes_one_entry_with_both_values_and_the_same_value_none(
+        string path, string before, string after, AssistantActionKind kind, string oldValue, string newValue)
     {
-        var start = await CountRecordsAsync();
+        foreach (var origin in new[] { _ownOrigin, FrameOrigin })
+        {
+            await ShouldChange(origin, path, before);
+            var earlier = await EntryIdsAsync();
 
-        await ShouldChange(_ownOrigin, path, body);
-        var afterTheOwnPage = await CountRecordsAsync();
-        await ShouldChange(FrameOrigin, path, body);
+            await ShouldChange(origin, path, after);
 
-        var afterTheSharedPage = await CountRecordsAsync();
-        (afterTheSharedPage - afterTheOwnPage).ShouldBe(afterTheOwnPage - start);
+            var written = await EntriesSinceAsync(earlier);
+            var entry = written.ShouldHaveSingleItem();
+            entry.Kind.ShouldBe(kind);
+            entry.Origin.ShouldBe(AssistantActionOrigin.SettingsPage);
+            entry.Outcome.ShouldBe(AssistantActionOutcome.Executed);
+            entry.BeforeValue.ShouldBe(oldValue);
+            entry.AfterValue.ShouldBe(newValue);
+
+            From(origin);
+            var listed = (await JsonAsync(ActionsPath)).EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == entry.Id);
+            listed.GetProperty("canUndo").GetBoolean().ShouldBeFalse();
+            var stored = await ReadAsync(path == LanguagePath ? NotificationPath : path);
+            (await _client.PostAsync($"{ActionsPath}/log/{entry.Id}/undo", null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+            (await _client.PostAsync($"{ActionsPath}/{entry.Id}/confirm", null)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await ReadAsync(path == LanguagePath ? NotificationPath : path)).ShouldBe(stored);
+
+            var withTheChange = await EntryIdsAsync();
+            await ShouldChange(origin, path, after);
+            (await EntriesSinceAsync(withTheChange)).ShouldBeEmpty(origin);
+        }
+    }
+
+    [Test]
+    public async Task A_row_of_a_kind_and_origin_this_version_does_not_know_is_listed_and_not_undone()
+    {
+        var row = new AssistantActionLogEntry
+        {
+            Id = Guid.NewGuid(),
+            CreatedUtc = DateTime.UtcNow,
+            Kind = (AssistantActionKind)99,
+            Origin = (AssistantActionOrigin)99,
+            Outcome = AssistantActionOutcome.Executed,
+            BeforeValue = "1",
+            AfterValue = "2",
+        };
+        await using (var context = TestDatabase.CreateContext())
+        {
+            context.AssistantActionLog.Add(row);
+            await context.SaveChangesAsync();
+        }
+
+        var listed = (await JsonAsync(ActionsPath)).EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == row.Id);
+        listed.GetProperty("kind").GetInt32().ShouldBe(99);
+        listed.GetProperty("origin").GetInt32().ShouldBe(99);
+        (await _client.PostAsync($"{ActionsPath}/log/{row.Id}/undo", null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     private PendingAssistantAction Open(AssistantActionKind kind, string before, string value)
@@ -227,10 +281,16 @@ public class SharedPagePlainSettingsApiTests
                 new[] { "kind", "origin", "outcome", "beforeValue", "afterValue" }.Select(name => entry.GetProperty(name).ToString())))
             .ToList();
 
-    private static async Task<int> CountRecordsAsync()
+    private static async Task<List<Guid>> EntryIdsAsync()
     {
         await using var context = TestDatabase.CreateContext();
-        return await context.SignInEvents.CountAsync() + await context.AssistantActionLog.CountAsync();
+        return await context.AssistantActionLog.Select(entry => entry.Id).ToListAsync();
+    }
+
+    private static async Task<List<AssistantActionLogEntry>> EntriesSinceAsync(List<Guid> earlier)
+    {
+        await using var context = TestDatabase.CreateContext();
+        return await context.AssistantActionLog.Where(entry => !earlier.Contains(entry.Id)).ToListAsync();
     }
 
     private async Task<string> AllSettingsAsync() => string.Join(

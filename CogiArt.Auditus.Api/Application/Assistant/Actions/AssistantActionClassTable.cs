@@ -28,5 +28,7 @@ public static class AssistantActionClassTable
         kind is not (AssistantActionKind.FetchNow or AssistantActionKind.NotesDone or AssistantActionKind.NotesKeptOpen
             or AssistantActionKind.AutomaticReading or AssistantActionKind.ReadingInterval or AssistantActionKind.SpokenReplies);
 
-    public static bool CanBeUndone(AssistantActionKind kind) => kind != AssistantActionKind.FetchNow;
+    public static bool CanBeUndone(AssistantActionKind kind) =>
+        kind is not (AssistantActionKind.FetchNow or AssistantActionKind.BriefingSentence or AssistantActionKind.BriefingPause
+            or AssistantActionKind.NotificationLanguage);
 }

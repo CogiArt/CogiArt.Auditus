@@ -384,6 +384,7 @@ builder.Services.AddScoped<IAssistantSkill, SetAutomaticReadingSkill>();
 builder.Services.AddScoped<IAssistantSkill, SetReadingIntervalSkill>();
 builder.Services.AddSingleton<IPendingAssistantActionStore, PendingAssistantActionStore>();
 builder.Services.AddScoped<IAssistantActionLogRepository, AssistantActionLogRepository>();
+builder.Services.AddScoped<SettingsChangeLog>();
 builder.Services.AddScoped<IAssistantActionTransactions, AssistantActionTransactions>();
 builder.Services.AddScoped<AssistantActionCurrentValues>();
 builder.Services.AddHttpContextAccessor();

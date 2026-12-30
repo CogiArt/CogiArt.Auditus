@@ -45,6 +45,19 @@ public class AssistantActionExecutorTests
         (await _world.CurrentValues().ReadAsync(kind, CancellationToken.None)).ShouldBe(value);
     }
 
+    [TestCase(AssistantActionKind.BriefingSentence, "false")]
+    [TestCase(AssistantActionKind.BriefingPause, "8")]
+    [TestCase(AssistantActionKind.NotificationLanguage, "fr")]
+    public async Task An_entry_kind_of_a_settings_page_is_no_action_and_runs_nothing(AssistantActionKind kind, string value)
+    {
+        var result = await _world.Executor().ExecuteAsync(
+            new PendingAssistantAction(Guid.NewGuid(), kind, [], value, null, DateTime.UtcNow), AssistantActionOrigin.ConfirmIcon,
+            CancellationToken.None);
+
+        result.Outcome.ShouldBe(AssistantActionOutcome.Refused);
+        _world.Commands.ShouldBeEmpty();
+    }
+
     [Test]
     public async Task Fetch_runs_and_already_running_gives_already_running()
     {

@@ -13,7 +13,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Dodi: nein, die Bedienung bleibt gleich.
 - Technical: no migration, library pin unchanged. The three settings routes refuse members they do not name (400).
   `PUT /api/speech/settings` is taken from Auditus' own page only. CogiArt.Home has to pass on `PUT /api/settings/polling`,
-  `PUT /api/settings/briefing` and `PUT /api/owner-notifications/language`.
+  `PUT /api/settings/briefing` and `PUT /api/owner-notifications/language`. Saved changes of these three
+  are written into the action log (`GET /api/assistant/actions`, shown on no page), with the old and the new value.
 
 ### 2026-12-30: Mitteilungen stehen auch im Anmeldeprotokoll
 

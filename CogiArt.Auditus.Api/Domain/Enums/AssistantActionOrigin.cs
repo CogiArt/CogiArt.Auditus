@@ -3,7 +3,7 @@
 namespace CogiArt.Auditus.Api.Domain.Enums;
 
 /// <summary>
-/// What started an executed action. The numbers are stored in the audit table and never change.
+/// What started the change of an entry: the assistant, an undo, or saving on a settings page. The numbers are stored in the audit table and never change.
 /// </summary>
 public enum AssistantActionOrigin
 {
@@ -11,4 +11,5 @@ public enum AssistantActionOrigin
     ConfirmIcon = 2,
     ConfirmMessage = 3,
     Undo = 4,
+    SettingsPage = 5,
 }

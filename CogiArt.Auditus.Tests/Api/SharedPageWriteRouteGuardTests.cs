@@ -213,6 +213,19 @@ public partial class SharedPageWriteRouteGuardTests
     ];
 
 
+    /// <summary>A route that names no method takes every one; it stands in the lists with this word and is called as a POST.</summary>
+    private const string AnyMethod = "ANY";
+
+    /// <summary>The routes that name no method: the two answers for a path no route has, and the door for connected tools.</summary>
+    private static readonly string[] EveryMethod =
+    [
+        "ANY /api/vault/device/{**rest}",
+        "ANY /api/{**path}",
+        "ANY /mcp",
+    ];
+
+    private const string ConnectedToolsRoute = "POST /mcp/";
+
     private AuditusApiFactory _factory = null!;
     private HttpClient _signedIn = null!;
 
@@ -239,7 +252,7 @@ public partial class SharedPageWriteRouteGuardTests
     {
         var live = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
-            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is { Count: > 0 } named ? named : [AnyMethod])
                 .Where(method => !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method))
                 .Select(method => $"{method} /{endpoint.RoutePattern.RawText!.TrimStart('/')}"))
             .Distinct()
@@ -247,7 +260,7 @@ public partial class SharedPageWriteRouteGuardTests
             .ToList();
 
         Taken.Intersect(Refused).ShouldBeEmpty();
-        live.ShouldBe(Taken.Concat(Refused).Order(StringComparer.Ordinal).ToList(), string.Join("\n", live));
+        live.ShouldBe(Taken.Concat(Refused).Concat(EveryMethod).Order(StringComparer.Ordinal).ToList(), string.Join("\n", live));
     }
 
     [TestCaseSource(nameof(Taken))]
@@ -266,7 +279,19 @@ public partial class SharedPageWriteRouteGuardTests
         var response = await CallAsync(_signedIn, route);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        response.Headers.GetValues(FreshSignInRequirement.OwnPageHeaderName).ShouldHaveSingleItem().ShouldBe(FreshSignInRequirement.OwnPageHeaderValue);
+        // The door for connected tools is closed to another origin by its own gate, which names no page to go to.
+        if (route != ConnectedToolsRoute)
+        {
+            response.Headers.GetValues(FreshSignInRequirement.OwnPageHeaderName).ShouldHaveSingleItem().ShouldBe(FreshSignInRequirement.OwnPageHeaderValue);
+        }
+    }
+
+    [TestCaseSource(nameof(EveryMethod))]
+    public async Task A_route_without_a_named_method_does_nothing_for_the_shared_page(string route)
+    {
+        var response = await CallAsync(_signedIn, route);
+
+        response.IsSuccessStatusCode.ShouldBeFalse();
     }
 
     private async Task<HttpClient> SignedInFromTheFrameAsync()
@@ -282,7 +307,7 @@ public partial class SharedPageWriteRouteGuardTests
     private static async Task<HttpResponseMessage> CallAsync(HttpClient client, string route)
     {
         var parts = route.Split(' ');
-        using var request = new HttpRequestMessage(new HttpMethod(parts[0]), Parameter().Replace(parts[1], Guid.NewGuid().ToString()))
+        using var request = new HttpRequestMessage(parts[0] == AnyMethod ? HttpMethod.Post : new HttpMethod(parts[0]), Parameter().Replace(parts[1], Guid.NewGuid().ToString()))
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json"),
         };

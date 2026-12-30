@@ -774,6 +774,25 @@ describe('SettingsComponent inside a page of several apps', () => {
     view.mockRestore();
   });
 
+  it('switches reading aloud where the card stands, by its own route', async () => {
+    const { host, redraw } = await render();
+    const http = TestBed.inject(HttpTestingController);
+    const view = vi.spyOn(window, 'open').mockReturnValue(null);
+    for (const request of http.match('/api/speech/settings')) {
+      request.flush({ engine: 'LocalStt', spokenReplies: true, replyVoice: 'supertonic:F1', aiCorrection: true, recognitionModel: 'parakeet-tdt-0.6b-v3-int8', usableCloudModels: [] });
+    }
+    await redraw();
+
+    (host.querySelector('#kc-voice-replies') as HTMLInputElement).click();
+
+    const saved = http.expectOne('/api/speech/voice/spoken-replies');
+    expect(saved.request.method).toBe('PUT');
+    expect(saved.request.body).toEqual({ spokenReplies: false });
+    http.expectNone('/api/speech/settings');
+    expect(view).not.toHaveBeenCalled();
+    view.mockRestore();
+  });
+
   it('lets the pass section be used where it stands and holds the sections that give access', async () => {
     const { host } = await render();
     const view = vi.spyOn(window, 'open').mockReturnValue(null);
