@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Die gemeinsame Bibliothek ist neuer
+
+- Für dich: an der Bedienung ändert sich nichts. Zwei kleine Fehler beim Sprechen sind behoben: eine unterbrochene Tonausgabe
+  läuft wieder an, und eine neue Aufnahme wird nicht mehr von einer noch öffnenden alten beendet.
+- Dodi: nein, die Bedienung bleibt gleich.
+- Technical: library pin 73ecfbd7, no migration. The route that marks the notice of an emergency link as seen is taken from
+  Auditus' own page only. `GET /api/speech/status` can carry `localRecognition`, `GET /api/speech/settings`
+  `cloudModelRecipients`, and `POST /api/speech/transcribe` accepts `localOnly=true`.
+
 ### 2026-12-30: In den Einstellungen siehst du, was geändert wurde
 
 - Für dich: in den Einstellungen, Bereich «Abruf», Karte «Protokoll: Änderungen» steht, was der Assistent getan hat, mit altem

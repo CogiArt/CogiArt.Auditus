@@ -3,7 +3,9 @@
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.OwnerNotifications;
 using CogiArt.Auditus.Api.Domain.Constants;
+using CogiArt.Auditus.Tests.Integration;
 using CogiArt.Common.Api.Core.Notices;
+using CogiArt.Common.Api.OwnerNotices;
 using Shouldly;
 
 namespace CogiArt.Auditus.Tests.Application;
@@ -26,12 +28,23 @@ public class SecurityNoticeTemplatesTests
     };
 
     private static IEnumerable<OwnerSecurityNoticeKind> ToldKinds() =>
-        Enum.GetValues<OwnerSecurityNoticeKind>().Where(kind => kind != OwnerSecurityNoticeKind.ConversationRetentionShortened);
+        Enum.GetValues<OwnerSecurityNoticeKind>().Except(LibraryTableNoticeKinds.All);
 
     private static IEnumerable<TestCaseData> EveryText() =>
         from kind in ToldKinds()
         from language in OwnerNotificationLanguages.All
         select new TestCaseData(kind, language);
+
+    // The library writes these kinds into its own notice table only, never through IOwnerSecurityNotices, and only for a model
+    // that has that table. An app that gets the table needs a text for every one of them.
+    [Test]
+    public void The_model_has_no_notice_table_of_the_library_so_it_writes_none_of_the_kinds_without_a_text()
+    {
+        using var context = TestDatabase.CreateContext();
+
+        context.Model.FindEntityType(typeof(OwnerNotice)).ShouldBeNull();
+        SecurityNoticeTemplateTexts.Kinds.Intersect(LibraryTableNoticeKinds.All).ShouldBeEmpty();
+    }
 
     [TestCaseSource(nameof(EveryText))]
     public void Every_kind_has_a_text_in_every_language_with_the_name_in_quotation_marks(OwnerSecurityNoticeKind kind, string language)

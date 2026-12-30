@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Common.Api.Core.Notices;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -24,7 +25,7 @@ public class SecurityNoticeRepositoryTests
 
     private static readonly DateTime Now = new(2026, 12, 25, 10, 0, 0, DateTimeKind.Utc);
 
-    // Null: no row. A connected app and the passkeys have rows of their own; the retention notice is not taken by this app.
+    // Null: no row. A connected app and the passkeys have rows of their own; the kinds of the library's notice table are not taken.
     private static readonly IReadOnlyDictionary<OwnerSecurityNoticeKind, SignInEventKind?> RowOfNotice =
         new Dictionary<OwnerSecurityNoticeKind, SignInEventKind?>
         {
@@ -39,6 +40,11 @@ public class SecurityNoticeRepositoryTests
             [OwnerSecurityNoticeKind.PasskeyAdded] = null,
             [OwnerSecurityNoticeKind.PasskeyRemoved] = null,
             [OwnerSecurityNoticeKind.ConversationRetentionShortened] = null,
+            [OwnerSecurityNoticeKind.PasswordChanged] = null,
+            [OwnerSecurityNoticeKind.AuthenticatorChanged] = null,
+            [OwnerSecurityNoticeKind.RecoveryCodesRenewed] = null,
+            [OwnerSecurityNoticeKind.EmergencyLinkCreated] = null,
+            [OwnerSecurityNoticeKind.EmergencyLinkUsed] = null,
         };
 
     [SetUp]
@@ -47,8 +53,8 @@ public class SecurityNoticeRepositoryTests
     [Test]
     public async Task Every_kind_that_is_told_is_stored_with_its_alert()
     {
-        var kinds = Enum.GetValues<OwnerSecurityNoticeKind>().Where(kind => kind is not (
-            OwnerSecurityNoticeKind.AppConnected or OwnerSecurityNoticeKind.ConversationRetentionShortened)).ToList();
+        var kinds = Enum.GetValues<OwnerSecurityNoticeKind>()
+            .Except([OwnerSecurityNoticeKind.AppConnected, .. LibraryTableNoticeKinds.All]).ToList();
         foreach (var kind in kinds)
         {
             await NoticeAsync(Guid.NewGuid(), kind, Now);

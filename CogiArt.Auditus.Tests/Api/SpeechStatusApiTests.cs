@@ -151,7 +151,16 @@ public class SpeechStatusApiTests
 
     private static void AssertStatus(JsonElement status, string engine, bool ready, string? reason)
     {
-        status.EnumerateObject().Select(property => property.Name).ShouldBe(["engine", "ready", "reason", "chosenModel", "pauseMs"], ignoreOrder: true);
+        // Every case here has a local recognition model or none: the answer says so exactly while the local engine applies.
+        var local = engine == "LocalStt";
+        string[] members = ["engine", "ready", "reason", "chosenModel", "pauseMs"];
+        status.EnumerateObject().Select(property => property.Name)
+            .ShouldBe(local ? [.. members, "localRecognition"] : members, ignoreOrder: true);
+        if (local)
+        {
+            status.GetProperty("localRecognition").GetBoolean().ShouldBeTrue();
+        }
+
         status.GetProperty("engine").GetString().ShouldBe(engine);
         status.GetProperty("ready").GetBoolean().ShouldBe(ready);
         status.GetProperty("reason").ValueKind.ShouldBe(reason is null ? JsonValueKind.Null : JsonValueKind.String);

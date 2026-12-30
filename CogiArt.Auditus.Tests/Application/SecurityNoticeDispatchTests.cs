@@ -97,7 +97,7 @@ public class SecurityNoticeDispatchTests
         SecurityAlertTriggers.IsAlert(SignInEventKind.AppConnected, SignInEventOutcome.Succeeded).ShouldBeTrue();
     }
 
-    [TestCase(OwnerSecurityNoticeKind.ConversationRetentionShortened)]
+    [TestCaseSource(typeof(LibraryTableNoticeKinds), nameof(LibraryTableNoticeKinds.All))]
     [TestCase((OwnerSecurityNoticeKind)999)]
     public async Task A_kind_without_a_text_is_taken_and_not_stored(OwnerSecurityNoticeKind kind)
     {

@@ -861,3 +861,17 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   library's models off), a number at a frame page, and the
   notice kind `ConversationRetentionShortened`, which only the house raises: Auditus stores no notice of a kind it has no
   text for.
+
+### Pin 73ecfbd7cfc96ebf2949aa3cf68bc0f3c989a420: notices of the library, conversation mode (2026-12-30)
+
+- **Notice kinds.** The library has five more (password, authenticator, recovery codes, emergency link created and used). It writes
+  them, like `ConversationRetentionShortened`, into its own table `owner_notice`, and only for a model that has that table. Auditus
+  has none, stores no notice of these kinds and has no text for them. Its own sign-in log records the creation and the use of an
+  emergency link and sends the alert for both.
+- **Shared page.** `POST /api/app-link/sign-in/once/notices/{id}/seen` is taken from Auditus' own page only.
+- **Speech.** The status says when recordings go to the configured speech service (`localRecognition`); the settings can name the
+  host of each usable cloud model; a transcription may ask for the local service only (`localOnly=true`). Two faults are fixed: an
+  interrupted audio output resumes, and a newer recording is no longer ended by an older one that is still opening.
+- **Also in this pin, not switched on in Auditus:** the conversation mode (no host of it is provided), the small window for the
+  notices, and the proof for a shorter time for keeping conversations (the house's part).
+- **No migration, no new route.**
