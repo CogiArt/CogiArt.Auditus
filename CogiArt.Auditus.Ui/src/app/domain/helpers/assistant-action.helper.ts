@@ -73,7 +73,7 @@ export function actionCardOf(data: unknown, state: AssistantActionCardState | nu
   };
 }
 
-export function actionTextKey(card: AssistantActionCard): string {
+export function actionTextKey(card: Pick<AssistantActionCard, 'kind' | 'value'>): string {
   const on = card.value === TRUE_VALUE;
   switch (card.kind) {
     case 'FetchNow':
@@ -109,6 +109,6 @@ export function mergedCard(old: AssistantActionCard, next: AssistantActionCard):
   };
 }
 
-export function actionStateKey(card: AssistantActionCard): string {
+export function actionStateKey(card: Pick<AssistantActionCard, 'state'>): string {
   return STATE_KEY_PREFIX + card.state;
 }

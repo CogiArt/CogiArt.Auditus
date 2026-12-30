@@ -4,3 +4,5 @@ export const FIRST_PAGE = 1;
 export const DEFAULT_PAGE_SIZE = 50;
 export const SIGN_IN_EVENTS_PAGE_SIZE = 10;
 export const SIGN_IN_EVENTS_PAGE_LINKS = 3;
+export const CHANGE_LOG_PAGE_SIZE = 10;
+export const CHANGE_LOG_PAGE_LINKS = 3;

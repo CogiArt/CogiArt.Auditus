@@ -45,6 +45,7 @@ describe('ProfileHomeComponent', () => {
       'app-profile-devices',
       'app-profile-pending-changes',
       'app-profile-sign-ins',
+      'app-profile-changes',
     ]);
     expect(host.querySelector('.container-dashboard > .bottom-border-space')).not.toBeNull();
   });
@@ -80,6 +81,7 @@ describe('ProfileHomeComponent', () => {
       'app-profile-devices',
       'app-profile-pending-changes',
       'app-profile-sign-ins',
+      'app-profile-changes',
     ]);
   });
 
@@ -87,6 +89,6 @@ describe('ProfileHomeComponent', () => {
     const host = create(true);
 
     expect(host.querySelector('app-profile-microphone-test, app-speech-microphone-test-card, kc-speech-microphone-test-card, #profile-microphone-test')).toBeNull();
-    expect(Array.from(host.querySelectorAll('.profile-home-row > *')).length).toBe(8);
+    expect(Array.from(host.querySelectorAll('.profile-home-row > *')).length).toBe(9);
   });
 });

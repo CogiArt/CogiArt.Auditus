@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-30: Unter «Profil» siehst du, was geändert wurde
+
+- Für dich: unter «Profil», «Protokoll: Änderungen» steht, was der Assistent getan hat und was in den Einstellungen gespeichert
+  wurde, mit altem und neuem Wert, Zeitpunkt und Herkunft. Die Liste zeigt nur an.
+- Dodi: ja, der Wissenstext zu den Aktionen nennt die Liste.
+- Technical: web app only, no migration, no new route (the list of `GET /api/assistant/actions`, the last 30 days).
+
 ### 2026-12-30: Einige Einstellungen änderst du direkt in der gemeinsamen Oberfläche
 
 - Für dich: automatisch abrufen und Takt, Briefing, Antworten vorlesen und die Ja-Karten dazu gehen dort direkt, ohne ein
@@ -14,7 +21,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: no migration, library pin unchanged. The three settings routes refuse members they do not name (400).
   `PUT /api/speech/settings` is taken from Auditus' own page only. CogiArt.Home has to pass on `PUT /api/settings/polling`,
   `PUT /api/settings/briefing` and `PUT /api/owner-notifications/language`. Saved changes of these three
-  are written into the action log (`GET /api/assistant/actions`, shown on no page), with the old and the new value.
+  are written into the action log (`GET /api/assistant/actions`), with the old and the new value.
 
 ### 2026-12-30: Mitteilungen stehen auch im Anmeldeprotokoll
 

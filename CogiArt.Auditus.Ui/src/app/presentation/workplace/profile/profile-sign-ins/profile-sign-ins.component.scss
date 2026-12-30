@@ -8,37 +8,9 @@
   margin-inline-end: var(--cardInset);
 }
 
-.sign-ins-hint,
-.sign-ins-empty {
-  margin-bottom: var(--spaceXl);
-  font-size: var(--fontSizeLabel);
-  color: var(--colorLabel);
-}
-
 .alerts-missing {
   margin-bottom: var(--spaceXl);
   color: var(--alertWarningText);
-}
-
-.load-error {
-  color: var(--alertDangerText);
-}
-
-.sign-in-list {
-  margin: 0 0 var(--spaceXl);
-  padding: 0;
-  list-style: none;
-}
-
-.sign-in {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: var(--spaceSm) 0;
-}
-
-.sign-in-name {
-  font-weight: 600;
 }
 
 .sign-in.failed .sign-in-name,
@@ -50,10 +22,4 @@
   margin-inline-start: var(--spaceSm);
   font-weight: 400;
   color: var(--colorLabel);
-}
-
-.sign-in-detail {
-  font-size: var(--fontSizeLabel);
-  color: var(--colorLabel);
-  overflow-wrap: anywhere;
 }

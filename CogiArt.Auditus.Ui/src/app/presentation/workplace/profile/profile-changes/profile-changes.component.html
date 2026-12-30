@@ -1,0 +1,51 @@
+<div id="profile-changes-container" class="container-dashboard">
+  <h2 id="profile-changes-header" class="container-header">
+    {{ 'profile.changes.title' | translate }}
+  </h2>
+
+  <div class="container-line"></div>
+
+  <div class="custom-container">
+    <p class="record-hint">{{ 'profile.changes.hint' | translate }}</p>
+
+    @if (log.errorKey(); as key) {
+      <p class="log-error" role="alert">{{ key | translate }}</p>
+    }
+
+    @if (log.items(); as items) {
+      @if (items.length === 0) {
+        <p id="profile-changes-empty" class="record-hint">{{ 'profile.changes.empty' | translate }}</p>
+      }
+      <ul id="profile-changes-list" class="record-list">
+        @for (row of rows(); track $index) {
+          <li class="change record">
+            <span class="change-name record-name">{{ row.entry.whatKey | translate: { count: row.entry.count } }}</span>
+            @if (row.entry.before && row.entry.after) {
+              <span class="change-values">{{
+                'profile.changes.values' | translate: { before: shown(row.entry.before), after: shown(row.entry.after) }
+              }}</span>
+            }
+            <span class="change-detail record-detail">
+              {{ row.time }} · {{ row.entry.originKey | translate }}
+              @if (row.entry.stateKey; as state) {
+                · {{ state | translate }}
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      @if (items.length > log.pageSize) {
+        <app-simple-pagination
+          class="record-pagination"
+          [collectionSize]="items.length"
+          [pageSize]="log.pageSize"
+          [page]="log.page()"
+          [maxSize]="pageLinks"
+          (pageChange)="log.showPage($event)"
+        />
+      }
+    }
+  </div>
+
+  <div class="bottom-border-space"></div>
+</div>

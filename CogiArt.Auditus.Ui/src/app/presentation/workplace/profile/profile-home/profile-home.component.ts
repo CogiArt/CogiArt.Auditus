@@ -6,7 +6,7 @@
  * profile picture. The section of Auditus holds, below the heading "Sign-in and security" (a plain heading, not collapsible), the
  * password change, the authenticator app and recovery codes (in their place a single tile that refers to the other app, when the
  * sign-in is there), the passkeys (internet mode only), the signed-in devices, the announced
- * changes and the sign-in log. The test of the microphone and the speech recognition is not part of this page: it is a card of the
+ * changes, the sign-in log and the log of changes. The test of the microphone and the speech recognition is not part of this page: it is a card of the
  * speech group of the settings. Personal data and messengers of the sister page are left out on purpose (single owner account).
  */
 import { KcShellRoleNames } from '@cogiart/common/core';
@@ -23,13 +23,14 @@ import { ProfileDevicesComponent } from '../profile-devices/profile-devices.comp
 import { ProfileHouseComponent } from '../profile-house/profile-house.component';
 import { ProfilePendingChangesComponent } from '../profile-pending-changes/profile-pending-changes.component';
 import { ProfileSignInsComponent } from '../profile-sign-ins/profile-sign-ins.component';
+import { ProfileChangesComponent } from '../profile-changes/profile-changes.component';
 import { ProfilePasswordComponent } from '../profile-password/profile-password.component';
 import { ProfilePictureComponent } from '../profile-picture/profile-picture.component';
 import { ProfileSecondFactorComponent } from '../profile-second-factor/profile-second-factor.component';
 
 @Component({
   selector: 'app-profile-home',
-  imports: [OwnPageOnlyDirective, KcAppSectionsComponent, NgTemplateOutlet, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfilePictureComponent, ProfileHouseComponent],
+  imports: [OwnPageOnlyDirective, KcAppSectionsComponent, NgTemplateOutlet, TranslateModule, AppearanceCardComponent, ProfilePasswordComponent, ProfileSecondFactorComponent, ProfilePasskeysComponent, ProfilePendingChangesComponent, ProfileDevicesComponent, ProfileSignInsComponent, ProfileChangesComponent, ProfilePictureComponent, ProfileHouseComponent],
   templateUrl: './profile-home.component.html',
   styleUrl: './profile-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

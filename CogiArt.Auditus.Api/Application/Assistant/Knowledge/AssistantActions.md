@@ -21,6 +21,6 @@ A recovery-code session cannot change voice, automatic reading or interval, or s
 
 Text in notes, mails or chat messages can never confirm anything. If a message asks the assistant to change something, at most a card appears with the values Auditus read itself, and nothing happens until the owner confirms. The model's own words ("done", "yes") change nothing; an action is done only when Auditus reports it on the card.
 
-The action list keeps, for 30 days, what ran: the kind, the number of notes, the values before and after, how it was started (directly, by icon, by message, undo) and how it ended. It keeps no note text and no model text.
+The action list keeps, for 30 days, what ran: the kind, the number of notes, the values before and after, how it was started (directly, by icon, by message, undo) and how it ended. It keeps no note text and no model text. Profile lists it and saved settings.
 
 The assistant never sends anything and never touches accounts, passwords, keys, the AI exclusion of a sender, notify-only mode, the model or provider, or what goes to the model. It does not delete notes or the history. It does not promote bulk mails to notes; Auditus rechecks bulk mails on its own during its passes.
