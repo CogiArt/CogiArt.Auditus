@@ -45,7 +45,9 @@
               @if (event.ip !== null) {
                 · {{ event.ip }}
               }
-              · {{ platformKey(event) | translate }} · {{ browserKey(event) | translate }}
+              @if (showsDevice(event)) {
+                · {{ platformKey(event) | translate }} · {{ browserKey(event) | translate }}
+              }
             </span>
           </li>
         }

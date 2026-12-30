@@ -3,7 +3,7 @@
 /**
  * Tile "Security: sign-ins" of the profile page: the sign-in log, newest first and page by page (sign-ins, the first setup,
  * password changes, sign-outs, locks after wrong passwords and a reset on the server), each row with its time, address, device type
- * and browser; the steps of this browser marked, failed steps and locks set apart. Read only: the log cannot be changed here. The
+ * and browser (a row of a notice shows no device); the steps of this browser marked, failed steps and locks set apart. Read only: the log cannot be changed here. The
  * tile provides the page service, so the data ends with it. When the notification overview of the bell says that a security alert
  * would not reach the owner (no working bot and chat), the tile warns that security alerts need a recipient and links to the section "Benachrichtigungen" of the settings, where the bot and the chat are set up. Once the sign-in was handed over, the hint says that
  * the password is changed in the app one signs in through.
@@ -28,6 +28,7 @@ import {
   SIGN_IN_EVENT_KIND_KEYS,
   SIGN_IN_EVENT_LOCK_KINDS,
   SIGN_IN_EVENT_METHOD_KEYS,
+  SIGN_IN_EVENT_NOTICE_KINDS,
   SIGN_IN_EVENT_OUTCOME_KEYS,
   SIGN_IN_EVENT_OUTCOME_KINDS,
   SIGN_IN_EVENT_REMINDER,
@@ -94,6 +95,10 @@ export class ProfileSignInsComponent implements OnInit {
 
   protected isFailed(event: SignInEvent): boolean {
     return event.outcome === SIGN_IN_EVENT_FAILED && !this.isLock(event);
+  }
+
+  protected showsDevice(event: SignInEvent): boolean {
+    return !SIGN_IN_EVENT_NOTICE_KINDS.includes(event.kind);
   }
 
   protected platformKey(event: SignInEvent): string {

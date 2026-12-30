@@ -7,8 +7,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ### 2026-12-30: Mitteilungen stehen auch im Anmeldeprotokoll
 
-- Für dich: unter «Profil», «Sicherheit: Anmeldungen» steht jetzt jede Mitteilung über die Verbindung mit einer anderen App als
-  eigene Zeile, ohne Namen und Adresse. Frühere Mitteilungen werden nicht nachgetragen.
+- Für dich: unter «Profil», «Sicherheit: Anmeldungen» steht jede Mitteilung über die Verbindung mit einer anderen App als
+  eigene Zeile, ohne Namen und Adresse.
 - Dodi: ja, die Wissenstexte zur Anmeldung und zu den Sicherheitsmeldungen nennen die Zeilen.
 - Technical: migration `SignInNoticeEvents` (the kind check of `sign_in_event` gets 34 to 40). An older release starts on the migrated
   database and lists these rows as another step; the `Down` of the migration deletes them.

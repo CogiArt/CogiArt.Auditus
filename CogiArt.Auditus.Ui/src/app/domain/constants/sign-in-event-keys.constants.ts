@@ -54,6 +54,16 @@ export const SIGN_IN_EVENT_METHOD_KEYS: Readonly<Record<string, string>> = {
 
 export const SIGN_IN_EVENT_KIND_FALLBACK_KEY = 'profile.sign-ins.kind.unknown';
 
+export const SIGN_IN_EVENT_NOTICE_KINDS: readonly string[] = [
+  'ConnectedToHouse',
+  'HouseAiAddressChanged',
+  'HouseCredentialsChanged',
+  'HouseUnreachable',
+  'HouseReachableAgain',
+  'HouseLinkEnded',
+  'HouseCredentialsNotNamed',
+];
+
 export const SIGN_IN_EVENT_LOCK_KINDS: readonly string[] = [
   'AddressLocked',
   'PasswordPathLocked',
