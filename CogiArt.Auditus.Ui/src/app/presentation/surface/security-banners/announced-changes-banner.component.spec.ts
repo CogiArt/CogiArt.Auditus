@@ -84,7 +84,7 @@ describe('AnnouncedChangesBannerComponent', () => {
     await settle(fixture);
 
     const hint = textOf(host.querySelector('#announced-changes-banner-hint'));
-    expect(hint).toContain('in the app you sign in through');
+    expect(hint).toContain('at the shared sign-in');
     expect(hint).not.toContain('recovery codes');
 
     (host.querySelector('#announced-changes-banner-cancel') as HTMLButtonElement).click();
@@ -92,7 +92,7 @@ describe('AnnouncedChangesBannerComponent', () => {
     http.expectOne({ method: 'GET', url: URL }).flush({ recoveryRestricted: false, changes: [] });
     await settle(fixture);
 
-    expect(success.mock.calls[0][0]).toContain('in the app you sign in through');
+    expect(success.mock.calls[0][0]).toContain('at the shared sign-in');
   });
 
   it('says so when the cancel fails and keeps the list', async () => {

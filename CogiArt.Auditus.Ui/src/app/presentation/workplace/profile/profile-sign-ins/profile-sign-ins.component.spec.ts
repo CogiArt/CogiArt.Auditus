@@ -119,7 +119,7 @@ describe('ProfileSignInsComponent', () => {
     await create(pageOf([notice]));
 
     expect(textOf(rows()[0].querySelector('.sign-in-name'))).toBe(
-      'Notice: Credentials changed in the other app, or signed out everywhere there',
+      'Notice: Credentials changed at the shared sign-in, or signed out everywhere there',
     );
     const detail = textOf(rows()[0].querySelector('.sign-in-detail'));
     expect(detail).toMatch(/\d{2}:\d{2}/);
@@ -145,7 +145,7 @@ describe('ProfileSignInsComponent', () => {
     TestBed.inject(SessionService).signInAtHouse.set(true);
     await settle(fixture);
 
-    expect(hint()).toContain('change your password in the app you sign in through.');
+    expect(hint()).toContain('change your password at the shared sign-in.');
   });
 
   it('says so when the log is empty and shows no pagination', async () => {

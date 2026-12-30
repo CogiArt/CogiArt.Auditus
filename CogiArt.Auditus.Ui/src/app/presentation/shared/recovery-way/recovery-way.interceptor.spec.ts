@@ -67,7 +67,7 @@ describe('recoveryWayInterceptor', () => {
 
     http.expectOne('/api/source-accounts').flush(null, { status: 403, statusText: 'Forbidden', headers: { 'X-Auditus-Restricted': 'recovery' } });
 
-    expect(String(showError.mock.calls[0][0])).toContain('in the app you sign in through');
+    expect(String(showError.mock.calls[0][0])).toContain('at the shared sign-in');
   });
 
   it('leaves every other 202 and 403 alone', () => {
@@ -109,7 +109,7 @@ describe('a restricted answer on a passkey route of a session from the other app
 
     expect(confirm).not.toHaveBeenCalled();
     expect(failure).toBeInstanceOf(RecoveryWayHandledError);
-    expect(String(showError.mock.calls[0][0])).toContain('in the app you sign in through');
+    expect(String(showError.mock.calls[0][0])).toContain('at the shared sign-in');
     http.verify();
   });
 });

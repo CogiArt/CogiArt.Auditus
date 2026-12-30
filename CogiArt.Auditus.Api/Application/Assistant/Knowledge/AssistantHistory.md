@@ -1,6 +1,6 @@
 # The assistant's history
 
-The assistant keeps one running conversation. Each message is kept for as long as the owner set in the shared settings, counted from when it was written, and then deleted; the deletion runs every day, and older messages are gone even before the daily deletion has run, because they are no longer read. The setting is made in the app that handles the sign-in, not in Auditus; a shorter time takes effect only after a day.
+The assistant keeps one running conversation. Each message is kept for as long as the owner set in the shared settings, counted from when it was written, and then deleted; the deletion runs every day, and older messages are gone even before the daily deletion has run, because they are no longer read. The setting is made at the shared sign-in, not in Auditus; a shorter time takes effect only after a day.
 
 The transcript shows at most the newest 500 messages and cannot load older ones; older messages stay stored until their time is over, and deleting the history deletes them too.
 

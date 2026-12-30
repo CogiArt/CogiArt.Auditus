@@ -10,7 +10,7 @@ What is reported, each as its own message:
 - an app connected (connected_apps);
 - a channel plugin installed, updated, switched on or off or deleted (the message names the card "Kanal-Plugins", never a plugin);
 - the reset on the server;
-- notices about the connection with another app (also in the sign-in log);
+- notices about the connection with the shared sign-in (also in the sign-in log);
 - the recovery way (recovery_way): a change announced by a session signed in with a recovery code, a reminder of each announced change and each passkey still in its wait (24 hours after and 2 hours before the wait ends, "cancel now"), and every cancel; these are never summed up; an announcement and a reminder end with a link to the cancel page (announced_changes);
 - the notification bot or chat replaced or removed (in the local mode also switching the notifications off): this alert goes to the old chat before the change, first on its own, then every alert still waiting, also beyond the hourly limit, so a stranger cannot silence the alert of his own sign-in. If the old chat cannot be reached, the change still happens and the alerts wait for the new chat. At most 20 such messages per hour, counted apart. In the local mode with the switch already off, a change warns nobody. It may arrive twice;
 - a lock of the password sign-in or of the recovery-code sign-in for everybody after many wrong attempts.

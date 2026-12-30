@@ -157,7 +157,7 @@ describe('ProfileDevicesComponent', () => {
     everywhere().click();
     await afterClick();
 
-    expect(configure.mock.calls[0][0].message).toContain('through the other app');
+    expect(configure.mock.calls[0][0].message).toContain('signed in to the shared sign-in');
     expect(configure.mock.calls[0][0].message).not.toContain('password');
   });
 

@@ -68,7 +68,7 @@ describe('SignInCancelNoticeBannerComponent', () => {
     await settle(fixture);
 
     const notice = textOf(host.querySelector('#sign-in-cancel-notice'));
-    expect(notice).toContain('in the app you sign in through');
+    expect(notice).toContain('at the shared sign-in');
     expect(notice).not.toContain('recovery codes');
     expect(notice).not.toContain('change the password, check');
   });
