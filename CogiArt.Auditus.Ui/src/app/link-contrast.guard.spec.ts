@@ -3,7 +3,7 @@
 /**
  * Guard: in every theme the text link and its hover colour are declared by the theme block itself, in hex and in rgb form, and keep
  * a contrast of at least 4.5:1 on the card, the page and the sub-cards. The red of errors keeps it there and on the form field, the
- * listed small texts keep it on the sub-cards they stand on.
+ * quiet grey on the card, the page and the form field, the listed small texts on the sub-cards they stand on.
  */
 
 import { readFileSync } from 'fs';
@@ -16,8 +16,13 @@ const DEFAULT_THEME = 'light';
 const TEXT_MINIMUM_RATIO = 4.5;
 const LINK_COLOURS: readonly string[] = ['--bs-link-color', '--bs-link-hover-color'];
 const BACKGROUNDS: readonly string[] = ['--backgroundColorCard', '--backgroundColorWorkplace', '--backgroundColorSubCards'];
-const ERROR_COLOUR = '--colorInvalid';
 const SUB_CARD_BACKGROUND = '--backgroundColorSubCards';
+const FIELD_BACKGROUND = '--standartTextBackground';
+const PLAIN_BACKGROUNDS: readonly string[] = ['--backgroundColorCard', '--backgroundColorWorkplace', FIELD_BACKGROUND];
+const TEXT_COLOURS: readonly (readonly [string, readonly string[]])[] = [
+  ['--colorInvalid', [...PLAIN_BACKGROUNDS, SUB_CARD_BACKGROUND]],
+  ['--colorInactive', PLAIN_BACKGROUNDS],
+];
 const WORKPLACE = 'app/presentation/workplace';
 /** Small text that stands on a sub-card, where the pale text colours are not readable. */
 const TEXT_ON_SUB_CARDS: readonly (readonly [string, string])[] = [
@@ -82,13 +87,13 @@ describe('the text links stay readable in every theme', () => {
   });
 });
 
-describe('the red of errors stays readable in every theme', () => {
+describe.each(TEXT_COLOURS)('%s stays readable in every theme', (colour, backgrounds) => {
   it.each(THEME_OPTIONS.map((option) => option.value))('%s', (theme) => {
     const declarations = effectiveDeclarationsOf(theme);
-    const failures = [...BACKGROUNDS, '--standartTextBackground']
-      .map((background) => ({ background, ratio: contrast(declarations.get(ERROR_COLOUR)!, declarations.get(background)!) }))
+    const failures = backgrounds
+      .map((background) => ({ background, ratio: contrast(declarations.get(colour)!, declarations.get(background)!) }))
       .filter(({ ratio }) => ratio < TEXT_MINIMUM_RATIO)
-      .map(({ background, ratio }) => `${ERROR_COLOUR} on ${background} is ${ratio.toFixed(2)}:1`);
+      .map(({ background, ratio }) => `${colour} on ${background} is ${ratio.toFixed(2)}:1`);
     expect(failures).toEqual([]);
   });
 });
