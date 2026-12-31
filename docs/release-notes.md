@@ -12,6 +12,11 @@ One dated section per deploy, with a short German summary for the owner (plan
   «Klacks.Stt» heisst «Sprachdienst», «Instanz» heisst «Server» oder «Installation», «Thread» heisst «Antwortverlauf»,
   «App-Code» heisst «Code aus der Authenticator-App», dazu «Übersicht», «Symbol» und «Kennung». Ein paar Fachangaben in
   Klammern und Dateinamen sind weg. Namen, die du auf fremden Seiten wörtlich suchst (z. B. «User OAuth Token»), bleiben.
+- Für dich: die Texte zur Sprache sagen in allen vier Sprachen nicht mehr, der Sprachdienst müsse separat installiert werden
+  oder laufe auf deinem Computer. Server und Windows-Installation bringen ihn mit; nur beim Start aus dem Quellcode startet
+  ihn das Startskript, wenn er eingerichtet ist.
+- Für dich: das Farbschema «Klacks» heisst jetzt «Petrol»; die Farben bleiben. In der Anleitung für externe KI-Werkzeuge
+  steht «Zugangsschlüssel» statt «Token».
 - Dodi: ja, die Wissenstexte und zwei Werkzeugbeschreibungen kennen dieselben Wörter.
 - Technical: wording only; no migration, no route change.
 
@@ -68,7 +73,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Für dich: in den Einstellungen, Bereich «Abruf», Karte «Protokoll: Änderungen» steht, was der Assistent getan hat, mit altem
   und neuem Wert, Zeitpunkt und Herkunft. Von dem, was auf den Seiten geändert wird, stehen nur der automatische Abruf mit
   seinem Takt, der Überblick und die Sprache der Mitteilungen darin (diese, wenn du die Sprache der Oberfläche wechselst, nicht
-  wenn die Karte der Benachrichtigungen sie speichert), nicht das Vorlesen, die Stimme oder das Tageslimit. 30 Tage, höchstens 500 Einträge. Die Liste zeigt nur an; nach
+  wenn die Karte der Benachrichtigungen sie speichert), nicht das Vorlesen, die Stimme oder das KI-Tagesbudget. 30 Tage, höchstens 500 Einträge. Die Liste zeigt nur an; nach
   einer Änderung lädst du sie mit dem Knopf neu. Sie steht auch in der gemeinsamen Oberfläche.
 - Dodi: ja, der Wissenstext zu den Aktionen nennt die Liste.
 - Technical: web app only, no migration, no new route (the list of `GET /api/assistant/actions`, the last 30 days, at most 500 entries).

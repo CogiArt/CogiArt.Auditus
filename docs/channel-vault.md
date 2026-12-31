@@ -421,7 +421,7 @@ Folgen für die Voreinstellungen der Erweiterung (`LOGIN_PRESETS`):
 - Voreinstellung erhalten: `instagram` (`https://www.instagram.com/accounts/login/`, die Adresse ohne `www` leitet dorthin um),
   `discord` (`https://discord.com/login`), `hackernews` (`https://news.ycombinator.com/login`), `github` (`https://github.com/login`).
 - Keine Voreinstellung: `slack` (curl bekommt 403, und die Anmeldung läuft ohnehin auf der Adresse des eigenen Workspace),
-  `mastodon` (jede Instanz hat ihre eigene Adresse; `mastodon.social` war nur ein Beispiel) und alle übrigen Dienste (nicht geprüft).
+  `mastodon` (jeder Server hat seine eigene Adresse; `mastodon.social` war nur ein Beispiel) und alle übrigen Dienste (nicht geprüft).
 
 ### Chrome-Schnittstellen, auf die sich die Erweiterung stützt
 

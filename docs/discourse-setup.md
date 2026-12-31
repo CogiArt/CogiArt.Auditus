@@ -92,7 +92,7 @@ Es gibt keinen früheren Zusammenhang («Kontext») für die KI: Sie sieht nur d
 stell es auf **«Nur melden»**: Dann geht nichts an eine KI, und die Notiz zeigt den Anfang des Textes (wenn «Vorschau» an ist) oder
 einen festen Satz. Das gilt ab der Umstellung für neue Nachrichten. **Eine Nachricht, die einmal im Modus «Nur melden» aufgenommen
 wurde, geht nie an eine KI, auch nicht nach dem Zurückstellen auf «Mit KI verdichten».** Umgekehrt bleibt eine schon verdichtete
-Nachricht verdichtet. Mehr dazu, auch zum Tageslimit der KI: README und [`api.md`](api.md).
+Nachricht verdichtet. Mehr dazu, auch zum KI-Tagesbudget: README und [`api.md`](api.md).
 
 ## 5. Die fünf Entscheide, in einfachen Worten
 
