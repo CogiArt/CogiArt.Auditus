@@ -15,6 +15,8 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Für dich: die Texte zur Sprache sagen in allen vier Sprachen nicht mehr, der Sprachdienst müsse separat installiert werden
   oder laufe auf deinem Computer. Server und Windows-Installation bringen ihn mit; nur beim Start aus dem Quellcode startet
   ihn das Startskript, wenn er eingerichtet ist.
+- Für dich: das Farbschema «Klacks» heisst jetzt «Petrol»; die Farben bleiben. In der Anleitung für externe KI-Werkzeuge
+  steht «Zugangsschlüssel» statt «Token».
 - Dodi: ja, die Wissenstexte und zwei Werkzeugbeschreibungen kennen dieselben Wörter.
 - Technical: wording only; no migration, no route change.
 
