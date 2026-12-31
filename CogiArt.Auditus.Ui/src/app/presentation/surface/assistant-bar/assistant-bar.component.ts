@@ -19,7 +19,7 @@
  * the microphone never start a drag; the start of the press is read from its pointerdown, because the press must be
  * cancelled there anyway, so its start position is read there too) or moved with the arrow keys in the frame's step; Home returns it to its default place at once, and a double click does too (a double click that
  * ends two quick drags is not taken for a reset, the frame reports the two as separate requests). It always stays inside the main content area (never over the rail, header, navigation or footer), is clamped again when the
- * window changes, and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
+ * window or its own size changes (it may be drawn while its app is hidden behind another one and has no size yet), and its place is remembered on this device. Above (or below) the row sits the bubble of the start greeting, which the bar asks for once when it appears and which Esc, typing and asking close. The overlay itself is the transcript component, shown above the bar. The thread is read once when the bar
  * appears and forgotten when it goes away (sign-out), so a thread never stays in the memory of the page for the next owner.
  * An angle-right button next to the grip folds the bar to a round button with the ear of the listening role (so it covers little of a small screen); a click on the icon
  * unfolds the bar and puts the focus in the field (folding puts it on the icon). The folded state is remembered on this device and holds on every page. Folding is
@@ -171,6 +171,7 @@ export class AssistantBarComponent implements OnInit {
     this.input.attach(this.field);
     reportShellInput(() => this.input.text().trim() !== '' || this.turns.running() || this.mic.phase() !== 'idle');
     afterNextRender(() => this.refit());
+    this.followSize();
     this.explain.attach(this.turns.running);
     inject(DestroyRef).onDestroy(() => {
       this.explain.detach(this.turns.running);
@@ -342,8 +343,24 @@ export class AssistantBarComponent implements OnInit {
     );
   }
 
+  private followSize(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => this.refit());
+    observer.observe(this.hostElement);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  /** Every app of a page of several apps has a main area with this id: the bar's own is the one nearest to it. */
+  private mainArea(): Element | null {
+    for (let around = this.hostElement.parentElement; around !== null; around = around.parentElement) {
+      const area = around.querySelector(`[id="${KC_FRAME_MAIN_ID}"]`);
+      if (area !== null) return area;
+    }
+    return null;
+  }
+
   private bounds(): AssistantBarRect {
-    const area = this.hostElement.ownerDocument.getElementById(KC_FRAME_MAIN_ID);
+    const area = this.mainArea();
     const rect = area === null ? null : area.getBoundingClientRect();
     return rect === null
       ? { left: 0, top: 0, right: globalThis.innerWidth, bottom: globalThis.innerHeight }

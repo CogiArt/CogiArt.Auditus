@@ -7,7 +7,7 @@ import { NgZone, signal } from '@angular/core';
 import { NavigationError, Router } from '@angular/router';
 import { TranslateLoader, TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, TestComponentRenderer } from '@angular/core/testing';
 import { KC_BAR_GRIP_STEP, KcBarOrigin } from '@cogiart/common/bar';
 import { KC_FRAME_OUTSIDE } from '@cogiart/common/frame';
 import { KC_SPEECH_SETTINGS_OPENER, kcTranslateLoader } from '@cogiart/common/core';
@@ -1752,6 +1752,123 @@ describe('AssistantBarComponent', () => {
       await enterWith('historyUndo');
 
       expect(sentWith()).toMatchObject({ confirmsPendingId: null });
+    });
+  });
+
+  describe('one of several apps in the same page', () => {
+    const OTHER_MAIN = { left: RAIL_WIDTH, top: HEADER_HEIGHT, right: VIEWPORT.width, bottom: VIEWPORT.height };
+    const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0 };
+    let other: HTMLElement;
+    let own: HTMLElement;
+    let watched: { readonly callback: () => void; readonly targets: Set<Element> }[];
+
+    const appWithMain = (): HTMLElement => {
+      const app = document.createElement('div');
+      const main = document.createElement('main');
+      main.id = 'main-content';
+      app.appendChild(main);
+      document.body.appendChild(app);
+      return app;
+    };
+    const shift = (): { x: number; y: number } => {
+      const match = TRANSLATION.exec(host.style.transform);
+      return match === null ? { x: 0, y: 0 } : { x: Number(match[1]), y: Number(match[2]) };
+    };
+    /** What the browser does when an app is shown or hidden: the elements get or lose their size, the window keeps its own. */
+    const bringToFront = async (front: HTMLElement): Promise<void> => {
+      other.hidden = front !== other;
+      own.hidden = front !== own;
+      watched.filter((observer) => observer.targets.has(host)).forEach((observer) => observer.callback());
+      await settle(fixture);
+    };
+
+    beforeEach(() => {
+      watched = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private readonly entry: { callback: () => void; targets: Set<Element> };
+          constructor(callback: () => void) {
+            this.entry = { callback, targets: new Set<Element>() };
+            watched.push(this.entry);
+          }
+          observe(target: Element): void {
+            this.entry.targets.add(target);
+          }
+          unobserve(target: Element): void {
+            this.entry.targets.delete(target);
+          }
+          disconnect(): void {
+            this.entry.targets.clear();
+          }
+        },
+      );
+      other = appWithMain();
+      own = appWithMain();
+      own.hidden = true;
+      TestBed.configureTestingModule({
+        providers: [
+          {
+            provide: TestComponentRenderer,
+            useValue: {
+              insertRootElement: (id: string): void => {
+                const root = document.createElement('div');
+                root.id = id;
+                own.appendChild(root);
+              },
+              removeAllRootElements: (): void => undefined,
+            },
+          },
+        ],
+      });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const isRow = this.classList.contains('kc-bar-row');
+        const box = this.closest('[hidden]') !== null ? NOWHERE : isRow ? DEFAULT_ROW : this.tagName === 'MAIN' ? OTHER_MAIN : NOWHERE;
+        const moved = isRow && box !== NOWHERE ? shift() : { x: 0, y: 0 };
+        return new DOMRect(box.left + moved.x, box.top + moved.y, box.right - box.left, box.bottom - box.top);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      other.remove();
+      own.remove();
+    });
+
+    it('stands at its default place when it was drawn behind another app and comes to the front', async () => {
+      await create();
+      await bringToFront(own);
+
+      expect(shift()).toEqual({ x: 0, y: 0 });
+    });
+
+    it('takes no place from the main area of the other app while it is hidden', async () => {
+      await create();
+
+      expect(shift()).toEqual({ x: 0, y: 0 });
+    });
+
+    it('stands where the owner left it once it comes to the front, and still after another visit to the other app', async () => {
+      globalThis.localStorage.setItem(OFFSET_KEY, '30,-50');
+      await create();
+      await bringToFront(own);
+      expect(shift()).toEqual({ x: 30, y: -50 });
+
+      await bringToFront(other);
+      await bringToFront(own);
+
+      expect(shift()).toEqual({ x: 30, y: -50 });
+      expect(globalThis.localStorage.getItem(OFFSET_KEY)).toBe('30,-50');
+    });
+
+    it('stops watching its size when it goes away', async () => {
+      await create();
+      expect(watched.some((observer) => observer.targets.has(host))).toBe(true);
+
+      fixture.destroy();
+
+      expect(watched.some((observer) => observer.targets.has(host))).toBe(false);
     });
   });
 
