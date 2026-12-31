@@ -1756,18 +1756,26 @@ describe('AssistantBarComponent', () => {
   });
 
   describe('one of several apps in the same page', () => {
-    const OTHER_MAIN = { left: RAIL_WIDTH, top: HEADER_HEIGHT, right: VIEWPORT.width, bottom: VIEWPORT.height };
+    const FRAME_MAIN = { left: RAIL_WIDTH, top: HEADER_HEIGHT, right: VIEWPORT.width, bottom: VIEWPORT.height };
+    /** On the profile the frame shows the house's page and gives the app below it no height. */
+    const BELOW_THE_HOUSE_PAGE = { left: RAIL_WIDTH, top: 1350, right: VIEWPORT.width, bottom: 1350 };
     const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0 };
+    let frame: HTMLElement;
     let other: HTMLElement;
+    let onProfile: boolean;
     let own: HTMLElement;
     let watched: { readonly callback: () => void; readonly targets: Set<Element> }[];
 
-    const appWithMain = (): HTMLElement => {
-      const app = document.createElement('div');
+    const mainArea = (): HTMLElement => {
       const main = document.createElement('main');
       main.id = 'main-content';
-      app.appendChild(main);
-      document.body.appendChild(app);
+      return main;
+    };
+    /** The frame of the house has a main area of its own around all apps, and each app draws one more inside it. */
+    const appWithMain = (): HTMLElement => {
+      const app = document.createElement('div');
+      app.appendChild(mainArea());
+      frame.appendChild(app);
       return app;
     };
     const shift = (): { x: number; y: number } => {
@@ -1803,6 +1811,9 @@ describe('AssistantBarComponent', () => {
           }
         },
       );
+      onProfile = false;
+      frame = mainArea();
+      document.body.appendChild(frame);
       other = appWithMain();
       own = appWithMain();
       own.hidden = true;
@@ -1823,7 +1834,8 @@ describe('AssistantBarComponent', () => {
       });
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         const isRow = this.classList.contains('kc-bar-row');
-        const box = this.closest('[hidden]') !== null ? NOWHERE : isRow ? DEFAULT_ROW : this.tagName === 'MAIN' ? OTHER_MAIN : NOWHERE;
+        const main = onProfile && this !== frame ? BELOW_THE_HOUSE_PAGE : FRAME_MAIN;
+        const box = this.closest('[hidden]') !== null ? NOWHERE : isRow ? DEFAULT_ROW : this.tagName === 'MAIN' ? main : NOWHERE;
         const moved = isRow && box !== NOWHERE ? shift() : { x: 0, y: 0 };
         return new DOMRect(box.left + moved.x, box.top + moved.y, box.right - box.left, box.bottom - box.top);
       });
@@ -1832,8 +1844,7 @@ describe('AssistantBarComponent', () => {
     afterEach(() => {
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
-      other.remove();
-      own.remove();
+      frame.remove();
     });
 
     it('stands at its default place when it was drawn behind another app and comes to the front', async () => {
@@ -1843,8 +1854,17 @@ describe('AssistantBarComponent', () => {
       expect(shift()).toEqual({ x: 0, y: 0 });
     });
 
-    it('takes no place from the main area of the other app while it is hidden', async () => {
+    it('stays in the window on the profile and after it, where its own app has no height and the bar keeps its size', async () => {
       await create();
+      await bringToFront(own);
+      onProfile = true;
+      globalThis.dispatchEvent(new Event('resize'));
+      typeInto(input(), 'Asked on the profile');
+      await settle(fixture);
+      expect(shift()).toEqual({ x: 0, y: 0 });
+
+      onProfile = false;
+      await settle(fixture);
 
       expect(shift()).toEqual({ x: 0, y: 0 });
     });

@@ -350,17 +350,8 @@ export class AssistantBarComponent implements OnInit {
     inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
-  /** Every app of a page of several apps has a main area with this id: the bar's own is the one nearest to it. */
-  private mainArea(): Element | null {
-    for (let around = this.hostElement.parentElement; around !== null; around = around.parentElement) {
-      const area = around.querySelector(`[id="${KC_FRAME_MAIN_ID}"]`);
-      if (area !== null) return area;
-    }
-    return null;
-  }
-
   private bounds(): AssistantBarRect {
-    const area = this.mainArea();
+    const area = this.hostElement.ownerDocument.getElementById(KC_FRAME_MAIN_ID);
     const rect = area === null ? null : area.getBoundingClientRect();
     return rect === null
       ? { left: 0, top: 0, right: globalThis.innerWidth, bottom: globalThis.innerHeight }
