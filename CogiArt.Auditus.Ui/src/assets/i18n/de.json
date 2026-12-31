@@ -2562,7 +2562,7 @@
   "settings.speech.pause-hint": "Nach so viel Stille endet die Aufnahme des Mikrofons von selbst. Solange du die Leertaste hältst, zählt die Stille nicht. Der Text landet im Eingabefeld, gesendet wird erst, wenn du sendest. Gilt nur für diesen Browser.",
   "settings.speech.pause-hint-title": "Wie die Pause wirkt",
   "settings.speech.pause-value": "{{ms}} ms",
-  "settings.speech.privacy": "Auditus schickt eine Aufnahme nur an den Sprachdienst auf diesem Computer, ausser du wählst unter «Modell» einen Cloud-Anbieter: Dann geht sie an ihn. Das Startskript von Auditus startet den Sprachdienst und sagt Auditus, wo er läuft: Du trägst keine Adresse und keinen Schlüssel ein. Der Sprachdienst gehört nicht zu Auditus und muss einmal separat installiert werden. Änderungen speichern sich sofort.",
+  "settings.speech.privacy": "Auditus schickt eine Aufnahme nur an den Sprachdienst auf diesem Computer, ausser du wählst unter «Modell» einen Cloud-Anbieter: Dann geht sie an ihn. Das Startskript von Auditus startet den Sprachdienst und sagt Auditus, wo er läuft: Du trägst keine Adresse und keinen Schlüssel ein. Der Sprachdienst (Klacks.Stt) gehört nicht zu Auditus und muss einmal separat installiert werden. Änderungen speichern sich sofort.",
   "settings.speech.privacy-title": "Wohin die Aufnahme geht",
   "settings.speech.refresh": "Erneut prüfen",
   "settings.speech.reload": "Neu laden",

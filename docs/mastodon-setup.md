@@ -1,8 +1,8 @@
 # Mastodon mit Auditus verbinden: Schritt für Schritt
 
-**Stand: Die Schnittstelle von Auditus ist gebaut und mit einer Attrappe einer Instanz geprüft, aber noch an keiner echten Instanz
+**Stand: Die Schnittstelle von Auditus ist gebaut und mit einer Attrappe eines Servers geprüft, aber noch an keinem echten Server
 im Lauf ausprobiert. Der Dialog in der Oberfläche ist gebaut (Seite «Einstellungen», Bereich «Konten», Plus-Symbol «Konto
-hinzufügen», «Mastodon»), aber ebenfalls noch an keiner echten Instanz gesehen.** Technik und alle Antworten der Schnittstelle:
+hinzufügen», «Mastodon»), aber ebenfalls noch an keinem echten Server gesehen.** Technik und alle Antworten der Schnittstelle:
 [`api.md`](api.md), Abschnitt «Mastodon». Die Beschriftungen bei Mastodon (Abschnitt 2) hat ein Mensch einmal an einem
 echten Server gesehen, aber nur an einem (Abschnitt 10), und Mastodon kann sie ändern. Was bis zum ersten gemeinsamen Lauf offen ist,
 steht im Abschnitt 10.
@@ -13,26 +13,26 @@ für Auditus: Sie werden nicht einmal abgeholt.
 
 ## 1. Was du vorher brauchst
 
-- Ein Konto auf einer Mastodon-Instanz, bei dem du dich im Browser anmelden kannst. In diesem Text heisst die Instanz
-  `mastodon.example`; setz deine eigene ein.
+- Ein Konto auf einem Mastodon-Server, bei dem du dich im Browser anmelden kannst. In diesem Text heisst der Server
+  `mastodon.example`; setz deinen eigenen ein.
 - Auditus läuft und du bist angemeldet (siehe README, «Der erste Start»).
 - Eine KI eingestellt (README, Schritt «Zuerst die KI einstellen»), wenn das Konto mit KI laufen soll (Abschnitt 5). Ohne KI wählst du
   «Nur melden».
 - Etwa zehn Minuten.
 
-## 2. Den Zugangsschlüssel in deiner Instanz anlegen
+## 2. Den Zugangsschlüssel auf deinem Server anlegen
 
-Auditus braucht von dir **den Zugangsschlüssel einer eigenen Anwendung** in deiner Instanz (bei Mastodon: «Access token»). Du legst die
-Anwendung selbst an. Auditus registriert nichts bei deiner Instanz und kennt nur diesen einen Schlüssel.
+Auditus braucht von dir **den Zugangsschlüssel einer eigenen Anwendung** auf deinem Server (bei Mastodon: «Access token»). Du legst die
+Anwendung selbst an. Auditus registriert nichts bei deinem Server und kennt nur diesen einen Schlüssel.
 
 **Was bestätigt ist und was nicht.** Dass die Seite «Entwicklung» den Zugangsschlüssel direkt zeigt, steht in keiner offiziellen
 Mastodon-Anleitung, die gelesen wurde. Es wurde einmal an einem echten Konto gesehen, auf einem Server, dessen Fusszeile
-«v5.0.0-rc.3» nennt (eine Vorabversion, neuer als alles Gelesene). Auf deiner Instanz kann es anders heissen oder aussehen. Sieht
+«v5.0.0-rc.3» nennt (eine Vorabversion, neuer als alles Gelesene). Auf deinem Server kann es anders heissen oder aussehen. Sieht
 deine Seite anders aus, richte dich nach ihr, nicht nach diesem Text.
 
 Die Schritte:
 
-1. Melde dich in deiner Instanz im Browser an (`https://mastodon.example`).
+1. Melde dich auf deinem Server im Browser an (`https://mastodon.example`).
 2. Öffne die Einstellungen und dort den Bereich «Entwicklung» («Development»).
 3. Leg eine neue Anwendung an («Neue Anwendung»). Als Name nimm zum Beispiel `Auditus (nur lesen)`.
 4. **Wähle genau diese zwei Rechte und sonst keines:**
@@ -42,8 +42,8 @@ Die Schritte:
    kein `write…`, kein `follow`, kein `push` und kein `admin…` angehakt sein. Auditus **lehnt** den Schlüssel einer Anwendung ab,
    die mit einem solchen Recht angelegt wurde (Abschnitt 7, Meldung «Rechte»), auch wenn Auditus es nie benutzen würde. Das Recht
    `read` (alles lesen) nimmt Auditus an, aber es ist mehr, als er braucht.
-5. **Instanz älter als Mastodon 4.3?** Dort gibt es `profile` nicht. Nimm dann statt `profile` das Recht `read:accounts`. Hinweis:
-   Meldet Auditus bei einer solchen Instanz «`profile` fehlt», meint er dasselbe: Die Meldung nennt immer `profile`.
+5. **Server älter als Mastodon 4.3?** Dort gibt es `profile` nicht. Nimm dann statt `profile` das Recht `read:accounts`. Hinweis:
+   Meldet Auditus bei einem solchen Server «`profile` fehlt», meint er dasselbe: Die Meldung nennt immer `profile`.
 6. Das Feld für die Weiterleitung (Redirect) ist schon ausgefüllt; lass es, wie es ist.
 7. Speichere. Die Seite der Anwendung zeigt jetzt mehrere Werte, bei dem gesehenen Server «Client key», «Client secret» und «Your access
    token». **Kopiere nur den Zugangsschlüssel** («Your access token» oder wie deine Seite ihn nennt). Den Client key und das Client
@@ -51,21 +51,21 @@ Die Schritte:
 
 **Gib den Zugangsschlüssel nie weiter und schreib ihn nirgends auf, wo ihn andere sehen.** Wer ihn hat, kann mit den beiden Rechten
 deine Mitteilungen lesen. Er verfällt nach dem, was die Dokumentation zeigt, nicht von selbst (unbestätigt, Abschnitt 10); du entziehst
-ihm die Wirkung, indem du die Anwendung in der Instanz löschst.
+ihm die Wirkung, indem du die Anwendung auf dem Server löschst.
 
 ## 3. In Auditus verbinden
 
-Der Dialog («Konto hinzufügen», «Mastodon») hat drei Schritte: was Auditus liest, den Schlüssel in deiner Instanz anlegen (Abschnitt 2, mit den beiden Rechten zum Kopieren) und verbinden. Im dritten Schritt fragt er dich nach drei Dingen:
+Der Dialog («Konto hinzufügen», «Mastodon») hat drei Schritte: was Auditus liest, den Schlüssel auf deinem Server anlegen (Abschnitt 2, mit den beiden Rechten zum Kopieren) und verbinden. Im dritten Schritt fragt er dich nach drei Dingen:
 
-- **Deine Instanz.** (Auditus prüft das Feld schon vor dem Senden und sagt, was nicht geht.) Der Name ohne alles Weitere (`mastodon.example`) oder die `https`-Adresse. Auditus nimmt nur eine öffentliche
+- **Dein Mastodon-Server.** (Auditus prüft das Feld schon vor dem Senden und sagt, was nicht geht.) Der Name ohne alles Weitere (`mastodon.example`) oder die `https`-Adresse. Auditus nimmt nur eine öffentliche
   Adresse: kein Port, kein Pfad, keine Zugangsdaten in der Adresse, keine Zahlenadresse (IP), keinen Namen aus einem Wort und keinen
   Namen auf `.local`, `.internal`, `.lan`, `.home.arpa`, `.test` oder `.invalid`.
 - **Den Zugangsschlüssel** aus Abschnitt 2. Er muss 16 bis 200 sichtbare Zeichen ohne Leerzeichen und Zeilenumbruch haben.
   Auditus speichert ihn verschlüsselt und zeigt ihn nie wieder an.
 - **Den Modus:** «Mit KI verdichten» (Standard) oder «Nur melden» (Abschnitt 5). Dazu optional einen Namen für das Konto
-  (ohne Angabe nimmt Auditus deinen Konto-Namen bei der Instanz, `name@mastodon.example`).
+  (ohne Angabe nimmt Auditus deinen Konto-Namen auf dem Server, `name@mastodon.example`).
 
-Auditus prüft den Schlüssel sofort bei deiner Instanz (höchstens drei lesende Anfragen) und speichert nichts, solange eine
+Auditus prüft den Schlüssel sofort bei deinem Server (höchstens drei lesende Anfragen) und speichert nichts, solange eine
 Prüfung scheitert.
 
 ## 4. Was Auditus liest, und was nie
@@ -74,7 +74,7 @@ Prüfung scheitert.
 
 - deine **Mitteilungen vom Typ «Erwähnung»** («mention»). Auditus ordnet jede ein: eine **Direktnachricht** (der Beitrag ist nur für
   die Erwähnten sichtbar), eine **Antwort auf einen Beitrag von dir**, oder eine **Erwähnung**. Bei einer Erwähnung und einer Antwort steht
-  in der Notiz der Name deiner Instanz, bei einer Direktnachricht nicht;
+  in der Notiz der Name deines Servers, bei einer Direktnachricht nicht;
 - bei einem Abruf höchstens drei Seiten zu je 40 Mitteilungen, und daraus höchstens 50 neue Nachrichten, die ältesten zuerst; was
   übrig bleibt, kommt beim nächsten Abruf dran;
 - beim Verbinden einmalig die letzten sieben Tage vor dem Verbinden, wie bei Slack, aber nie weiter zurück als 90 Tage und nie mehr
@@ -84,16 +84,16 @@ Prüfung scheitert.
 
 - Beiträge schreiben, antworten, boosten, favorisieren, jemandem folgen, melden, blockieren oder löschen;
 - Mitteilungen löschen, «alle löschen» oder als gelesen markieren. In Mastodon bleiben deine Mitteilungen so «neu», wie sie waren
-  (das ist die Absicht des Aufbaus; ob es an deiner Instanz so aussieht, wird beim ersten Lauf geprüft);
+  (das ist die Absicht des Aufbaus; ob es auf deinem Server so aussieht, wird beim ersten Lauf geprüft);
 - deine Unterhaltungen, deine Beiträge, deine Listen oder die Mitteilungs-Regeln lesen;
-- sich an einer anderen Adresse melden als an deiner eigenen Instanz: jede Anfrage geht an den Namen, den du eingegeben hast, und an
+- sich an einer anderen Adresse melden als an deinem eigenen Server: jede Anfrage geht an den Namen, den du eingegeben hast, und an
   keine Adresse, die ihm eine Antwort nennt.
 
 Technisch sind es vier Anfragen, alle lesend: Rechte der Anwendung, dein Konto, die Mitteilungsliste (nur Erwähnungen) und eine
 einzelne Mitteilung (für das erneute Lesen einer wartenden Nachricht). Ein automatischer Test schlägt fehl, sobald im Code ein
 schreibender Aufruf auftaucht.
 
-**Was gespeichert wird:** je Nachricht eine Referenz mit Absender-Name, Absender-Adresse (`name@instanz`), Zeit, Art und der
+**Was gespeichert wird:** je Nachricht eine Referenz mit Absender-Name, Absender-Adresse (`name@server`), Zeit, Art und der
 Nummer der Mitteilung und des Beitrags, und die Notiz. **Den Text der Nachricht speichert Auditus nicht**, nur die Notiz daraus.
 
 ## 5. Was an die KI geht
@@ -106,7 +106,7 @@ Anbieter in der Cloud also eine fremde Firma):
 - die Zeit und die Art (Erwähnung, Antwort oder Direktnachricht);
 - das Wort «Mastodon» und ob das Konto des Absenders als Bot gekennzeichnet ist.
 
-**Nie** an die KI gehen: die Adresse des Absenders, der Name deiner Instanz, irgendeine Nummer (Mitteilung, Beitrag, Konto) und dein
+**Nie** an die KI gehen: die Adresse des Absenders, der Name deines Servers, irgendeine Nummer (Mitteilung, Beitrag, Konto) und dein
 Zugangsschlüssel. Es gibt keinen früheren Zusammenhang («Kontext») für die KI, anders als bei Slack.
 
 **Eine Direktnachricht bei Mastodon ist nicht Ende-zu-Ende-verschlüsselt:** Dein Server und der Server des Absenders können sie
@@ -116,7 +116,7 @@ einen festen Satz. Das gilt ab der Umstellung für neue Nachrichten. **Eine Nach
 wurde, geht nie an eine KI, auch nicht nach dem Zurückstellen auf «Mit KI verdichten».** Umgekehrt bleibt eine schon verdichtete
 Nachricht verdichtet.
 
-Mehr dazu, auch zum Tageslimit der KI: README und [`api.md`](api.md).
+Mehr dazu, auch zum KI-Tagesbudget: README und [`api.md`](api.md).
 
 ## 6. Inhaltswarnung
 
@@ -128,77 +128,77 @@ geschickt. So hat es der Autor gewollt.
 
 Beim Verbinden meldet Auditus (die Zahl ist der Statuscode der Schnittstelle):
 
-- **400:** Instanz oder Schlüssel haben nicht die erlaubte Form (Abschnitt 3). Nichts wurde an die Instanz geschickt.
-- **412, «Rechte»:** Dem Schlüssel fehlt ein Recht (`read:notifications` oder `profile`; bei einer Instanz vor 4.3 gilt statt `profile`
+- **400:** Server oder Schlüssel haben nicht die erlaubte Form (Abschnitt 3). Nichts wurde an den Server geschickt.
+- **412, «Rechte»:** Dem Schlüssel fehlt ein Recht (`read:notifications` oder `profile`; bei einem Server vor 4.3 gilt statt `profile`
   das Recht `read:accounts`, auch wenn die Meldung `profile` nennt), **oder** die Anwendung ist mit einem Recht angelegt, das nicht
   nur liest. Beides nennt Auditus mit den Namen der Rechte. Leg die Anwendung neu an (Abschnitt 2) und nimm nur die zwei Rechte.
-- **201 mit `scopesProven: false`:** Das Konto ist verbunden, aber die Instanz hat die Rechte der Anwendung nicht (vollständig) genannt
-  (ältere Instanz, Firewall-Sperre oder eine Antwort ohne lesbare Liste). Auditus schreibt nie, kann aber nicht beweisen, dass dieser
-  Schlüssel nur lesen darf; prüf die Rechte der Anwendung in deiner Instanz selbst (Abschnitt 2). Bei `true` hat Auditus die Rechte
+- **201 mit `scopesProven: false`:** Das Konto ist verbunden, aber der Server hat die Rechte der Anwendung nicht (vollständig) genannt
+  (älterer Server, Firewall-Sperre oder eine Antwort ohne lesbare Liste). Auditus schreibt nie, kann aber nicht beweisen, dass dieser
+  Schlüssel nur lesen darf; prüf die Rechte der Anwendung auf deinem Server selbst (Abschnitt 2). Bei `true` hat Auditus die Rechte
   gelesen und alle sind nur lesend.
-- **422:** Dieses Konto auf dieser Instanz ist schon verbunden. Bei «Schlüssel erneuern»: Der Schlüssel gehört zu einem anderen Konto.
-- **424:** Die Instanz hat den Schlüssel nicht angenommen (falsch kopiert, Anwendung gelöscht).
-- **429:** Die Instanz bremst; es gibt eine Wartezeit. Versuch es nach ein paar Minuten noch einmal.
-- **502:** Die Instanz ist nicht erreichbar oder nicht verwendbar: nicht erreichbar, eine Weiterleitung, eine Fehlermeldung, eine
+- **422:** Dieses Konto auf diesem Server ist schon verbunden. Bei «Schlüssel erneuern»: Der Schlüssel gehört zu einem anderen Konto.
+- **424:** Der Server hat den Schlüssel nicht angenommen (falsch kopiert, Anwendung gelöscht).
+- **429:** Der Server bremst; es gibt eine Wartezeit. Versuch es nach ein paar Minuten noch einmal.
+- **502:** Der Server ist nicht erreichbar oder nicht verwendbar: nicht erreichbar, eine Weiterleitung, eine Fehlermeldung, eine
   Antwort, die nicht lesbar ist, ein Name, der auf eine private Adresse zeigt, oder ein Server, dessen Konto-Nummer nicht aus
   Ziffern besteht. Bei einer Sperre durch eine Firewall (Antwort 403) meldet Auditus ebenfalls 502, weil er sie nicht von einem
   fehlenden Recht unterscheiden kann.
 
 Im Betrieb steht beim Konto in der Liste und auf der Seite «Abruf» einer dieser Werte:
 
-- `MastodonRateLimited` (Warnung): Die Instanz hat gebremst oder keine Aufrufe mehr frei gemeldet. Auditus behält, was er gelesen hat,
+- `MastodonRateLimited` (Warnung): Der Server hat gebremst oder keine Aufrufe mehr frei gemeldet. Auditus behält, was er gelesen hat,
   und macht beim nächsten Abruf weiter.
 - `MastodonTimeLimit` (Warnung): Das Lesen dieses Kontos hat in diesem Abruf sein Zeitlimit (zwei Minuten) erreicht; der nächste
   Abruf macht weiter. Traf eine dieser Warnungen oder ein Fehler das allererste Lesen, beginnt der nächste Abruf dieses erste Lesen
   von vorn (schon Gelesenes kommt nicht doppelt).
 - `MastodonItemTooLarge` (Fehler): Eine einzelne Benachrichtigung nach dem aktuellen Lesestand ist für Auditus zu gross (über zwei
   MB oder zu tief verschachtelt). Auditus fragt zuerst mit kleineren Seiten (zehn, dann eine Benachrichtigung) und kommt an dieser
-  einen nicht vorbei; der Lesestand bleibt stehen, und die späteren Erwähnungen werden erst gelesen, wenn die Instanz sie kleiner
-  liefert. Das ist kein Ausfall der Instanz.
-- `MastodonUnavailable` (Fehler): Die Instanz war aus einem anderen Grund nicht lesbar (nicht erreichbar, Fehler, eine Antwort
+  einen nicht vorbei; der Lesestand bleibt stehen, und die späteren Erwähnungen werden erst gelesen, wenn der Server sie kleiner
+  liefert. Das ist kein Ausfall des Servers.
+- `MastodonUnavailable` (Fehler): Der Server war aus einem anderen Grund nicht lesbar (nicht erreichbar, Fehler, eine Antwort
   ohne JSON, eine private Adresse oder ein 403 während des Abrufs, zum Beispiel eine Firewall oder eine Sperre).
-- `SignInRequired`: Die Instanz nimmt den Schlüssel nicht mehr an (Anwendung gelöscht, Schlüssel zurückgezogen); das Konto muss mit
+- `SignInRequired`: Der Server nimmt den Schlüssel nicht mehr an (Anwendung gelöscht, Schlüssel zurückgezogen); das Konto muss mit
   einem neuen Schlüssel neu verbunden werden (Abschnitt 8).
 
 ## 8. Neu verbinden, prüfen, entfernen
 
-- **Neuer Schlüssel:** Leg bei Bedarf in der Instanz einen neuen Schlüssel an (Abschnitt 2) und trag ihn beim Konto mit dem
-  Schlüssel-Symbol ein (Schnittstelle: `PUT /api/mastodon-accounts/{id}/token`); danach prüft Auditus die Verbindung. Auditus nimmt nur einen Schlüssel desselben Kontos auf derselben Instanz an
+- **Neuer Schlüssel:** Leg bei Bedarf auf dem Server einen neuen Schlüssel an (Abschnitt 2) und trag ihn beim Konto mit dem
+  Schlüssel-Symbol ein (Schnittstelle: `PUT /api/mastodon-accounts/{id}/token`); danach prüft Auditus die Verbindung. Auditus nimmt nur einen Schlüssel desselben Kontos auf demselben Server an
   (sonst 422) und behält Lesestand, Referenzen und Notizen.
 - **Verbindung prüfen:** Die Prüfung der Verbindung des Kontos (`POST /api/source-accounts/{id}/test`) testet den gespeicherten
-  Schlüssel bei deiner Instanz mit denselben Schritten wie beim Verbinden. Sie ändert nichts, ausser dass ein abgelehnter Schlüssel das
+  Schlüssel bei deinem Server mit denselben Schritten wie beim Verbinden. Sie ändert nichts, ausser dass ein abgelehnter Schlüssel das
   Konto als neu zu verbinden kennzeichnet.
 - **Entfernen:** Entfernst du das Konto in Auditus, löscht Auditus es mit allen Referenzen, Notizen und dem Lesestand, **nur in
-  Auditus**. In Mastodon wird nichts gelöscht; **die Anwendung und der Zugangsschlüssel bleiben in deiner Instanz gültig, bis du die
+  Auditus**. In Mastodon wird nichts gelöscht; **die Anwendung und der Zugangsschlüssel bleiben auf deinem Server gültig, bis du die
   Anwendung dort selbst löschst** (Einstellungen > Entwicklung > die Anwendung öffnen und löschen).
 
 ## 9. Die Grenzen, ehrlich gesagt
 
-- **Gefilterte Mitteilungen siehst du in Auditus nicht.** Auditus fragt nur, was deine Instanz nach **deinen eigenen** Regeln für
-  Mitteilungen durchlässt. Filtert oder verwirft deine Instanz Mitteilungen von Fremden, von neuen Konten oder unverlangte private
+- **Gefilterte Mitteilungen siehst du in Auditus nicht.** Auditus fragt nur, was dein Server nach **deinen eigenen** Regeln für
+  Mitteilungen durchlässt. Filtert oder verwirft dein Server Mitteilungen von Fremden, von neuen Konten oder unverlangte private
   Erwähnungen (so heissen die Regeln bei Mastodon, «Benachrichtigungen» > «Filter»), kommt zum Beispiel eine Direktnachricht eines
   Fremden nie bei Auditus an. Was deine Regeln standardmässig tun, ist nicht bestätigt (Abschnitt 10).
 - **Eine Antwort, in der der Absender dein «@» gelöscht hat,** löst bei Mastodon keine Mitteilung aus und ist darum für Auditus
   unsichtbar (nicht bestätigt, Abschnitt 10).
-- **Eine Instanz im privaten Netz wird abgelehnt**, zum Beispiel ein Mastodon-Server bei dir zuhause oder in deinem Firmennetz. Das ist
+- **Ein Server im privaten Netz wird abgelehnt**, zum Beispiel ein Mastodon-Server bei dir zuhause oder in deinem Firmennetz. Das ist
   Absicht: Auditus darf nur öffentliche Adressen ansprechen. Ebenso läuft Auditus **nicht über einen Proxy**; kommt dein Computer nur über
   einen Proxy ins Internet, geht diese Verbindung nicht.
 - **Es gibt keine früheren Nachrichten zum Verständnis:** Die KI sieht nur die eine Nachricht, nicht den Zusammenhang des Gesprächs.
 - **Mehr als 50 neue Nachrichten** auf einmal kommen über mehrere Abrufe verteilt, die ältesten zuerst.
 - **Nach 90 Tagen wird gelöscht**, wie bei allen Quellen: Jede Notiz endet 90 Tage nach dem Schreiben, und eine Mitteilung, die älter als
   90 Tage ist, nimmt Auditus gar nicht erst auf (README, «Nach 90 Tagen wird gelöscht»).
-- **Der Link «Im Original öffnen»** führt zu `https://mastodon.example/web/statuses/<Nummer>` (deine Instanz). Ob diese Adresse bei deiner
-  Instanz den Beitrag öffnet, auch bei Autoren anderer Instanzen, ist nicht bestätigt (Abschnitt 10).
+- **Der Link «Im Original öffnen»** führt zu `https://mastodon.example/web/statuses/<Nummer>` (dein Server). Ob diese Adresse bei deinem
+  Server den Beitrag öffnet, auch bei Autoren anderer Server, ist nicht bestätigt (Abschnitt 10).
 - **Beiträge anderer Leute sind gewöhnliche Daten.** Auditus behandelt den Text eines Beitrags wie jeden anderen Text: Er kann nichts
   auslösen, aber eine Notiz kann unvollständig oder falsch zusammengefasst sein.
 
-## 10. Noch nicht an einer echten Instanz bestätigt
+## 10. Noch nicht an einem echten Server bestätigt
 
-Auditus geht bei diesen Punkten von einer Annahme aus; keine davon ist eine Tatsache. Sie werden beim ersten gemeinsamen Lauf auf deiner
-Instanz geprüft (nur lesend, mit dir zusammen). **Stand: dieser Lauf hat noch nicht stattgefunden.**
+Auditus geht bei diesen Punkten von einer Annahme aus; keine davon ist eine Tatsache. Sie werden beim ersten gemeinsamen Lauf auf deinem
+Server geprüft (nur lesend, mit dir zusammen). **Stand: dieser Lauf hat noch nicht stattgefunden.**
 
 - **U1 (bestätigt, einmal):** Dass die Seite «Entwicklung» den Zugangsschlüssel direkt zeigt. An einem Server «v5.0.0-rc.3» gesehen;
-  auf deiner Instanz noch offen.
+  auf deinem Server noch offen.
 - **U2:** Dass eine Direktnachricht als Mitteilung vom Typ «Erwähnung» ankommt. Kommt sie anders an, hält die Entwicklung an und fragt dich:
   Eine andere Quelle für Direktnachrichten bräuchte ein weiteres, breiteres Recht.
 - **U3:** In welcher Reihenfolge Mastodon die Mitteilungen liefert, wenn Auditus ab einer Nummer fragt. Auditus ordnet jede Seite selbst, und das
@@ -212,14 +212,14 @@ Instanz geprüft (nur lesend, mit dir zusammen). **Stand: dieser Lauf hat noch n
 - **U9:** Dass ein zurückgezogener Schlüssel die Antwort 401 gibt.
 - **Ältere Server:** Ob ein Server vor 4.3 bei der Prüfung der Anwendung die Rechte nennt. Wenn nicht, geht die Prüfung weiter, und
   allein die feste Liste erlaubter Anfragen sichert «nur lesen».
-- **Die Regeln für Mitteilungen:** Was deine Instanz standardmässig filtert oder verwirft (Abschnitt 9).
+- **Die Regeln für Mitteilungen:** Was dein Server standardmässig filtert oder verwirft (Abschnitt 9).
 - **Neue Version:** Ob Mastodon 5.0 an einer Antwortform etwas ändert, die Auditus benutzt.
 - **Dass die Mitteilungen in Mastodon «neu» bleiben**, nachdem Auditus sie gelesen hat.
 
 ## Quellen
 
 Alle Seiten am **2026-12-01** auf `docs.joinmastodon.org` gelesen, **über ein Lesewerkzeug, das die Seite durch ein kleines Modell
-zusammenfassen lässt**. Zitate sind darum Zusammenfassungen, nicht der Originaltext; getestet wurde nichts an einer echten Instanz.
+zusammenfassen lässt**. Zitate sind darum Zusammenfassungen, nicht der Originaltext; getestet wurde nichts an einem echten Server.
 
 - `methods/notifications`: `GET /api/v1/notifications` und `…/:id`, Recht `read:notifications`; die Parameter (`types[]`, `min_id`,
   `max_id`, `limit`, `include_filtered`); die Regeln für Mitteilungen (`accept`, `filter`, `drop`).

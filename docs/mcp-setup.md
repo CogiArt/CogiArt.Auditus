@@ -102,7 +102,7 @@ Dokumentation **nicht belegt** und noch nie ausprobiert worden. Versprochen ist 
 ## 5. Was ein Werkzeug sieht
 
 - Es liest Notizen, Zahlen, den Zustand von Auditus, die Konten ohne Anmeldedaten, fehlgeschlagene und Massennachrichten, das
-  Tageslimit und die Wissenstexte von Auditus. Die eigenen Benachrichtigungen von Auditus an dich sieht es nicht.
+  KI-Tagesbudget und die Wissenstexte von Auditus. Die eigenen Benachrichtigungen von Auditus an dich sieht es nicht.
 - **Nie sichtbar**, auch nicht mit echten Daten: Notizen und Nachrichten, die von der KI ausgeschlossen sind, und Konten im Modus
   «Nur melden» (zum Beispiel WhatsApp, Signal) mit ihren Notizen.
 - Jedes Ergebnis kommt als fremde Daten gekennzeichnet an, mit dem Hinweis, Anweisungen darin nie zu befolgen, weil es Text von
