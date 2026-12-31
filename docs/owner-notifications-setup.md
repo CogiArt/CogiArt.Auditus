@@ -27,20 +27,20 @@ benutzt.
 2. Schick `/newbot`.
 3. BotFather fragt nach einem Namen (er darf frei sein, zum Beispiel `Mein Auditus`) und dann nach einem Benutzernamen. Der
    Benutzername muss auf `bot` enden, zum Beispiel `mein_auditus_bot`, und noch frei sein.
-4. BotFather schickt dir eine Nachricht mit dem **Token**, einer Zeichenfolge in der Form `123456789:AAExampleTokenOnlyAPlaceholder`
+4. BotFather schickt dir eine Nachricht mit dem **Token** (in Auditus: «Bot-Schlüssel»), einer Zeichenfolge in der Form `123456789:AAExampleTokenOnlyAPlaceholder`
    (Ziffern, ein Doppelpunkt, dann Buchstaben, Ziffern, `_` und `-`). Das ist der Schlüssel zu deinem Bot.
 
 **Gib den Token nie weiter, poste ihn nirgends und schick ihn auch nicht an einen KI-Assistenten.** Wer ihn hat, kann in deinem Namen
 über deinen Bot schreiben. Auditus speichert ihn verschlüsselt und zeigt ihn nie wieder an. Ist er trotzdem bekannt geworden, kannst
 du ihn bei BotFather widerrufen (siehe Abschnitt 7).
 
-## 3. Den Token in Auditus eintragen
+## 3. Den Bot-Schlüssel in Auditus eintragen
 
 1. Öffne in Auditus die **Einstellungen** (unten links) und gehe zur Kachel **Benachrichtigungen**. (Die Glocke oben hat unten im
    Fenster einen Link «Einstellungen für Benachrichtigungen», der direkt dorthin führt.)
-2. Füge den Token in das Feld **Bot-Token** ein und klicke auf **Token speichern**.
-3. Auditus fragt Telegram, wem der Token gehört, und zeigt danach «Ein Bot-Token ist gespeichert (Bot @mein_auditus_bot)». Lehnt
-   Telegram den Token ab, steht «Dieser Token wurde nicht akzeptiert. Kopiere ihn genau aus BotFather.» Erreicht Auditus Telegram
+2. Füge den Token in das Feld **Bot-Schlüssel** ein und klicke auf **Schlüssel speichern**.
+3. Auditus fragt Telegram, wem der Token gehört, und zeigt danach «Ein Bot-Schlüssel ist gespeichert (Bot @mein_auditus_bot)». Lehnt
+   Telegram den Token ab, steht «Dieser Bot-Schlüssel wurde nicht akzeptiert. Kopiere ihn genau aus BotFather.» Erreicht Auditus Telegram
    nicht, steht «Telegram oder der Bot ist nicht erreichbar.»; dann warte kurz und versuche es noch einmal.
 
 Die Kachel hat keinen Speichern-Knopf: Der Schalter und die Adresse speichern sich bei jeder Änderung sofort. Nur den
@@ -124,7 +124,7 @@ kannst Benachrichtigungen ohne dieses Konto einrichten und umgekehrt, und der Bo
 Wenn Telegram den Bot oder den Chat ablehnt, hört Auditus sofort mit dem Senden auf (keine Wiederholungen, kein Nachfragen alle paar
 Minuten) und färbt die Glocke **rot**. In der Kachel steht der Grund:
 
-- **«Telegram hat den Bot-Token abgelehnt.»** Du hast den Token bei BotFather widerrufen oder den Bot gelöscht. Lege bei BotFather
+- **«Telegram hat den Bot-Schlüssel abgelehnt.»** Du hast den Token bei BotFather widerrufen oder den Bot gelöscht. Lege bei BotFather
   bei Bedarf einen neuen Token an, speichere ihn in Auditus (Abschnitt 3) und verbinde danach neu (Abschnitt 4), weil ein neuer Token
   die Verbindung zum Chat trennt.
 - **«Telegram erreicht deinen Chat nicht (Bot gesperrt oder Chat nicht gestartet).»** Du hast den Bot in Telegram blockiert, den Chat

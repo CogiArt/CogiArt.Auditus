@@ -28,7 +28,7 @@ Seit 2026-12-19 ist die Token-Karte dieselbe wie in Dictor (sie kommt aus der ge
 «Schlüssel» hiess, heisst jetzt «Token»; bestehende Schlüssel gelten als Token weiter.
 
 1. Seite «Einstellungen», Bereich «Externe KI-Werkzeuge (MCP)».
-2. Schalte «Werkzeugen mit einem Token das Lesen erlauben» ein. Solange er aus ist, antwortet Auditus auf jede Anfrage eines
+2. Schalte «Werkzeugen mit einem Zugangsschlüssel das Lesen erlauben» ein. Solange er aus ist, antwortet Auditus auf jede Anfrage eines
    Werkzeugs, als gäbe es den Zugang nicht, egal welcher Token benutzt wird. Verbietet die Konfiguration dieser Installation den
    Zugang, ist der Schalter gesperrt und sagt es.
 3. In der Karte «Zugriff für KI-Werkzeuge» darunter: Gib dem Token einen Namen (zum Beispiel das Werkzeug, das ihn benutzt;

@@ -100,7 +100,7 @@ public class OwnerNotificationTemplatesTests
     {
         OwnerNotificationTemplateTexts.ByLanguage["de"].ShouldBe(new OwnerNotificationTemplateSet(
             "Auditus: Es gibt etwas zu tun.", "Notizen mit Frist heute oder morgen: {0}", "Konten, die eine neue Anmeldung brauchen: {0}",
-            "Abrufe, die seit Stunden scheitern: {0}", "Das heutige KI-Budget ist aufgebraucht.", "Öffnen: {0}",
+            "Abrufe, die seit Stunden scheitern: {0}", "Das KI-Tagesbudget ist aufgebraucht.", "Öffnen: {0}",
             "Details findest du in Auditus.", "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an.",
             "Der KI-Zugang aus den gemeinsamen Einstellungen ist pausiert. Entscheide in Auditus unter Einstellungen, KI."));
         OwnerNotificationTemplateTexts.ByLanguage["en"].ShouldBe(new OwnerNotificationTemplateSet(

@@ -20,7 +20,7 @@ public static class OwnerNotificationTemplateTexts
                 DeadlineSoon: "Notizen mit Frist heute oder morgen: {0}",
                 SignInLost: "Konten, die eine neue Anmeldung brauchen: {0}",
                 FetchFailing: "Abrufe, die seit Stunden scheitern: {0}",
-                BudgetUsedUp: "Das heutige KI-Budget ist aufgebraucht.",
+                BudgetUsedUp: "Das KI-Tagesbudget ist aufgebraucht.",
                 OpenLink: "Öffnen: {0}",
                 NoLink: "Details findest du in Auditus.",
                 Test: "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an.",
