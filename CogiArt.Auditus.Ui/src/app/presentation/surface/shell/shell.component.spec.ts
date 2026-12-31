@@ -23,6 +23,7 @@ import { SessionService } from '../../../application/session/session.service';
 import { ownerNotificationOverviewOf } from '../../../testing/owner-notifications.testing';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../toast/toast.service';
+import { SIGN_OUT_WAIT_MS } from '../header/sign-out.constants';
 import { ShellComponent } from './shell.component';
 import { ShellWindowService } from '../../../application/shell/shell-window.service';
 import { FakeSpeechApi } from '../../../testing/fake-speech-api.testing';
@@ -558,7 +559,9 @@ describe('ShellComponent', () => {
       button(host).click();
       answerSecondFactor(totpEnabled);
       await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
-      await settled();
+      // Not until the page is stable: the time limit of a sign-out that is still unanswered keeps it from that.
+      await new Promise((resolve) => setTimeout(resolve));
+      shown?.detectChanges();
     };
 
     it('is named for screen readers and drawn as an icon only', async () => {
@@ -640,6 +643,67 @@ describe('ShellComponent', () => {
       expect(session.state()).toBe('SignedIn');
     });
 
+    describe('when the API says nothing or cannot say it', () => {
+      const passes = async (ms: number): Promise<void> => {
+        await vi.advanceTimersByTimeAsync(ms);
+        shown?.detectChanges();
+      };
+      const totpQuestion = () => expect.objectContaining({ message: TestBed.inject(TranslateService).instant('header.sign-out-question-totp') });
+      beforeEach(async () => void (await import('../../shared/confirm-dialog/confirm-dialog.component')));
+      afterEach(() => vi.useRealTimers());
+
+      it('asks after a while without knowing the second factor, and then names the code too', async () => {
+        const host = await create();
+        const { openSpy, configureDialog } = answer(Promise.reject(new Error('dismissed')));
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+        button(host).click();
+        const factor = TestBed.inject(HttpTestingController).expectOne(SECOND_FACTOR);
+        await passes(SIGN_OUT_WAIT_MS - 1);
+        expect(openSpy).not.toHaveBeenCalled();
+        await passes(1);
+
+        await vi.waitFor(() => expect(configureDialog).toHaveBeenCalledWith(totpQuestion()));
+        expect(factor.cancelled).toBe(true);
+      });
+
+      it('names the code too when the second factor cannot be read', async () => {
+        const host = await create();
+        const { openSpy, configureDialog } = answer(Promise.reject(new Error('dismissed')));
+        button(host).click();
+        TestBed.inject(HttpTestingController).expectOne(SECOND_FACTOR).flush(null, { status: 503, statusText: 'x' });
+        await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
+
+        expect(configureDialog).toHaveBeenCalledWith(totpQuestion());
+      });
+
+      it('says that the owner may still be signed in when the sign-out is not answered, and follows a late answer', async () => {
+        const host = await create();
+        const { openSpy } = answer(Promise.resolve(true));
+        const showError = vi.spyOn(TestBed.inject(ToastService), 'showError').mockImplementation(() => undefined);
+        const session = TestBed.inject(SessionService);
+        session.state.set('SignedIn');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+        button(host).click();
+        answerSecondFactor(false);
+        await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
+        await passes(0);
+        const logout = TestBed.inject(HttpTestingController).expectOne(LOGOUT);
+        const late = TestBed.inject(TranslateService).instant('header.sign-out-failed');
+        await passes(SIGN_OUT_WAIT_MS - 200);
+        expect(showError).not.toHaveBeenCalled();
+        expect(button(host).disabled).toBe(true);
+        await passes(200);
+
+        expect(showError).toHaveBeenCalledExactlyOnceWith(late);
+        expect(button(host).disabled).toBe(false);
+        expect(session.state()).toBe('SignedIn');
+        expect(logout.cancelled).toBe(false);
+
+        logout.flush(null, { status: 204, statusText: 'No Content' });
+        expect(session.state()).toBe('SignedOut');
+      });
+    });
+
     it('opens no question when the frame ends before the dialog is loaded', async () => {
       const host = await create();
       const { openSpy } = answer(Promise.resolve(true));
@@ -662,7 +726,6 @@ describe('ShellComponent', () => {
       await ask(host, openSpy);
       expect(button(host).disabled).toBe(true);
       button(host).click();
-      await settled();
 
       const requests = TestBed.inject(HttpTestingController).match(LOGOUT);
       expect(requests.length).toBe(1);
