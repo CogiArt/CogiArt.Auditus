@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Sprachdienst bleibt, ein Name für den Gesprächsknopf
+
+- Für dich: änderst du auf einer länger offenen Seite die Stimme oder eine Einstellung zur Spracheingabe, bleibt der inzwischen
+  gewählte Sprachdienst bestehen. Der Knopf der Leiste für das Gespräch heisst jetzt immer «Gespräch ein- oder ausblenden».
+- Dodi: ja, der Wissenstext zur Leiste nennt den neuen Namen.
+- Technical: library pin 81db9c3c, no migration, no new route.
+
 ### 2026-12-31: Wichtige Ereignisse bei den Anmeldungen
 
 - Für dich: «Profil», «Sicherheit: Anmeldungen» zeigt über allen Einträgen «Wichtige Ereignisse»: die neusten 50 gelungenen

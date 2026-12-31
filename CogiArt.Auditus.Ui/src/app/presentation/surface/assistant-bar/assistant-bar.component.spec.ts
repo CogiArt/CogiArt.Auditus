@@ -354,8 +354,8 @@ describe('AssistantBarComponent', () => {
     expect(input().placeholder).toBe('Ask about your notes, accounts or token budget');
     expect(input().maxLength).toBe(2000);
     const buttons = Array.from(host.querySelectorAll('button'));
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Speech input is not available', 'Send', 'Show conversation']);
-    expect(buttons.map((button) => button.getAttribute('title'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Speech input is not available', 'Send', 'Show conversation']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Speech input is not available', 'Send', 'Show or hide conversation']);
+    expect(buttons.map((button) => button.getAttribute('title'))).toEqual([GRIP_LABEL, COLLAPSE_LABEL, 'Speech input is not available', 'Send', 'Show or hide conversation']);
     expect(buttons.map((button) => textOf(button))).toEqual(['', '', '', '', '']);
     expect(buttons.every((button) => button.querySelector('svg') !== null)).toBe(true);
   });
@@ -440,13 +440,13 @@ describe('AssistantBarComponent', () => {
     toggle().click();
     await settle(fixture);
     expect(host.querySelector('app-assistant-transcript')).not.toBeNull();
-    expect(toggle().getAttribute('aria-label')).toBe('Hide conversation');
+    expect(toggle().getAttribute('aria-label')).toBe('Show or hide conversation');
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
     expect(toggle().hasAttribute('aria-pressed')).toBe(false);
 
     await press('Escape');
     expect(host.querySelector('app-assistant-transcript')).toBeNull();
-    expect(toggle().getAttribute('aria-label')).toBe('Show conversation');
+    expect(toggle().getAttribute('aria-label')).toBe('Show or hide conversation');
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
 
     toggle().click();

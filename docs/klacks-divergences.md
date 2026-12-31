@@ -521,7 +521,7 @@ Name:
   drawn by the bar (`ownSpeechMessage` off) in the default slot; the collapsed round icon (`bar-bubble`) is Auditus' own, the library's
   `kc-bar-circle` is not used (plan D4).
 - Fold and conversation toggle are the frame's (`canFold`, `foldRequested`, `conversationShown`, `conversationToggled`); the texts are
-  the library's ("Fold the bar away", "Show conversation"/"Hide conversation"); the keys `assistant.bar.collapse` and
+  the library's ("Fold the bar away", "Show or hide conversation"); the keys `assistant.bar.collapse` and
   `assistant.overlay.open` are deleted (since the pin 3afa0eba also `assistant.overlay.close`: the shared panel names its cross).
 - Arrow-key step of the grip: the frame's step (10 px, `KC_BAR_GRIP_STEP`) replaces Auditus' 16 px (`moveOfKey` and the key table are
   deleted); the clamping, the stored place per device, the dialog lift and the folded icon are unchanged.
@@ -905,3 +905,13 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Speech input:** a failed status question is repeated only while a conversation runs; Auditus provides no host of that mode.
 - **Small text on tinted grounds:** the library's cards and the shared bar use the standard text colour there. The guard that
   goes with it reads the library's own style sheets; it asks nothing of Auditus' styles.
+
+### Pin 81db9c3caaf4eed214e1109f2da419c619652ef1: stored speech engine, one label for the conversation button (2026-12-31)
+
+- **Voice card and settings card:** a change that does not choose the engine reads the settings right before the save and sends the
+  stored engine along; when that read fails nothing is saved. Auditus uses the library's cards, so there is no Auditus code to
+  change; a spec of the Auditus voice card pins it.
+- **Conversation button of the bar:** one label in all states; in a browser the open state stays announced. Specs and the knowledge
+  text follow.
+- **Notice rows of the sign-in log:** belong to the library's sign-in area, which Auditus does not switch on.
+- **No migration, no new route.**

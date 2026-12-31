@@ -131,6 +131,8 @@ describe('the voice card of Auditus', () => {
 
     select.value = 'supertonic:M1';
     select.dispatchEvent(new Event('change'));
+    http.expectOne({ method: 'GET', url: '/api/speech/settings' }).flush(STORED);
+    await settle();
     http
       .expectOne((request) => request.method === 'PUT' && request.url === '/api/speech/settings')
       .flush({ title: 'speechManagedElsewhere', status: 409 }, { status: 409, statusText: 'Conflict' });
@@ -138,6 +140,20 @@ describe('the voice card of Auditus', () => {
 
     expect(host.querySelector('#kc-voice-error')?.textContent?.trim()).toBe(REFUSAL);
     expect(select.value).toBe('supertonic:F1');
+  });
+
+  it('sends a change of the voice with the engine the server holds at that moment', async () => {
+    await open();
+    await answer(false);
+    const select = host.querySelector('#kc-voice-select') as HTMLSelectElement;
+
+    select.value = 'supertonic:M1';
+    select.dispatchEvent(new Event('change'));
+    for (const request of http.match({ method: 'GET', url: '/api/speech/settings' })) request.flush({ ...STORED, engine: 'None' });
+    await settle();
+
+    const save = http.expectOne({ method: 'PUT', url: '/api/speech/settings' });
+    expect(save.request.body).toEqual({ engine: 'None', replyVoice: 'supertonic:M1' });
   });
 
   it('shows the choice when the state cannot be read', async () => {
