@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Neuer Stand der gemeinsamen Bibliothek
+
+- Für dich: nichts Sichtbares.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin c7395166, no migration, no new route.
+
 ### 2026-12-31: Ein Wort für den Zugangsschlüssel in allen Sprachen
 
 - Für dich: was auf Deutsch «Zugangsschlüssel» heisst, heisst jetzt auch auf Englisch («access key»), Französisch («clé

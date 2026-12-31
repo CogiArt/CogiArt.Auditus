@@ -926,3 +926,10 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   be reached. No new texts.
 - **Frame and «About me» card:** `followsPage` and four more suggested fields. Left out, a start stays as it was; Auditus uses neither.
 - **No migration, no new route.**
+
+### Pin c7395166dc2f0764aec10c2b310f45e457136b68: words added to a reading, connections card, app loader (2026-12-31)
+
+- **Voice:** `SpeechOutputController.append` says words after a text that is read. Auditus reads as before and does not call it.
+- **Connections card, list of tool calls, app loader:** changed in the library; Auditus shows only the token card and loads no other
+  app, so nothing changes here.
+- **No new text, no migration, no new route.**
