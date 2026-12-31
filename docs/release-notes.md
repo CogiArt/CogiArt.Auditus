@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Ein Wort für den Zugangsschlüssel in allen Sprachen
+
+- Für dich: was auf Deutsch «Zugangsschlüssel» heisst, heisst jetzt auch auf Englisch («access key»), Französisch («clé
+  d'autorisation») und Italienisch («chiave di accesso») überall gleich. Das deutsche Wort bleibt.
+- Dodi: ja, der Wissenstext zu den KI-Werkzeugen nennt die Wörter aller vier Sprachen.
+- Technical: library pin 4aade5fd, texts only, no migration, no new route.
+
 ### 2026-12-31: Sprachdienst bleibt, ein Name für den Gesprächsknopf
 
 - Für dich: änderst du auf einer länger offenen Seite die Stimme oder eine Einstellung zur Spracheingabe, bleibt der inzwischen

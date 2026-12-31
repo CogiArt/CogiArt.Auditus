@@ -915,3 +915,14 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   text follow.
 - **Notice rows of the sign-in log:** belong to the library's sign-in area, which Auditus does not switch on.
 - **No migration, no new route.**
+
+### Pin 4aade5fdb3e841e2b07c3da8219fc751d8502945: one word for the key of a tool in every language (2026-12-31)
+
+- **Library texts:** the token card, the connections and the confirmations say «access key» (en), «clé d’autorisation» (fr) and
+  «chiave di accesso» (it), as German already says «Zugangsschlüssel». Auditus' own texts under `mcp-settings.*` and `mcp.*` use the
+  same words. «Token» stays where another service says it (Slack, Mastodon, Telegram), for the bearer token of the header and for the
+  units of the AI budget.
+- **Linked sign-in:** a click on «Sign in» while the client reports the sign-in as unavailable ends with the sentence that it cannot
+  be reached. No new texts.
+- **Frame and «About me» card:** `followsPage` and four more suggested fields. Left out, a start stays as it was; Auditus uses neither.
+- **No migration, no new route.**
