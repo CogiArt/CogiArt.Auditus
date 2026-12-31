@@ -161,7 +161,7 @@
   --highlightBadgeColor: #ffffff;
   --accentHeaderTitleColor: var(--standartTextColor);
   --dangerActionColor: #{colors.$standartRedLiteColor};
-  --colorInvalid: #dc3545;
+  --colorInvalid: #c42232;
   --paginationFocusColor: dimgrey;
   --standartHoverBackground: #e9ecef;
   --standartActiveBackground: #0d6efd;
@@ -188,6 +188,7 @@ body {
   --colorLabel: #b6b6c3;
   --colorInactive: #8fa1b1;
   --colorLink: #ef9a9a;
+  --colorInvalid: #f0abb1;
   --bs-link-color: #8ec5ff;
   --bs-link-color-rgb: 142, 197, 255;
   --bs-link-hover-color: #bddcff;
@@ -767,6 +768,7 @@ body {
   --colorLabel: #aaaaaa;
   --colorInactive: #808080;
   --colorLink: #ef9a9a;
+  --colorInvalid: #de4351;
   --bs-link-color: #8ec5ff;
   --bs-link-color-rgb: 142, 197, 255;
   --bs-link-hover-color: #bddcff;
@@ -914,6 +916,7 @@ body {
   --colorLabel: #c8ccd4;
   --colorInactive: #a4a9b3;
   --colorLink: #ef8a6f;
+  --colorInvalid: #ea8891;
   --bs-link-color: #8ec5ff;
   --bs-link-color-rgb: 142, 197, 255;
   --bs-link-hover-color: #bddcff;

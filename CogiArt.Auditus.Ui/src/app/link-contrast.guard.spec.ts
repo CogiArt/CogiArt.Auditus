@@ -2,7 +2,8 @@
 
 /**
  * Guard: in every theme the text link and its hover colour are declared by the theme block itself, in hex and in rgb form, and keep
- * a contrast of at least 4.5:1 on the card, the page and the sub-cards.
+ * a contrast of at least 4.5:1 on the card, the page and the sub-cards. The red of errors keeps it there and on the form field, the
+ * listed small texts keep it on the sub-cards they stand on.
  */
 
 import { readFileSync } from 'fs';
@@ -15,6 +16,16 @@ const DEFAULT_THEME = 'light';
 const TEXT_MINIMUM_RATIO = 4.5;
 const LINK_COLOURS: readonly string[] = ['--bs-link-color', '--bs-link-hover-color'];
 const BACKGROUNDS: readonly string[] = ['--backgroundColorCard', '--backgroundColorWorkplace', '--backgroundColorSubCards'];
+const ERROR_COLOUR = '--colorInvalid';
+const SUB_CARD_BACKGROUND = '--backgroundColorSubCards';
+const WORKPLACE = 'app/presentation/workplace';
+/** Small text that stands on a sub-card, where the pale text colours are not readable. */
+const TEXT_ON_SUB_CARDS: readonly (readonly [string, string])[] = [
+  [`${WORKPLACE}/dashboard/dashboard.component.scss`, 'top-time'],
+  [`${WORKPLACE}/messages/messages.component.scss`, 'state-pending'],
+  [`${WORKPLACE}/profile/profile-picture/profile-picture.component.scss`, 'fileupload'],
+  [`${WORKPLACE}/profile/profile-picture/profile-picture.component.scss`, 'ddinfo'],
+];
 
 const channelsOf = (value: string): number[] => {
   if (value === 'white') {
@@ -44,15 +55,18 @@ const contrast = (first: string, second: string): number => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
+const themes = readFileSync(join(SOURCES, 'assets/standard-styles/color-themes.scss'), 'utf8');
+
+const declarationsOf = (theme: string): Map<string, string> => {
+  const selector = theme === DEFAULT_THEME ? ':root {' : `:root[data-theme="${theme}"] {`;
+  const block = themes.slice(themes.indexOf(selector), themes.indexOf('\n}', themes.indexOf(selector)));
+  return new Map(Array.from(block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g), (match) => [match[1], match[2].trim()]));
+};
+
+/** The declarations as the browser sees them: what a theme does not declare comes from the default theme. */
+const effectiveDeclarationsOf = (theme: string): Map<string, string> => new Map([...declarationsOf(DEFAULT_THEME), ...declarationsOf(theme)]);
+
 describe('the text links stay readable in every theme', () => {
-  const themes = readFileSync(join(SOURCES, 'assets/standard-styles/color-themes.scss'), 'utf8');
-
-  const declarationsOf = (theme: string): Map<string, string> => {
-    const selector = theme === DEFAULT_THEME ? ':root {' : `:root[data-theme="${theme}"] {`;
-    const block = themes.slice(themes.indexOf(selector), themes.indexOf('}', themes.indexOf(selector)));
-    return new Map(Array.from(block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g), (match) => [match[1], match[2].trim()]));
-  };
-
   it.each(THEME_OPTIONS.map((option) => option.value))('%s', (theme) => {
     const declarations = declarationsOf(theme);
     const missing = [...LINK_COLOURS.flatMap((name) => [name, `${name}-rgb`]), ...BACKGROUNDS].filter((name) => !declarations.has(name));
@@ -65,5 +79,29 @@ describe('the text links stay readable in every theme', () => {
         expect(contrast(colour, declarations.get(background)!), `${name} on ${background}`).toBeGreaterThanOrEqual(TEXT_MINIMUM_RATIO);
       }
     }
+  });
+});
+
+describe('the red of errors stays readable in every theme', () => {
+  it.each(THEME_OPTIONS.map((option) => option.value))('%s', (theme) => {
+    const declarations = effectiveDeclarationsOf(theme);
+    const failures = [...BACKGROUNDS, '--standartTextBackground']
+      .map((background) => ({ background, ratio: contrast(declarations.get(ERROR_COLOUR)!, declarations.get(background)!) }))
+      .filter(({ ratio }) => ratio < TEXT_MINIMUM_RATIO)
+      .map(({ background, ratio }) => `${ERROR_COLOUR} on ${background} is ${ratio.toFixed(2)}:1`);
+    expect(failures).toEqual([]);
+  });
+});
+
+describe('the small text on sub-cards stays readable in every theme', () => {
+  it.each(TEXT_ON_SUB_CARDS)('%s, .%s', (file, selector) => {
+    const block = new RegExp(`^\\.${selector} \\{([^}]*)\\}`, 'm').exec(readFileSync(join(SOURCES, file), 'utf8'))?.[1] ?? '';
+    const token = /^\s*color:\s*var\((--[\w-]+)\);/m.exec(block)?.[1] ?? '';
+    expect(token).not.toBe('');
+    const failures = THEME_OPTIONS.map(({ value: theme }) => ({ theme, declarations: effectiveDeclarationsOf(theme) }))
+      .map(({ theme, declarations }) => ({ theme, ratio: contrast(declarations.get(token)!, declarations.get(SUB_CARD_BACKGROUND)!) }))
+      .filter(({ ratio }) => ratio < TEXT_MINIMUM_RATIO)
+      .map(({ theme, ratio }) => `${theme}: ${token} is ${ratio.toFixed(2)}:1`);
+    expect(failures).toEqual([]);
   });
 });

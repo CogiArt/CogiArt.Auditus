@@ -26,7 +26,7 @@
   border: var(--borderWidthThick) dashed var(--colorMuted);
   border-radius: var(--radiusMd);
   background-color: var(--backgroundColorSubCards);
-  color: var(--colorMuted);
+  color: var(--standartTextColor);
   font: inherit;
   cursor: pointer;
 }
@@ -58,7 +58,7 @@
   pointer-events: none;
   text-align: center;
   font-size: var(--fontSizeLabel);
-  color: var(--colorMuted);
+  color: var(--standartTextColor);
 }
 
 .image-container {
