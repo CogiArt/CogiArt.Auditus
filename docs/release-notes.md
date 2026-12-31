@@ -12,6 +12,9 @@ One dated section per deploy, with a short German summary for the owner (plan
   «Klacks.Stt» heisst «Sprachdienst», «Instanz» heisst «Server» oder «Installation», «Thread» heisst «Antwortverlauf»,
   «App-Code» heisst «Code aus der Authenticator-App», dazu «Übersicht», «Symbol» und «Kennung». Ein paar Fachangaben in
   Klammern und Dateinamen sind weg. Namen, die du auf fremden Seiten wörtlich suchst (z. B. «User OAuth Token»), bleiben.
+- Für dich: die Texte zur Sprache sagen in allen vier Sprachen nicht mehr, der Sprachdienst müsse separat installiert werden
+  oder laufe auf deinem Computer. Server und Windows-Installation bringen ihn mit; nur beim Start aus dem Quellcode startet
+  ihn das Startskript, wenn er eingerichtet ist.
 - Dodi: ja, die Wissenstexte und zwei Werkzeugbeschreibungen kennen dieselben Wörter.
 - Technical: wording only; no migration, no route change.
 
