@@ -14,6 +14,21 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: `GET /api/session/events` also answers `important`; `items`, `totalCount`, `page` and `pageSize` are unchanged.
   No migration.
 
+### 2026-12-31: Lesbare Farben
+
+- Für dich: rote Hinweise, das ruhige Grau und kleine Schrift auf getönten Karten sind in allen Farbschemen gut lesbar, und der
+  Pfeil in den Auswahlfeldern ist überall sichtbar.
+- Dodi: nein.
+- Technical: colour values and styles only; the contrast guard covers them.
+
+### 2026-12-31: Neuere gemeinsame Bibliothek
+
+- Für dich: auf der Karte «Zugriff für KI-Werkzeuge» steht jetzt auch «Zugangsschlüssel» statt «Token», zum Beispiel am Knopf.
+  Rote Schrift ist in den dunklen Farbschemen gut lesbar, und eine überfahrene Seitenzahl bleibt dort lesbar. Kleine Schrift auf getöntem Grund in Karten der gemeinsamen Bibliothek
+  ist in allen Farbschemen gut lesbar.
+- Dodi: nein, die Wissenstexte nennen die Zugangsschlüssel schon so.
+- Technical: library pin 23e705ed, no migration; the library's daily count of model calls stays off.
+
 ### 2026-12-31: Einfachere Wörter in den deutschen Texten
 
 - Für dich: die deutschen Texte sprechen einfacher. «Token-Budget» und «Tageslimit» heissen jetzt «KI-Tagesbudget» (die Zahl
