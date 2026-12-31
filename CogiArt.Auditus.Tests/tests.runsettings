@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Above 2000 selected tests (its default) the NUnit adapter drops the filter without a word and runs the whole assembly,
+     so a filtered run of a large group starts the API fixtures as well. This limit lies above the number of all tests. -->
+<RunSettings>
+  <NUnit>
+    <AssemblySelectLimit>100000</AssemblySelectLimit>
+  </NUnit>
+</RunSettings>
