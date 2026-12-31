@@ -8,6 +8,7 @@ using CogiArt.Common.Api.AppLink.SignIn.Linked;
 using CogiArt.Common.Api.Core;
 using CogiArt.Common.Api.Hosting;
 using CogiArt.Common.Api.Llm;
+using CogiArt.Common.Api.Llm.Usage;
 using CogiArt.Common.Api.Speech;
 using CogiArt.Common.Api.Speech.Install;
 using CogiArt.Auditus.Api.Application.Preferences;
@@ -56,6 +57,7 @@ public class CogiArtCommonAdoptionTests
     private const string Dimmed = "dimmed";
     private const string Blue = "blue";
     private const string Italian = "it";
+    private const string LibraryUsageTodayRoute = "api/llm/usage/today";
 
     private AuditusApiFactory _factory = null!;
     private HttpClient _client = null!;
@@ -131,6 +133,20 @@ public class CogiArtCommonAdoptionTests
                     LocalAppStateService, McpJobStopService, McpTokenCleanupService, McpToolCheckService, nameof(SignInDeliveryService),
                     RetentionLoadService, RetentionRefreshService],
                 ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task Auditus_counts_model_calls_itself_and_leaves_the_daily_count_of_the_library_off()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var routes = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText?.Trim('/'))
+            .ToList();
+
+        _factory.Services.GetRequiredService<IOptions<CogiArtCommonOptions>>().Value.Llm.CountDailyUsage.ShouldBeFalse();
+        context.Model.FindEntityType(typeof(LlmDailyUsage)).ShouldBeNull();
+        routes.ShouldNotBeEmpty();
+        routes.ShouldNotContain(LibraryUsageTodayRoute);
     }
 
     [Test]

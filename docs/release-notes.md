@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Neuere gemeinsame Bibliothek
+
+- Für dich: auf der Karte «Zugriff für KI-Werkzeuge» steht jetzt auch «Zugangsschlüssel» statt «Token», zum Beispiel am Knopf.
+  Rote Schrift ist in den dunklen Farbschemen gut lesbar, und eine überfahrene Seitenzahl bleibt dort lesbar. Kleine Schrift auf getöntem Grund in Karten der gemeinsamen Bibliothek
+  ist in allen Farbschemen gut lesbar.
+- Dodi: nein, die Wissenstexte nennen die Zugangsschlüssel schon so.
+- Technical: library pin 22de2dce, no migration; the library's daily count of model calls stays off.
+
 ### 2026-12-31: Einfachere Wörter in den deutschen Texten
 
 - Für dich: die deutschen Texte sprechen einfacher. «Token-Budget» und «Tageslimit» heissen jetzt «KI-Tagesbudget» (die Zahl

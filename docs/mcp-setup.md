@@ -25,8 +25,7 @@ sein eigenes Aufrufprotokoll.
 ## 2. Einschalten und einen Zugangsschlüssel erstellen
 
 Seit 2026-12-19 ist die Karte für die Zugangsschlüssel dieselbe wie in Dictor (sie kommt aus der gemeinsamen Bibliothek
-CogiArt.Common). Was eine Zeit lang «Token» hiess, heisst «Zugangsschlüssel»; bestehende gelten weiter. Bis Auditus die nächste
-Fassung der Bibliothek übernimmt, steht auf der Karte selbst noch «Token» (zum Beispiel am Knopf «Token erstellen»).
+CogiArt.Common). Was eine Zeit lang «Token» hiess, heisst «Zugangsschlüssel»; bestehende gelten weiter.
 
 1. Seite «Einstellungen», Bereich «Externe KI-Werkzeuge (MCP)».
 2. Schalte «Werkzeugen mit einem Zugangsschlüssel das Lesen erlauben» ein. Solange er aus ist, antwortet Auditus auf jede Anfrage eines

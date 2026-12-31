@@ -890,3 +890,18 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   value `Withheld` exists, and a log row of a call names its connection by id only while it is stored. Auditus does not switch the
   MCP client on, so there is nothing to adapt.
 - **No migration, no new route, no new text.**
+
+### Pin 22de2dce554076f8ad286d42cd81059ddeff12d9: events that matter, daily count, plainer wording (2026-12-31)
+
+- **Daily count of model calls of the library:** off (`Llm.CountDailyUsage` not set, the LLM area not switched on): no table, no
+  migration, no route, and the library's «used today» line is part of no screen of Auditus. Auditus keeps its own usage counter.
+- **Sign-in log:** the library's list of the events that matter, its new repository members and its notice rows belong to the
+  library's sign-in and notice areas, which Auditus does not switch on; Auditus keeps its own sign-in log.
+- **Library texts:** the German texts of the library's cards now say «Zugangsschlüssel», among them the token card. The speech texts
+  that changed are either Auditus' own under the same keys (cloud model warning, AI correction: daily budget and masked names) or
+  belong to the merged post-processing, which Auditus does not use.
+- **Styles (through `kc-adopt.scss`):** red text reads the theme's danger colour, a heading or line focused by the program shows the
+  focus ring, a hovered page number stands on the page background. The link colours of the themes were in Auditus already.
+- **Speech input:** a failed status question is repeated only while a conversation runs; Auditus provides no host of that mode.
+- **Small text on tinted grounds:** the library's cards and the shared bar use the standard text colour there. The guard that
+  goes with it reads the library's own style sheets; it asks nothing of Auditus' styles.
