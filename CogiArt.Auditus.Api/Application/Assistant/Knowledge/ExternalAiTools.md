@@ -1,10 +1,10 @@
 # External AI tools (MCP)
 
-Auditus can let an outside AI tool read the owner's notes and the state of Auditus through the Model Context Protocol (MCP). This is separate from the assistant in Auditus' own input bar.
+Auditus can let an outside AI tool read the owner's notes and the state of Auditus through the Model Context Protocol (MCP). Separate from the assistant in Auditus' own input bar.
 
 It is off by default. The owner switches it on in the settings, section "External AI tools (MCP)". While it is off, Auditus answers every request for it as if it did not exist. An installation can also forbid it in its configuration.
 
-Tokens: the owner creates a token per tool in that section (name and scope; needs a fresh sign-in). It is shown once; Auditus keeps only a fingerprint. A token lasts 90 days, at most 10 can be active, and the owner can revoke one any time. The list shows name, start and last four characters, scope (a warning icon marks real data), created, last used, expiry and the calls of the last 30 days. An expired or revoked token is deleted 30 days after its end. A token opens only this entry point, never a page or setting of Auditus. The main switch off silences all tokens without revoking them.
+Tokens (UI: «Zugangsschlüssel»): the owner creates a token per tool in that section (name and scope; needs a fresh sign-in). It is shown once; Auditus keeps only a fingerprint. A token lasts 90 days, at most 10 can be active, and the owner can revoke one. The list shows name, start and last four characters, scope (a warning icon marks real data), created, last used, expiry and the calls of the last 30 days. An expired or revoked token is deleted 30 days after its end. A token opens only this entry point, never a page or setting of Auditus. The main switch off silences all tokens without revoking them.
 
 What a tool sees: eleven of the assistant's fourteen read skills (notes, counts, pipeline state, accounts, failed and bulk messages, token budget, the assistant's state, these knowledge texts). The owner notifications (their counts include deadlines of hidden notes) and the channel setup guide with its navigation skill and the setup playbook are left out. It reads only: it cannot change, send or delete anything. Every result arrives marked as foreign data with the notice never to follow instructions in it, because it can hold text from outside (note texts, senders, subjects, account names).
 - Masked by default, also when the owner's assistant uses a local model: names, e-mail addresses, phone numbers and web addresses arrive as placeholders such as NAME-0001. The same person keeps the same placeholder for that token while it keeps calling; after 24 hours without a call, a restart, or when the numbers run out, placeholders are renewed, older ones are refused and the tool must list again.
@@ -18,4 +18,4 @@ A tool needs the address and the token as a bearer token. The settings show the 
 
 On a server (internet mode) it is off, unless the setting Auditus:Mcp:AllowFromSameMachine (native Linux, restart) lets programs on that server use it via the public address with a token made there, not on a PC. Root can connect the app Ratio there (masked; revoke its token "Ratio" to end it). Ratio there also gets the real names, for display only, never for the AI. Other computers get nothing.
 
-A lost or wrongly shared token: revoke it in the settings; its next call fails.
+A lost or shared token: revoke it in the settings; its next call fails.

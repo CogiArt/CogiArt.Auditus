@@ -13,12 +13,12 @@ The Telegram channel is a separate bot the owner creates at BotFather and enters
 
 Setting up the Telegram bot (Settings, card "Notifications"):
 1. In Telegram, send /newbot to BotFather and create a bot just for Auditus; BotFather answers with its token.
-2. Paste the token into the Bot token field of the card and save it with the icon next to it. Auditus then shows the bot's name. A new token ends the connection to the chat.
+2. Paste the token into the field «Bot-Schlüssel» of the card and save it with the icon next to it. Auditus then shows the bot's name. A new token ends the connection to the chat.
 3. Click "Connect to Telegram": Auditus shows a link with a one-time code (valid about 10 minutes). Open it in Telegram and tap Start.
 4. Auditus shows the time and the last four digits of the chat that wrote. If that was the owner, confirm "Yes, this is my chat"; otherwise cancel and connect again. Only after the confirmation is the chat stored.
 5. Switch on "Notify over Telegram" and send a test message.
 
-The bot token is a secret: it goes only into the Bot token field of the settings, never into the chat with the assistant (what is written in the chat goes to the AI provider). If a token was pasted into the chat anyway, the owner should replace it at BotFather (/revoke) and enter the new one in the settings.
+The bot token is a secret: it goes only into the field «Bot-Schlüssel» of the settings, never into the chat with the assistant (what is written in the chat goes to the AI provider). If a token was pasted into the chat anyway, the owner should replace it at BotFather (/revoke) and enter the new one in the settings.
 
 The messages are written in the owner's profile language; there is no separate language choice for them. When the owner changes the profile language, the notifications follow.
 

@@ -5,6 +5,16 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Einfachere Wörter in den deutschen Texten
+
+- Für dich: die deutschen Texte sprechen einfacher. «Token-Budget» und «Tageslimit» heissen jetzt «KI-Tagesbudget» (die Zahl
+  zählt weiter in Tokens), die Schlüssel für KI-Werkzeuge und den Bot heissen «Zugangsschlüssel» und «Bot-Schlüssel»,
+  «Klacks.Stt» heisst «Sprachdienst», «Instanz» heisst «Server» oder «Installation», «Thread» heisst «Antwortverlauf»,
+  «App-Code» heisst «Code aus der Authenticator-App», dazu «Übersicht», «Symbol» und «Kennung». Ein paar Fachangaben in
+  Klammern und Dateinamen sind weg. Namen, die du auf fremden Seiten wörtlich suchst (z. B. «User OAuth Token»), bleiben.
+- Dodi: ja, die Wissenstexte und zwei Werkzeugbeschreibungen kennen dieselben Wörter.
+- Technical: wording only; no migration, no route change.
+
 ### 2026-12-30: Die gemeinsame Bibliothek ist nochmals neuer
 
 - Für dich: nichts Sichtbares.

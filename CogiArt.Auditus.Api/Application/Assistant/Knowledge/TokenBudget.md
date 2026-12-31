@@ -1,6 +1,6 @@
 # The token budget
 
-Auditus counts the tokens (input and output) of every model call per day. The owner sets a daily budget in the AI settings. When the budget of the day is used up, Auditus makes no further model call that day: new messages wait, and the assistant answers that the budget is used up.
+Auditus counts the tokens (input and output) of every model call per day. The owner sets a daily budget in the AI settings; the German UI calls it «KI-Tagesbudget» (the number is in Tokens). When the budget of the day is used up, Auditus makes no further model call that day: new messages wait, and the assistant answers that the budget is used up.
 
 The budget is shared: the mail processing and the assistant spend from the same daily budget. A long conversation with the assistant can therefore leave less for processing mail. A budget of 0 allows no model call at all ("AI off").
 

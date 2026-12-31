@@ -35,7 +35,7 @@ public static class NotifyOnlyNoteTexts
 
     public const string DirectGerman = "{0} hat dir direkt geschrieben.";
     public const string GroupGerman = "{0} hat dir in der Gruppe geschrieben.";
-    public const string ThreadGerman = "{0} hat dir im Thread in {1} geschrieben.";
+    public const string ThreadGerman = "{0} hat dir in einem Antwortverlauf in {1} geschrieben.";
     public const string MentionGerman = "{0} hat dich in {1} erwähnt.";
     public const string ReplyGerman = "{0} hat in {1} auf deine Nachricht geantwortet.";
     public const string OtherGerman = "{0} hat dir geschrieben.";

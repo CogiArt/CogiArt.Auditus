@@ -248,7 +248,7 @@ public class SecurityAlertTemplatesTests
             "https://auditus.example.org/").Value;
 
         text.Split('\n')[^1].ShouldBe(
-            "Ohne Anmeldung abbrechen, nur mit einem App-Code (trau diesem Link nur in einer Nachricht deines eigenen Auditus-Bots, prüfe die "
+            "Ohne Anmeldung abbrechen, nur mit einem Code aus der Authenticator-App (trau diesem Link nur in einer Nachricht deines eigenen Auditus-Bots, prüfe die "
             + "Adresse; die Seite fragt nie nach dem Passwort): https://auditus.example.org/cancel-changes");
     }
 
@@ -329,7 +329,7 @@ public class SecurityAlertTemplatesTests
         var text = Render(new SecurityAlertFacts(
             SignInEventKind.SignIn, OwnerAuthMethod.PasswordTotp, DevicePlatform.Unknown, DeviceBrowser.Other, "203.0.113.7", At));
 
-        text.ShouldStartWith("Neue Anmeldung bei Auditus: Passwort und App-Code, unbekanntes Gerät, IP 203.0.113.7, 14:03.");
+        text.ShouldStartWith("Neue Anmeldung bei Auditus: Passwort und Code aus der Authenticator-App, unbekanntes Gerät, IP 203.0.113.7, 14:03.");
     }
 
     [Test]

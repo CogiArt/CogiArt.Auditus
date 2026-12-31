@@ -24,7 +24,7 @@ public static class OwnerNotificationTemplateTexts
                 OpenLink: "Öffnen: {0}",
                 NoLink: "Details findest du in Auditus.",
                 Test: "Auditus: Testnachricht. Deine Benachrichtigungen kommen hier an.",
-                SharedAiPaused: "Der KI-Zugang vom gemeinsamen Ort ist pausiert. Entscheide in Auditus unter Einstellungen, KI."),
+                SharedAiPaused: "Der KI-Zugang aus den gemeinsamen Einstellungen ist pausiert. Entscheide in Auditus unter Einstellungen, KI."),
             [OwnerNotificationLanguages.En] = new(
                 Header: "Auditus: something needs your attention.",
                 DeadlineSoon: "Notes with a deadline today or tomorrow: {0}",

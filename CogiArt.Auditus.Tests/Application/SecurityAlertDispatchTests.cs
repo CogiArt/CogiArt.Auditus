@@ -225,7 +225,7 @@ public class SecurityAlertDispatchTests
         _channel.Texts.Single().ShouldBe(
             "Bei Auditus wurde angekündigt, einen Passkey zu entfernen: iPhone Safari, IP 203.0.113.7, 08:00.\n"
             + "Die Sitzung, die mit einem Wiederherstellungscode angemeldet ist, kann das ab 2026-12-04 08:00 tun, wenn es niemand vorher abbricht.\n"
-            + "Nicht du? Melde dich mit einem Passkey oder mit Passwort und App-Code an: das bricht alle Ankündigungen ab und meldet die "
+            + "Nicht du? Melde dich mit einem Passkey oder mit Passwort und dem Code aus der Authenticator-App an: das bricht alle Ankündigungen ab und meldet die "
             + "Wiederherstellungs-Sitzungen ab. Ändere danach das Passwort und erstelle neue Wiederherstellungscodes.");
     }
 

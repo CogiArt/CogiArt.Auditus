@@ -16,7 +16,7 @@ public class NotifyOnlyNoteFactoryTests
 
     [TestCase(ChatContext.DirectMessage, "Anna", "de", "Anna hat dir direkt geschrieben.", 4)]
     [TestCase(ChatContext.GroupMessage, "Gruppennachricht", "de", "Anna hat dir in der Gruppe geschrieben.", 3)]
-    [TestCase(ChatContext.ThreadReply, "#general (Thread)", "de-CH", "Anna hat dir im Thread in #general geschrieben.", 3)]
+    [TestCase(ChatContext.ThreadReply, "#general (Thread)", "de-CH", "Anna hat dir in einem Antwortverlauf in #general geschrieben.", 3)]
     [TestCase(ChatContext.Mention, "#general (Thread)", "de", "Anna hat dich in #general erwähnt.", 4)]
     [TestCase(null, "Anna", "de", "Anna hat dir geschrieben.", 3)]
     [TestCase(ChatContext.DirectMessage, "Anna", "en", "Anna wrote to you directly.", 4)]
@@ -115,7 +115,7 @@ public class NotifyOnlyNoteFactoryTests
     }
 
     [TestCase(ChatContext.Mention, "de", "Anna hat dich in einer Unterhaltung erwähnt.")]
-    [TestCase(ChatContext.ThreadReply, "de", "Anna hat dir im Thread in einer Unterhaltung geschrieben.")]
+    [TestCase(ChatContext.ThreadReply, "de", "Anna hat dir in einem Antwortverlauf in einer Unterhaltung geschrieben.")]
     [TestCase(ChatContext.Mention, "en", "Anna mentioned you in a conversation.")]
     [TestCase(ChatContext.ThreadReply, "en", "Anna replied in a thread in a conversation.")]
     [TestCase(ChatContext.Mention, "fr", "Anna a mentionné votre nom dans une conversation.")]

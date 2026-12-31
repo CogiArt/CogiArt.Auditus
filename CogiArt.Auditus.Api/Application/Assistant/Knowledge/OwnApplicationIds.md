@@ -22,7 +22,7 @@ The owner creates an own Slack app "Auditus (nur lesen)" from the text Auditus s
 
 ## Mastodon: an own application (required)
 
-In the instance's settings, area "Entwicklung" (Development), the owner creates an application with only the rights read:notifications and profile and copies its access token. If the application is deleted there, Auditus can no longer read: create a new one and enter its token with the icon "Schlüssel erneuern" of the account (same account, same instance).
+On the Mastodon server («Mastodon-Server»), in its settings, area "Entwicklung" (Development), the owner creates an application with only the rights read:notifications and profile and copies its access token. If the application is deleted there, Auditus can no longer read: create a new one and enter its token with the icon "Schlüssel erneuern" of the account (same account, same instance).
 
 ## Discourse and Misskey: no key to copy
 

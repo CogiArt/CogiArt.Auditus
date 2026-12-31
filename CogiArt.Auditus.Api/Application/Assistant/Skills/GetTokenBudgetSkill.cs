@@ -18,7 +18,7 @@ namespace CogiArt.Auditus.Api.Application.Assistant.Skills;
 public sealed class GetTokenBudgetSkill(ILlmUsageReader usage, IAuditusSettingsProvider settings, IAuditusClock clock) : IAssistantSkill
 {
     private const string Text =
-        "Get today's token use and the daily token budget (shared by the mail processing and this assistant), what is left, whether the budget is used up, and today's web searches.";
+        "Get today's token use and the daily token budget (\"KI-Tagesbudget\", shared by the mail processing and this assistant), what is left, whether the budget is used up, and today's web searches.";
 
     public string Name => AssistantSkillNames.GetTokenBudget;
 
