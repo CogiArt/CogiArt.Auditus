@@ -128,7 +128,7 @@ describe('McpSettingsCardComponent', () => {
       expect(field<HTMLInputElement>('mcp-enabled').checked).toBe(false);
       expect(field<HTMLInputElement>('mcp-enabled').getAttribute('role')).toBe('switch');
       expect(textOf(field('mcp-enabled-hint'))).toContain('Off by default.');
-      expect(textOf(field('mcp-enabled-hint'))).toContain('Switching it off does not revoke the tokens.');
+      expect(textOf(field('mcp-enabled-hint'))).toContain('Switching it off does not revoke the access keys.');
     });
 
     it('switches on with a PUT, reloads the state and says it is saved', async () => {
