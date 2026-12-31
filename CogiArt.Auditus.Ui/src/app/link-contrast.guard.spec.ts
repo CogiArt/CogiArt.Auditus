@@ -3,7 +3,8 @@
 /**
  * Guard: in every theme the text link and its hover colour are declared by the theme block itself, in hex and in rgb form, and keep
  * a contrast of at least 4.5:1 on the card, the page and the sub-cards. The red of errors keeps it there and on the form field, the
- * quiet grey on the card, the page and the form field, the listed small texts on the sub-cards they stand on.
+ * quiet grey on the card, the page and the form field, the listed small texts on the sub-cards they stand on. The arrow of a
+ * select field is drawn in the text colour of the field.
  */
 
 import { readFileSync } from 'fs';
@@ -108,5 +109,23 @@ describe('the small text on sub-cards stays readable in every theme', () => {
       .filter(({ ratio }) => ratio < TEXT_MINIMUM_RATIO)
       .map(({ theme, ratio }) => `${theme}: ${token} is ${ratio.toFixed(2)}:1`);
     expect(failures).toEqual([]);
+  });
+});
+
+describe('the arrow of a select field stays visible in every theme', () => {
+  const styles = (file: string): string => readFileSync(join(SOURCES, 'assets/standard-styles', file), 'utf8');
+
+  it('is drawn from a colour of the theme, not from the fixed dark picture of Bootstrap', () => {
+    expect(styles('standard-controls.scss')).toMatch(/^select\.form-select \{[^}]*--bs-form-select-bg-img: var\(--selectArrowImage\);/m);
+    expect(styles('standard-tokens.scss')).toMatch(/--selectArrowImage:[^;]*var\(--controlArrowColor\)/);
+    // The settings cards of the shared library draw their arrow from this token.
+    expect(styles('standard-tokens.scss')).toMatch(/--selectChevronImage:[^;]*var\(--controlArrowColor\)/);
+    expect(declarationsOf(DEFAULT_THEME).get('--controlArrowColor')).toBe('var(--standartTextColor)');
+  });
+
+  it.each(THEME_OPTIONS.map((option) => option.value))('%s', (theme) => {
+    const declarations = effectiveDeclarationsOf(theme);
+    const ratio = contrast(declarations.get('--standartTextColor')!, declarations.get(FIELD_BACKGROUND)!);
+    expect(ratio).toBeGreaterThanOrEqual(TEXT_MINIMUM_RATIO);
   });
 });

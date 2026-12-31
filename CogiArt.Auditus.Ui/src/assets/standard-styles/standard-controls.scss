@@ -76,6 +76,11 @@ input.form-select {
   background-color: var(--standartTextBackground);
 }
 
+select.form-select {
+  --bs-form-select-bg-img: var(--selectArrowImage);
+  background-size: var(--selectArrowSize);
+}
+
 input.form-control:focus,
 select.form-control:focus,
 select.form-select:focus,
