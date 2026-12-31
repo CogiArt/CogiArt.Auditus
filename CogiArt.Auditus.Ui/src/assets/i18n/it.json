@@ -2206,7 +2206,7 @@
   "profile.sign-ins.empty": "Ancora nessuna voce.",
   "profile.sign-ins.hint": "Gli ultimi passaggi legati al tuo accesso, i più recenti per primi. Auditus li conserva 180 giorni, senza password e senza cookie. Se vedi un accesso che non è tuo, disconnettiti ovunque e cambia la password.",
   "profile.sign-ins.hint-at-house": "Gli ultimi passaggi legati al tuo accesso, i più recenti per primi. Auditus li conserva 180 giorni, senza password e senza cookie. Se vedi un accesso che non è tuo, disconnettiti ovunque e cambia la password nell'accesso comune.",
-  "profile.sign-ins.important.hint": "I 50 accessi e modifiche riusciti più recenti, anche se l’elenco di tutte le voci non li contiene più.",
+  "profile.sign-ins.important.hint": "I 50 accessi e modifiche riusciti più recenti a colpo d’occhio.",
   "profile.sign-ins.important.title": "Eventi importanti",
   "profile.sign-ins.kind.address-locked": "Indirizzo bloccato",
   "profile.sign-ins.kind.app-connected": "App collegata",

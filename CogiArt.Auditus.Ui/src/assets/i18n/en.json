@@ -2206,7 +2206,7 @@
   "profile.sign-ins.empty": "No entries yet.",
   "profile.sign-ins.hint": "The recent steps around your sign-in, newest first. Auditus keeps them 180 days, without password and without cookie. If you see a sign-in that was not you, sign out everywhere and change your password.",
   "profile.sign-ins.hint-at-house": "The recent steps around your sign-in, newest first. Auditus keeps them 180 days, without password and without cookie. If you see a sign-in that was not you, sign out everywhere and change your password at the shared sign-in.",
-  "profile.sign-ins.important.hint": "The newest 50 successful sign-ins and changes, also when the list of all entries no longer holds them.",
+  "profile.sign-ins.important.hint": "The newest 50 successful sign-ins and changes at a glance.",
   "profile.sign-ins.important.title": "Important events",
   "profile.sign-ins.kind.address-locked": "Address locked",
   "profile.sign-ins.kind.app-connected": "App connected",

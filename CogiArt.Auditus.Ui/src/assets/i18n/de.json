@@ -2206,7 +2206,7 @@
   "profile.sign-ins.empty": "Noch keine Einträge.",
   "profile.sign-ins.hint": "Die letzten Schritte rund um deine Anmeldung, die neuesten zuerst. Auditus speichert sie 180 Tage, ohne Passwort und ohne Cookie. Siehst du eine Anmeldung, die nicht von dir ist, meldest du dich überall ab und wechselst dein Passwort.",
   "profile.sign-ins.hint-at-house": "Die letzten Schritte rund um deine Anmeldung, die neuesten zuerst. Auditus speichert sie 180 Tage, ohne Passwort und ohne Cookie. Siehst du eine Anmeldung, die nicht von dir ist, meldest du dich überall ab und wechselst dein Passwort bei der gemeinsamen Anmeldung.",
-  "profile.sign-ins.important.hint": "Die neusten 50 gelungenen Anmeldungen und Änderungen, auch wenn sie in der Liste aller Einträge nicht mehr stehen.",
+  "profile.sign-ins.important.hint": "Die neusten 50 gelungenen Anmeldungen und Änderungen auf einen Blick.",
   "profile.sign-ins.important.title": "Wichtige Ereignisse",
   "profile.sign-ins.kind.address-locked": "Adresse gesperrt",
   "profile.sign-ins.kind.app-connected": "App verbunden",

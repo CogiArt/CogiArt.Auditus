@@ -2206,7 +2206,7 @@
   "profile.sign-ins.empty": "Aucune entrée pour le moment.",
   "profile.sign-ins.hint": "Les dernières étapes liées à votre connexion, les plus récentes en premier. Auditus les conserve 180 jours, sans mot de passe ni cookie. Si vous voyez une connexion qui ne vient pas de vous, déconnectez-vous partout et changez votre mot de passe.",
   "profile.sign-ins.hint-at-house": "Les dernières étapes liées à votre connexion, les plus récentes en premier. Auditus les conserve 180 jours, sans mot de passe ni cookie. Si vous voyez une connexion qui ne vient pas de vous, déconnectez-vous partout et changez votre mot de passe dans la connexion commune.",
-  "profile.sign-ins.important.hint": "Les 50 connexions et modifications réussies les plus récentes, même si la liste de toutes les entrées ne les contient plus.",
+  "profile.sign-ins.important.hint": "Les 50 connexions et modifications réussies les plus récentes en un coup d’œil.",
   "profile.sign-ins.important.title": "Événements importants",
   "profile.sign-ins.kind.address-locked": "Adresse bloquée",
   "profile.sign-ins.kind.app-connected": "Application connectée",
