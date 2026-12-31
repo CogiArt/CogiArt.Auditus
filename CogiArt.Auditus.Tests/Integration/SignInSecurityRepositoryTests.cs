@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Tests.Integration;
 /// The brake and the sign-in log against the guarded test database (<c>auditus_test</c>): a lock outlives the context that wrote it,
 /// parallel reservations never pass a limit, a locked way counts and stores nothing, the password way's lock leaves a password change
 /// open, a success removes only the counters of its way, the sweep keeps every row with a lock or a lock level, and the log is paged
-/// newest first and swept after 180 days.
+/// newest first and swept after 180 days; the events that matter are read apart from the pages.
 /// </summary>
 [TestFixture]
 public class SignInSecurityRepositoryTests
@@ -163,6 +163,27 @@ public class SignInSecurityRepositoryTests
         (await repository.ListAsync(1, 10, CancellationToken.None)).Items.Select(entry => entry.Id).ShouldBe([newest.Id, young.Id, edge.Id]);
     }
 
+    [Test]
+    public async Task The_events_that_matter_are_read_apart_from_the_pages_the_newest_first_up_to_the_limit()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var old = Event(Now.AddDays(-30), SignInEventKind.PasswordChange, method: null);
+        var passedOn = Event(Now.AddMinutes(-3), method: OwnerAuthMethod.House);
+        var failed = Event(Now.AddMinutes(-2), outcome: SignInEventOutcome.Failed);
+        var young = Event(Now.AddMinutes(-1));
+        context.SignInEvents.AddRange(old, passedOn, failed, young);
+        context.SignInEvents.AddRange(Enumerable.Range(1, SignInEventDefaults.MaxImportantShown * 2)
+            .Select(second => Event(Now.AddSeconds(second), SignInEventKind.SignOut, method: null)));
+        await context.SaveChangesAsync();
+        var repository = new SignInEventRepository(context);
+
+        var all = await repository.ListImportantAsync(SignInEventDefaults.MaxImportantShown, CancellationToken.None);
+        var newest = await repository.ListImportantAsync(1, CancellationToken.None);
+
+        all.Select(entry => entry.Id).ShouldBe([young.Id, old.Id]);
+        newest.Select(entry => entry.Id).ShouldBe([young.Id]);
+    }
+
     private static async Task LockPasswordPathAsync()
     {
         await using var context = TestDatabase.CreateContext();
@@ -178,13 +199,17 @@ public class SignInSecurityRepositoryTests
 
     private static IReadOnlyList<AuthThrottleCounter> Password(string ip) => AuthThrottleCounters.ForPassword(ip, DeploymentMode.Internet);
 
-    private static SignInEvent Event(DateTime occurredUtc) => new()
+    private static SignInEvent Event(
+        DateTime occurredUtc,
+        SignInEventKind kind = SignInEventKind.SignIn,
+        SignInEventOutcome outcome = SignInEventOutcome.Succeeded,
+        OwnerAuthMethod? method = OwnerAuthMethod.Password) => new()
     {
         Id = Guid.NewGuid(),
         OccurredUtc = occurredUtc,
-        Kind = SignInEventKind.SignIn,
-        Outcome = SignInEventOutcome.Succeeded,
-        Method = OwnerAuthMethod.Password,
+        Kind = kind,
+        Outcome = outcome,
+        Method = method,
         Ip = Address,
         DevicePlatform = DevicePlatform.Windows,
         DeviceBrowser = DeviceBrowser.Edge,

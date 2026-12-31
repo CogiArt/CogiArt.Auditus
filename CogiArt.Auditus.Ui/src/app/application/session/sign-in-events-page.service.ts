@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Data flow of the tile "Security: sign-ins" of the profile page: one page of the sign-in log, newest first. A newer page request
+ * Data flow of the tile "Security: sign-ins" of the profile page: one page of the sign-in log, newest first, with the events that matter. A newer page request
  * replaces an older one; a failed load becomes an i18n key, a 401 gives none (the sign-in page takes over). Provided by the tile, so
  * the data ends with it.
  * @param page - The page that is shown, starting at 1
@@ -11,6 +11,7 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { FIRST_PAGE, SIGN_IN_EVENTS_PAGE_SIZE } from '../../domain/constants/paging.constants';
 import { SignInEvent } from '../../domain/models/session/sign-in-event.interface';
+import { SignInEventList } from '../../domain/models/session/sign-in-event-list.interface';
 import { DataSessionService } from '../../infrastructure/api/data-session.service';
 import { PagedListLoader } from '../shared/paged-list-loader';
 
@@ -22,7 +23,7 @@ export class SignInEventsPageService {
 
   readonly page = this.pageState.asReadonly();
   readonly pageSize = SIGN_IN_EVENTS_PAGE_SIZE;
-  readonly events = new PagedListLoader<number, SignInEvent>((page) => this.api.signInEvents(page, this.pageSize), this.destroyRef);
+  readonly events = new PagedListLoader<number, SignInEvent, SignInEventList>((page) => this.api.signInEvents(page, this.pageSize), this.destroyRef);
 
   load(page: number = FIRST_PAGE): void {
     this.pageState.set(page);

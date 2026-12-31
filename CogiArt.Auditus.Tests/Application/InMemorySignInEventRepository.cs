@@ -34,6 +34,10 @@ internal sealed class InMemorySignInEventRepository : ISignInEventRepository
         return Task.FromResult(new PagedList<SignInEvent>(ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(), ordered.Count, page, pageSize));
     }
 
+    public Task<IReadOnlyList<SignInEvent>> ListImportantAsync(int count, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SignInEvent>>(
+            Rows.Where(SignInEventImportance.Matters.Compile()).OrderByDescending(entry => entry.OccurredUtc).ThenByDescending(entry => entry.Id).Take(count).ToList());
+
     public Task<IReadOnlyList<SignInEvent>> ListAlertsSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SignInEvent>>(
             Rows.Where(entry => entry.OccurredUtc >= sinceUtc && SecurityAlertTriggers.IsAlert(entry.Kind, entry.Outcome)).OrderBy(entry => entry.OccurredUtc).ThenBy(entry => entry.Id).ToList());

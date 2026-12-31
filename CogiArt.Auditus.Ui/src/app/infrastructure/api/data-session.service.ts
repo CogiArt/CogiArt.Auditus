@@ -14,8 +14,7 @@ import { ApiRoutes } from '../../domain/constants/api-routes.constants';
 import { PasskeyCreationOptionsJson } from '../../domain/models/session/passkey-creation-options-json.interface';
 import { OwnerDevice } from '../../domain/models/session/owner-device.interface';
 import { PendingSecurityChanges } from '../../domain/models/session/pending-security-changes.interface';
-import { SignInEvent } from '../../domain/models/session/sign-in-event.interface';
-import { PagedList } from '../../domain/models/shared/paged-list.interface';
+import { SignInEventList } from '../../domain/models/session/sign-in-event-list.interface';
 import { ChangePasswordRequest } from '../../domain/models/session/change-password-request.interface';
 import { LoginRequest } from '../../domain/models/session/login-request.interface';
 import { RecoveryCodesAnswer } from '../../domain/models/session/recovery-codes-answer.interface';
@@ -90,9 +89,9 @@ export class DataSessionService {
     return this.http.post<void>(ApiRoutes.SESSION_PENDING_CHANGES_CANCEL, body);
   }
 
-  signInEvents(page: number, pageSize: number): Observable<PagedList<SignInEvent>> {
+  signInEvents(page: number, pageSize: number): Observable<SignInEventList> {
     const params = new HttpParams().set('page', page).set('pageSize', pageSize);
-    return this.http.get<PagedList<SignInEvent>>(ApiRoutes.SESSION_EVENTS, { params });
+    return this.http.get<SignInEventList>(ApiRoutes.SESSION_EVENTS, { params });
   }
 
   stepUp(body: StepUpRequest): Observable<void> {

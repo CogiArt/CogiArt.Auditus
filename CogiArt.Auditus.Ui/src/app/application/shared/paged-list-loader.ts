@@ -7,7 +7,7 @@
  * read-only signals.
  * @param fetch - Asks the API for the list of a query
  * @param destroyRef - Ends the loader with the page service that owns it
- * @param result - The page the API returned last; null before the first answer
+ * @param result - The page the API returned last, with the further fields of its type `TList`; null before the first answer
  * @param loading - True while a request is open
  * @param errorKey - i18n key of the error text of the last request; null when it worked or the session ended
  */
@@ -18,9 +18,9 @@ import { PagedList } from '../../domain/models/shared/paged-list.interface';
 import { errorKeyOfLoad, toLoadAnswer } from './load-answer.helper';
 import { LoadAnswer } from './load-answer.type';
 
-export class PagedListLoader<TQuery, TItem> {
+export class PagedListLoader<TQuery, TItem, TList extends PagedList<TItem> = PagedList<TItem>> {
   private readonly requests = new Subject<TQuery>();
-  private readonly current = signal<PagedList<TItem> | null>(null);
+  private readonly current = signal<TList | null>(null);
   private readonly busy = signal(false);
   private readonly error = signal<string | null>(null);
 
@@ -29,7 +29,7 @@ export class PagedListLoader<TQuery, TItem> {
   readonly errorKey = this.error.asReadonly();
 
   constructor(
-    private readonly fetch: (query: TQuery) => Observable<PagedList<TItem>>,
+    private readonly fetch: (query: TQuery) => Observable<TList>,
     destroyRef: DestroyRef,
   ) {
     this.requests
@@ -45,7 +45,7 @@ export class PagedListLoader<TQuery, TItem> {
     this.requests.next(query);
   }
 
-  private accept(answer: LoadAnswer<PagedList<TItem>>): void {
+  private accept(answer: LoadAnswer<TList>): void {
     this.busy.set(false);
     this.error.set(errorKeyOfLoad(answer));
     if (answer.ok) this.current.set(answer.value);

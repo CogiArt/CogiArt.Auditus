@@ -2,13 +2,15 @@
 
 /**
  * Tile "Security: sign-ins" of the profile page: the sign-in log, newest first and page by page (sign-ins, the first setup,
- * password changes, sign-outs, locks after wrong passwords and a reset on the server), each row with its time, address, device type
+ * password changes, sign-outs, locks after wrong passwords and a reset on the server). Above it, when the API answers them, the
+ * newest events that matter in a box of their own that scrolls and is not paged. Each row with its time, address, device type
  * and browser (a row of a notice shows no device); the steps of this browser marked, failed steps and locks set apart. Read only: the log cannot be changed here. The
  * tile provides the page service, so the data ends with it. When the notification overview of the bell says that a security alert
  * would not reach the owner (no working bot and chat), the tile warns that security alerts need a recipient and links to the section "Benachrichtigungen" of the settings, where the bot and the chat are set up. Once the sign-in was handed over, the hint says that
  * the password is changed in the app one signs in through.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { SessionService } from '../../../../application/session/session.service';
@@ -42,7 +44,7 @@ import { ExplainButtonComponent } from '../../../shared/explain-button/explain-b
 
 @Component({
   selector: 'app-profile-sign-ins',
-  imports: [ExplainButtonComponent, TranslateModule, RouterLink, SimplePaginationComponent],
+  imports: [ExplainButtonComponent, NgTemplateOutlet, TranslateModule, RouterLink, SimplePaginationComponent],
   providers: [SignInEventsPageService],
   templateUrl: './profile-sign-ins.component.html',
   styleUrl: './profile-sign-ins.component.scss',

@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2026-12-31: Wichtige Ereignisse bei den Anmeldungen
+
+- Für dich: «Profil», «Sicherheit: Anmeldungen» zeigt über allen Einträgen «Wichtige Ereignisse»: die neusten 50 gelungenen
+  Anmeldungen und Änderungen (Wege zur Anmeldung, verbundene Apps, wohin Daten gehen). Die Liste steht in einem Feld zum
+  Scrollen; darunter folgen wie bisher «Alle Einträge», Seite für Seite.
+- Dodi: ja, der Wissenstext zur Anmeldung nennt es.
+- Technical: `GET /api/session/events` also answers `important`; `items`, `totalCount`, `page` and `pageSize` are unchanged.
+  No migration.
+
 ### 2026-12-31: Einfachere Wörter in den deutschen Texten
 
 - Für dich: die deutschen Texte sprechen einfacher. «Token-Budget» und «Tageslimit» heissen jetzt «KI-Tagesbudget» (die Zahl

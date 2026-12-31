@@ -13,6 +13,18 @@
   color: var(--alertWarningText);
 }
 
+.list-title {
+  margin: var(--spaceMd) 0 var(--spaceSm);
+  font-size: var(--fontSizeLabel);
+  font-weight: 600;
+}
+
+.important-list {
+  max-height: 40vh;
+  overflow-y: auto;
+  border-bottom: var(--borderWidthThin) solid var(--colorLine);
+}
+
 .sign-in.failed .sign-in-name,
 .sign-in.lock .sign-in-name {
   color: var(--alertDangerText);

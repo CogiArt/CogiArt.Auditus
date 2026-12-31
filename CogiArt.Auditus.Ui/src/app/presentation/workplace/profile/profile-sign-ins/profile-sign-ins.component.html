@@ -25,31 +25,28 @@
       @if (result.items.length === 0) {
         <p id="profile-sign-ins-empty" class="sign-ins-empty record-hint">{{ 'profile.sign-ins.empty' | translate }}</p>
       }
-      <ul id="profile-sign-ins-list" class="sign-in-list record-list">
+      @if (result.important?.length) {
+        <h3 id="profile-sign-ins-important-title" class="list-title">{{ 'profile.sign-ins.important.title' | translate }}</h3>
+        <p id="profile-sign-ins-important-hint" class="record-hint">{{ 'profile.sign-ins.important.hint' | translate }}</p>
+        <ul
+          id="profile-sign-ins-important"
+          class="sign-in-list record-list important-list"
+          tabindex="0"
+          aria-labelledby="profile-sign-ins-important-title"
+        >
+          @for (event of result.important; track $index) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: event }" />
+          }
+        </ul>
+        <h3 id="profile-sign-ins-all-title" class="list-title">{{ 'profile.sign-ins.all.title' | translate }}</h3>
+      }
+      <ul
+        id="profile-sign-ins-list"
+        class="sign-in-list record-list"
+        [attr.aria-labelledby]="result.important?.length ? 'profile-sign-ins-all-title' : 'profile-sign-ins-header'"
+      >
         @for (event of result.items; track $index) {
-          <li class="sign-in record" [class.failed]="isFailed(event)" [class.lock]="isLock(event)">
-            <span class="sign-in-name record-name">
-              {{ kindKey(event) | translate }}
-              @if (outcomeKey(event); as outcome) {
-                · {{ outcome | translate }}
-              }
-              @if (methodKey(event); as method) {
-                · {{ method | translate }}
-              }
-              @if (event.currentSession) {
-                <span class="this-device">{{ 'profile.sign-ins.this-device' | translate }}</span>
-              }
-            </span>
-            <span class="sign-in-detail record-detail">
-              {{ time(event) }}
-              @if (event.ip !== null) {
-                · {{ event.ip }}
-              }
-              @if (showsDevice(event)) {
-                · {{ platformKey(event) | translate }} · {{ browserKey(event) | translate }}
-              }
-            </span>
-          </li>
+          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: event }" />
         }
       </ul>
       @if (result.totalCount > page.pageSize) {
@@ -67,3 +64,29 @@
 
   <div class="bottom-border-space"></div>
 </div>
+
+<ng-template #row let-event>
+  <li class="sign-in record" [class.failed]="isFailed(event)" [class.lock]="isLock(event)">
+    <span class="sign-in-name record-name">
+      {{ kindKey(event) | translate }}
+      @if (outcomeKey(event); as outcome) {
+        · {{ outcome | translate }}
+      }
+      @if (methodKey(event); as method) {
+        · {{ method | translate }}
+      }
+      @if (event.currentSession) {
+        <span class="this-device">{{ 'profile.sign-ins.this-device' | translate }}</span>
+      }
+    </span>
+    <span class="sign-in-detail record-detail">
+      {{ time(event) }}
+      @if (event.ip !== null) {
+        · {{ event.ip }}
+      }
+      @if (showsDevice(event)) {
+        · {{ platformKey(event) | translate }} · {{ browserKey(event) | translate }}
+      }
+    </span>
+  </li>
+</ng-template>

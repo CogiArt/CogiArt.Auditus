@@ -207,6 +207,28 @@ public class SignInSecurityApiTests
         page.GetProperty("items").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe(nameof(SignInEventKind.Setup));
     }
 
+    [Test]
+    public async Task The_log_route_answers_the_events_that_matter_with_every_page()
+    {
+        var time = new AdjustableTimeProvider(Start);
+        using var factory = LocalFactory(time);
+        using var client = factory.CreateGuardedClient();
+        await StepAsync(time, client, SetupPath, new { password = Password });
+        using var other = factory.CreateGuardedClient();
+        await StepAsync(time, other, LoginPath, new { password = WrongPassword });
+        await StepAsync(time, other, LoginPath, new { password = Password });
+        (await other.PostAsync(LogoutPath, null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var page = JsonDocument.Parse(await client.GetStringAsync($"{EventsPath}?page=2&pageSize=1")).RootElement;
+
+        var important = page.GetProperty("important").EnumerateArray().ToList();
+        important.Select(row => row.GetProperty("kind").GetString())
+            .ShouldBe([nameof(SignInEventKind.SignIn), nameof(SignInEventKind.Setup)]);
+        important.Select(row => row.GetProperty("currentSession").GetBoolean()).ShouldBe([false, true]);
+        page.GetProperty("items").GetArrayLength().ShouldBe(1);
+        page.GetProperty("totalCount").GetInt32().ShouldBe(4);
+    }
+
     // A database that a newer release has used may hold kinds this one does not name.
     [Test]
     public async Task A_row_of_a_kind_without_a_name_is_listed_with_its_number()

@@ -13,7 +13,7 @@ namespace CogiArt.Auditus.Api.Infrastructure.Repositories;
 /// <summary>
 /// Stores the sign-in log. A row holds codes, the client address and times only. An added row is detached after the write, also when
 /// the write fails, so a failed log write never rides along with a later save of the same scope. The list is the newest first (ties
-/// by id, so pages do not overlap), the read for the security alerts the oldest first; the sweep removes the rows older than the retention time.
+/// by id, so pages do not overlap), the events that matter are filtered in the database and ordered the same way, the read for the security alerts the oldest first; the sweep removes the rows older than the retention time.
 /// </summary>
 /// <param name="context">Database context of the current scope</param>
 public sealed class SignInEventRepository(AuditusDbContext context) : ISignInEventRepository
@@ -42,6 +42,14 @@ public sealed class SignInEventRepository(AuditusDbContext context) : ISignInEve
             .ToListAsync(cancellationToken);
         return new PagedList<SignInEvent>(items, total, page, pageSize);
     }
+
+    public async Task<IReadOnlyList<SignInEvent>> ListImportantAsync(int count, CancellationToken cancellationToken) =>
+        await context.SignInEvents.AsNoTracking()
+            .Where(SignInEventImportance.Matters)
+            .OrderByDescending(entry => entry.OccurredUtc)
+            .ThenByDescending(entry => entry.Id)
+            .Take(count)
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<SignInEvent>> ListAlertsSinceAsync(DateTime sinceUtc, CancellationToken cancellationToken)
     {

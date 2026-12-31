@@ -190,6 +190,8 @@ eine eigene Bremse (5 falsche aktuelle Passwörter, 15 Minuten); eine von aussen
 dein Passwort zu wechseln. Unter «Profil», «Sicherheit: Anmeldungen» siehst du die letzten Schritte (Anmeldungen, auch die
 misslungenen, Einrichtung, Passwortwechsel, Abmeldungen, Sperren) mit Zeit, Adresse, Gerät und Browser; sie bleiben 180 Tage gespeichert,
 ohne Passwort und ohne Cookie. Versuche, die während einer Sperre abgewiesen werden, stehen nicht einzeln darin.
+Über allen Einträgen stehen «Wichtige Ereignisse»: die neusten 50 gelungenen Anmeldungen und Änderungen (Wege zur Anmeldung,
+verbundene Apps, wohin Daten gehen), in einem Feld zum Scrollen.
 **Authenticator-App und Wiederherstellungscodes:** Unter «Profil», «Authenticator-App» verbindest du eine App für zeitbasierte
 Codes (zum Beispiel Google Authenticator, Microsoft Authenticator, Aegis, 2FAS): QR-Code scannen oder Schlüssel abtippen, einen Code
 eingeben. Danach zeigt Auditus einmal 10 Wiederherstellungscodes; bewahre sie getrennt vom Handy auf (kopieren oder als Textdatei
