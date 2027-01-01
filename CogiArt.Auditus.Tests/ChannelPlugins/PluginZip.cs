@@ -40,6 +40,9 @@ internal static class PluginZip
         }
         """;
 
+    // A ZIP stores the time of every entry; with the current time two builds of the same package differ now and then.
+    private static readonly DateTimeOffset EntryTime = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     internal static Dictionary<string, byte[]> ValidEntries() => new(StringComparer.Ordinal)
     {
         ["manifest.json"] = Encoding.UTF8.GetBytes(Manifest),
@@ -62,7 +65,9 @@ internal static class PluginZip
         {
             foreach (var (name, content) in entries)
             {
-                using var stream = archive.CreateEntry(name, CompressionLevel.Optimal).Open();
+                var entry = archive.CreateEntry(name, CompressionLevel.Optimal);
+                entry.LastWriteTime = EntryTime;
+                using var stream = entry.Open();
                 stream.Write(content);
             }
         }
