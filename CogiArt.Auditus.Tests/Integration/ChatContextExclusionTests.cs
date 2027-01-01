@@ -15,6 +15,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Infrastructure.Slack;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -184,7 +185,7 @@ public class ChatContextExclusionTests
             client, new SlackUserNameCache(TimeProvider.System), new FixedClock(Now), NullLogger<SlackChatReader>.Instance);
         return new DistillPipeline(
             new SourceAccountRepository(_context), new MessageRepository(_context), new LlmUsageRepository(_context), new FakeSourceReader(),
-            reader, new ChatCursorRepository(_context), new MessageDistiller(), new BulkRelevanceChecker(),
+            reader, new ChatCursorRepository(_context), new MessageDistiller(TestMasks.Knowing()), new BulkRelevanceChecker(TestMasks.Knowing()),
             new MailboxCredentialResolver(
                 new SourceAccountRepository(_context), _protector, Substitute.For<IMicrosoftTokenClient>(),
                 new InMemoryMicrosoftAccessTokenCache(TimeProvider.System), Options.Create(new MicrosoftSignInOptions { ClientId = string.Empty }),

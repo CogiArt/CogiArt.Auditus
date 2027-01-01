@@ -21,7 +21,7 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <see cref="UnknownConversation"/>, neither of which reads like a name. Every field is cleaned and made safe by
 /// <see cref="PromptFields"/> (opening and closing block tags neutralised everywhere; in the body and the context text a line that
 /// begins with a header label is quoted with <see cref="PromptFields.QuoteMarker"/>), so no text can open or end a block or pass
-/// for a header line. Auditus marks the sender of the message on a line of its own (<c>Sender type: person</c> or
+/// for a header line; for a model that is not local they are masked as well (<see cref="PromptMask"/>). Auditus marks the sender of the message on a line of its own (<c>Sender type: person</c> or
 /// <c>app or bot</c>, never inside the name) and every context line with a leading bracket of the same kind; the system text says
 /// that the name of an app or bot is chosen by the app and proves nothing. The JSON schema of the answer is the mail one.
 /// A Mastodon, Misskey or channel plugin message uses the same prompt with one difference: its place line names only the kind (<c>Mention</c>,
@@ -69,21 +69,21 @@ internal static class ChatDistillerPrompt
     internal static string SystemText(string noteLanguage, bool briefingSentence = false) =>
         DistillerPrompt.SystemText(noteLanguage, briefingSentence) + ParagraphBreak + ChatRules;
 
-    internal static string UserText(SourceMessage message)
+    internal static string UserText(SourceMessage message, PromptMask mask)
     {
         var text = $"""
             {PromptFields.BlockStart}
-            {PromptFields.FromLabel} {Name(message.SenderName)}
+            {PromptFields.FromLabel} {Name(message.SenderName, mask)}
             {PromptFields.SenderTypeLabel} {SenderType(message.IsFromBot)}
-            {PromptFields.WhereLabel} {Where(message)}
+            {PromptFields.WhereLabel} {Where(message, mask)}
             {PromptFields.ReceivedLabel} {message.ReceivedUtc.ToString(ReceivedFormat, CultureInfo.InvariantCulture)}
             {PromptFields.PlatformLabel} {message.Platform}
 
-            {PromptFields.Body(TextSanitizer.Clean(message.BodyText, BodyLimit(message.Platform), allowLineBreaks: true))}
+            {mask.Body(message.BodyText, BodyLimit(message.Platform), allowLineBreaks: true)}
             {PromptFields.BlockEnd}
             """;
 
-        var lines = ContextLines(message.Context, message.Platform);
+        var lines = ContextLines(message.Context, message.Platform, mask);
         if (lines.Count == 0)
         {
             return text;
@@ -107,16 +107,16 @@ internal static class ChatDistillerPrompt
     private static int ContextCharLimit(MessagePlatform platform) =>
         platform == MessagePlatform.Telegram ? TelegramDefaults.MaxContextChars : SlackDefaults.MaxContextChars;
 
-    private static List<string> ContextLines(IReadOnlyList<ChatContextLine>? context, MessagePlatform platform)
+    private static List<string> ContextLines(IReadOnlyList<ChatContextLine>? context, MessagePlatform platform, PromptMask mask)
     {
         var lines = (context ?? [])
             .TakeLast(ContextLineLimit(platform))
             .Select(line => ContextLinePrefix
                 + SenderType(line.IsFromBot)
                 + ContextLineTypeEnd
-                + Name(line.SenderName)
+                + Name(line.SenderName, mask)
                 + ContextLineSeparator
-                + PromptFields.Body(TextSanitizer.Clean(line.Text, SlackDefaults.MaxContextLineChars, allowLineBreaks: false)))
+                + mask.Body(line.Text, SlackDefaults.MaxContextLineChars, allowLineBreaks: false))
             .ToList();
         while (lines.Count > 0 && lines.Sum(line => line.Length) > ContextCharLimit(platform))
         {
@@ -126,14 +126,14 @@ internal static class ChatDistillerPrompt
         return lines;
     }
 
-    private static string Where(SourceMessage message)
+    private static string Where(SourceMessage message, PromptMask mask)
     {
         if (message.Platform is MessagePlatform.Mastodon or MessagePlatform.Misskey or MessagePlatform.Plugin)
         {
             return KindOnlyWhere(message.ChatContext);
         }
 
-        var label = Field(ChatSubject.LabelOf(message.Subject), FieldLimits.SubjectLength);
+        var label = mask.Header(ChatSubject.LabelOf(message.Subject), FieldLimits.SubjectLength);
         if (string.IsNullOrWhiteSpace(label))
         {
             label = UnknownConversation;
@@ -158,11 +158,9 @@ internal static class ChatDistillerPrompt
 
     private static string SenderType(bool isFromBot) => isFromBot ? BotSender : PersonSender;
 
-    private static string Name(string senderName)
+    private static string Name(string senderName, PromptMask mask)
     {
-        var name = Field(senderName, FieldLimits.NameLength);
+        var name = mask.Identity(senderName, FieldLimits.NameLength);
         return string.IsNullOrWhiteSpace(name) ? UnknownSender : name;
     }
-
-    private static string Field(string text, int maxLength) => PromptFields.Header(text, maxLength);
 }

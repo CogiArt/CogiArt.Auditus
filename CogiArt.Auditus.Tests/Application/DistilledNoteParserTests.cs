@@ -15,7 +15,7 @@ public class DistilledNoteParserTests
     [Test]
     public void A_valid_object_is_parsed()
     {
-        DistilledNoteParser.TryParse(Valid, out var note).ShouldBeTrue();
+        PlainPrompt.TryParse(Valid, out var note).ShouldBeTrue();
 
         note!.Topic.ShouldBe("Offer for the roof");
         note.ExpectedAction.ShouldBe("Accept or decline");
@@ -28,7 +28,7 @@ public class DistilledNoteParserTests
     [Test]
     public void Text_around_the_object_is_ignored()
     {
-        DistilledNoteParser.TryParse("```json\n" + Valid + "\n```", out var note).ShouldBeTrue();
+        PlainPrompt.TryParse("```json\n" + Valid + "\n```", out var note).ShouldBeTrue();
 
         note!.Importance.ShouldBe(4);
     }
@@ -38,7 +38,7 @@ public class DistilledNoteParserTests
     {
         var json = """{"topic":"t","gist":"g","expectedAction":null,"deadline":null,"importance":1,"reason":"r","language":"de","kind":"Notification"}""";
 
-        DistilledNoteParser.TryParse(json, out var note).ShouldBeTrue();
+        PlainPrompt.TryParse(json, out var note).ShouldBeTrue();
 
         note!.ExpectedAction.ShouldBeNull();
         note.Deadline.ShouldBeNull();
@@ -51,7 +51,7 @@ public class DistilledNoteParserTests
     {
         var json = $$"""{"topic":"t","gist":"g","importance":3,"reason":"r","language":"en","kind":"{{name}}"}""";
 
-        DistilledNoteParser.TryParse(json, out var note).ShouldBeTrue();
+        PlainPrompt.TryParse(json, out var note).ShouldBeTrue();
 
         note!.Kind.ShouldBe(expected);
     }
@@ -70,7 +70,7 @@ public class DistilledNoteParserTests
     [TestCase("""{"topic":"t","gist":"g","importance":3,"reason":"r","language":"en","kind":"Request,Reply"}""")]
     public void A_missing_or_unknown_kind_makes_the_note_invalid(string content)
     {
-        DistilledNoteParser.TryParse(content, out var note).ShouldBeFalse();
+        PlainPrompt.TryParse(content, out var note).ShouldBeFalse();
 
         note.ShouldBeNull();
     }
@@ -86,7 +86,7 @@ public class DistilledNoteParserTests
     [TestCase("")]
     public void Invalid_output_is_rejected(string content)
     {
-        DistilledNoteParser.TryParse(content, out var note).ShouldBeFalse();
+        PlainPrompt.TryParse(content, out var note).ShouldBeFalse();
 
         note.ShouldBeNull();
     }

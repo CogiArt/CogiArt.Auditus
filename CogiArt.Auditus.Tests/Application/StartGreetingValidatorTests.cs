@@ -90,6 +90,7 @@ public class StartGreetingValidatorTests
     [TestCase("See URL-0004.")]
     [TestCase("IBAN-0001 is due.")]
     [TestCase("AHV-0001 REF-0005")]
+    [TestCase("ADDR-0001 is near.")]
     public void A_pseudonym_token_is_refused(string text)
     {
         StartGreetingValidator.Accept(text, new HashSet<string>(StringComparer.Ordinal) { "0001", "0002", "0003", "0004", "0005" })

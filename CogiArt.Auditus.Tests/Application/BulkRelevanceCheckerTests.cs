@@ -34,8 +34,8 @@ public class BulkRelevanceCheckerTests
         _ref = AiTestTargets.RefOf(_account);
         _requests = [];
         _provider = Substitute.For<ILLMProvider>();
-        _llm = new ConfiguredLlm(_provider, "test-model");
-        _checker = new BulkRelevanceChecker();
+        _llm = new ConfiguredLlm(_provider, "test-model", PlainPrompt.LocalBaseUrl);
+        _checker = new BulkRelevanceChecker(TestMasks.Knowing());
     }
 
     [Test]

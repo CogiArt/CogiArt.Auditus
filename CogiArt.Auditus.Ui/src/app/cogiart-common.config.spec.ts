@@ -48,9 +48,9 @@ describe('AUDITUS_COGIART_COMMON_CONFIG', () => {
     expect(handled?.(null)).toBe(false);
   });
 
-  it('keeps the seven pseudonym tokens of the server together when the voice reads a text', () => {
+  it('keeps the eight pseudonym tokens of the server together when the voice reads a text', () => {
     setUp();
-    const prefixes = ['NAME', 'MAIL', 'TEL', 'URL', 'IBAN', 'AHV', 'REF'];
+    const prefixes = ['NAME', 'MAIL', 'TEL', 'URL', 'IBAN', 'AHV', 'REF', 'ADDR'];
 
     expect(AUDITUS_COGIART_COMMON_CONFIG.spokenTokenPrefixes).toEqual(prefixes);
     expect(TestBed.inject(KC_SPOKEN_TOKEN_PREFIXES)).toEqual(prefixes);

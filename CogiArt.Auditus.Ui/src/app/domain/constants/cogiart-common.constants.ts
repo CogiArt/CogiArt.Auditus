@@ -7,4 +7,4 @@
  */
 export const AUDITUS_STORAGE_PREFIX = 'auditus.';
 export const AUDITUS_APP_NAME = 'Auditus';
-export const AUDITUS_SPOKEN_TOKEN_PREFIXES: readonly string[] = ['NAME', 'MAIL', 'TEL', 'URL', 'IBAN', 'AHV', 'REF'];
+export const AUDITUS_SPOKEN_TOKEN_PREFIXES: readonly string[] = ['NAME', 'MAIL', 'TEL', 'URL', 'IBAN', 'AHV', 'REF', 'ADDR'];

@@ -28,6 +28,7 @@ public class SpokenTokenFilterTests
     [TestCase("IBAN-0100", "Frau unbekannt kommt.")]
     [TestCase("AHV-0100", "Frau unbekannt kommt.")]
     [TestCase("REF-0001", "Frau unbekannt kommt.")]
+    [TestCase("ADDR-0001", "Frau unbekannt kommt.")]
     public void A_canonical_token_is_replaced(string token, string expected)
     {
         SpokenTokenFilter.Replace($"Frau {token} kommt.", Word).ShouldBe(expected);
@@ -78,6 +79,8 @@ public class SpokenTokenFilterTests
     [TestCase("\u0131BAN-0001")]
     [TestCase("TE\u013F-0001")]
     [TestCase("\u0274AME-0001")]
+    [TestCase("A\u1D05\u1D05R-0001")]
+    [TestCase("A\u13A0\u13A0R-0001")]
     [TestCase("NAME,0001")]
     [TestCase("NAME+0001")]
     [TestCase("NAME~0001")]

@@ -12,10 +12,12 @@ using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Models.Assistant;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
+using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 using CogiArt.Auditus.Api.Infrastructure.Identity;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -877,7 +879,7 @@ public class DistillPipelineTests
         _llmFactory.Provider = provider;
         _reader.MessagesByAccount[AccountA] = [Message(5, isBulk: true), Message(10), Message(11, isBulk: true), Message(12)];
         _reader.MessagesByAccount[AccountB] = [Message(7, isBulk: true), Message(8)];
-        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker());
+        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker(TestMasks.Knowing()));
 
         var result = await pipeline.RunOnceAsync(CancellationToken.None);
 
@@ -1196,7 +1198,7 @@ public class DistillPipelineTests
             new LLMProviderResponse { Content = call.Arg<LLMProviderRequest>().SystemPrompt.Contains("deservesFullLook") ? """{"deservesFullLook":true}""" : ValidNoteJson });
         _llmFactory.Provider = provider;
         _reader.MessagesByAccount[AccountA] = [Message(10, isBulk: true)];
-        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker());
+        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker(TestMasks.Knowing()));
 
         var result = await pipeline.RunOnceAsync(CancellationToken.None);
 
@@ -1214,7 +1216,7 @@ public class DistillPipelineTests
         provider.TestModelAsync(Arg.Any<string>(), Arg.Any<string?>()).Returns(new LLMModelTestResult("m", "m", false, "down", 1));
         _llmFactory.Provider = provider;
         _reader.MessagesByAccount[AccountA] = [Message(10, isBulk: true), Message(11, isBulk: true)];
-        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker());
+        var pipeline = CreatePipeline(new MessageRepository(_context), NewDistiller(), bulkChecker: new BulkRelevanceChecker(TestMasks.Knowing()));
 
         var result = await pipeline.RunOnceAsync(CancellationToken.None);
 
@@ -1225,6 +1227,48 @@ public class DistillPipelineTests
         (await check.MessageRefs.Select(message => message.Attempts).ToListAsync()).ShouldAllBe(attempts => attempts == 0);
         (await check.SourceAccounts.SingleAsync()).LastSeenUid.ShouldBe(11);
         (await check.LlmUsageDays.SingleAsync()).InputTokens.ShouldBe(30);
+    }
+
+    [Test]
+    public async Task A_note_written_by_a_cloud_model_is_stored_with_the_real_values_and_without_any_code()
+    {
+        var requests = new List<LLMProviderRequest>();
+        var provider = Substitute.For<ILLMProvider>();
+        provider.ProcessAsync(Arg.Do<LLMProviderRequest>(requests.Add), Arg.Any<CancellationToken>()).Returns(new LLMProviderResponse
+        {
+            Content = """{"topic":"Offerte von NAME-0001","gist":"NAME-0001 (MAIL-0001) fragt.","expectedAction":"NAME-0001s Offerte lesen","deadline":null,"importance":3,"reason":"NAME-0001","language":"de","kind":"Request"}""",
+        });
+        _llmFactory.Provider = provider;
+        _reader.MessagesByAccount[AccountA] = [MessageWith(10, "Anna Meier", "anna.meier@example.org", "Offerte von Anna Meier")];
+
+        var result = await CreatePipeline(new MessageRepository(_context), NewDistiller()).RunOnceAsync(CancellationToken.None);
+
+        result.Distilled.ShouldBe(1);
+        requests.ShouldHaveSingleItem().Message.ShouldNotContain("Meier", Case.Insensitive);
+        await using var check = TestDatabase.CreateContext();
+        var note = await check.MessageNotes.SingleAsync();
+        note.Topic.ShouldBe("Offerte von Anna Meier");
+        note.Gist.ShouldBe("Anna Meier (anna.meier@example.org) fragt.");
+        note.ExpectedAction.ShouldBe("Anna Meiers Offerte lesen");
+        note.Reason.ShouldBe("Anna Meier");
+    }
+
+    [Test]
+    public async Task When_the_known_names_cannot_be_read_nothing_is_sent_and_the_attempt_is_counted()
+    {
+        var provider = Substitute.For<ILLMProvider>();
+        _llmFactory.Provider = provider;
+        var source = Substitute.For<IPseudonymDictionarySource>();
+        source.BuildAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns<PseudonymDictionary>(_ => throw new InvalidOperationException("unavailable"));
+        _reader.MessagesByAccount[AccountA] = [Message(10)];
+
+        await CreatePipeline(new MessageRepository(_context), new MessageDistiller(new PromptMaskSource(source))).RunOnceAsync(CancellationToken.None);
+
+        await provider.DidNotReceive().ProcessAsync(Arg.Any<LLMProviderRequest>(), Arg.Any<CancellationToken>());
+        await using var check = TestDatabase.CreateContext();
+        (await check.MessageRefs.SingleAsync()).Attempts.ShouldBe(1);
+        (await check.MessageNotes.CountAsync()).ShouldBe(0);
     }
 
     [Test]
@@ -2032,7 +2076,7 @@ public class DistillPipelineTests
         result.Deferred.ShouldBe(0);
     }
 
-    private static MessageDistiller NewDistiller() => new();
+    private static MessageDistiller NewDistiller() => new(TestMasks.Knowing());
 
     private static ILLMProvider ProviderRejectingSubject(string subjectMarker, bool probePasses)
     {

@@ -11,7 +11,8 @@ namespace CogiArt.Auditus.Api.Application.Assistant;
 /// masking session with a fresh dictionary; nobody can switch that off (owner decision 2026-12-02). Only when the base URL of the model
 /// is local (loopback, private network, container name: nothing leaves the house, owner decision Q3) the plain provider and the
 /// pass-through session are used and the dictionary is not read. A dictionary that cannot be built stops the turn before any provider
-/// is touched. The mail pipeline does not come through here and is not changed.
+/// is touched. The mail processing masks by the same rule
+/// through <see cref="Services.PromptMaskSource"/>.
 /// </summary>
 /// <param name="factory">Builds the provider of the default model</param>
 /// <param name="dictionarySource">Builds the masking dictionary of the turn</param>

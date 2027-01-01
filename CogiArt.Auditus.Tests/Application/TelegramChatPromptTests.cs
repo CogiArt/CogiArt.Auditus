@@ -24,7 +24,7 @@ public class TelegramChatPromptTests
     [Test]
     public void The_body_is_cut_at_the_telegram_cap_and_not_at_the_shorter_slack_cap()
     {
-        var text = ChatDistillerPrompt.UserText(Message(ChatContext.DirectMessage, new string('x', LongBodyLength), []));
+        var text = PlainPrompt.Chat(Message(ChatContext.DirectMessage, new string('x', LongBodyLength), []));
 
         text.Count(character => character == 'x').ShouldBe(TelegramDefaults.MaxBodyChars);
         TelegramDefaults.MaxBodyChars.ShouldBeGreaterThan(SlackDefaults.MaxChatBodyChars);
@@ -37,7 +37,7 @@ public class TelegramChatPromptTests
             .Select(number => new ChatContextLine($"u2000:{number}", $"P{number}", new string((char)('a' + number), LongContextTextLength)))
             .ToList();
 
-        var text = ChatDistillerPrompt.UserText(Message(ChatContext.DirectMessage, "Hallo", lines));
+        var text = PlainPrompt.Chat(Message(ChatContext.DirectMessage, "Hallo", lines));
 
         text.ShouldNotContain("] P1:");
         text.ShouldNotContain("] P2:");
@@ -56,7 +56,7 @@ public class TelegramChatPromptTests
     [TestCase(ChatContext.Reply, "Where: Reply in Team")]
     public void The_place_line_names_the_kind_of_a_telegram_message(ChatContext context, string expected)
     {
-        var text = ChatDistillerPrompt.UserText(Message(context, "Hallo", []));
+        var text = PlainPrompt.Chat(Message(context, "Hallo", []));
 
         text.Split('\n').Select(line => line.TrimEnd('\r')).ShouldContain(expected);
         text.ShouldContain("Platform: Telegram");
@@ -65,7 +65,7 @@ public class TelegramChatPromptTests
     [Test]
     public void The_context_is_quoted_as_data_and_the_sender_is_marked()
     {
-        var text = ChatDistillerPrompt.UserText(Message(
+        var text = PlainPrompt.Chat(Message(
             ChatContext.Reply, "Hallo", [new ChatContextLine("s4000:2", "Owner", "my question"), new ChatContextLine("s4000:3", "Ada Bot", "hi", IsFromBot: true)]));
 
         text.ShouldContain("<context>");

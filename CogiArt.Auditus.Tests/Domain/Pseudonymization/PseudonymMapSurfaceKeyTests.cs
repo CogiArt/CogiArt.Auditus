@@ -117,6 +117,6 @@ public partial class PseudonymMapSurfaceKeyTests
         thrown.Message.ShouldBe(PseudonymDefaults.OrdinalLimitError);
     }
 
-    [GeneratedRegex(@"\b(?:NAME|MAIL|TEL|URL|IBAN|AHV|REF)-\d{4}(?:-\d+)?\b")]
+    [GeneratedRegex(@"\b(?:NAME|MAIL|TEL|URL|IBAN|AHV|REF|ADDR)-\d{4}(?:-\d+)?\b")]
     private static partial Regex Token();
 }

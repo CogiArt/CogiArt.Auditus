@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Replaces every pseudonym token in a text by one word, so the voice never reads "NAME null null null drei". It matches what the
-/// pseudonymisation itself treats as a token: the seven prefixes in any letter case, up to three separators (anything that is no
+/// pseudonymisation itself treats as a token: the eight prefixes in any letter case, up to three separators (anything that is no
 /// letter and no digit), exactly four digits, an optional name part (separator and one digit) and an optional possessive s. It is
 /// deliberately wider than the neutraliser, so a token the neutraliser made unusable is not spoken either. As defence in depth for a
 /// token that a sentence cut separated, a text that starts with the zero-padded number of a token (a zero and three digits, like

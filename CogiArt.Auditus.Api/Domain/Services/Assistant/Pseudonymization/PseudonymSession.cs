@@ -49,6 +49,11 @@ public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMa
 
     public string PseudonymizeText(string raw) => PseudonymTextPseudonymizer.Pseudonymize(raw, dictionary, _map);
 
+    /// <summary>Masks the start of a text. The text behind it is only looked at, so a value that the end cuts in two is found and left out.</summary>
+    /// <param name="raw">The start and what follows it</param>
+    /// <param name="length">How much of the text is the start</param>
+    public string PseudonymizeStart(string raw, int length) => PseudonymTextPseudonymizer.Pseudonymize(raw, dictionary, _map, length);
+
     public string PseudonymizeIdentity(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -87,7 +92,7 @@ public sealed class PseudonymSession(PseudonymDictionary dictionary, PseudonymMa
             return false;
         }
 
-        if (PseudonymPatterns.Find(text).Any(match => match.Kind != PseudonymKind.Reference))
+        if (PseudonymPatterns.HoldsPersonalValue(text))
         {
             return true;
         }

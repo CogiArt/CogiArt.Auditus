@@ -117,7 +117,7 @@ public class AuditusKnowledgeCatalogueTests
         text.ShouldContain("verified");
         text.ShouldContain("local");
         text.ShouldContain("mail processing");
-        text.ShouldContain("unmasked");
+        text.ShouldContain("The same masking applies there");
     }
 
     [Test]
@@ -139,13 +139,14 @@ public class AuditusKnowledgeCatalogueTests
     }
 
     [Test]
-    public void The_pseudonymisation_nugget_says_it_is_always_on_for_a_cloud_model_cannot_be_switched_off_and_covers_the_assistant_only()
+    public void The_pseudonymisation_nugget_says_it_is_always_on_for_a_cloud_model_cannot_be_switched_off_and_covers_the_mail_processing()
     {
         var text = _knowledge.Read(AuditusKnowledgeTopic.Pseudonymisation);
 
         text.ShouldContain("local");
         text.ShouldContain("not");
-        text.ShouldContain("assistant");
+        text.ShouldContain("the assistant and the mail processing");
+        text.ShouldContain("a token that was not part of the message");
         text.ShouldContain("nobody can switch that off");
         text.ShouldContain("no setting");
         text.ShouldNotContain("including local models");

@@ -11,7 +11,7 @@ namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 
 internal static class PseudonymTokenShape
 {
-    internal const string PrefixAlternation = "NAME|MAIL|TEL|URL|IBAN|AHV|REF";
+    internal const string PrefixAlternation = "NAME|MAIL|TEL|URL|IBAN|AHV|REF|ADDR";
 
     internal const string BoundaryBefore = @"(?<![\p{L}\p{N}])";
 

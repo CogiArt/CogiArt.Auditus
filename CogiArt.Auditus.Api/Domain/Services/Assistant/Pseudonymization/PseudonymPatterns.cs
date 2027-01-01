@@ -2,9 +2,10 @@
 
 /// <summary>
 /// Finds the values that need no dictionary: web addresses (with a scheme or www, or a host with a path such as example.com/path; a
-/// host without a path is a file name as often as an address and is left), mail addresses (letters of any script), IBANs (checksum checked), Swiss AHV numbers, card numbers
+/// host without a path is a file name as often as an address and is left), mail addresses (letters of any script), IBANs (checksum checked), Swiss AHV numbers
+/// (with dots, or with spaces, hyphens or nothing between the groups when the check digit is right), card numbers
 /// (Luhn checked), phone numbers (start with + or 0, at least nine digits, never a date range) and long digit runs (eight digits or
-/// more, never a calendar date written as yyyyMMdd). A web address is found before a mail address so an address inside a link stays
+/// more, never a calendar date written as yyyyMMdd) and postal addresses (<see cref="PseudonymAddressPatterns"/>). A web address is found before a mail address so an address inside a link stays
 /// part of the link. Matches never overlap; the earlier rule in this order wins. Dates, amounts, times and short numbers stay.
 /// Ported from Klacks.Api (mail and phone rules), extended with the other kinds.
 /// @param text - The text to scan
@@ -20,6 +21,11 @@ namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 public static partial class PseudonymPatterns
 {
     private const string UrlTrailingPunctuation = ".,;:!?";
+    private const string AhvSeparator = ".";
+
+    /// <summary>Whether a text holds a value of a fixed shape that must not leave; a long number alone may be anything and does not count.</summary>
+    public static bool HoldsPersonalValue(string? text) =>
+        !string.IsNullOrEmpty(text) && Find(text).Any(match => match.Kind != PseudonymKind.Reference);
 
     public static IReadOnlyList<PseudonymPatternMatch> Find(string text)
     {
@@ -33,10 +39,15 @@ public static partial class PseudonymPatterns
         FindUrls(text, matches, covered);
         Collect(MailPattern().Matches(text), PseudonymKind.Mail, matches, covered);
         FindIbans(text, matches, covered);
-        Collect(AhvPattern().Matches(text), PseudonymKind.Ahv, matches, covered);
+        FindAhvNumbers(text, matches, covered);
         FindCards(text, matches, covered);
         FindPhones(text, matches, covered);
         FindReferences(text, matches, covered);
+        foreach (var address in PseudonymAddressPatterns.Find(text))
+        {
+            TryAdd(matches, covered, address);
+        }
+
         matches.Sort((left, right) => left.Index.CompareTo(right.Index));
         return matches;
     }
@@ -94,6 +105,17 @@ public static partial class PseudonymPatterns
                     TryAdd(matches, covered, new PseudonymPatternMatch(PseudonymKind.Iban, candidate.Index, end));
                     break;
                 }
+            }
+        }
+    }
+
+    private static void FindAhvNumbers(string text, List<PseudonymPatternMatch> matches, bool[] covered)
+    {
+        foreach (Match candidate in AhvPattern().Matches(text))
+        {
+            if (candidate.Groups["separator"].Value == AhvSeparator || PseudonymChecksums.IsValidAhv(Digits(candidate.Value)))
+            {
+                TryAdd(matches, covered, new PseudonymPatternMatch(PseudonymKind.Ahv, candidate.Index, candidate.Length));
             }
         }
     }
@@ -186,7 +208,7 @@ public static partial class PseudonymPatterns
     [GeneratedRegex(@"(?<![\p{L}\p{N}])[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]){11,30}", RegexOptions.CultureInvariant)]
     private static partial Regex IbanCandidatePattern();
 
-    [GeneratedRegex(@"(?<![\d.])756\.\d{4}\.\d{4}\.\d{2}(?!\d)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\d.])756(?<separator>[. \-]?)\d{4}\k<separator>\d{4}\k<separator>\d{2}(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex AhvPattern();
 
     [GeneratedRegex(@"(?<!\d)\d{4}(?:[ \-]\d{3,6}){2,3}(?:[ \-]\d{1,4})?(?!\d)", RegexOptions.CultureInvariant)]

@@ -8,6 +8,7 @@ using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -183,7 +184,7 @@ public class MastodonDistillTests
     public async Task AiExclusionGuard_refuses_an_excluded_reference_before_any_provider_call()
     {
         var provider = Substitute.For<ILLMProvider>();
-        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId);
+        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId, PlainPrompt.LocalBaseUrl);
         var auditusAccount = MastodonAccount(SourceProcessingMode.Distill);
         var notifyAccount = MastodonAccount(SourceProcessingMode.NotifyOnly);
 
@@ -194,7 +195,7 @@ public class MastodonDistillTests
                  })
         {
             AiExclusionGuard.IsAllowed(account, reference).ShouldBeFalse();
-            await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller().DistillAsync(
+            await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller(TestMasks.Knowing()).DistillAsync(
                 llm, account, reference, DirectMessage(), DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None));
         }
 
@@ -225,21 +226,21 @@ public class MastodonDistillTests
         var provider = Substitute.For<ILLMProvider>();
         provider.ProcessAsync(Arg.Any<LLMProviderRequest>(), Arg.Any<CancellationToken>())
             .Returns(new LLMProviderResponse { Success = true, Content = "{}", Usage = new LLMUsage() });
-        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId);
+        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId, PlainPrompt.LocalBaseUrl);
         var account = MastodonAccount(SourceProcessingMode.Distill);
         var excluded = MastodonReference(account, excludedFromAi: true);
         var allowed = MastodonReference(account, excludedFromAi: false);
 
-        await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller().DistillAsync(
+        await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller(TestMasks.Knowing()).DistillAsync(
             llm, account, excluded, DirectMessage(), DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None));
         provider.ReceivedCalls().ShouldBeEmpty();
 
-        await new MessageDistiller().DistillAsync(
+        await new MessageDistiller(TestMasks.Knowing()).DistillAsync(
             llm, account, allowed, DirectMessage(), DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None);
 
         var request = provider.ReceivedCalls().First().GetArguments().OfType<LLMProviderRequest>().Single();
         request.SystemPrompt.ShouldBe(ChatDistillerPrompt.SystemText(DistillerDefaults.DefaultNoteLanguage));
-        request.Message.ShouldBe(ChatDistillerPrompt.UserText(DirectMessage()));
+        request.Message.ShouldBe(PlainPrompt.Chat(DirectMessage()));
         request.Message.ShouldContain("Where: Direct message");
         request.Message.ShouldContain("Platform: Mastodon");
         request.Message.ShouldContain(Hello);

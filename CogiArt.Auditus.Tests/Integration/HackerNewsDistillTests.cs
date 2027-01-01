@@ -3,6 +3,7 @@
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -138,7 +139,7 @@ public class HackerNewsDistillTests
         await _rig.RunAsync();
 
         var message = _rig.Distiller.Messages.Single();
-        var prompt = ChatDistillerPrompt.UserText(message);
+        var prompt = PlainPrompt.Chat(message);
         prompt.ShouldContain(Hello);
         prompt.ShouldContain("Platform: HackerNews");
         prompt.ShouldNotContain(ReplyId(1).ToString());

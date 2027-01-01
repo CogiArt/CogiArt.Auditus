@@ -10,6 +10,7 @@ using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Infrastructure.Slack;
 using CogiArt.Auditus.Tests.Integration;
+using CogiArt.Auditus.Tests.Application;
 using NSubstitute;
 using Shouldly;
 
@@ -1267,11 +1268,11 @@ public class SlackChatReaderTests
             .Concat(messages.Select(message => message.BodyText))
             .Concat(messages.Select(message => message.ContentLabel ?? string.Empty))
             .Concat(messages.SelectMany(message => message.Context!.Select(line => line.SenderName + line.Text)))
-            .Concat(distilled.Messages.Select(ChatDistillerPrompt.UserText))
+            .Concat(distilled.Messages.Select(PlainPrompt.Chat))
             .Concat(distilled.Cursors.Concat(notifyOnly.Cursors).Select(cursor => cursor.ConversationLabel))
             .ToList();
         shown.ShouldAllBe(text => !text.Contains(HookBot) && !text.Contains(AppUser));
-        distilled.Messages.Select(ChatDistillerPrompt.UserText).ShouldAllBe(prompt => prompt.Contains("From: " + ChatDistillerPrompt.UnknownSender));
+        distilled.Messages.Select(PlainPrompt.Chat).ShouldAllBe(prompt => prompt.Contains("From: " + ChatDistillerPrompt.UnknownSender));
     }
 
     [Test]

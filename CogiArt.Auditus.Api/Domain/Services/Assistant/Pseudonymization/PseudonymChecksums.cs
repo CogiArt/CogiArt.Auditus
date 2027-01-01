@@ -41,6 +41,11 @@ public static class PseudonymChecksums
         return remainder == PseudonymDefaults.IbanRemainder;
     }
 
+    /// <summary>The check digit of a Swiss AHV number (EAN-13).</summary>
+    public static bool IsValidAhv(string digits) =>
+        digits.Select((digit, place) => (digit - '0') * (int.IsEvenInteger(place) ? 1 : PseudonymDefaults.AhvEvenPlaceWeight)).Sum()
+            % PseudonymDefaults.AhvCheckModulus == 0;
+
     public static bool IsValidLuhn(string digits)
     {
         var sum = 0;

@@ -10,23 +10,25 @@ using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// Stateless. Decides with a single tool-less LLM call, from platform, sender and subject only, whether a message recognised as bulk
+/// Decides with a single tool-less LLM call, from platform, sender and subject only, whether a message recognised as bulk
 /// deserves the full distillation. It never sees the body, makes one call without a retry, and never throws for a failed call: an
 /// answer that is not a clean verdict is reported as no verdict, and a failed call is followed by one probe of the provider (as in
 /// the distiller) to tell a provider that cannot be used from a call that failed for another reason. A reference that may not reach a
 /// model (<see cref="AiExclusionGuard"/>) is refused with <see cref="Domain.Exceptions.AiExcludedMessageException"/> before any
 /// provider call; that is the one exception it throws on purpose.
 /// </summary>
-public sealed class BulkRelevanceChecker : IBulkRelevanceChecker
+/// <param name="masks">Masks the sender and the subject for a model that is not local</param>
+public sealed class BulkRelevanceChecker(PromptMaskSource masks) : IBulkRelevanceChecker
 {
     public async Task<BulkCheckOutcome> CheckAsync(
         ConfiguredLlm llm, SourceAccount account, MessageRef messageRef, SourceMessage message, CancellationToken cancellationToken)
     {
         AiExclusionGuard.EnsureAllowed(account, messageRef);
+        var request = BuildRequest(message, llm.ApiModelId, await masks.ForAsync(llm, message, cancellationToken));
         LLMProviderResponse response;
         try
         {
-            response = await llm.Provider.ProcessAsync(BuildRequest(message, llm.ApiModelId), cancellationToken);
+            response = await llm.Provider.ProcessAsync(request, cancellationToken);
         }
         catch (Exception exception) when (LlmCallGuard.IsTransportFailure(exception, cancellationToken))
         {
@@ -51,13 +53,13 @@ public sealed class BulkRelevanceChecker : IBulkRelevanceChecker
         return new BulkCheckOutcome(null, inputTokens, outputTokens, ProviderUnavailable: !providerWorks);
     }
 
-    private static LLMProviderRequest BuildRequest(SourceMessage message, string apiModelId) => new()
+    private static LLMProviderRequest BuildRequest(SourceMessage message, string apiModelId, PromptMask mask) => mask.Checked(new()
     {
-        SystemPrompt = BulkRelevancePrompt.SystemText,
-        Message = BulkRelevancePrompt.UserText(message),
+        SystemPrompt = mask.SystemText(BulkRelevancePrompt.SystemText),
+        Message = BulkRelevancePrompt.UserText(message, mask),
         ModelId = apiModelId,
         Temperature = BulkCheckDefaults.Temperature,
         MaxTokens = BulkCheckDefaults.MaxOutputTokens,
         ThinkingBudgetTokens = ThinkingBudgetConstants.Disabled,
-    };
+    });
 }

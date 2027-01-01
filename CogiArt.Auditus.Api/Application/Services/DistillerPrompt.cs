@@ -9,7 +9,7 @@ using CogiArt.Auditus.Api.Domain.Services;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// Builds the distiller prompt. The message is passed as a quoted data block (fields made safe by <see cref="PromptFields"/>); the
+/// Builds the distiller prompt. The message is passed as a quoted data block (fields made safe and masked by <see cref="PromptMask"/>); the
 /// system text tells the model to treat it as data only and that only the lines before the first empty line are header lines. With the
 /// briefing sentence switched on the answer holds one more field, <c>briefing</c>, one secretary sentence in the note language.
 /// </summary>
@@ -77,14 +77,16 @@ internal static class DistillerPrompt
             .Replace(BriefingRulePlaceholder, briefingSentence ? BriefingRule : string.Empty, StringComparison.Ordinal)
             .Replace(NoteLanguagePlaceholder, NoteLanguageRule.Resolve(noteLanguage), StringComparison.Ordinal);
 
-    internal static string UserText(SourceMessage message) => $"""
+    /// <param name="message">The message</param>
+    /// <param name="mask">Makes every field safe and masks it for a model that is not local</param>
+    internal static string UserText(SourceMessage message, PromptMask mask) => $"""
         {PromptFields.BlockStart}
-        {PromptFields.FromLabel} {PromptFields.Header(message.SenderName, FieldLimits.NameLength)} <{PromptFields.Header(message.SenderAddress, FieldLimits.HostLength)}>
-        {PromptFields.SubjectLabel} {PromptFields.Header(message.Subject, FieldLimits.SubjectLength)}
+        {PromptFields.FromLabel} {mask.Identity(message.SenderName, FieldLimits.NameLength)} <{mask.Identity(message.SenderAddress, FieldLimits.HostLength)}>
+        {PromptFields.SubjectLabel} {mask.Header(message.Subject, FieldLimits.SubjectLength)}
         {PromptFields.ReceivedLabel} {message.ReceivedUtc.ToString(ReceivedFormat, CultureInfo.InvariantCulture)}
         {PromptFields.PlatformLabel} {message.Platform}
 
-        {PromptFields.Body(TextSanitizer.Clean(message.BodyText, DistillerDefaults.MaxBodyChars, allowLineBreaks: true))}
+        {mask.Body(message.BodyText, DistillerDefaults.MaxBodyChars, allowLineBreaks: true)}
         {PromptFields.BlockEnd}
         """;
 }

@@ -39,8 +39,8 @@ public class MessageDistillerTests
         _ref = AiTestTargets.RefOf(_account);
         _requests = [];
         _provider = Substitute.For<ILLMProvider>();
-        _llm = new ConfiguredLlm(_provider, "test-model");
-        _distiller = new MessageDistiller();
+        _llm = new ConfiguredLlm(_provider, "test-model", PlainPrompt.LocalBaseUrl);
+        _distiller = new MessageDistiller(TestMasks.Knowing());
     }
 
     [Test]

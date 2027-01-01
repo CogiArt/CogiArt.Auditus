@@ -13,6 +13,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Infrastructure.Slack;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -196,7 +197,7 @@ public class SlackPassBoundsTests
 
         await CreatePipeline().RunOnceAsync(CancellationToken.None);
 
-        var prompt = ChatDistillerPrompt.UserText(_distiller.Messages.Single());
+        var prompt = PlainPrompt.Chat(_distiller.Messages.Single());
         prompt.ShouldContain(expected, Case.Sensitive);
         await using var check = TestDatabase.CreateContext();
         (await check.MessageRefs.SingleAsync()).SenderIsBot.ShouldBe(storedIsBot);

@@ -7,6 +7,7 @@ using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -112,7 +113,7 @@ public class DiscourseDistillTests
         var provider = Substitute.For<ILLMProvider>();
         provider.ProcessAsync(Arg.Any<LLMProviderRequest>(), Arg.Any<CancellationToken>())
             .Returns(new LLMProviderResponse { Success = true, Content = "{}", Usage = new LLMUsage() });
-        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId);
+        var llm = new ConfiguredLlm(provider, FakeLlmProviderFactory.ApiModelId, PlainPrompt.LocalBaseUrl);
         var account = new SourceAccount
         {
             Id = AccountId, Kind = SourceKind.Discourse, AuthKind = SourceAuthKind.DiscourseUserApiKey, ProcessingMode = SourceProcessingMode.Distill,
@@ -123,12 +124,12 @@ public class DiscourseDistillTests
             ChatContext = ChatContext.DirectMessage,
         };
 
-        await new MessageDistiller().DistillAsync(
+        await new MessageDistiller(TestMasks.Knowing()).DistillAsync(
             llm, account, reference, message, DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None);
 
         var request = provider.ReceivedCalls().First().GetArguments().OfType<LLMProviderRequest>().Single();
         request.SystemPrompt.ShouldBe(ChatDistillerPrompt.SystemText(DistillerDefaults.DefaultNoteLanguage));
-        request.Message.ShouldBe(ChatDistillerPrompt.UserText(message));
+        request.Message.ShouldBe(PlainPrompt.Chat(message));
         request.Message.ShouldContain(Hello);
         request.Message.ShouldContain("Where: Direct message");
         request.Message.ShouldContain("Platform: Discourse");

@@ -5,6 +5,16 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Auch Mail und Chat gehen nur mit Kürzeln an ein Cloud-Modell
+
+- Für dich: schreibt ein Cloud-Modell deine Notizen oder prüft es Massenmails vor, bekommt es Kürzel statt Namen, Mail-Adressen,
+  Telefonnummern, Strassen, IBAN und AHV-Nummern. Auditus setzt die echten Angaben danach selbst wieder ein. Steht in
+  einer Notiz «[…]», hat das Modell etwas erfunden; dann hilft das Original. Ein lokales Modell arbeitet wie bisher. Ein Name, der
+  nur im Text einer Nachricht vorkommt und den Auditus nicht kennt, bleibt lesbar.
+- Dodi: ja, die Wissenstexte zur Ersetzung und dazu, was an das Modell geht.
+- Technical: new token kind `ADDR`, also for the assistant and external AI tools; AHV numbers are found in every spelling; both
+  system texts are checked before a request leaves; no migration, no new route, no setting.
+
 ### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Abmelden)
 
 - Für dich: nichts Sichtbares.

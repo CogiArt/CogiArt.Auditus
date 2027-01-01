@@ -17,6 +17,10 @@ internal sealed class FixedPseudonymDictionarySource(PseudonymDictionary diction
 
     internal int Builds => Volatile.Read(ref _builds);
 
+    public Task<PseudonymDictionary> BuildAsync(
+        IReadOnlyCollection<string> senderNames, IReadOnlyCollection<string> senderAddresses, CancellationToken cancellationToken) =>
+        BuildAsync(cancellationToken);
+
     public Task<PseudonymDictionary> BuildAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _builds);

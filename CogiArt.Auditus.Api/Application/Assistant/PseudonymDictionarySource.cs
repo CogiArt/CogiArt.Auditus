@@ -16,11 +16,14 @@ namespace CogiArt.Auditus.Api.Application.Assistant;
 /// <param name="source">Reads the values every reference and account holds</param>
 public sealed class PseudonymDictionarySource(IAssistantDictionarySource source) : IPseudonymDictionarySource
 {
-    public async Task<PseudonymDictionary> BuildAsync(CancellationToken cancellationToken)
+    public Task<PseudonymDictionary> BuildAsync(CancellationToken cancellationToken) => BuildAsync([], [], cancellationToken);
+
+    public async Task<PseudonymDictionary> BuildAsync(
+        IReadOnlyCollection<string> senderNames, IReadOnlyCollection<string> senderAddresses, CancellationToken cancellationToken)
     {
         var values = await source.ListDictionaryValuesAsync(AssistantDefaults.MaxDictionaryNames, cancellationToken);
         var readable = KnownServices.All.SelectMany(service => new[] { service.DisplayName, service.Key });
-        var addressValues = values.SenderAddresses.Concat(values.AccountUserNames).Concat(values.AccountDisplayNames).Concat(values.AccountHosts);
-        return PseudonymDictionary.Build(values.SenderNames, addressValues, readable);
+        var addressValues = senderAddresses.Concat(values.SenderAddresses).Concat(values.AccountUserNames).Concat(values.AccountDisplayNames).Concat(values.AccountHosts);
+        return PseudonymDictionary.Build(senderNames.Concat(values.SenderNames), addressValues, readable);
     }
 }

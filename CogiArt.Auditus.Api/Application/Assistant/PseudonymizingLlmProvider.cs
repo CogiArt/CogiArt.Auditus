@@ -6,7 +6,8 @@
 /// arguments of a call pass unchanged, because the turn service restores the arguments once the call is assembled and decides there
 /// whether a forged token refuses it. It does not pseudonymise the request: the turn service has already done that once for every raw
 /// input, and a second pass would neutralise the tokens of this very turn. A request with an image is refused, as an image cannot be
-/// masked. As a second net it looks over the final request (the last message and the history, not the system prompt) for a value the
+/// masked. As a second net it looks over the final request: both system texts for a value of a fixed shape (an address, a number; a
+/// known name is not looked for there, as a sender may be named like one of Auditus' own words), the last message and the history for a value the
 /// session would still mask, in text that is neither Auditus' own words nor tokens, and refuses the request with a fixed text when it
 /// finds one: nothing is sent. A stream that fails or is cancelled releases no held text. Every member of the provider interface is forwarded explicitly,
 /// default members included, so none silently falls back to its default. Only the assistant's resolver builds it.
@@ -96,6 +97,7 @@ public sealed class PseudonymizingLlmProvider(ILLMProvider inner, IPseudonymSess
 
     private bool HoldsUnmaskedValue(LLMProviderRequest request) =>
         session.IsActive
-        && (session.ContainsUnmaskedValue(AssistantNetText.Prepare(request.Message))
+        && (PseudonymPatterns.HoldsPersonalValue(request.SystemPrompt) || PseudonymPatterns.HoldsPersonalValue(request.VolatileSystemPrompt)
+            || session.ContainsUnmaskedValue(AssistantNetText.Prepare(request.Message))
             || request.ConversationHistory.Any(message => session.ContainsUnmaskedValue(AssistantNetText.Prepare(message.Content))));
 }

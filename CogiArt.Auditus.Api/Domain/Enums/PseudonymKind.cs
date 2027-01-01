@@ -4,7 +4,7 @@ namespace CogiArt.Auditus.Api.Domain.Enums;
 
 /// <summary>
 /// What a pseudonym token stands for: a name (or name part, handle or host), a mail address, a phone number, a web address, an IBAN,
-/// a Swiss AHV number or a long reference number.
+/// a Swiss AHV number, a long reference number or a part of a postal address (a street with its number, or a postcode).
 /// </summary>
 public enum PseudonymKind
 {
@@ -15,4 +15,5 @@ public enum PseudonymKind
     Iban,
     Ahv,
     Reference,
+    Address,
 }

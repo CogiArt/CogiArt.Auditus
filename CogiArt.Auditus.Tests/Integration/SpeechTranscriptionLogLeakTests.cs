@@ -300,6 +300,6 @@ public partial class SpeechTranscriptionLogLeakTests
     private static Task<HttpResponseMessage> Answer(HttpStatusCode status, string body) =>
         Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, MediaTypeNames.Application.Json) });
 
-    [GeneratedRegex(@"\b(?:NAME|MAIL|TEL|URL|IBAN|AHV|REF)-\d{4}\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:NAME|MAIL|TEL|URL|IBAN|AHV|REF|ADDR)-\d{4}\b", RegexOptions.CultureInvariant)]
     private static partial Regex PseudonymToken();
 }

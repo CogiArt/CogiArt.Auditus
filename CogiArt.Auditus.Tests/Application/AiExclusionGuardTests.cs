@@ -32,7 +32,7 @@ public class AiExclusionGuardTests
     public void SetUp()
     {
         _provider = Substitute.For<ILLMProvider>();
-        _llm = new ConfiguredLlm(_provider, "test-model");
+        _llm = new ConfiguredLlm(_provider, "test-model", PlainPrompt.LocalBaseUrl);
     }
 
     private static IEnumerable<TestCaseData> RefusedTargets()
@@ -53,7 +53,7 @@ public class AiExclusionGuardTests
     [TestCaseSource(nameof(RefusedTargets))]
     public async Task The_distiller_refuses_before_any_provider_call(SourceAccount account, MessageRef messageRef)
     {
-        var exception = await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller().DistillAsync(
+        var exception = await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller(TestMasks.Knowing()).DistillAsync(
             _llm, account, messageRef, Message(), DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None));
 
         exception.MessageRefId.ShouldBe(messageRef.Id);
@@ -63,7 +63,7 @@ public class AiExclusionGuardTests
     [TestCaseSource(nameof(RefusedTargets))]
     public async Task The_bulk_checker_refuses_before_any_provider_call(SourceAccount account, MessageRef messageRef)
     {
-        var exception = await Should.ThrowAsync<AiExcludedMessageException>(() => new BulkRelevanceChecker().CheckAsync(
+        var exception = await Should.ThrowAsync<AiExcludedMessageException>(() => new BulkRelevanceChecker(TestMasks.Knowing()).CheckAsync(
             _llm, account, messageRef, Message(), CancellationToken.None));
 
         exception.MessageRefId.ShouldBe(messageRef.Id);
@@ -77,7 +77,7 @@ public class AiExclusionGuardTests
         _provider.ProcessAsync(Arg.Any<LLMProviderRequest>(), Arg.Any<CancellationToken>())
             .Returns(new LLMProviderResponse { Success = true, Content = """{"deservesFullLook":true}""", Usage = new LLMUsage() });
 
-        await new BulkRelevanceChecker().CheckAsync(_llm, account, AiTestTargets.RefOf(account), Message(), CancellationToken.None);
+        await new BulkRelevanceChecker(TestMasks.Knowing()).CheckAsync(_llm, account, AiTestTargets.RefOf(account), Message(), CancellationToken.None);
 
         await _provider.ReceivedWithAnyArgs(1).ProcessAsync(default!, default);
     }
@@ -140,9 +140,9 @@ public class AiExclusionGuardTests
         var reply = new SourceMessage(
             0, "s4000:7", "Cora", "u2002", "Team", DateTime.UtcNow, "an answer", false, MessagePlatform.Telegram, ChatContext.Reply);
 
-        await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller().DistillAsync(
+        await Should.ThrowAsync<AiExcludedMessageException>(() => new MessageDistiller(TestMasks.Knowing()).DistillAsync(
             _llm, account, reference, reply, DistillerDefaults.DefaultNoteLanguage, false, new HashSet<string>(), CancellationToken.None));
-        await Should.ThrowAsync<AiExcludedMessageException>(() => new BulkRelevanceChecker().CheckAsync(
+        await Should.ThrowAsync<AiExcludedMessageException>(() => new BulkRelevanceChecker(TestMasks.Knowing()).CheckAsync(
             _llm, account, reference, reply with { IsBulk = true }, CancellationToken.None));
 
         _provider.ReceivedCalls().ShouldBeEmpty();

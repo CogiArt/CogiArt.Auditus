@@ -96,7 +96,7 @@ public class BriefingSentenceTests
     [Test]
     public void A_broken_note_still_fails_whatever_the_sentence_says()
     {
-        DistilledNoteParser.TryParse("""{"topic":"t","briefing":"Anna asks."}""", out var note).ShouldBeFalse();
+        PlainPrompt.TryParse("""{"topic":"t","briefing":"Anna asks."}""", out var note).ShouldBeFalse();
         note.ShouldBeNull();
     }
 
@@ -138,7 +138,7 @@ public class BriefingSentenceTests
 
     private static DistilledNote Parse(string template)
     {
-        DistilledNoteParser.TryParse(template.Replace("NOTE", NoteFields, StringComparison.Ordinal), out var note).ShouldBeTrue();
+        PlainPrompt.TryParse(template.Replace("NOTE", NoteFields, StringComparison.Ordinal), out var note).ShouldBeTrue();
         return note!;
     }
 }

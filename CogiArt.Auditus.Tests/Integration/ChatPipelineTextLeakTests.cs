@@ -12,6 +12,7 @@ using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Infrastructure.Slack;
 using CogiArt.Auditus.Tests.Infrastructure;
+using CogiArt.Auditus.Tests.Application;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -163,7 +164,7 @@ public class ChatPipelineTextLeakTests
         var shown = refs.Select(message => message.Subject)
             .Concat(await check.MessageNotes.Select(note => note.Topic + " " + note.Gist + " " + note.Reason).ToListAsync())
             .Concat(await check.ChatCursors.Select(cursor => cursor.ConversationLabel).ToListAsync())
-            .Concat(distiller.Messages.Select(ChatDistillerPrompt.UserText))
+            .Concat(distiller.Messages.Select(PlainPrompt.Chat))
             .ToList();
         shown.ShouldNotBeEmpty();
         shown.ShouldAllBe(text => !text.Contains(BotId) && !text.Contains(BotUser));

@@ -10,7 +10,7 @@ using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// Stateless. Distills one message into a note with a single LLM call that offers no tools. A crafted message can
+/// Distills one message into a note with a single LLM call that offers no tools. A crafted message can
 /// therefore distort a note at worst; it cannot trigger an action. A failed call (an error result, an unreachable endpoint, a timeout)
 /// is followed by one probe of the provider: if the probe passes the message is at fault (no note, attempt counted), otherwise the
 /// provider is reported as unavailable. The probe result carries no token counts, so probe tokens are not counted. The caller passes the LLM it resolved
@@ -20,9 +20,12 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// chat message whose context holds a line of a message excluded from AI (the caller passes the excluded external ids of the account).
 /// A chat message (one with a chat context) gets the chat prompt (<see cref="ChatDistillerPrompt"/>). With the briefing sentence
 /// switched on the same call asks for one more field, the secretary sentence of the briefing; switched off, the prompt is the one
-/// without it and a sentence the model writes anyway is dropped.
+/// without it and a sentence the model writes anyway is dropped. A model that is not local gets codes in place of names, addresses and
+/// numbers (<see cref="PromptMask"/>), and they are put back here, so the note holds the real values. An answer with a code nobody gave
+/// out is asked for once more; when the second answer is no better the first one counts, with the code replaced by a neutral mark.
 /// </summary>
-public sealed class MessageDistiller : IMessageDistiller
+/// <param name="masks">Masks the message for a model that is not local</param>
+public sealed class MessageDistiller(PromptMaskSource masks) : IMessageDistiller
 {
     public async Task<DistillOutcome> DistillAsync(
         ConfiguredLlm llm, SourceAccount account, MessageRef messageRef, SourceMessage message, string noteLanguage,
@@ -30,6 +33,9 @@ public sealed class MessageDistiller : IMessageDistiller
     {
         AiExclusionGuard.EnsureAllowed(account, messageRef);
         AiExclusionGuard.EnsureContextAllowed(messageRef, message.Context, aiExcludedExternalIds);
+        var mask = await masks.ForAsync(llm, message, cancellationToken);
+        var request = BuildRequest(message, llm.ApiModelId, noteLanguage, briefingSentence, mask);
+        DistilledNote? incomplete = null;
         var inputTokens = 0;
         var outputTokens = 0;
 
@@ -38,11 +44,13 @@ public sealed class MessageDistiller : IMessageDistiller
             LLMProviderResponse response;
             try
             {
-                response = await llm.Provider.ProcessAsync(BuildRequest(message, llm.ApiModelId, noteLanguage, briefingSentence), cancellationToken);
+                response = await llm.Provider.ProcessAsync(request, cancellationToken);
             }
             catch (Exception exception) when (LlmCallGuard.IsTransportFailure(exception, cancellationToken))
             {
-                return await FailureOutcomeAsync(llm, inputTokens, outputTokens, cancellationToken);
+                return incomplete is null
+                    ? await FailureOutcomeAsync(llm, inputTokens, outputTokens, cancellationToken)
+                    : new DistillOutcome(incomplete, inputTokens, outputTokens);
             }
 
             inputTokens = TokenCount.Sum(inputTokens, response.Usage.InputTokens);
@@ -50,16 +58,27 @@ public sealed class MessageDistiller : IMessageDistiller
 
             if (!response.Success)
             {
-                return await FailureOutcomeAsync(llm, inputTokens, outputTokens, cancellationToken);
+                return incomplete is null
+                    ? await FailureOutcomeAsync(llm, inputTokens, outputTokens, cancellationToken)
+                    : new DistillOutcome(incomplete, inputTokens, outputTokens);
             }
 
-            if (DistilledNoteParser.TryParse(response.Content, out var note))
+            var withheld = 0;
+            if (!DistilledNoteParser.TryParse(response.Content, text => mask.Restore(text, ref withheld), out var note))
             {
-                return new DistillOutcome(briefingSentence ? note : note! with { Briefing = null }, inputTokens, outputTokens);
+                continue;
             }
+
+            note = briefingSentence ? note : note! with { Briefing = null };
+            if (withheld == 0)
+            {
+                return new DistillOutcome(note, inputTokens, outputTokens);
+            }
+
+            incomplete ??= note;
         }
 
-        return new DistillOutcome(null, inputTokens, outputTokens);
+        return new DistillOutcome(incomplete, inputTokens, outputTokens);
     }
 
     private static async Task<DistillOutcome> FailureOutcomeAsync(
@@ -69,15 +88,16 @@ public sealed class MessageDistiller : IMessageDistiller
         return new DistillOutcome(null, inputTokens, outputTokens, ProviderUnavailable: !providerWorks);
     }
 
-    private static LLMProviderRequest BuildRequest(SourceMessage message, string apiModelId, string noteLanguage, bool briefingSentence) => new()
+    private static LLMProviderRequest BuildRequest(
+        SourceMessage message, string apiModelId, string noteLanguage, bool briefingSentence, PromptMask mask) => mask.Checked(new()
     {
-        SystemPrompt = message.ChatContext is null
+        SystemPrompt = mask.SystemText(message.ChatContext is null
             ? DistillerPrompt.SystemText(noteLanguage, briefingSentence)
-            : ChatDistillerPrompt.SystemText(noteLanguage, briefingSentence),
-        Message = message.ChatContext is null ? DistillerPrompt.UserText(message) : ChatDistillerPrompt.UserText(message),
+            : ChatDistillerPrompt.SystemText(noteLanguage, briefingSentence)),
+        Message = message.ChatContext is null ? DistillerPrompt.UserText(message, mask) : ChatDistillerPrompt.UserText(message, mask),
         ModelId = apiModelId,
         Temperature = DistillerDefaults.Temperature,
         MaxTokens = DistillerDefaults.MaxOutputTokens,
         ThinkingBudgetTokens = ThinkingBudgetConstants.Disabled,
-    };
+    });
 }

@@ -11,4 +11,10 @@ namespace CogiArt.Auditus.Api.Application.Interfaces;
 public interface IPseudonymDictionarySource
 {
     Task<PseudonymDictionary> BuildAsync(CancellationToken cancellationToken);
+
+    /// <param name="senderNames">Names that are masked as well, such as those of a message that is just being read</param>
+    /// <param name="senderAddresses">Addresses that are masked as well</param>
+    /// <param name="cancellationToken">Cancels the read</param>
+    Task<PseudonymDictionary> BuildAsync(
+        IReadOnlyCollection<string> senderNames, IReadOnlyCollection<string> senderAddresses, CancellationToken cancellationToken);
 }

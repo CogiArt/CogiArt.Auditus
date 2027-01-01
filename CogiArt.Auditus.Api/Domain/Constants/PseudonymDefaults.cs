@@ -22,6 +22,7 @@ public static class PseudonymDefaults
     public const string IbanPrefix = "IBAN";
     public const string AhvPrefix = "AHV";
     public const string ReferencePrefix = "REF";
+    public const string AddressPrefix = "ADDR";
 
     public const char TokenSeparator = '-';
     public const char NeutralisedSeparator = '‑';
@@ -52,6 +53,8 @@ public static class PseudonymDefaults
     public const int LuhnModulus = 10;
     public const int LuhnDoubleFactor = 2;
     public const int LuhnDoubleBase = 9;
+    public const int AhvCheckModulus = 10;
+    public const int AhvEvenPlaceWeight = 3;
     public const int CompactDateLength = 8;
     public const int CompactDateMinYear = 1900;
     public const int CompactDateMaxYear = 2100;
@@ -66,7 +69,7 @@ public static class PseudonymDefaults
     public const string ImageRefusedError = "Pseudonymisation is active and this request carries an image, which cannot be pseudonymised. The request was not sent.";
 
     public static readonly IReadOnlyList<string> AllPrefixes =
-        [NamePrefix, MailPrefix, PhonePrefix, UrlPrefix, IbanPrefix, AhvPrefix, ReferencePrefix];
+        [NamePrefix, MailPrefix, PhonePrefix, UrlPrefix, IbanPrefix, AhvPrefix, ReferencePrefix, AddressPrefix];
 
     public static readonly FrozenSet<string> StopWords = new[]
     {
@@ -86,6 +89,7 @@ public static class PseudonymDefaults
         PseudonymKind.Iban => IbanPrefix,
         PseudonymKind.Ahv => AhvPrefix,
         PseudonymKind.Reference => ReferencePrefix,
+        PseudonymKind.Address => AddressPrefix,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

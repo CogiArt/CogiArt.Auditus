@@ -10,6 +10,7 @@
 /// @param text - The raw text on its way to the model
 /// @param dictionary - The names, handles and hosts that are masked
 /// @param map - The pseudonyms of this turn
+/// @param length - How much of the text is given back; a value that goes beyond it is left out, never cut in two
 /// </summary>
 
 using System.Text;
@@ -24,7 +25,10 @@ public static partial class PseudonymTextPseudonymizer
     private const string LiteralTrailingPunctuation = ".:,;/";
     private const char HandleMark = '@';
 
-    public static string Pseudonymize(string? text, PseudonymDictionary dictionary, PseudonymMap map)
+    public static string Pseudonymize(string? text, PseudonymDictionary dictionary, PseudonymMap map) =>
+        Pseudonymize(text, dictionary, map, text?.Length ?? 0);
+
+    public static string Pseudonymize(string? text, PseudonymDictionary dictionary, PseudonymMap map, int length)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -41,15 +45,21 @@ public static partial class PseudonymTextPseudonymizer
         FindLiterals(text, dictionary, replacements, covered);
         FindNames(text, dictionary, replacements, covered);
         replacements.Sort((left, right) => left.Index.CompareTo(right.Index));
-        return Compose(text, replacements, map);
+        return Compose(text, replacements, map, Math.Min(length, text.Length));
     }
 
-    private static string Compose(string text, List<PseudonymReplacement> replacements, PseudonymMap map)
+    private static string Compose(string text, List<PseudonymReplacement> replacements, PseudonymMap map, int length)
     {
         var builder = new StringBuilder(text.Length);
         var position = 0;
-        foreach (var replacement in replacements)
+        foreach (var replacement in replacements.TakeWhile(replacement => replacement.Index < length))
         {
+            if (replacement.Index + replacement.Length > length)
+            {
+                length = replacement.Index;
+                break;
+            }
+
             builder.Append(PseudonymTokenNeutralizer.Neutralize(text[position..replacement.Index]));
             builder.Append(replacement.Entry is { } entry
                 ? map.TokenFor(entry, replacement.PartNumber)
@@ -57,7 +67,7 @@ public static partial class PseudonymTextPseudonymizer
             position = replacement.Index + replacement.Length;
         }
 
-        return builder.Append(PseudonymTokenNeutralizer.Neutralize(text[position..])).ToString();
+        return builder.Append(PseudonymTokenNeutralizer.Neutralize(text[position..length])).ToString();
     }
 
     private static void FindLiterals(string text, PseudonymDictionary dictionary, List<PseudonymReplacement> replacements, bool[] covered)

@@ -15,6 +15,7 @@ using CogiArt.Auditus.Api.Infrastructure.Identity;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Api;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
@@ -923,8 +924,8 @@ public class ChatPipelineTests
         _mailReader,
         _chatReader,
         new ChatCursorRepository(_context),
-        realModelComponents ? new MessageDistiller() : _distiller,
-        realModelComponents ? new BulkRelevanceChecker() : _bulkChecker,
+        realModelComponents ? new MessageDistiller(TestMasks.Knowing()) : _distiller,
+        realModelComponents ? new BulkRelevanceChecker(TestMasks.Knowing()) : _bulkChecker,
         new MailboxCredentialResolver(
             new SourceAccountRepository(_context),
             _protector,

@@ -6,7 +6,8 @@ using CogiArt.Auditus.Api.Domain.Models;
 namespace CogiArt.Auditus.Api.Application.Services;
 
 /// <summary>
-/// Builds the prompt of the bulk pre-check. The model sees the platform, the sender and the subject only, never the body.
+/// Builds the prompt of the bulk pre-check. The model sees the platform, the sender and the subject only, never the body;
+/// for a model that is not local they are masked (<see cref="PromptMask"/>).
 /// </summary>
 internal static class BulkRelevancePrompt
 {
@@ -24,10 +25,10 @@ internal static class BulkRelevancePrompt
         When the sender and the subject are not enough to tell, answer true.
         """;
 
-    internal static string UserText(SourceMessage message) => $"""
+    internal static string UserText(SourceMessage message, PromptMask mask) => $"""
         {PromptFields.BlockStart}
-        {PromptFields.FromLabel} {PromptFields.Header(message.SenderName, FieldLimits.NameLength)} <{PromptFields.Header(message.SenderAddress, FieldLimits.HostLength)}>
-        {PromptFields.SubjectLabel} {PromptFields.Header(message.Subject, FieldLimits.SubjectLength)}
+        {PromptFields.FromLabel} {mask.Identity(message.SenderName, FieldLimits.NameLength)} <{mask.Identity(message.SenderAddress, FieldLimits.HostLength)}>
+        {PromptFields.SubjectLabel} {mask.Header(message.Subject, FieldLimits.SubjectLength)}
         {PromptFields.PlatformLabel} {message.Platform}
         {PromptFields.BlockEnd}
         """;

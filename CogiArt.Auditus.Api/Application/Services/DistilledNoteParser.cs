@@ -13,7 +13,8 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// <summary>
 /// Validates the distiller's model output. Anything that is not a complete, in-range note is rejected;
 /// nothing is guessed or repaired. The briefing sentence is optional: a missing, wrong or unusable one is null and never rejects the note
-/// (<see cref="BriefingSentenceRule"/>).
+/// (<see cref="BriefingSentenceRule"/>). The codes of a masked message are put back in each text before it is judged and cut, so every
+/// limit counts for what is stored.
 /// </summary>
 internal static class DistilledNoteParser
 {
@@ -29,7 +30,7 @@ internal static class DistilledNoteParser
     private const string KindField = "kind";
     private const string BriefingField = "briefing";
 
-    internal static bool TryParse(string content, out DistilledNote? note)
+    internal static bool TryParse(string content, Func<string, string> restore, out DistilledNote? note)
     {
         note = null;
         var start = content.IndexOf(ObjectStart);
@@ -44,10 +45,10 @@ internal static class DistilledNoteParser
             using var document = JsonDocument.Parse(content[start..(end + 1)]);
             var root = document.RootElement;
 
-            var topic = ReadText(root, TopicField, FieldLimits.TopicLength, allowLineBreaks: false);
-            var gist = ReadText(root, GistField, FieldLimits.GistLength, allowLineBreaks: true);
-            var reason = ReadText(root, ReasonField, FieldLimits.ReasonLength, allowLineBreaks: false);
-            var language = ReadText(root, LanguageField, FieldLimits.LanguageLength, allowLineBreaks: false);
+            var topic = ReadText(root, restore, TopicField, FieldLimits.TopicLength, allowLineBreaks: false);
+            var gist = ReadText(root, restore, GistField, FieldLimits.GistLength, allowLineBreaks: true);
+            var reason = ReadText(root, restore, ReasonField, FieldLimits.ReasonLength, allowLineBreaks: false);
+            var language = ReadText(root, restore, LanguageField, FieldLimits.LanguageLength, allowLineBreaks: false);
             if (topic is null || gist is null || reason is null || language is null)
             {
                 return false;
@@ -68,8 +69,8 @@ internal static class DistilledNoteParser
             }
 
             note = new DistilledNote(
-                topic, gist, ReadText(root, ExpectedActionField, FieldLimits.GistLength, allowLineBreaks: true), deadline, importance, reason, language, kind,
-                ReadBriefing(root));
+                topic, gist, ReadText(root, restore, ExpectedActionField, FieldLimits.GistLength, allowLineBreaks: true), deadline, importance, reason, language, kind,
+                ReadBriefing(root, restore));
             return true;
         }
         catch (JsonException)
@@ -78,20 +79,20 @@ internal static class DistilledNoteParser
         }
     }
 
-    private static string? ReadText(JsonElement root, string field, int maxLength, bool allowLineBreaks)
+    private static string? ReadText(JsonElement root, Func<string, string> restore, string field, int maxLength, bool allowLineBreaks)
     {
         if (!root.TryGetProperty(field, out var element) || element.ValueKind != JsonValueKind.String)
         {
             return null;
         }
 
-        var text = TextSanitizer.Clean(element.GetString()?.Trim(), maxLength, allowLineBreaks).Trim();
+        var text = TextSanitizer.Clean(restore(element.GetString()!).Trim(), maxLength, allowLineBreaks).Trim();
         return text.Length == 0 ? null : text;
     }
 
-    private static string? ReadBriefing(JsonElement root) =>
+    private static string? ReadBriefing(JsonElement root, Func<string, string> restore) =>
         root.TryGetProperty(BriefingField, out var element) && element.ValueKind == JsonValueKind.String
-            ? BriefingSentenceRule.Accept(element.GetString())
+            ? BriefingSentenceRule.Accept(restore(element.GetString()!))
             : null;
 
     private static bool TryReadKind(JsonElement root, out NoteKind kind)

@@ -20,7 +20,7 @@ public class McpPseudonymMapStoreTests
     private const string Sender = "Anna Meier";
 
     private static readonly PseudonymKind[] PatternKinds =
-        [PseudonymKind.Mail, PseudonymKind.Phone, PseudonymKind.Url, PseudonymKind.Iban, PseudonymKind.Ahv, PseudonymKind.Reference];
+        [PseudonymKind.Mail, PseudonymKind.Phone, PseudonymKind.Url, PseudonymKind.Iban, PseudonymKind.Ahv, PseudonymKind.Reference, PseudonymKind.Address];
 
     private AdjustableTimeProvider _clock = null!;
     private McpPseudonymMapStore _store = null!;

@@ -332,8 +332,9 @@ builder.Services.AddSingleton<ImapFolderConnector>();
 builder.Services.AddSingleton<ISourceReader, ImapSourceReader>();
 builder.Services.AddSingleton<ISourceConnectionTester, ImapConnectionTester>();
 builder.Services.AddSingleton<IMailExchangerLookup, DnsMailExchangerLookup>();
-builder.Services.AddSingleton<IMessageDistiller, MessageDistiller>();
-builder.Services.AddSingleton<IBulkRelevanceChecker, BulkRelevanceChecker>();
+builder.Services.AddScoped<PromptMaskSource>();
+builder.Services.AddScoped<IMessageDistiller, MessageDistiller>();
+builder.Services.AddScoped<IBulkRelevanceChecker, BulkRelevanceChecker>();
 
 builder.Services.Configure<AuditusOptions>(builder.Configuration.GetSection(AuditusOptions.SectionName));
 builder.Services.AddSingleton<IAuditusClock, AuditusClock>();

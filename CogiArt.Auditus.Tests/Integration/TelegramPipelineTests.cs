@@ -16,6 +16,7 @@ using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
 using CogiArt.Auditus.Api.Infrastructure.Telegram;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using CogiArt.Auditus.Tests.Telegram;
 using Microsoft.AspNetCore.DataProtection;
@@ -697,7 +698,7 @@ public class TelegramPipelineTests
         var router = new ChatSourceReaderRouter([new KindBoundChatReader(SourceKind.Slack, Substitute.For<IChatSourceReader>()), new KindBoundChatReader(SourceKind.Telegram, reader), new KindBoundChatReader(SourceKind.Mastodon, Substitute.For<IChatSourceReader>())]);
         return new DistillPipeline(
             accounts, new MessageRepository(context), new LlmUsageRepository(context), _mailReader, router, new ChatCursorRepository(context),
-            realModelComponents ? new MessageDistiller() : _distiller, realModelComponents ? new BulkRelevanceChecker() : new FakeBulkChecker(),
+            realModelComponents ? new MessageDistiller(TestMasks.Knowing()) : _distiller, realModelComponents ? new BulkRelevanceChecker(TestMasks.Knowing()) : new FakeBulkChecker(),
             credentials, now, _llmFactory, new FixedAuditusSettingsProvider(new EffectiveAuditusSettings(noteLanguage, budget, StartGreetingMode.Model)),
             logs.CreateLogger<DistillPipeline>(), timeProvider);
     }

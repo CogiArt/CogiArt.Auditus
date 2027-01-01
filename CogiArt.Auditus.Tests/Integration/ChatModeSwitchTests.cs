@@ -12,6 +12,7 @@ using CogiArt.Auditus.Api.Infrastructure.Identity;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
 using CogiArt.Auditus.Api.Infrastructure.Repositories;
 using CogiArt.Auditus.Api.Infrastructure.Security;
+using CogiArt.Auditus.Tests.Application;
 using CogiArt.Auditus.Tests.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -143,7 +144,7 @@ public class ChatModeSwitchTests
 
         await RunAsync(() => SetModeAsync(SourceProcessingMode.Distill, previewEnabled: true, includeBotMessages: false));
 
-        var prompt = ChatDistillerPrompt.UserText(_distiller.Messages.Single(message => message.ExternalId == ExternalId(3)));
+        var prompt = PlainPrompt.Chat(_distiller.Messages.Single(message => message.ExternalId == ExternalId(3)));
         prompt.ShouldContain(PersonContext);
         prompt.ShouldNotContain(BotContext);
         prompt.ShouldNotContain(BotName);
