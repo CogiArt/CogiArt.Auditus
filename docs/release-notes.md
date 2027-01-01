@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Abmelden)
+
+- Für dich: nichts Sichtbares.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin a2df8db3, no migration, no new route.
+
 ### 2027-01-01: Neu laden nach einem Update fragt nur noch, wenn wirklich etwas verloren ginge
 
 - Für dich: läuft gerade eine Aufnahme, ein Gespräch, eine gesprochene Antwort oder eine eigene Anfrage, wird vor dem Neuladen
