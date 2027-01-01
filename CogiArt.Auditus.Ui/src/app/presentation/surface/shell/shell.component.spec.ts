@@ -1,7 +1,7 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { importProvidersFrom, EnvironmentProviders, Provider, signal } from '@angular/core';
 import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -701,6 +701,102 @@ describe('ShellComponent', () => {
 
         logout.flush(null, { status: 204, statusText: 'No Content' });
         expect(session.state()).toBe('SignedOut');
+      });
+    });
+
+    describe('when the answer comes after the wait', () => {
+      const LATE_BY_MS = 3000;
+      const passes = async (ms: number): Promise<void> => {
+        await vi.advanceTimersByTimeAsync(ms);
+        shown?.detectChanges();
+      };
+      beforeEach(async () => void (await import('../../shared/confirm-dialog/confirm-dialog.component')));
+      afterEach(() => vi.useRealTimers());
+
+      const start = async () => {
+        const host = await create();
+        const { openSpy } = answer(Promise.resolve(true));
+        const router = TestBed.inject(Router);
+        let page = '/';
+        vi.spyOn(router, 'url', 'get').mockImplementation(() => page);
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockImplementation((url) => {
+          page = url as string;
+          return Promise.resolve(true);
+        });
+        const showError = vi.spyOn(TestBed.inject(ToastService), 'showError').mockImplementation(() => undefined);
+        TestBed.inject(SessionService).state.set('SignedIn');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+        const signOut = async () => {
+          openSpy.mockClear();
+          button(host).click();
+          answerSecondFactor(false);
+          await vi.waitFor(() => expect(openSpy).toHaveBeenCalled());
+          await passes(0);
+          return TestBed.inject(HttpTestingController).expectOne(LOGOUT);
+        };
+        return { signOut, navigate, showError, goTo: (url: string) => (page = url) };
+      };
+      const confirm = (request: TestRequest) => request.flush(null, { status: 204, statusText: 'No Content' });
+
+      it('says so after the wait and opens the sign-in page once the API confirms', async () => {
+        const { signOut, navigate, showError } = await start();
+        const logout = await signOut();
+
+        await passes(SIGN_OUT_WAIT_MS);
+        expect(showError).toHaveBeenCalledTimes(1);
+        expect(navigate).not.toHaveBeenCalled();
+        await passes(LATE_BY_MS);
+        confirm(logout);
+
+        expect(navigate).toHaveBeenCalledExactlyOnceWith('/login');
+        expect(showError).toHaveBeenCalledTimes(1);
+      });
+
+      it('opens the sign-in page exactly once and says nothing when the answer is in time', async () => {
+        const { signOut, navigate, showError } = await start();
+
+        confirm(await signOut());
+        await passes(SIGN_OUT_WAIT_MS + LATE_BY_MS);
+
+        expect(navigate).toHaveBeenCalledExactlyOnceWith('/login');
+        expect(showError).not.toHaveBeenCalled();
+      });
+
+      it('says nothing more and stays when the request fails after the wait', async () => {
+        const { signOut, navigate, showError } = await start();
+        const logout = await signOut();
+
+        await passes(SIGN_OUT_WAIT_MS);
+        logout.error(new ProgressEvent('error'), { status: 0, statusText: '' });
+        await passes(0);
+
+        expect(showError).toHaveBeenCalledTimes(1);
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('ends on the sign-in page without another error when a second try and the first are both confirmed', async () => {
+        const { signOut, navigate, showError } = await start();
+        const first = await signOut();
+        await passes(SIGN_OUT_WAIT_MS);
+        const second = await signOut();
+
+        confirm(first);
+        confirm(second);
+        await passes(SIGN_OUT_WAIT_MS);
+
+        expect(navigate).toHaveBeenCalledExactlyOnceWith('/login');
+        expect(showError).toHaveBeenCalledTimes(1);
+      });
+
+      it.each(['/login?returnUrl=%2Fprofile', '/setup'])('does not navigate again from %s', async (url) => {
+        const { signOut, navigate, goTo } = await start();
+        const logout = await signOut();
+        await passes(SIGN_OUT_WAIT_MS);
+        goTo(url);
+
+        confirm(logout);
+
+        expect(navigate).not.toHaveBeenCalled();
       });
     });
 
