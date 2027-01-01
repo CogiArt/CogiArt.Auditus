@@ -366,7 +366,7 @@ describe('ProcessingModeDialogComponent', () => {
         'The mode, the preview and the bots apply to what Auditus reads from now on. Messages that Auditus noted without AI stay excluded from the AI for good, also after you switch AI on.',
       );
       const hint = textOf(el('#processing-mode-distill-hint'));
-      expect(hint).toContain('gets the text of each new message, unchanged and without replacing names or numbers');
+      expect(hint).toContain('gets the text of each new message, for a cloud model with placeholders for known names and for phone numbers');
       expect(hint).toContain('and as context up to five earlier messages of a direct chat (also your own) or the message a group reply answers');
       expect(hint).toContain('Messages that Auditus already made notes of before you switched this on never go to the AI, not even as context.');
       expect(hint).not.toContain('Slack');
@@ -393,7 +393,7 @@ describe('ProcessingModeDialogComponent', () => {
       await settle(fixture);
 
       expect(textOf(el(WARNING))).toBe(
-        "Telegram's terms restrict using Telegram data for AI. If you switch this on, Auditus sends the text of your new Telegram messages to the AI provider you chose, unchanged and without replacing names or numbers. With a direct message it also sends up to five earlier messages of that chat (from the other person and from you), with a reply in a group the message it answers. This is your decision for this account. You can switch it off again; that stops further sends, but what was already sent cannot be taken back. Messages that Auditus already made notes of before you switched this on are never sent, not even as context.",
+        "Telegram's terms restrict using Telegram data for AI. If you switch this on, Auditus sends the text of your new Telegram messages to the AI provider you chose, for a cloud model with placeholders for known names and for phone numbers. A name that appears only inside the text stays readable. With a direct message it also sends up to five earlier messages of that chat (from the other person and from you), with a reply in a group the message it answers. This is your decision for this account. You can switch it off again; that stops further sends, but what was already sent cannot be taken back. Messages that Auditus already made notes of before you switched this on are never sent, not even as context.",
       );
       expect(el(WARNING).getAttribute('role')).toBe('note');
       expect(input(CONFIRM).checked).toBe(false);

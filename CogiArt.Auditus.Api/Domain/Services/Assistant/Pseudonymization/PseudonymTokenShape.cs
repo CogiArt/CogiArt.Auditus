@@ -18,4 +18,8 @@ internal static class PseudonymTokenShape
     internal const string BoundaryAfter = @"(?![\p{L}\p{N}])";
 
     internal const string DigitsPattern = @"\d{4}";
+
+    internal const string ShortDigitsPattern = @"\d{1,3}";
+
+    internal const string HyphenLike = @"[\-_\u2010-\u2013]";
 }

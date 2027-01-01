@@ -3,13 +3,14 @@
 /// <summary>
 /// Builds the masking dictionary from plain strings. Sender names become phrases (the whole name, matched without regard to case) and
 /// name parts (a capitalised word of a name of two or more words; a part that belongs to one name only gets that name's token with
-/// the word number, a part that several names share gets a token of its own). Words of the stop list, names of fewer than three
+/// the word number, a part that several names share gets a token of its own, and so does one half of a name with a hyphen). Words of the stop list, names of fewer than three
 /// letters, names that are only stop words, mail addresses and phone numbers (the patterns take those), and the readable names of
 /// verified services are left out. Handles and hosts (no white space, with @ . : or /) are kept as whole values; plain words among
 /// the address values (account user names) are treated like sender names. Where two names fold to the same key the first one given
 /// (the newest) wins.
 /// </summary>
 
+using System.Text.RegularExpressions;
 using CogiArt.Auditus.Api.Domain.Constants;
 
 namespace CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
@@ -28,6 +29,7 @@ internal static class PseudonymDictionaryBuilder
         var phrases = new Dictionary<string, PseudonymPhrase>(StringComparer.Ordinal);
         var literals = new Dictionary<string, PseudonymEntry>(StringComparer.OrdinalIgnoreCase);
         var candidates = new Dictionary<string, List<PartCandidate>>(StringComparer.Ordinal);
+        var halves = new Dictionary<string, PseudonymEntry>(StringComparer.Ordinal);
 
         var names = new List<string>(senderNames);
         foreach (var raw in addressValues)
@@ -50,16 +52,22 @@ internal static class PseudonymDictionaryBuilder
 
         foreach (var name in names)
         {
-            AddName(name, readable, phrases, candidates);
+            AddName(name, readable, phrases, candidates, halves);
         }
 
         ResolveParts(phrases, candidates);
+        foreach (var (key, half) in halves)
+        {
+            phrases.TryAdd(key, new PseudonymPhrase(half, 0, true));
+        }
+
         var firstWords = new HashSet<string>(phrases.Keys.Select(FirstWordOf), StringComparer.Ordinal);
         return new PseudonymDictionary(phrases, firstWords, literals);
     }
 
     private static void AddName(
-        string raw, HashSet<string> readable, Dictionary<string, PseudonymPhrase> phrases, Dictionary<string, List<PartCandidate>> candidates)
+        string raw, HashSet<string> readable, Dictionary<string, PseudonymPhrase> phrases, Dictionary<string, List<PartCandidate>> candidates,
+        Dictionary<string, PseudonymEntry> halves)
     {
         var surface = Normalize(raw);
         if (surface.Length == 0 || surface.Length > PseudonymDefaults.MaxEntryChars || IsWholePattern(surface))
@@ -86,6 +94,7 @@ internal static class PseudonymDictionaryBuilder
             phrases[key] = new PseudonymPhrase(entry, 0, words.Count == 1 && char.IsUpper(words[0].Value[0]));
         }
 
+        AddHalves(words, readable, halves);
         if (words.Count < MinimumWordsForNameParts)
         {
             return;
@@ -108,6 +117,21 @@ internal static class PseudonymDictionaryBuilder
                 }
 
                 list.Add(new PartCandidate(entry, parts, number, word));
+            }
+        }
+    }
+
+    private static void AddHalves(IEnumerable<Match> words, HashSet<string> readable, Dictionary<string, PseudonymEntry> halves)
+    {
+        var parts = words.Where(word => word.Value.Contains(PseudonymWords.Hyphen))
+            .SelectMany(word => word.Value.Split(PseudonymWords.Hyphen))
+            .Where(part => IsEligiblePart(part, readable));
+        foreach (var part in parts)
+        {
+            var entry = new PseudonymEntry(part, new Dictionary<int, string>());
+            foreach (var key in FoldedKeys(part))
+            {
+                halves.TryAdd(key, entry);
             }
         }
     }

@@ -14,7 +14,7 @@ namespace CogiArt.Auditus.Api.Application.Services;
 /// (<see cref="PromptFields"/>) and then masked, so a hidden character inside a name cannot carry it past the masking, and Auditus' own
 /// labels are never taken for a name. A value the length limit would cut in two is left out. On the way back every code becomes its
 /// value again, also one written with another hyphen or in other letter case; text of the message that only looks like a code
-/// ("Ref 2026") comes back as it stood there. A code nobody gave out is counted and becomes <see cref="WithheldValue"/>, so no code is
+/// ("Ref 2026") comes back as it stood there. A code nobody gave out, also a shortened one (NAME-003), is counted and becomes <see cref="WithheldValue"/>, so no code is
 /// ever stored. <see cref="None"/> only makes the fields safe: the message goes to a local model as it is.
 /// </summary>
 internal sealed partial class PromptMask
@@ -96,7 +96,7 @@ internal sealed partial class PromptMask
         var whole = makeSafe(text, maxLength + PseudonymDefaults.MaxEntryChars);
         foreach (Match match in CodeLike().Matches(whole))
         {
-            _foreign.TryAdd(Canonical(match), match.Value);
+            _foreign.TryAdd(Canonical(match), match.Value[..^match.Groups["rest"].Length]);
         }
 
         return _session.PseudonymizeStart(whole, start.Length);
@@ -128,7 +128,7 @@ internal sealed partial class PromptMask
             return stood + match.Groups["rest"].Value;
         }
 
-        if (!exact && !LooksGivenOut(match))
+        if (!LooksGivenOut(match, exact))
         {
             return match.Value;
         }
@@ -137,16 +137,21 @@ internal sealed partial class PromptMask
         return WithheldValue;
     }
 
-    private static bool LooksGivenOut(Match match) =>
-        match.Groups["digits"].Value[0] == FirstDigitOfCodes
-        && (char.IsUpper(match.Value[1]) || match.Value[match.Groups["prefix"].Length] != ' ');
+    private static bool LooksGivenOut(Match match, bool exact)
+    {
+        var digits = match.Groups["digits"].Value;
+        var prefix = match.Groups["prefix"];
+        return digits.Length == PseudonymDefaults.TokenDigits
+            ? exact || (digits[0] == FirstDigitOfCodes && (char.IsUpper(match.Value[1]) || match.Value[prefix.Length] != ' '))
+            : digits[0] == FirstDigitOfCodes || string.Equals(prefix.Value, PseudonymDefaults.NamePrefix, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string Canonical(Match match) =>
         match.Groups["prefix"].Value.ToUpperInvariant() + PseudonymDefaults.TokenSeparator + match.Groups["digits"].Value;
 
     [GeneratedRegex(
-        PseudonymTokenShape.BoundaryBefore + "(?<prefix>" + PseudonymTokenShape.PrefixAlternation + @")[\-_ \u2010-\u2013]?(?<digits>"
-        + PseudonymTokenShape.DigitsPattern + @")(?!\d)(?<rest>(?:[\-\u2010-\u2013](?<part>\d)(?!\d))?(?<ending>s(?![\p{L}\p{N}]))?)",
+        PseudonymTokenShape.BoundaryBefore + "(?<prefix>" + PseudonymTokenShape.PrefixAlternation + @")(?:(?:[ ]|" + PseudonymTokenShape.HyphenLike + ")?(?<digits>"
+        + PseudonymTokenShape.DigitsPattern + ")|" + PseudonymTokenShape.HyphenLike + "(?<digits>" + PseudonymTokenShape.ShortDigitsPattern + @"))(?!\d)(?<rest>(?:[\-\u2010-\u2013](?<part>\d)(?!\d))?(?<ending>s(?![\p{L}\p{N}]))?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CodeLike();
 }

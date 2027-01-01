@@ -4,7 +4,9 @@
 /// The return path of the pseudonymisation for text: puts the real values back into what the model wrote. Only the canonical token is
 /// accepted (capital prefix, ASCII hyphen, exactly four digits, an optional hyphen with one digit, and for a name an optional lower-case
 /// s that stays after the restored name), and only when this turn's map minted it. A canonical token the map does not know stays in the
-/// text and is counted, so the caller can refuse a tool call that carries one. A token next to a letter or digit is no token.
+/// text and is counted, so the caller can refuse a tool call that carries one. A token next to a letter or digit is no token. A code
+/// written in another form (other letter case, another separator, fewer digits) is never turned into a value; for the arguments of a tool
+/// call it is counted as well, as long as it cannot be an ordinary word in front of a number.
 /// @param text - What the model wrote
 /// @param map - The pseudonyms of this turn
 /// @param unknownCount - The number of canonical tokens the map does not know
@@ -39,6 +41,27 @@ public static partial class PseudonymRestorer
         return restored;
     }
 
+    /// <summary>Counts the codes that are not written in the canonical form: nothing puts them back, so a tool call may not carry one.</summary>
+    internal static int CountOtherForms(string text, PseudonymMap map) => OtherForm().Matches(text).Count(match => IsOtherForm(match, map));
+
+    private static bool IsOtherForm(Match match, PseudonymMap map)
+    {
+        var separator = match.Groups["separator"].Value;
+        var digits = match.Groups["digits"].Value;
+        var prefix = match.Groups["prefix"].Value.ToUpperInvariant();
+        var canonicalSeparator = PseudonymDefaults.TokenSeparator.ToString();
+        if (separator == PseudonymDefaults.NeutralisedSeparator.ToString()
+            || (separator == canonicalSeparator && digits.Length == PseudonymDefaults.TokenDigits && match.Groups["prefix"].Value == prefix))
+        {
+            return false;
+        }
+
+        var hyphenated = separator.Length > 0 && !string.IsNullOrWhiteSpace(separator);
+        return (hyphenated && (digits.Length == PseudonymDefaults.TokenDigits || prefix == PseudonymDefaults.NamePrefix))
+            || ((hyphenated || digits.Length == PseudonymDefaults.TokenDigits)
+                && map.TryRestore(prefix + canonicalSeparator + digits.PadLeft(PseudonymDefaults.TokenDigits, '0'), out _));
+    }
+
     private static string Replace(Match match, PseudonymMap map, ref int unknown)
     {
         var prefix = match.Groups["prefix"].Value;
@@ -62,4 +85,10 @@ public static partial class PseudonymRestorer
 
     [GeneratedRegex(TokenPattern, RegexOptions.CultureInvariant)]
     private static partial Regex Token();
+
+    [GeneratedRegex(
+        PseudonymTokenShape.BoundaryBefore + "(?<prefix>" + PseudonymTokenShape.PrefixAlternation + ")(?<separator>" + PseudonymTokenShape.HyphenLike
+        + "|[ ])?(?<digits>" + PseudonymTokenShape.DigitsPattern + "|" + PseudonymTokenShape.ShortDigitsPattern + ")s?" + PseudonymTokenShape.BoundaryAfter,
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OtherForm();
 }

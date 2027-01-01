@@ -4,9 +4,9 @@
 /// Decides whether a model call stays inside the installation, in which case it needs no pseudonymisation (owner decision Q3). The
 /// decision rests on the host of the provider's base URL, never on the provider id: "ollama" or a generic OpenAI-compatible provider
 /// can point anywhere. Local are loopback, private networks (RFC 1918, IPv6 unique local), link-local, host.docker.internal, *.local
-/// and single-label host names (a container service name such as "ollama"). No DNS lookup is made. A model whose id ends in "cloud" is
+/// and single-label host names (a container service name such as "ollama", but not "ollama." with the dot of a public name). No DNS lookup is made. A model whose id ends in "cloud" is
 /// never local, because Ollama forwards such models to ollama.com. A provider without a base URL talks to its public cloud endpoint.
-/// Ported from Klacks.Api with the same rule and the same cases.
+/// Ported from Klacks.Api; the rule about the dot at the end is Auditus' own.
 /// @param baseUrl - The base URL the provider is called at; null for a provider that has none to offer
 /// @param modelId - The model id of the call
 /// </summary>
@@ -63,7 +63,7 @@ public static class LocalModelEndpoint
             return IsPrivateAddress(address);
         }
 
-        return !host.Contains(HostDot);
+        return !uri.IdnHost.Contains(HostDot);
     }
 
     private static bool IsPrivateAddress(IPAddress address)

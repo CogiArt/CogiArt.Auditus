@@ -10,10 +10,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Für dich: schreibt ein Cloud-Modell deine Notizen oder prüft es Massenmails vor, bekommt es Kürzel statt Namen, Mail-Adressen,
   Telefonnummern, Strassen, IBAN und AHV-Nummern. Auditus setzt die echten Angaben danach selbst wieder ein. Steht in
   einer Notiz «[…]», hat das Modell etwas erfunden; dann hilft das Original. Ein lokales Modell arbeitet wie bisher. Ein Name, der
-  nur im Text einer Nachricht vorkommt und den Auditus nicht kennt, bleibt lesbar.
+  nur im Text einer Nachricht vorkommt und den Auditus nicht kennt, bleibt lesbar. Die Texte in den Einstellungen und im
+  Datenschutz sagen das jetzt so.
 - Dodi: ja, die Wissenstexte zur Ersetzung und dazu, was an das Modell geht.
 - Technical: new token kind `ADDR`, also for the assistant and external AI tools; AHV numbers are found in every spelling; both
-  system texts are checked before a request leaves; no migration, no new route, no setting.
+  system texts are checked before a request leaves; no migration, no new route, no setting. IBANs are searched overlapping, phone
+  numbers may be grouped by dots, a name joined by a hyphen counts as a name, a tool call with a code in another form is refused,
+  and a host name such as `ai.` (dot at the end) is not local.
 
 ### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Vor- und Nachname in «Über mich»)
 

@@ -13,6 +13,10 @@ namespace CogiArt.Auditus.Tests.Domain.Pseudonymization;
 [TestFixture]
 public class PseudonymPatternsTests
 {
+    private const int PieceSeed = 20270101;
+    private const int PieceRounds = 20000;
+    private const int PiecesPerText = 6;
+
     [Test]
     public void Mail_phone_url_iban_ahv_and_reference_numbers_become_tokens()
     {
@@ -101,6 +105,68 @@ public class PseudonymPatternsTests
     public void A_colon_after_a_digit_still_keeps_a_number_from_being_a_phone(string text)
     {
         Forward(text).ShouldNotContain("TEL-");
+    }
+
+    [TestCase("bis KW12 auf DE89 3704 0044 0532 0130 00 bitte", "bis KW12 auf IBAN-0001 bitte")]
+    [TestCase("Ref AB12 CH93 0076 2011 6238 5295 7", "Ref AB12 IBAN-0001")]
+    [TestCase("CH93 0076 2011 6238 5295 7 oder DE89 3704 0044 0532 0130 00", "IBAN-0001 oder IBAN-0002")]
+    [TestCase("bis KW12 auf DE89370400440532013000", "bis KW12 auf IBAN-0001")]
+    [TestCase("bis KW55 auf DE89 3704 0044 0532 0130 00", "bis IBAN-0001")]
+    public void An_iban_behind_a_word_that_starts_like_one_is_found(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+        PseudonymPatterns.HoldsPersonalValue(text).ShouldBeTrue();
+    }
+
+    [TestCase("079.123.45.67", "TEL-0001")]
+    [TestCase("Tel. 044.123.45.67.", "Tel. TEL-0001.")]
+    [TestCase("Tel:079.123.45.67, abends", "Tel:TEL-0001, abends")]
+    [TestCase("+41 79.123.45.67", "TEL-0001")]
+    [TestCase("+41.79.123.45.67", "TEL-0001")]
+    [TestCase("(079) 123.45.67", "(TEL-0001")]
+    [TestCase("01.23.45.67.89", "TEL-0001")]
+    [TestCase("079.1234567", "TEL-0001")]
+    [TestCase("am 05.01.2027 079.123.45.67", "am 05.01.2027 TEL-0001")]
+    [TestCase("079.123.45.67 01.12.2026", "TEL-0001 01.12.2026")]
+    [TestCase("079.123.45.67 079.765.43.21", "TEL-0001")]
+    [TestCase("12 079 123 45 67", "12 TEL-0001")]
+    [TestCase("044/123 45 67 756.1234.5678.97", "TEL-0001 AHV-0001")]
+    public void A_phone_with_dots_is_a_phone(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+        PseudonymPatterns.HoldsPersonalValue(text).ShouldBeTrue();
+    }
+
+    [TestCase("01.12.2026 - 05.12.2026")]
+    [TestCase("01.12.2026 08.30")]
+    [TestCase("01.12.26 - 05.12.26, 01.12. 02.12. 03.12.")]
+    [TestCase("08.15 09.30 10.45 11.00")]
+    [TestCase("08.15 09.30 10.45 11.00 12")]
+    [TestCase("08.15-09.30 / 10.00-11.30")]
+    [TestCase("Version 1.2.3, 0.1234567, 10.0.0.1, 192.168.100.200")]
+    [TestCase("CHF 1.250.000.50, 05.50 1200.00 300.25")]
+    public void Dates_times_amounts_and_versions_with_dots_are_no_phone(string text)
+    {
+        Forward(text).ShouldBe(text);
+    }
+
+    [Test]
+    public void Nothing_that_was_masked_still_looks_like_a_value()
+    {
+        string[] pieces =
+        [
+            "079.123.45.67", "+41 79 123 45 67", "01.12.2026", "08.15", "KW12", "DE89 3704 0044 0532 0130 00", "CH93 0076 2011 6238 5295 7",
+            "4711", "auf", "-", "/", "a@example.ch", "example.com/x", "12", "044/123 45 67", "756.1234.5678.97", "0", "+", "2027-01-01T08:00Z",
+        ];
+        string[] separators = [" ", ", ", "\n", ". ", "; "];
+        var random = new Random(PieceSeed);
+        for (var round = 0; round < PieceRounds; round++)
+        {
+            var text = string.Join(separators[random.Next(separators.Length)], Enumerable.Range(0, PiecesPerText).Select(_ => pieces[random.Next(pieces.Length)]));
+            var masked = Forward(text);
+
+            PseudonymPatterns.HoldsPersonalValue(masked).ShouldBeFalse($"{text} => {masked}");
+        }
     }
 
     [TestCase("jürg.meier@gmx.ch", "MAIL-0001")]

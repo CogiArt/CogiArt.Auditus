@@ -197,6 +197,47 @@ public class PseudonymRestorerTests
         refusedKnown.ShouldBeFalse();
     }
 
+    [TestCase("name-0001")]
+    [TestCase("Name-0099")]
+    [TestCase("NAME_0001")]
+    [TestCase("NAME\u20130001")]
+    [TestCase("NAME0001")]
+    [TestCase("name 0001")]
+    [TestCase("name-0001-2")]
+    [TestCase("names of name-0001s")]
+    [TestCase("NAME-001")]
+    [TestCase("NAME-1")]
+    [TestCase("mail-001")]
+    public void Arguments_with_a_code_in_another_form_are_refused(string words)
+    {
+        var map = new PseudonymMap();
+        Forward("Anna Meier a@example.ch", People, map);
+
+        PseudonymValueWalker.RestoreArguments(new Dictionary<string, object?> { ["words"] = words }, map, out var refused);
+
+        refused.ShouldBeTrue();
+    }
+
+    [TestCase("ref 2026")]
+    [TestCase("Tel 044")]
+    [TestCase("AHV 2027")]
+    [TestCase("REF-123")]
+    [TestCase("REF\u20112026")]
+    [TestCase("surname-0001")]
+    [TestCase("https://example.org/ref-2026")]
+    public void Arguments_with_ordinary_words_and_numbers_are_not_refused(string words)
+    {
+        var map = new PseudonymMap();
+        var masked = Forward("Anna Meier https://example.org/ref-2026", People, map);
+        masked.ShouldContain("URL-0001");
+        var argument = words.StartsWith("https", StringComparison.Ordinal) ? "URL-0001" : words;
+
+        var restored = PseudonymValueWalker.RestoreArguments(new Dictionary<string, object?> { ["words"] = argument }, map, out var refused);
+
+        refused.ShouldBeFalse();
+        restored["words"].ShouldBe(words);
+    }
+
     [Test]
     public void Plain_clr_strings_in_arguments_are_restored_too()
     {

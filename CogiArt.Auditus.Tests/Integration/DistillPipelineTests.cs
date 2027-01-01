@@ -557,6 +557,25 @@ public class DistillPipelineTests
     }
 
     [Test]
+    public async Task A_mail_whose_request_is_refused_is_listed_as_given_up_after_its_attempts()
+    {
+        _reader.MessagesByAccount[AccountA] = [Message(10), Message(11)];
+        _distiller.NoteFactory = message => message.Uid == 10
+            ? throw new PseudonymRefusedException()
+            : new DistilledNote("Topic", "Gist", null, null, 3, "Reason", "en", NoteKind.Notification);
+
+        for (var pass = 0; pass < PipelineDefaults.MaxMessageAttempts; pass++)
+        {
+            await _pipeline.RunOnceAsync(CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext();
+        var failed = await new MessageRepository(check).ListFailedAsync(AllFailed, CancellationToken.None);
+        failed.Items.ShouldHaveSingleItem().Attempts.ShouldBe(PipelineDefaults.MaxMessageAttempts);
+        (await check.SourceAccounts.SingleAsync()).LastSeenUid.ShouldBe(11);
+    }
+
+    [Test]
     public async Task A_failing_account_does_not_stop_the_next_account()
     {
         _context.SourceAccounts.Add(NewAccount(AccountB, "B", _protector.Protect("secret")));

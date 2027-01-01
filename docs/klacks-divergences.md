@@ -85,7 +85,7 @@ the provider's text; callers decide what to do with it. Guarded by `CogiArt.Audi
   (Klacks keeps `llm_pseudonyms` per installation); the dictionary is built from plain strings (sender names, handles, hosts), not from
   an employee, customer and address register; tokens are `NAME`, `MAIL`, `TEL`, `URL`, `IBAN`, `AHV`, `REF`, `ADDR` (street with
   house number, or postcode; no personnel number, birthdate or legend); numbering is by first appearance in the text; the restorer accepts the canonical form only (no `ma-17`,
-  `MA0017` or lower case) and only tokens the turn minted; foreign token-shaped text is neutralised (U+2011) before pseudonymising;
+  `MA0017` or lower case; in the arguments of a tool call such a form refuses the call) and only tokens the turn minted; foreign token-shaped text is neutralised (U+2011) before pseudonymising;
   tool-call markers in the stream pass through and the held text is released first; the arguments are restored structurally after the
   call is assembled; the value walker pseudonymises string values only (numbers, ids, dates, enums are not text); log lines carry no
   value and the map, dictionary and entries print counts only. The dictionary holds every account display name, user name and host
@@ -93,7 +93,7 @@ the provider's text; callers decide what to do with it. Guarded by `CogiArt.Audi
   **Residual risk (documented, pinned by an ignored test in `AssistantTurnServiceTests`):** a sender beyond the newest 5000 stored
   references is not in the dictionary, so its name in the owner's question or in a stored answer is not masked in the next turn (the
   sender field of a skill result is masked as a whole whatever the dictionary knows). Closing it would mean storing the pseudonyms.
-- `Domain/Services/Assistant/Pseudonymization/LocalModelEndpoint.cs` (ported from Klacks.Api, same rule and same test cases): moved
+- `Domain/Services/Assistant/Pseudonymization/LocalModelEndpoint.cs` (ported from Klacks.Api, same rule except that a name with a dot at the end such as `ai.` is not local): moved
   from the infrastructure to the domain; the decision is made by `Application/Assistant/AssistantLlmResolver.cs`, not by the provider
   decorator. Klacks hands the base URL only to the generic OpenAI-compatible client; Auditus does the same through the new member
   `ConfiguredLlm.LocalCandidateBaseUrl`, set by `LlmProviderFactory` (null for every named cloud client).

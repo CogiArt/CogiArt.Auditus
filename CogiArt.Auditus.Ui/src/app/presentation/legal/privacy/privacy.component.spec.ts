@@ -32,8 +32,10 @@ describe('PrivacyComponent', () => {
     expect(host.textContent).not.toContain('privacy.');
   });
 
-  it('says that the mail processing goes to the model unmasked', () => {
-    expect(create().textContent).toContain('This processing goes to the model unmasked.');
+  it('says that the mail processing replaces known names for a cloud model and which names stay readable', () => {
+    const text = create().textContent;
+    expect(text).toContain('For a cloud model Auditus replaces the names it knows');
+    expect(text).toContain('a name that appears only inside the text of a message stays readable');
   });
 
   it.each([

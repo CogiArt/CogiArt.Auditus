@@ -6,6 +6,7 @@ using CogiArt.Auditus.Api.Application.Options;
 using CogiArt.Auditus.Api.Application.Resources;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Domain.Enums;
+using CogiArt.Auditus.Api.Domain.Exceptions;
 using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Infrastructure.Identity;
 using CogiArt.Auditus.Api.Infrastructure.Persistence;
@@ -31,6 +32,7 @@ public class ChatAccountPassMastodonTests
     private const string Token = "mastodon-token-marker-0123456789abcdef";
     private const string Host = "social.example";
     private const string ExternalId = "10011:50011";
+    private const string LaterExternalId = "10012:50012";
 
     private static readonly DateTime Now = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
     private static readonly Guid AccountId = Guid.Parse("44444444-4444-4444-4444-444444444444");
@@ -83,6 +85,48 @@ public class ChatAccountPassMastodonTests
         (await check.SourceAccounts.SingleAsync()).LastError.ShouldBeNull();
         _chatReader.StoredFetches.ShouldBe([ExternalId]);
         _distiller.DistilledExternalIds.ShouldBe([ExternalId]);
+    }
+
+    [Test]
+    public async Task A_refused_request_uses_attempts_of_its_message_only_and_the_message_is_listed_as_given_up()
+    {
+        await SeedAsync();
+        await using (var seed = TestDatabase.CreateContext())
+        {
+            seed.MessageRefs.Add(new MessageRef
+            {
+                Id = Guid.NewGuid(), SourceAccountId = AccountId, ExternalId = LaterExternalId, Platform = MessagePlatform.Mastodon,
+                SenderName = "Bob", SenderAddress = "bob@remote.example", Subject = Host, ReceivedUtc = Now.AddMinutes(-90),
+                State = ProcessingState.Pending, CreatedUtc = Now, ChatContext = ChatContext.Mention,
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        foreach (var externalId in new[] { ExternalId, LaterExternalId })
+        {
+            _chatReader.StoredMessages[externalId] = new SourceMessage(
+                0, externalId, "Bob", "bob@remote.example", Host, Now.AddHours(-1), "Hello", false, MessagePlatform.Mastodon, ChatContext.Mention);
+        }
+
+        _distiller.NoteFactory = message => message.ExternalId == ExternalId
+            ? throw new PseudonymRefusedException()
+            : new DistilledNote("Topic", "Gist", null, null, 3, "Reason", "en", NoteKind.Notification);
+
+        for (var pass = 1; pass <= PipelineDefaults.MaxMessageAttempts; pass++)
+        {
+            await using var context = TestDatabase.CreateContext();
+            await CreatePipeline(context).RunOnceAsync(CancellationToken.None);
+
+            await using var check = TestDatabase.CreateContext();
+            (await check.MessageRefs.SingleAsync(message => message.ExternalId == LaterExternalId)).State.ShouldBe(ProcessingState.Distilled);
+            var refused = await check.MessageRefs.SingleAsync(message => message.ExternalId == ExternalId);
+            refused.Attempts.ShouldBe(pass);
+            refused.State.ShouldBe(pass < PipelineDefaults.MaxMessageAttempts ? ProcessingState.Pending : ProcessingState.Failed);
+        }
+
+        await using var listed = TestDatabase.CreateContext();
+        var failed = await new MessageRepository(listed).ListFailedAsync(new FailedListFilter(), CancellationToken.None);
+        failed.Items.ShouldHaveSingleItem().ExternalId.ShouldBe(ExternalId);
     }
 
     private async Task SeedAsync()

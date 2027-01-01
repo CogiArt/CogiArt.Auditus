@@ -20,6 +20,7 @@ public static partial class PseudonymWords
 
     internal const char SpaceGap = ' ';
     internal const char CommaGap = ',';
+    internal const char Hyphen = '-';
 
     private const string SharpS = "ß";
     private const string SharpSFolded = "ss";
@@ -27,6 +28,9 @@ public static partial class PseudonymWords
     private const char StraightApostrophe = '\'';
 
     public static IReadOnlyList<Match> Split(string text) => WordPattern().Matches(text);
+
+    /// <summary>The words of a text, taken apart at their hyphens as well.</summary>
+    public static IReadOnlyList<Match> SplitAtHyphens(string text) => PartPattern().Matches(text);
 
     /// <summary>
     /// The gap marker between two words of a phrase: a space for whitespace, a comma for a comma with optional whitespace, null when
@@ -147,4 +151,7 @@ public static partial class PseudonymWords
 
     [GeneratedRegex(@"[\p{L}\p{M}]+(?:['’\-](?![sS](?![\p{L}\p{M}]))[\p{L}\p{M}]+)*", RegexOptions.CultureInvariant)]
     private static partial Regex WordPattern();
+
+    [GeneratedRegex(@"[\p{L}\p{M}]+(?:['’](?![sS](?![\p{L}\p{M}]))[\p{L}\p{M}]+)*", RegexOptions.CultureInvariant)]
+    private static partial Regex PartPattern();
 }

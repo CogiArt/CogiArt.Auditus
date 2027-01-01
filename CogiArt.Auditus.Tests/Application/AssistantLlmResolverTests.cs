@@ -76,7 +76,6 @@ public class AssistantLlmResolverTests
     [TestCase("http://10.1.2.3/v1", "qwen")]
     [TestCase("http://host.docker.internal:11434", "llama3")]
     [TestCase("http://litellm:4000/v1", "gpt-4o")]
-    [TestCase("http://litellm.:4000/v1", "gpt-4o")]
     public async Task A_model_at_a_local_base_url_is_not_masked_and_the_dictionary_is_not_read(string baseUrl, string modelId)
     {
         UseModel(baseUrl, modelId);
@@ -95,6 +94,7 @@ public class AssistantLlmResolverTests
     [TestCase("https://localhost@api.example.com/v1", "llama3")]
     [TestCase("http://litellm.lan:4000/v1", "gpt-4o")]
     [TestCase("http://litellm.example.org:4000/v1", "gpt-4o")]
+    [TestCase("http://litellm.:4000/v1", "gpt-4o")]
     public async Task A_model_that_only_looks_local_is_masked(string baseUrl, string modelId)
     {
         UseModel(baseUrl, modelId);

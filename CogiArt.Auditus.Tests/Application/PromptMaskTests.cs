@@ -59,9 +59,29 @@ public class PromptMaskTests
         Restore(answer, 1).ShouldBe(PromptMask.WithheldValue + " fragt");
     }
 
+    [TestCase("NAME-001 fragt")]
+    [TestCase("NAME-1 fragt")]
+    [TestCase("name-001 fragt")]
+    [TestCase("MAIL_001 fragt")]
+    public void A_shortened_code_is_treated_like_one_nobody_gave_out(string answer)
+    {
+        _mask.Body("Anna Meier", Limit, true);
+
+        Restore(answer, 1).ShouldBe(PromptMask.WithheldValue + " fragt");
+    }
+
+    [TestCase("Siehe REF-123 und NAME-001")]
+    [TestCase("Siehe REF-2026-1 und REF-12-3")]
+    [TestCase("Das Meier-Projekt, Anna-Meier und Meier-5")]
+    public void A_text_of_the_message_with_a_hyphen_comes_back_as_it_stood(string text) =>
+        Restore(_mask.Body(text, Limit, true), 0).ShouldBe(text);
+
     [TestCase("AHV 2027")]
     [TestCase("Ref 2026")]
     [TestCase("Tel 0441")]
+    [TestCase("Tel 044")]
+    [TestCase("Ref-12")]
+    [TestCase("AHV 1")]
     public void Ordinary_words_in_front_of_a_number_are_no_codes(string answer) => Restore(answer, 0).ShouldBe(answer);
 
     [Test]

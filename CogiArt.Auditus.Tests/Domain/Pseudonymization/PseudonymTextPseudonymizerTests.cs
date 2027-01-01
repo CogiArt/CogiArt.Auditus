@@ -144,6 +144,31 @@ public class PseudonymTextPseudonymizerTests
         Restore(forward, map).ShouldBe($"Anna Meier says NAME{Hyphen}0001");
     }
 
+    [TestCase("Peter Müller", "Das Müller-Projekt", "Das NAME-0001-2-Projekt")]
+    [TestCase("Peter Müller", "Peter-Müller", "NAME-0001-1-NAME-0001-2")]
+    [TestCase("Peter Müller", "Müller-Meier und Peters-Liste", "NAME-0001-2-Meier und NAME-0001-1s-Liste")]
+    [TestCase("Peter Müller", "Projekt-Müller-Nord", "Projekt-NAME-0001-2-Nord")]
+    [TestCase("Müller", "Müller-Projekt", "NAME-0001-Projekt")]
+    [TestCase("Anna Müller-Lüdenscheidt", "Anna Müller-Lüdenscheidt, Müller-Lüdenscheidt", "NAME-0001, NAME-0001-2")]
+    [TestCase("Anna Müller-Lüdenscheidt", "Frau Lüdenscheidt", "Frau NAME-0001")]
+    public void A_name_joined_to_another_word_by_a_hyphen_is_replaced_and_comes_back_as_it_stood(string name, string text, string expected)
+    {
+        var map = new PseudonymMap();
+
+        var forward = Forward(text, Dictionary(names: [name]), map);
+
+        forward.ShouldBe(expected);
+        Restore(forward, map).ShouldBe(text);
+    }
+
+    [TestCase("peter-müller", "NAME-0001")]
+    [TestCase("peter müller-projekt", "NAME-0001-projekt")]
+    [TestCase("müller-projekt", "müller-projekt")]
+    public void A_whole_name_in_lower_case_is_found_across_a_hyphen_and_a_single_part_is_not(string text, string expected)
+    {
+        Forward(text, Dictionary(names: ["Peter Müller"])).ShouldBe(expected);
+    }
+
     [Test]
     public void A_name_inside_a_mail_address_does_not_split_the_address()
     {

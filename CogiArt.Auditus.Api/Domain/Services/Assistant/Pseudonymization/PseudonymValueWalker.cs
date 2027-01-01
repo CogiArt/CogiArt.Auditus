@@ -38,7 +38,7 @@ public static class PseudonymValueWalker
         string Restore(string? name, string text)
         {
             var restored = PseudonymRestorer.RestoreText(text, map, out var count);
-            unknown += count;
+            unknown += count + PseudonymRestorer.CountOtherForms(text, map);
             return restored;
         }
 

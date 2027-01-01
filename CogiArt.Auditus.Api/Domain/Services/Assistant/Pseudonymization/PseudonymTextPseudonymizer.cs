@@ -2,7 +2,8 @@
 
 /// <summary>
 /// The forward pass for one raw text. Order: pattern values (web address, mail, IBAN, AHV, card, phone, long digit run), then handles
-/// and hosts of the dictionary, then names, longest phrase first on Unicode word boundaries with the folded keys of the dictionary.
+/// and hosts of the dictionary, then names, longest phrase first on Unicode word boundaries with the folded keys of the dictionary,
+/// then the names that a hyphen joins to another word (a part by itself first, so the hyphen stays in the text).
 /// A name word that is a token prefix in front of four digits is left alone, so it is neutralised like any foreign token. The text
 /// between the replaced stretches is neutralised against token-shaped foreign text. Tokens are numbered in the order the stretches
 /// appear in the text, never in the order they were found, so the same text always gives the same tokens. A genitive s stays after
@@ -110,6 +111,16 @@ public static partial class PseudonymTextPseudonymizer
         }
 
         var words = PseudonymWords.Split(text);
+        FindNames(text, words, acrossHyphens: false, dictionary, replacements, covered);
+        if (words.Any(word => word.Value.Contains(PseudonymWords.Hyphen)))
+        {
+            FindNames(text, PseudonymWords.SplitAtHyphens(text), acrossHyphens: true, dictionary, replacements, covered);
+        }
+    }
+
+    private static void FindNames(
+        string text, IReadOnlyList<Match> words, bool acrossHyphens, PseudonymDictionary dictionary, List<PseudonymReplacement> replacements, bool[] covered)
+    {
         var folded = new string?[PseudonymWords.FoldModeCount][];
         for (var mode = 0; mode < folded.Length; mode++)
         {
@@ -127,7 +138,8 @@ public static partial class PseudonymTextPseudonymizer
                 continue;
             }
 
-            var found = LongestPhrase(text, words, index, dictionary, folded, covered);
+            var found = (acrossHyphens ? LongestPhrase(text, words, index, 1, acrossHyphens, dictionary, folded, covered) : null)
+                ?? LongestPhrase(text, words, index, PseudonymDefaults.MaxPhraseWords, acrossHyphens, dictionary, folded, covered);
             if (found is null)
             {
                 index++;
@@ -143,10 +155,9 @@ public static partial class PseudonymTextPseudonymizer
     }
 
     private static (PseudonymPhrase Phrase, int WordCount, int KeptSuffix)? LongestPhrase(
-        string text, IReadOnlyList<Match> words, int index, PseudonymDictionary dictionary, string?[][] folded, bool[] covered)
+        string text, IReadOnlyList<Match> words, int index, int maxWords, bool acrossHyphens, PseudonymDictionary dictionary, string?[][] folded, bool[] covered)
     {
-        var maxWords = Math.Min(PseudonymDefaults.MaxPhraseWords, words.Count - index);
-        for (var count = maxWords; count >= 1; count--)
+        for (var count = Math.Min(maxWords, words.Count - index); count >= 1; count--)
         {
             if (count > 1 && covered[words[index + count - 1].Index])
             {
@@ -160,7 +171,7 @@ public static partial class PseudonymTextPseudonymizer
                     continue;
                 }
 
-                var key = Key(text, words, folded, mode, index, count);
+                var key = Key(text, words, acrossHyphens, folded, mode, index, count);
                 if (key is not null && dictionary.TryGetPhrase(key, out var phrase) && CapitalOk(phrase, words[index]))
                 {
                     return (phrase, count, 0);
@@ -189,7 +200,7 @@ public static partial class PseudonymTextPseudonymizer
     private static string Folded(IReadOnlyList<Match> words, string?[][] folded, int mode, int index) =>
         folded[mode][index] ??= PseudonymWords.Fold(words[index].Value, mode);
 
-    private static string? Key(string text, IReadOnlyList<Match> words, string?[][] folded, int mode, int first, int count)
+    private static string? Key(string text, IReadOnlyList<Match> words, bool acrossHyphens, string?[][] folded, int mode, int first, int count)
     {
         var builder = new StringBuilder();
         for (var i = first; i < first + count; i++)
@@ -197,7 +208,10 @@ public static partial class PseudonymTextPseudonymizer
             if (i > first)
             {
                 var previous = words[i - 1];
-                var gap = PseudonymWords.GapMarker(text, previous.Index + previous.Length, words[i].Index);
+                var end = previous.Index + previous.Length;
+                var gap = acrossHyphens && words[i].Index == end + 1 && text[end] == PseudonymWords.Hyphen
+                    ? PseudonymWords.SpaceGap
+                    : PseudonymWords.GapMarker(text, end, words[i].Index);
                 if (gap is null)
                 {
                     return null;
