@@ -983,3 +983,10 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Connected apps (the library's MCP client):** `KcMcpClientAppPartner.KeepsOnTextChange`, the audit kind `ToolTextKept` and the input
   `reveal` of the connections card. Auditus does not use the library's MCP client, so nothing changes here.
 - **No new text of Auditus, no migration, no new route.**
+
+### Pin 3357a8cd2f958a9cc0c1fa3ccae47b12f326b1e0: first and last name, one field for hobbies and interests (2027-01-01)
+
+- **Card «About me» and its reader:** two new kinds (`firstName`, `lastName`), hobbies and interests as one field, a word about an unclear
+  street. Auditus uses neither the card nor the reader, so nothing changes here.
+- **Frame (`kc-app-frame`):** the path of a page may carry a query. The pages of Auditus have none, their links stay the same.
+- **No new text of Auditus, no migration, no new route.**
