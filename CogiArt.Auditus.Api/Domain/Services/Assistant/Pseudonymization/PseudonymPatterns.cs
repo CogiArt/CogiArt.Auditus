@@ -5,7 +5,7 @@
 /// host without a path is a file name as often as an address and is left), mail addresses (letters of any script), IBANs (checksum checked), Swiss AHV numbers
 /// (with dots, or with spaces, hyphens or nothing between the groups when the check digit is right), card numbers
 /// (Luhn checked), phone numbers (start with + or 0, at least nine digits, grouped by spaces, dots, hyphens, slashes or brackets, never
-/// a row of times or amounts, and holding what looks like a date only behind a country code), long digit runs (eight digits or
+/// a row of times or amounts, and holding what looks like a date only behind a country code; a time behind it is no part of it), long digit runs (eight digits or
 /// more, never a calendar date written as yyyyMMdd) and postal addresses (<see cref="PseudonymAddressPatterns"/>). A web address is found before a mail address so an address inside a link stays
 /// part of the link. Matches never overlap; the earlier rule in this order wins and a later rule sees what is left. A candidate that
 /// turns out to be no IBAN, card or phone number uses up nothing: the search goes on with its next character. Dates, amounts, times and short numbers stay.
@@ -200,7 +200,21 @@ public static partial class PseudonymPatterns
 
     private static int PhoneLength(string text, Match candidate, bool mayHoldDate)
     {
-        for (var length = candidate.Length; length >= PseudonymDefaults.MinimumPhoneDigits; length--)
+        for (var time = TimeBehindPattern().Match(text, candidate.Index); time.Success && time.Index < candidate.Index + candidate.Length; time = time.NextMatch())
+        {
+            var length = PhoneLength(text, candidate, time.Index - candidate.Index, mayHoldDate);
+            if (length > 0)
+            {
+                return length;
+            }
+        }
+
+        return PhoneLength(text, candidate, candidate.Length, mayHoldDate);
+    }
+
+    private static int PhoneLength(string text, Match candidate, int most, bool mayHoldDate)
+    {
+        for (var length = most; length >= PseudonymDefaults.MinimumPhoneDigits; length--)
         {
             if (char.IsAsciiDigit(candidate.Value[length - 1]) && EndsPhone(text, candidate.Index + length) && IsPhone(candidate.Value[..length], mayHoldDate))
             {
@@ -213,8 +227,7 @@ public static partial class PseudonymPatterns
 
     private static bool EndsPhone(string text, int next) =>
         next == text.Length
-        || (!char.IsLetterOrDigit(text[next])
-            && !(text[next] == Dot && next + 1 < text.Length && char.IsAsciiDigit(text[next + 1])));
+        || (!char.IsDigit(text[next]) && !(text[next] == Dot && next + 1 < text.Length && char.IsAsciiDigit(text[next + 1])));
 
     private static void FindReferences(string text, List<PseudonymPatternMatch> matches, bool[] covered)
     {
@@ -281,7 +294,7 @@ public static partial class PseudonymPatterns
     [GeneratedRegex(@"(?<![\p{L}\p{N}@._%+\-/:])(?<host>(?:[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?\.)+\p{L}{2,24})/[^\s<>""'\])}]{1,2000}", RegexOptions.CultureInvariant)]
     private static partial Regex BareUrlPattern();
 
-    [GeneratedRegex(@"(?<![\w.%+\-])[\p{L}\p{N}._%+\-]{1,64}@[\p{L}\p{N}\-]{1,63}(?:\.[\p{L}\p{N}\-]{1,63}){0,3}\.\p{L}{2,24}(?![\w\-])", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.%+\-])[\p{L}\p{N}._%+\-]{1,64}@[\p{L}\p{N}\-]{1,63}(?:\.[\p{L}\p{N}\-]{1,63}){0,3}\.\p{L}{2,24}(?![\p{L}\p{N}])", RegexOptions.CultureInvariant)]
     private static partial Regex MailPattern();
 
     [GeneratedRegex(@"(?<![\p{L}\p{N}])[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]){11,30}", RegexOptions.CultureInvariant)]
@@ -295,6 +308,9 @@ public static partial class PseudonymPatterns
 
     [GeneratedRegex(@"(?<![\w+\-./@])(?<!\d:)(?<!::)(?![0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})[+0]\d[\d .\-()/]{6,80}", RegexOptions.CultureInvariant)]
     private static partial Regex PhoneCandidatePattern();
+
+    [GeneratedRegex(@"(?<=[ \-/(])(?:[01]?\d|2[0-4])[:.h][0-5]\d(?!\d|\.\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex TimeBehindPattern();
 
     [GeneratedRegex(@"^(?:\+|00[ ]?[1-9])", RegexOptions.CultureInvariant)]
     private static partial Regex CountryCodePattern();

@@ -148,6 +148,28 @@ public class PseudonymPatternsTests
         Forward(text).ShouldBe(expected);
     }
 
+    [TestCase("044 123 45 67 08:00-12:00 Uhr", "TEL-0001 08:00-12:00 Uhr")]
+    [TestCase("044 123 45 67 14:30 an", "TEL-0001 14:30 an")]
+    [TestCase("+41 44 123 45 67 08:15", "TEL-0001 08:15")]
+    [TestCase("044 123 45 67 - 08:00", "TEL-0001 - 08:00")]
+    [TestCase("044 123 45 67 8.00-12.00 Uhr", "TEL-0001 8.00-12.00 Uhr")]
+    [TestCase("044 123 45 67 8h30", "TEL-0001 8h30")]
+    [TestCase("+41 79 12.12.12 14:30", "TEL-0001 14:30")]
+    [TestCase("044 123 45 67:30", "TEL-0001:30")]
+    [TestCase("+41 44 12.30 45 67 89", "TEL-0001")]
+    public void A_time_behind_a_phone_is_no_part_of_it(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+    }
+
+    [TestCase("079 123 45 67Fax", "TEL-0001Fax")]
+    [TestCase("+41 44 123 45 67Büro", "TEL-0001Büro")]
+    [TestCase("044.123.45.67abends", "TEL-0001abends")]
+    public void A_phone_right_in_front_of_a_letter_is_found(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+    }
+
     [TestCase("+41 79 12.12.12", "TEL-0001")]
     [TestCase("0041 79 12.12.12", "TEL-0001")]
     [TestCase("+41 79 123 45 67 01.12.2026", "TEL-0001 01.12.2026")]
@@ -210,6 +232,8 @@ public class PseudonymPatternsTests
     [TestCase("info@müller.de", "MAIL-0001")]
     [TestCase("Write to Zoë.Müller@exämple.org.", "Write to MAIL-0001.")]
     [TestCase("anna@example.ch", "MAIL-0001")]
+    [TestCase("anna@example.net-Adresse", "MAIL-0001-Adresse")]
+    [TestCase("anna@shop-example.co-op.net", "MAIL-0001")]
     public void A_mail_address_may_hold_letters_of_any_script(string text, string expected)
     {
         Forward(text).ShouldBe(expected);

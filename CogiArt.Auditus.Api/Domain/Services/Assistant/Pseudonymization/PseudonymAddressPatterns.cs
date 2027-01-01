@@ -3,7 +3,7 @@
 /// <summary>
 /// Finds postal addresses by their shape: a street with its house number, and a postcode where its surroundings say that it is one. A
 /// street counts on its own when its word says so (Hauptstrasse 5, Alte Gasse 3, rue de la Gare 12, 12 rue de la Gare), and with a house
-/// number of up to three digits also Seeweg, Dorfplatz, Steinrain or Via Roma, but not a word that is no street (Umweg, Parkplatz); words that
+/// number of up to three digits also Seeweg, Dorfplatz, Steinrain or Via Roma, but not a word that is no street (Umweg, Parkplatz, Via Teams); words that
 /// also mean other things (Bahnhof, Ring, Postfach) count only in front of a postcode and a place. A postcode counts after a
 /// street, with a country letter (CH-8000 Zürich) or after a label (PLZ 8000). A bare number in front of a capitalised word is left, as
 /// it is an amount or a year far more often, and so are times and distances behind a street. The place itself stays readable.
@@ -44,9 +44,12 @@ internal static partial class PseudonymAddressPatterns
 
     private const string OtherRain = @"(?:\b(?:[bdgt]|st|sp|ter|ref|ent|uk|bah))rain";
 
+    private const string NoMeans =
+        @"(?![ ](?i:teams|zoom|fax|(?:e-?)?mail|telefon|whatsapp|signal|telegram|sms|post|sbb|app|link)(?![\p{L}\p{N}]))";
+
     private const string LoneStreet =
         @"(?:\p{Lu}[\p{L}\-]{1,60}(?i:weg|platz|rain)(?<!(?i:" + OtherPlace + "|" + OtherWay + "|" + OtherRain + "))"
-        + @"|(?:Via|Viale|Piazza)(?:[ ](?:(?:di|dei|del|della|delle|al|alla)[ ]){0,2}\p{Lu}[\p{L}\-'’]{0,60}){1,3})";
+        + "|(?:Via" + NoMeans + @"|Viale|Piazza)(?:[ ](?:(?:di|dei|del|della|delle|al|alla)[ ]){0,2}\p{Lu}[\p{L}\-'’]{0,60}){1,3})";
 
     private const string LoneHouseNumber = NoQuantity + @"\d{1,3}(?:[ ]?[a-zA-Z](?![\p{L}\p{N}]))?(?:[\-/]\d{1,3}[a-zA-Z]?)?(?![\p{L}\p{N}])";
 
