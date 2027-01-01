@@ -206,8 +206,8 @@ public class PseudonymRestorerTests
     [TestCase("name-0001-2")]
     [TestCase("names of name-0001s")]
     [TestCase("NAME-001")]
-    [TestCase("NAME-1")]
     [TestCase("mail-001")]
+    [TestCase("tel-0800")]
     public void Arguments_with_a_code_in_another_form_are_refused(string words)
     {
         var map = new PseudonymMap();
@@ -223,6 +223,11 @@ public class PseudonymRestorerTests
     [TestCase("AHV 2027")]
     [TestCase("REF-123")]
     [TestCase("REF\u20112026")]
+    [TestCase("mail-2025")]
+    [TestCase("ref_2024")]
+    [TestCase("URL-2024")]
+    [TestCase("Name-1")]
+    [TestCase("NAME-009")]
     [TestCase("surname-0001")]
     [TestCase("https://example.org/ref-2026")]
     public void Arguments_with_ordinary_words_and_numbers_are_not_refused(string words)

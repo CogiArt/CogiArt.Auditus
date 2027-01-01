@@ -2,7 +2,7 @@
 
 Auditus masks personal data in what the assistant and the mail processing (it writes the notes, also for chat messages, and looks at bulk mail first) send to a cloud model, and nobody can switch that off: there is no setting for it.
 
-Cloud model: the names Auditus knows (senders and accounts), e-mail addresses, phone numbers, web addresses, postal addresses (street with house number, and the postcode where it is clearly one), IBAN, AHV numbers and long reference numbers go to the model as tokens (NAME-0003, MAIL-0001) and are put back locally before the answer is shown and stored or the note is stored. The tokens are made fresh for each question and for each message and are never stored. The place name stays readable.
+Cloud model: the names Auditus knows (senders and accounts), e-mail addresses, phone numbers, web addresses, postal addresses (a recognisable street with house number, a clear postcode), IBAN, AHV numbers and long reference numbers go to the model as tokens (NAME-0003, MAIL-0001) and are put back locally before the answer is shown and stored or the note is stored. The tokens are made fresh for each question and for each message and are never stored. The place name stays readable.
 
 Mail processing: if the model writes a token that was not part of the message, Auditus asks once more; if that does not help, the note shows "[…]" in that spot. Then open the original message.
 
@@ -10,7 +10,7 @@ Local model: when the address of the default model looks local, Auditus does not
 
 If the model writes a token the owner never saw, or a token that was not part of the question, Auditus does not use it. Tell the owner to ask again if an answer shows a token instead of a name.
 
-Speech: spoken replies are read after the pseudonyms were put back, locally, by the owner's own speech service; a token that could not be put back is spoken as "unknown", never as letters and digits. The masking concerns what goes to the model, not what the owner's own computer reads aloud.
+Speech: spoken replies are read locally, after the pseudonyms were put back; a token that could not be put back is spoken as "unknown", never as letters and digits. The AI correction of recognised speech masks the text too, but sends the names of the name list readable, without those Auditus knows as a sender or an account.
 
 External AI tools (see "external AI tools") are masked differently: there the choice is made per key, not by the address of a model. A key created as masked (the default) is masked also when the owner's own assistant uses a local model, because a connected tool is a foreign program whose model Auditus does not know; its placeholders stay the same for that key while it keeps calling (they are kept in memory only, renewed after 24 hours without a call or a restart, never stored). A key can be created as unmasked, once, with a warning. The assistant itself still has no such setting.
 

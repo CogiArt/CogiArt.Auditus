@@ -83,7 +83,7 @@ the provider's text; callers decide what to do with it. Guarded by `CogiArt.Audi
 - `Domain/Services/Assistant/Pseudonymization/*` (ported in part from the Klacks.Api pseudonymisation, `PseudonymWords`, the mail and
   phone patterns, the restorer and the stream restorer; the rest is new): the map lives for one turn in memory and is never stored
   (Klacks keeps `llm_pseudonyms` per installation); the dictionary is built from plain strings (sender names, handles, hosts), not from
-  an employee, customer and address register; tokens are `NAME`, `MAIL`, `TEL`, `URL`, `IBAN`, `AHV`, `REF`, `ADDR` (street with
+  an employee, customer and address register; tokens are `NAME`, `MAIL`, `TEL`, `URL`, `IBAN`, `AHV`, `REF`, `ADDR` (recognisable street with
   house number, or postcode; no personnel number, birthdate or legend); numbering is by first appearance in the text; the restorer accepts the canonical form only (no `ma-17`,
   `MA0017` or lower case; in the arguments of a tool call such a form refuses the call) and only tokens the turn minted; foreign token-shaped text is neutralised (U+2011) before pseudonymising;
   tool-call markers in the stream pass through and the held text is released first; the arguments are restored structurally after the

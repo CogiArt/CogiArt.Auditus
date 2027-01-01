@@ -5,10 +5,10 @@
 /// host without a path is a file name as often as an address and is left), mail addresses (letters of any script), IBANs (checksum checked), Swiss AHV numbers
 /// (with dots, or with spaces, hyphens or nothing between the groups when the check digit is right), card numbers
 /// (Luhn checked), phone numbers (start with + or 0, at least nine digits, grouped by spaces, dots, hyphens, slashes or brackets, never
-/// holding a date and never a row of times or amounts), long digit runs (eight digits or
+/// a row of times or amounts, and holding what looks like a date only behind a country code), long digit runs (eight digits or
 /// more, never a calendar date written as yyyyMMdd) and postal addresses (<see cref="PseudonymAddressPatterns"/>). A web address is found before a mail address so an address inside a link stays
 /// part of the link. Matches never overlap; the earlier rule in this order wins and a later rule sees what is left. A candidate that
-/// turns out to be no IBAN or no phone number uses up nothing: the search goes on with its next character. Dates, amounts, times and short numbers stay.
+/// turns out to be no IBAN, card or phone number uses up nothing: the search goes on with its next character. Dates, amounts, times and short numbers stay.
 /// Ported from Klacks.Api (mail and phone rules), extended with the other kinds.
 /// @param text - The text to scan
 /// </summary>
@@ -25,7 +25,6 @@ public static partial class PseudonymPatterns
     private const string UrlTrailingPunctuation = ".,;:!?";
     private const string AhvSeparator = ".";
     private const string PhoneGroupSeparators = " -/()";
-    private const string NotBehindPhone = "_-@:/";
     private const char Dot = '.';
     private const char Taken = '\uFFFC';
 
@@ -44,9 +43,9 @@ public static partial class PseudonymPatterns
         var covered = new bool[text.Length];
         FindUrls(text, matches, covered);
         Collect(MailPattern().Matches(text), PseudonymKind.Mail, matches, covered);
-        FindIbans(Left(text, covered), matches, covered);
+        FindOverlapping(Left(text, covered), IbanCandidatePattern(), IbanLength, PseudonymKind.Iban, matches, covered);
         FindAhvNumbers(Left(text, covered), matches, covered);
-        FindCards(Left(text, covered), matches, covered);
+        FindOverlapping(Left(text, covered), CardPattern(), CardLength, PseudonymKind.Reference, matches, covered);
         FindPhones(Left(text, covered), matches, covered);
         FindReferences(Left(text, covered), matches, covered);
         foreach (var address in PseudonymAddressPatterns.Find(Left(text, covered)))
@@ -98,13 +97,14 @@ public static partial class PseudonymPatterns
         }
     }
 
-    private static void FindIbans(string text, List<PseudonymPatternMatch> matches, bool[] covered)
+    private static void FindOverlapping(
+        string text, Regex pattern, Func<string, Match, int> lengthOf, PseudonymKind kind, List<PseudonymPatternMatch> matches, bool[] covered)
     {
         var start = 0;
         var end = 0;
-        for (var candidate = IbanCandidatePattern().Match(text); candidate.Success; candidate = IbanCandidatePattern().Match(text, candidate.Index + 1))
+        for (var candidate = pattern.Match(text); candidate.Success; candidate = pattern.Match(text, candidate.Index + 1))
         {
-            var length = IbanLength(text, candidate);
+            var length = lengthOf(text, candidate);
             if (length == 0)
             {
                 continue;
@@ -112,21 +112,21 @@ public static partial class PseudonymPatterns
 
             if (candidate.Index >= end)
             {
-                AddIban(start, end, matches, covered);
+                AddStretch(kind, start, end, matches, covered);
                 start = candidate.Index;
             }
 
             end = Math.Max(end, candidate.Index + length);
         }
 
-        AddIban(start, end, matches, covered);
+        AddStretch(kind, start, end, matches, covered);
     }
 
-    private static void AddIban(int start, int end, List<PseudonymPatternMatch> matches, bool[] covered)
+    private static void AddStretch(PseudonymKind kind, int start, int end, List<PseudonymPatternMatch> matches, bool[] covered)
     {
         if (end > start)
         {
-            TryAdd(matches, covered, new PseudonymPatternMatch(PseudonymKind.Iban, start, end - start));
+            TryAdd(matches, covered, new PseudonymPatternMatch(kind, start, end - start));
         }
     }
 
@@ -157,17 +157,25 @@ public static partial class PseudonymPatterns
         }
     }
 
-    private static void FindCards(string text, List<PseudonymPatternMatch> matches, bool[] covered)
+    private static int CardLength(string text, Match candidate)
     {
-        foreach (Match candidate in CardPattern().Matches(text))
+        for (var length = candidate.Length; length >= PseudonymDefaults.MinimumCardDigits; length--)
         {
-            var digits = Digits(candidate.Value);
+            var next = candidate.Index + length;
+            if (!char.IsAsciiDigit(text[next - 1]) || (next < text.Length && char.IsAsciiDigit(text[next])))
+            {
+                continue;
+            }
+
+            var digits = Digits(candidate.Value[..length]);
             if (digits.Length >= PseudonymDefaults.MinimumCardDigits && digits.Length <= PseudonymDefaults.MaximumCardDigits
                 && PseudonymChecksums.IsValidLuhn(digits))
             {
-                TryAdd(matches, covered, new PseudonymPatternMatch(PseudonymKind.Reference, candidate.Index, candidate.Length));
+                return length;
             }
         }
+
+        return 0;
     }
 
     private static void FindPhones(string text, List<PseudonymPatternMatch> matches, bool[] covered)
@@ -175,7 +183,12 @@ public static partial class PseudonymPatterns
         var candidate = PhoneCandidatePattern().Match(text);
         while (candidate.Success)
         {
-            var length = PhoneLength(text, candidate);
+            var length = PhoneLength(text, candidate, false);
+            if (length == 0 && CountryCodePattern().IsMatch(candidate.Value))
+            {
+                length = PhoneLength(text, candidate, true);
+            }
+
             if (length > 0)
             {
                 TryAdd(matches, covered, new PseudonymPatternMatch(PseudonymKind.Phone, candidate.Index, length));
@@ -185,11 +198,11 @@ public static partial class PseudonymPatterns
         }
     }
 
-    private static int PhoneLength(string text, Match candidate)
+    private static int PhoneLength(string text, Match candidate, bool mayHoldDate)
     {
         for (var length = candidate.Length; length >= PseudonymDefaults.MinimumPhoneDigits; length--)
         {
-            if (char.IsAsciiDigit(candidate.Value[length - 1]) && EndsPhone(text, candidate.Index + length) && IsPhone(candidate.Value[..length]))
+            if (char.IsAsciiDigit(candidate.Value[length - 1]) && EndsPhone(text, candidate.Index + length) && IsPhone(candidate.Value[..length], mayHoldDate))
             {
                 return length;
             }
@@ -200,7 +213,7 @@ public static partial class PseudonymPatterns
 
     private static bool EndsPhone(string text, int next) =>
         next == text.Length
-        || (!char.IsLetterOrDigit(text[next]) && !NotBehindPhone.Contains(text[next])
+        || (!char.IsLetterOrDigit(text[next])
             && !(text[next] == Dot && next + 1 < text.Length && char.IsAsciiDigit(text[next + 1])));
 
     private static void FindReferences(string text, List<PseudonymPatternMatch> matches, bool[] covered)
@@ -214,8 +227,13 @@ public static partial class PseudonymPatterns
         }
     }
 
-    private static bool IsPhone(string value) =>
-        value.Count(char.IsAsciiDigit) >= PseudonymDefaults.MinimumPhoneDigits && !DatePattern().IsMatch(value) && !IsRowOfTimesOrAmounts(value);
+    private static bool IsPhone(string value, bool mayHoldDate)
+    {
+        var digits = value.Count(char.IsAsciiDigit);
+        return digits >= PseudonymDefaults.MinimumPhoneDigits
+            && (mayHoldDate ? digits <= PseudonymDefaults.MaximumPhoneDigits : !DatePattern().IsMatch(value))
+            && !IsRowOfTimesOrAmounts(value);
+    }
 
     private static bool IsRowOfTimesOrAmounts(string value)
     {
@@ -275,8 +293,11 @@ public static partial class PseudonymPatterns
     [GeneratedRegex(@"(?<!\d)\d{4}(?:[ \-]\d{3,6}){2,3}(?:[ \-]\d{1,4})?(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex CardPattern();
 
-    [GeneratedRegex(@"(?<![\w+\-./@])(?<!\d:)(?<!::)[+0]\d[\d .\-()/]{6,80}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w+\-./@])(?<!\d:)(?<!::)(?![0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})[+0]\d[\d .\-()/]{6,80}", RegexOptions.CultureInvariant)]
     private static partial Regex PhoneCandidatePattern();
+
+    [GeneratedRegex(@"^(?:\+|00[ ]?[1-9])", RegexOptions.CultureInvariant)]
+    private static partial Regex CountryCodePattern();
 
     [GeneratedRegex(
         @"(?<!\d)(?<!\d[./\-])(?:[0-2]?\d|3[01])(?<separator>[./\-])(?:[0-2]?\d|3[01])\k<separator>(?:\d{4}|\d{2}(?!\k<separator>\d))(?!\d)",

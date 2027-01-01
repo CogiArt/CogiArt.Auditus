@@ -2,8 +2,9 @@
 
 /// <summary>
 /// Finds postal addresses by their shape: a street with its house number, and a postcode where its surroundings say that it is one. A
-/// street counts on its own when its word says so (Hauptstrasse 5, Alte Gasse 3, rue de la Gare 12, 12 rue de la Gare); words that
-/// also mean other things (Seeweg, Dorfplatz, Via, Postfach) count only in front of a postcode and a place. A postcode counts after a
+/// street counts on its own when its word says so (Hauptstrasse 5, Alte Gasse 3, rue de la Gare 12, 12 rue de la Gare), and with a house
+/// number of up to three digits also Seeweg, Dorfplatz, Steinrain or Via Roma, but not a word that is no street (Umweg, Parkplatz); words that
+/// also mean other things (Bahnhof, Ring, Postfach) count only in front of a postcode and a place. A postcode counts after a
 /// street, with a country letter (CH-8000 Zürich) or after a label (PLZ 8000). A bare number in front of a capitalised word is left, as
 /// it is an amount or a year far more often, and so are times and distances behind a street. The place itself stays readable.
 /// @param text - The text to scan
@@ -27,12 +28,27 @@ internal static partial class PseudonymAddressPatterns
         @"(?:\p{Lu}[\p{L}\-]{0,60}(?i:strasse|straße|gasse|allee|str\.?)|\p{Lu}[\p{L}\-]{1,60}[ ](?:Strasse|Straße|Gasse|Allee))";
 
     private const string FrenchStreet =
-        @"(?i:rue|ruelle|avenue|chemin|boulevard|impasse)(?:[ ](?:(?:de|du|des|la|le|les|aux|au|sur)[ ]){0,3}(?:[ldLD]['’])?\p{Lu}[\p{L}\-'’]{0,60}){1,4}";
+        @"(?i:rue|ruelle|route|avenue|chemin|boulevard|impasse)(?:[ ](?:(?:de|du|des|la|le|les|aux|au|sur)[ ]){0,3}(?:[ldLD]['’])?\p{Lu}[\p{L}\-'’]{0,60}){1,4}";
 
     private const string WeakStreet =
         @"(?:\p{Lu}[\p{L}\-]{0,60}(?:weg|platz|ring|rain|matte?|hof|feld|halde|berg|acker|graben|steig|ufer|damm|markt|park)"
         + @"|Postfach|(?i:case[ ]postale|casella[ ]postale|route)(?:[ ](?:(?:de|du|des|la|le|les)[ ]){0,3}\p{Lu}[\p{L}\-'’]{0,60}){0,3}"
         + @"|(?:Via|Viale|Piazza|Corso|Vicolo)(?:[ ](?:(?:di|dei|del|della|delle|al|alla)[ ]){0,2}\p{Lu}[\p{L}\-'’]{0,60}){1,3})";
+
+    private const string OtherPlace =
+        @"(?:arbeits|park|sitz|steh|stell|spiel|schlaf|zelt|camping|tennis|golf|listen|tabellen|start|lande|ausbildungs|studien|kita|krippen"
+        + @"|fenster|gang|speicher|bau|übungs|rast|grill|pflege|praktikums|betreuungs|therapie|liege|büro|garagen|abstell|ehren|tages|flug)-?platz";
+
+    private const string OtherWay =
+        @"(?:\b(?:um|hin|rück|heim|aus|ab|irr)|arbeits|dienst|rechts|verkehrs|liefer|vertriebs|flucht|rettungs|lösungs|bildungs|anfahrts)-?weg";
+
+    private const string OtherRain = @"(?:\b(?:[bdgt]|st|sp|ter|ref|ent|uk|bah))rain";
+
+    private const string LoneStreet =
+        @"(?:\p{Lu}[\p{L}\-]{1,60}(?i:weg|platz|rain)(?<!(?i:" + OtherPlace + "|" + OtherWay + "|" + OtherRain + "))"
+        + @"|(?:Via|Viale|Piazza)(?:[ ](?:(?:di|dei|del|della|delle|al|alla)[ ]){0,2}\p{Lu}[\p{L}\-'’]{0,60}){1,3})";
+
+    private const string LoneHouseNumber = NoQuantity + @"\d{1,3}(?:[ ]?[a-zA-Z](?![\p{L}\p{N}]))?(?:[\-/]\d{1,3}[a-zA-Z]?)?(?![\p{L}\p{N}])";
 
     private const string Country = @"(?:(?:CH|FL|LI|DE?|AT|FR?|IT?)-)?";
     private const string Postcode = @"(?<postcode>\d{4,5})(?=[ ]{1,2}\p{Lu}\p{L})";
@@ -41,6 +57,7 @@ internal static partial class PseudonymAddressPatterns
     public static IEnumerable<PseudonymPatternMatch> Find(string text) =>
         StrongStreet().Matches(text)
             .Concat(WeakStreetBeforePlace().Matches(text))
+            .Concat(StreetWithoutPlace().Matches(text))
             .Concat(MarkedPostcode().Matches(text))
             .SelectMany(Values);
 
@@ -64,6 +81,9 @@ internal static partial class PseudonymAddressPatterns
     [GeneratedRegex(
         Start + "(?<street>" + WeakStreet + @",?[ ]{1,2}" + HouseNumber + ")" + LineOrComma + Country + Postcode, RegexOptions.CultureInvariant)]
     private static partial Regex WeakStreetBeforePlace();
+
+    [GeneratedRegex(Start + "(?<street>" + LoneStreet + @",?[ ]{1,2}" + LoneHouseNumber + ")", RegexOptions.CultureInvariant)]
+    private static partial Regex StreetWithoutPlace();
 
     [GeneratedRegex(
         Start + @"(?:(?:CH|FL|LI)-(?<postcode>\d{4})(?=[ ]{1,2}\p{Lu}\p{L})|(?:DE?|FR?|IT?)-(?<postcode>\d{5})(?=[ ]{1,2}\p{Lu}\p{L})"

@@ -161,6 +161,13 @@ public class PseudonymTextPseudonymizerTests
         Restore(forward, map).ShouldBe(text);
     }
 
+    [TestCase("Garten-Verein", "Der Garten-Verein, ein Garten und ein Verein", "Der NAME-0001, ein Garten und ein Verein")]
+    [TestCase("Anna Müller-Meier", "Anna Müller-Meier und Frau Meier", "NAME-0001 und Frau NAME-0002")]
+    public void Only_a_name_of_several_words_gives_the_halves_of_its_double_name(string name, string text, string expected)
+    {
+        Forward(text, Dictionary(names: [name])).ShouldBe(expected);
+    }
+
     [TestCase("peter-müller", "NAME-0001")]
     [TestCase("peter müller-projekt", "NAME-0001-projekt")]
     [TestCase("müller-projekt", "müller-projekt")]

@@ -39,6 +39,7 @@ public static class PseudonymDefaults
     public const int MinimumAddressChars = 3;
 
     public const int MinimumPhoneDigits = 9;
+    public const int MaximumPhoneDigits = 15;
     public const int MinimumReferenceDigits = 8;
     public const int MinimumCardDigits = 13;
     public const int MaximumCardDigits = 19;

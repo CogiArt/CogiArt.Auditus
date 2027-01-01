@@ -82,6 +82,13 @@ public sealed class PseudonymMap
 
     public bool TryRestore(string canonicalToken, out string surface) => _reverse.TryGetValue(canonicalToken, out surface!);
 
+    /// <summary>
+    /// Whether a number can come from a map at all: one that begins at 1 never gets past the leading zero, while the numbers of an
+    /// earlier map or of another key may stand anywhere when the maps begin anywhere.
+    /// </summary>
+    /// <param name="digits">The four digits of a token</param>
+    internal bool IsPlausibleNumber(string digits) => _startOffset != 0 || PseudonymTokenShape.StartsWithZero(digits);
+
     internal IReadOnlyList<(string Token, string Surface)> Minted => _minted;
 
     public override string ToString() => $"{nameof(PseudonymMap)} (tokens = {TokenCount})";

@@ -4,9 +4,9 @@
 /// The return path of the pseudonymisation for text: puts the real values back into what the model wrote. Only the canonical token is
 /// accepted (capital prefix, ASCII hyphen, exactly four digits, an optional hyphen with one digit, and for a name an optional lower-case
 /// s that stays after the restored name), and only when this turn's map minted it. A canonical token the map does not know stays in the
-/// text and is counted, so the caller can refuse a tool call that carries one. A token next to a letter or digit is no token. A code
-/// written in another form (other letter case, another separator, fewer digits) is never turned into a value; for the arguments of a tool
-/// call it is counted as well, as long as it cannot be an ordinary word in front of a number.
+/// text and is counted when its number can be one of a map (<see cref="PseudonymMap.IsPlausibleNumber"/>; REF-2024 is a reference of its
+/// own otherwise), so the caller can refuse a tool call that carries one. A token next to a letter or digit is no token. A code written in another form (other letter case, another separator, fewer digits) is never turned into a value; for the arguments of a tool
+/// call it is counted as well when its number starts with a zero or is one the map minted.
 /// @param text - What the model wrote
 /// @param map - The pseudonyms of this turn
 /// @param unknownCount - The number of canonical tokens the map does not know
@@ -57,8 +57,10 @@ public static partial class PseudonymRestorer
         }
 
         var hyphenated = separator.Length > 0 && !string.IsNullOrWhiteSpace(separator);
-        return (hyphenated && (digits.Length == PseudonymDefaults.TokenDigits || prefix == PseudonymDefaults.NamePrefix))
-            || ((hyphenated || digits.Length == PseudonymDefaults.TokenDigits)
+        var isWhole = digits.Length == PseudonymDefaults.TokenDigits;
+        var startsLikeCode = PseudonymTokenShape.StartsWithZero(digits);
+        return (hyphenated && isWhole && startsLikeCode)
+            || ((isWhole || (hyphenated && startsLikeCode))
                 && map.TryRestore(prefix + canonicalSeparator + digits.PadLeft(PseudonymDefaults.TokenDigits, '0'), out _));
     }
 
@@ -79,7 +81,7 @@ public static partial class PseudonymRestorer
             return hasEnding ? surface + PseudonymDefaults.PossessiveEnding : surface;
         }
 
-        unknown++;
+        unknown += map.IsPlausibleNumber(match.Groups["digits"].Value) ? 1 : 0;
         return match.Value;
     }
 

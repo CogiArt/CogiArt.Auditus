@@ -22,4 +22,7 @@ internal static class PseudonymTokenShape
     internal const string ShortDigitsPattern = @"\d{1,3}";
 
     internal const string HyphenLike = @"[\-_\u2010-\u2013]";
+
+    /// <param name="digits">The digits of a token, of any script</param>
+    internal static bool StartsWithZero(string digits) => char.GetNumericValue(digits[0]) == 0;
 }

@@ -3,7 +3,7 @@
 /// <summary>
 /// Builds the masking dictionary from plain strings. Sender names become phrases (the whole name, matched without regard to case) and
 /// name parts (a capitalised word of a name of two or more words; a part that belongs to one name only gets that name's token with
-/// the word number, a part that several names share gets a token of its own, and so does one half of a name with a hyphen). Words of the stop list, names of fewer than three
+/// the word number, a part that several names share gets a token of its own, and so does one half of a word with a hyphen). Words of the stop list, names of fewer than three
 /// letters, names that are only stop words, mail addresses and phone numbers (the patterns take those), and the readable names of
 /// verified services are left out. Handles and hosts (no white space, with @ . : or /) are kept as whole values; plain words among
 /// the address values (account user names) are treated like sender names. Where two names fold to the same key the first one given
@@ -94,11 +94,12 @@ internal static class PseudonymDictionaryBuilder
             phrases[key] = new PseudonymPhrase(entry, 0, words.Count == 1 && char.IsUpper(words[0].Value[0]));
         }
 
-        AddHalves(words, readable, halves);
         if (words.Count < MinimumWordsForNameParts)
         {
             return;
         }
+
+        AddHalves(words, readable, halves);
 
         for (var number = 1; number <= words.Count; number++)
         {

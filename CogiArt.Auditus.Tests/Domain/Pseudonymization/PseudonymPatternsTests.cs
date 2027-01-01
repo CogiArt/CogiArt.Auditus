@@ -137,6 +137,43 @@ public class PseudonymPatternsTests
         PseudonymPatterns.HoldsPersonalValue(text).ShouldBeTrue();
     }
 
+    [TestCase("044 123 45 67: bitte anrufen", "TEL-0001: bitte anrufen")]
+    [TestCase("079 123 45 67-Fax", "TEL-0001-Fax")]
+    [TestCase("079 123 45 67/68", "TEL-0001")]
+    [TestCase("079 123 45 67/Büro", "TEL-0001/Büro")]
+    [TestCase("+41 44 123 45 67: Zentrale", "TEL-0001: Zentrale")]
+    [TestCase("079 123 45 67_neu", "TEL-0001_neu")]
+    public void A_sign_right_behind_a_phone_does_not_hide_it(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+    }
+
+    [TestCase("+41 79 12.12.12", "TEL-0001")]
+    [TestCase("0041 79 12.12.12", "TEL-0001")]
+    [TestCase("+41 79 123 45 67 01.12.2026", "TEL-0001 01.12.2026")]
+    [TestCase("+41 79 12.12.12 01.12.2026", "TEL-0001 01.12.2026")]
+    [TestCase("079 12.12.2026", "079 12.12.2026")]
+    public void With_a_country_code_a_phone_wins_over_a_date(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+    }
+
+    [TestCase("2027 4111 1111 1111 1111", "2027 REF-0001")]
+    [TestCase("4111 1111 1111 1111 2027", "REF-0001 2027")]
+    [TestCase("4111-1111-1111-1111", "REF-0001")]
+    [TestCase("3782 822463 10005", "REF-0001")]
+    [TestCase("4111 1111 1111 1111 5500 0000 0000 0004", "REF-0001 REF-0002")]
+    public void A_card_number_next_to_other_groups_is_found(string text, string expected)
+    {
+        Forward(text).ShouldBe(expected);
+    }
+
+    [TestCase("01234567-8901-4123-8123-0123456789ab")]
+    public void An_id_is_not_cut_up_as_a_phone(string text)
+    {
+        Forward(text).ShouldNotContain("TEL-");
+    }
+
     [TestCase("01.12.2026 - 05.12.2026")]
     [TestCase("01.12.2026 08.30")]
     [TestCase("01.12.26 - 05.12.26, 01.12. 02.12. 03.12.")]
