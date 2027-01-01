@@ -11,7 +11,7 @@ describe('ShellSignalService', () => {
   const create = (marker: object | undefined, pathname = '/bar') => {
     const assign = vi.fn();
     const view = { location: { assign, pathname }, [MARKER]: marker };
-    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view, addEventListener: () => undefined, removeEventListener: () => undefined } }] });
     return { signals: TestBed.inject(ShellSignalService), assign };
   };
 

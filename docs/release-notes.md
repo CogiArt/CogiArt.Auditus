@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Neu laden nach einem Update fragt nur noch, wenn wirklich etwas verloren ginge
+
+- Für dich: läuft gerade eine Aufnahme, ein Gespräch, eine gesprochene Antwort oder eine eigene Anfrage, wird vor dem Neuladen
+  gefragt. Felder, die die App selbst gefüllt hat, lösen keine Frage mehr aus.
+- Dodi: nein, die beschriebene Bedienung ändert sich nicht.
+- Technical: library pin d0d2262c, no migration, no new route.
+
 ### 2027-01-01: Abmelden wartet nicht ewig, unsichtbare Aufnahmen enden
 
 - Für dich: verschwindet die Leiste, während das Mikrofon offen ist, endet die Aufnahme nach rund einer Sekunde; der Text bleibt

@@ -947,3 +947,13 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Secrets of the security cards, conversation mode, forwarded bar:** changed in the library; Auditus shows none of those cards,
   provides no conversation host and its bar is drawn by itself.
 - **No migration, no new route.**
+
+### Pin d0d2262c68473578140132a4aa6d8637e4063bf4: secrets leave at sign-out, the reload after an update asks about work (2027-01-01)
+
+- **Sign-out:** the library's secret fields (AI provider, MCP connection, link code, password and authenticator set-up) empty with
+  the click, and its session state believes a confirmed sign-out it cannot read back. Auditus draws these cards itself and never
+  loads the library's session state; its own sign-out is unchanged here.
+- **Reload after an update:** it now asks while a recording, a conversation, a spoken answer or an unanswered request of the
+  person runs, and about typed text only, not about fields the app filled. A request that only reads no longer counts, so a
+  running download of the browser extension is ended without a question. An open assistant card still holds the page.
+- **No migration, no new route.**

@@ -8,7 +8,7 @@ import { ShellWindowService } from './shell-window.service';
 describe('ShellWindowService', () => {
   const create = (marker: unknown, pathname: string): ShellWindowService => {
     const view = { location: { pathname }, __KC_SHELL__: marker };
-    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view } }] });
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: { defaultView: view, addEventListener: () => undefined, removeEventListener: () => undefined } }] });
     return TestBed.inject(ShellWindowService);
   };
 
