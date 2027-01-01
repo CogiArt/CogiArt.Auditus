@@ -975,3 +975,11 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   `kcFollowSignOutWindows`; Auditus does not.
 - **Overtaken answers:** an old answer about the session no longer replaces a newer one. Only the library's session state is concerned.
 - **No new text, no migration, no new route.**
+
+### Pin 9d38c006c69f62ef0d02a210ffde9b4e9b494614: one click saves the details of a conversation, a partner's tool may stay accepted (2027-01-01)
+
+- **Card «About me»:** three tabs, and a suggestion may be saved on the click that says so (`KcAboutMeSuggestion.save`). Auditus does
+  not use the card, so nothing changes here.
+- **Connected apps (the library's MCP client):** `KcMcpClientAppPartner.KeepsOnTextChange`, the audit kind `ToolTextKept` and the input
+  `reveal` of the connections card. Auditus does not use the library's MCP client, so nothing changes here.
+- **No new text of Auditus, no migration, no new route.**

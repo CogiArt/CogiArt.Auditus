@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Über mich, verbundene Apps)
+
+- Für dich: in Auditus nichts Sichtbares.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin 9d38c006, no migration, no new route.
+
 ### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Abmelden)
 
 - Für dich: nichts Sichtbares.
