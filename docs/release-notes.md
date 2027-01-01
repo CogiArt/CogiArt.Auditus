@@ -15,6 +15,18 @@ One dated section per deploy, with a short German summary for the owner (plan
 - Technical: new token kind `ADDR`, also for the assistant and external AI tools; AHV numbers are found in every spelling; both
   system texts are checked before a request leaves; no migration, no new route, no setting.
 
+### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Vor- und Nachname in «Über mich»)
+
+- Für dich: in Auditus nichts Sichtbares.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin 3357a8cd, no migration, no new route.
+
+### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Über mich, verbundene Apps)
+
+- Für dich: in Auditus nichts Sichtbares.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin 9d38c006, no migration, no new route.
+
 ### 2027-01-01: Neuer Stand der gemeinsamen Bibliothek (Abmelden)
 
 - Für dich: nichts Sichtbares.

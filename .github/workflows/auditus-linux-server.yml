@@ -2,8 +2,10 @@
 # The server checks of Auditus on Linux, where the native server runs: the unix socket (folder access, socket mode), the key ring
 # certificate and the key ring check of install-release.sh. The job runs the tests of the NUnit category LinuxServer and the
 # server-mode tests against the PostgreSQL of the runner image (a failed or skipped test, or no test at all, fails the job), then the
-# published API's command --check-key-ring with a certificate made for the run, it tests install-release.sh and auditus-restore with stubbed commands, runs auditus-restore against the real PostgreSQL and systemd, runs its key ring check under the real systemd-run and fails when the database model has a change without a migration. A run started by hand, or pushed on a branch other than
-# main, also runs the job rollback: it publishes the previous release (input old_ref, else the default) and this one and runs deploy/tests/rollback-probe.sh, once as it is and once with the sign-in moved to another app (--moved). It reads no secret.
+# published API's command --check-key-ring with a certificate made for the run, it tests install-release.sh and auditus-restore with stubbed commands, runs auditus-restore against the real PostgreSQL and systemd, runs its key ring check under the real systemd-run and fails when the database model has a change without a migration. A run started by hand also runs the job rollback: it publishes the
+# previous release (input old_ref) and this one and runs deploy/tests/rollback-probe.sh, once as it is and once with the sign-in moved
+# to another app (--moved). old_ref has no default: a run by hand without it stops in its first job, and a run on a push says that the
+# way back was not tried. It reads no secret.
 name: auditus-linux-server
 on:
   workflow_dispatch:
@@ -11,7 +13,6 @@ on:
       old_ref:
         description: 'Previous release for the rollback probe (commit, branch or tag)'
         required: true
-        default: '10760c6cfaea8eaa39e4cbb55589b17176aac0ff'
         type: string
   push:
     branches: [main]
@@ -32,7 +33,24 @@ env:
   DOTNET_VERSION: '10.0.x'
   EF_TOOL_VERSION: '10.0.15'
 jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The way back is tried with the release that is named, or said to be skipped
+        env:
+          EVENT: ${{ github.event_name }}
+          OLD_REF: ${{ inputs.old_ref }}
+        run: |
+          if [ "$EVENT" != workflow_dispatch ]; then
+            echo "::warning::Rollback probe skipped: a push names no previous release, the way back was not tried. Start this workflow by hand with old_ref to try it."
+            echo "**Rollback probe skipped**: the way back to the previous release was not tried." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -z "$OLD_REF" ]; then
+            echo "::error::Input old_ref is missing (the previous release: commit, branch or tag). Nothing was built."
+            exit 1
+          fi
   server:
+    needs: inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -107,7 +125,8 @@ jobs:
           sudo apt-get install -y -qq age oathtool
           sudo DOTNET="$(command -v dotnet)" bash deploy/tests/auditus-restore-server.sh "$RUNNER_TEMP/keycheck/api"
   rollback:
-    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
+    needs: inputs
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -125,7 +144,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-          ref: ${{ inputs.old_ref || '10760c6cfaea8eaa39e4cbb55589b17176aac0ff' }}
+          ref: ${{ inputs.old_ref }}
           path: old
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
