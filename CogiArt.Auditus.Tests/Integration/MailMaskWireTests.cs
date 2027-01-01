@@ -33,11 +33,11 @@ public class MailMaskWireTests
     private const string ModelId = "test-model";
     private const string Known = "Beat Zumstein";
     private const string Body =
-        "Hallo, hier Anna Meier, Hauptstrasse 5, 8004 Zürich. Ruf mich an: 079 123 45 67 oder anna.meier@example.ch.\n"
+        "Hallo, hier Anna Meier, Hauptstrasse 5, 8004 Zürich. Ruf mich an: 079 123 45 67 oder anna.meier@example.net.\n"
         + "Konto CH93 0076 2011 6238 5295 7, AHV 7561234567897. Beat Zumstein weiss Bescheid, siehe https://example.org/invented-path.";
 
     private static readonly string[] Forbidden =
-        ["Anna", "Meier", "Zumstein", "Hauptstrasse", "8004", "123 45 67", "example.ch", "CH93", "0076", "7561234567897", "example.org", "invented-path"];
+        ["Anna", "Meier", "Zumstein", "Hauptstrasse", "8004", "123 45 67", "example.net", "CH93", "0076", "7561234567897", "example.org", "invented-path"];
 
     private static readonly IReadOnlySet<string> NoExclusions = new HashSet<string>(StringComparer.Ordinal);
 
@@ -109,21 +109,29 @@ public class MailMaskWireTests
             """{"topic":"NAME-0099 fragt","gist":"G","expectedAction":null,"deadline":null,"importance":3,"reason":"R","language":"de","kind":"Request"}"""));
         var account = AiTestTargets.MailAccount();
 
-        var outcome = await new MessageDistiller(TestMasks.Knowing()).DistillAsync(
+        var outcome = await new MessageDistiller(TestMasks.Knowing(Known)).DistillAsync(
             Llm(false, handler), account, AiTestTargets.RefOf(account), Message(false), DistillerDefaults.DefaultNoteLanguage, false, NoExclusions, CancellationToken.None);
 
-        handler.Bodies.Count.ShouldBe(DistillerDefaults.MaxAttempts);
+        ShouldHoldNothingPersonal(handler, DistillerDefaults.MaxAttempts);
         outcome.Note!.Topic.ShouldBe(PromptMask.WithheldValue + " fragt");
     }
 
     private static SourceMessage Message(bool chat) => new(
-        1, "ext-1", "Anna Meier", "anna.meier@example.ch", chat ? "Beat Zumstein" : "Offerte für Beat Zumstein", new DateTime(2027, 1, 1, 8, 0, 0, DateTimeKind.Utc),
+        1, "ext-1", "Anna Meier", "anna.meier@example.net", chat ? "Beat Zumstein" : "Offerte für Beat Zumstein", new DateTime(2027, 1, 1, 8, 0, 0, DateTimeKind.Utc),
         Body, false, chat ? MessagePlatform.Telegram : MessagePlatform.Mail, chat ? ChatContext.DirectMessage : null,
         chat ? [new ChatContextLine("ext-0", "Anna Meier", "Ich bin an der Hauptstrasse 5.")] : null);
 
-    private static void ShouldHoldNothingPersonal(RecordingHttpMessageHandler handler)
+    private static void ShouldHoldNothingPersonal(RecordingHttpMessageHandler handler, int requests = 1)
     {
-        var body = handler.Bodies.ShouldHaveSingleItem();
+        handler.Bodies.Count.ShouldBe(requests);
+        foreach (var body in handler.Bodies)
+        {
+            ShouldHoldNothingPersonal(body);
+        }
+    }
+
+    private static void ShouldHoldNothingPersonal(string body)
+    {
         using var document = JsonDocument.Parse(body);
         var decoded = string.Join('\n', Strings(document.RootElement));
         decoded.ShouldContain("NAME-0001");

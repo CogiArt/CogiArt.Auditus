@@ -2,12 +2,14 @@
 
 using CogiArt.Auditus.Api.Application.Assistant;
 using CogiArt.Auditus.Api.Application.Assistant.Greeting;
+using CogiArt.Auditus.Api.Application.Assistant.Setup;
 using CogiArt.Auditus.Api.Application.Constants;
 using CogiArt.Auditus.Api.Application.Services;
 using CogiArt.Auditus.Api.Application.SetupPlaybooks;
 using CogiArt.Auditus.Api.Domain.Constants;
 using CogiArt.Auditus.Api.Domain.Enums;
 using CogiArt.Auditus.Api.Domain.Exceptions;
+using CogiArt.Auditus.Api.Domain.Models;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Providers;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 using Shouldly;
@@ -22,8 +24,9 @@ namespace CogiArt.Auditus.Tests.Application;
 public class PromptMaskTests
 {
     private const int Limit = 200;
+    private const int AccountCounts = 120;
     private const int TimeSteps = 400;
-    private const int MinutesPerStep = 47;
+    private const int MinutesPerStep = 1321;
 
     private static readonly string[] NoteLanguages = ["de", "en", "fr", "it"];
 
@@ -163,6 +166,36 @@ public class PromptMaskTests
                     playbook.Kind, playbook.Key, step.Id, SetupFallbackReason.MissingExplanation, SetupErrorUniverse.All);
 
                 PseudonymPatterns.HoldsPersonalValue(brief).ShouldBeFalse(brief);
+            }
+        }
+    }
+
+    [Test]
+    public void No_line_about_the_channel_setup_is_ever_taken_for_a_personal_value()
+    {
+        var chosen = new DateTime(2026, 12, 9, 9, 0, 0, DateTimeKind.Utc);
+        var kinds = Enum.GetValues<SourceKind>();
+        foreach (var state in Enum.GetValues<ChannelSetupState>())
+        {
+            foreach (var skipped in new[] { true, false })
+            {
+                var guide = new ChannelSetupGuide
+                {
+                    State = state,
+                    AutoOpenedUtc = chosen,
+                    Choices = [.. kinds.Select(kind => new ChannelSetupChoice { Kind = kind, ChosenUtc = chosen, Skipped = skipped })],
+                };
+                var lines = Enumerable.Range(0, AccountCounts)
+                    .Select(count => AssistantSetupStateLine.Compose(guide, [.. kinds.Select(kind => new SourceKindStat(kind, count, chosen.AddDays(-1)))], null))
+                    .Append(AssistantSetupStateLine.Compose(guide, [], null))
+                    .OfType<string>()
+                    .ToList();
+
+                lines.ShouldNotBeEmpty();
+                foreach (var line in lines)
+                {
+                    PseudonymPatterns.HoldsPersonalValue(line).ShouldBeFalse(line);
+                }
             }
         }
     }
