@@ -966,3 +966,12 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Other windows:** `kcFollowSignOutWindows` is new and works only in an app that calls it; Auditus does not. A bar that heard of a
   sign-out in another window asks for no silent sign-in; the bar of Auditus is its own and names no such channel.
 - **No new text, no migration, no new route.**
+
+### Pin e40ace097ca0ab3de691e2c54d1bd050ce79b85e: a sign-out on a page is remembered, windows tell of a new sign-in (2027-01-01)
+
+- **Remembered sign-out:** the library keeps `signed-out-by-person` in the browser's storage under the app's prefix, so that a bar
+  loaded later asks for no silent sign-in. Only the library's session state sets it; Auditus signs out on its own and never writes it.
+- **Other windows:** a window that was signed out tells the others of a new sign-in. This works only in an app that calls
+  `kcFollowSignOutWindows`; Auditus does not.
+- **Overtaken answers:** an old answer about the session no longer replaces a newer one. Only the library's session state is concerned.
+- **No new text, no migration, no new route.**

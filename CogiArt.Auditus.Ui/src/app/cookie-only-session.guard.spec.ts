@@ -6,7 +6,8 @@
  * localStorage only in the preference store, whose four keys are the "seen until" timestamp of the dashboard, the offset of the
  * assistant bar, whether it is folded, and the number of the opening of the start greeting used last. The language, the theme, the ids of
  * the opened explanations and the speech settings of this browser (the chosen microphone and its name, the speech pause, the switch for
- * speech interruption, the talk mode, the notice about the conversation mode) are kept by the CogiArt.Common library in its own store under Auditus' prefix, so they keep the keys of earlier versions (the newest one has no earlier version); every key the
+ * speech interruption, the talk mode, the notice about the conversation mode) are kept by the CogiArt.Common library in its own store under Auditus' prefix, so they keep the keys of earlier versions (the newest one has no earlier version); so is signed-out-by-person (one fixed word: the person signed out on
+ * a page), which Auditus never writes; every key the
  * library can store (its type KcStorageKey) has exactly one owner under that prefix, the library or Auditus. The library's UI sources (common/CogiArt.Common) are scanned by the same rules, with its preference store as the only
  * localStorage user. One library file is exempt from the header rules (LIBRARY_COPY_TEXT_FILE): the connection examples of the MCP
  * token card, a text the owner copies into an outside tool ("Authorization: Bearer <TOKEN>" with a placeholder); it sends nothing.
@@ -42,7 +43,7 @@ const LIBRARY_FILES_WITH_OWN_TEST: readonly string[] = [LIBRARY_COPY_TEXT_FILE, 
 const SENDS_SOMETHING = /\bHttpClient\b|\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/;
 const QUOTED_KEY = /'([^']+)'/g;
 const ALLOWED_STORAGE_KEYS: readonly string[] = ['auditus.notesSeenUntilUtc', 'auditus.assistant-bar-offset', 'auditus.assistant-bar-collapsed', 'auditus.greetingVariant'];
-const LIBRARY_KEYS: readonly string[] = ['auditus.language', 'auditus.theme', 'auditus.expandedExplanations', 'auditus.audio-input-device', 'auditus.audio-input-label', 'auditus.speech-pause-ms', 'auditus.barge-in', 'auditus.talk-mode', 'auditus.conversation-notice'];
+const LIBRARY_KEYS: readonly string[] = ['auditus.language', 'auditus.theme', 'auditus.expandedExplanations', 'auditus.audio-input-device', 'auditus.audio-input-label', 'auditus.speech-pause-ms', 'auditus.barge-in', 'auditus.talk-mode', 'auditus.conversation-notice', 'auditus.signed-out-by-person'];
 
 const FORBIDDEN: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Authorization header', pattern: /['"`]Authorization['"`]\s*[:,)]|\bAuthorization\s*:/ },
