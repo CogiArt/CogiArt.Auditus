@@ -958,9 +958,11 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   running download of the browser extension is ended without a question. An open assistant card still holds the page.
 - **No migration, no new route.**
 
-### Pin a2df8db37398ddf03a5e4ccf2b2cc8fd2c6ece17: a page's sign-out reaches the client and the other windows (2027-01-01)
+### Pin bde08e521498165e9a8a43aac70e215e353e8f0d: a page's sign-out reaches the other windows of the app (2027-01-01)
 
-- **Sign-out button of a page:** the library's session state now blocks the silent sign-in from the click on, tells the client once
-  and tells the other windows of the app. Auditus signs out on its own and never uses that session state, so nothing changes here.
-- **Other windows:** `kcFollowSignOutWindows` is new and works only in an app that calls it; Auditus does not.
+- **Sign-out button of a page:** the library's session state now blocks the silent sign-in from the click on and tells the
+  other windows of the app, but not the client (the pin a2df8db3 before it did, which could end the next session).
+  Auditus signs out on its own and never uses that session state, so nothing changes here.
+- **Other windows:** `kcFollowSignOutWindows` is new and works only in an app that calls it; Auditus does not. A bar that heard of a
+  sign-out in another window asks for no silent sign-in; the bar of Auditus is its own and names no such channel.
 - **No new text, no migration, no new route.**

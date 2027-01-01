@@ -9,7 +9,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: nichts Sichtbares.
 - Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
-- Technical: library pin a2df8db3, no migration, no new route.
+- Technical: library pin bde08e52, no migration, no new route.
 
 ### 2027-01-01: Neu laden nach einem Update fragt nur noch, wenn wirklich etwas verloren ginge
 
