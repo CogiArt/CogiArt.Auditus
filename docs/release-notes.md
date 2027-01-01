@@ -5,6 +5,14 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Abmelden wartet nicht ewig, unsichtbare Aufnahmen enden
+
+- Für dich: verschwindet die Leiste, während das Mikrofon offen ist, endet die Aufnahme nach rund einer Sekunde; der Text bleibt
+  ungesendet im Feld. Die Leertaste startet in einer unsichtbaren Leiste nichts. Das Abmelden hängt nicht mehr, wenn der Server
+  nicht antwortet.
+- Dodi: nein, die beschriebene Bedienung bei sichtbarer Leiste gilt unverändert.
+- Technical: library pin 81ccbb23, no migration, no new route.
+
 ### 2026-12-31: Neuer Stand der gemeinsamen Bibliothek
 
 - Für dich: nichts Sichtbares.

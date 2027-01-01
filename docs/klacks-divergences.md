@@ -933,3 +933,17 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Connections card, list of tool calls, app loader:** changed in the library; Auditus shows only the token card and loads no other
   app, so nothing changes here.
 - **No new text, no migration, no new route.**
+
+### Pin 81ccbb239651f6eb9d381387bc4532bd139bdd12: sign-out deadline, nothing listens in a bar that is gone (2027-01-01)
+
+- **Signing out:** the library's sign-out call and the session state wait at most five seconds. Auditus signs out with its own
+  deadline and never loads the library's session state, so nothing changes here.
+- **Bar and microphone:** holding the space bar talks only while the field is on the screen. A recording that starts or runs, and
+  the listening for an interruption, end once the bar is no longer on the screen; what was said stays unsent in the field. Auditus
+  uses the library's bar and speech controller, so there is no Auditus code to change.
+- **That look runs outside the Angular zone:** Auditus runs with zone.js, and an interval inside the zone kept the app from ever
+  being stable while it recorded; four specs of the assistant bar failed on that before the library changed it.
+- **Spoken replies:** when the browser keeps the audio closed, speaking now ends two seconds after the first piece was started.
+- **Secrets of the security cards, conversation mode, forwarded bar:** changed in the library; Auditus shows none of those cards,
+  provides no conversation host and its bar is drawn by itself.
+- **No migration, no new route.**
