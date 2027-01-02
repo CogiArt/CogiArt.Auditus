@@ -1006,7 +1006,7 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Card «About me»:** Auditus does not use it.
 - **No new text, no migration, no new route.**
 
-### Pin a20f07a69dfed51955a50139f92bbbe46b4c736f: the masking layer of the library, releases that name their build (2027-01-02)
+### Pin f1d27b45484e6ec8fb7410296a00872fb07e6d70: the masking layer of the library, releases that name their build (2027-01-02)
 
 - **Masking (`AddCogiArtCommonLlmMasking`):** not switched on. Auditus keeps its own masking, its own provider factory and its own resolver of
   the speech correction, so the layer of the library changes nothing here.
