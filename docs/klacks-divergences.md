@@ -990,3 +990,18 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
   street. Auditus uses neither the card nor the reader, so nothing changes here.
 - **Frame (`kc-app-frame`):** the path of a page may carry a query. The pages of Auditus have none, their links stay the same.
 - **No new text of Auditus, no migration, no new route.**
+
+### Pin c130f42c036467d46009fadb6f35f7e0af3bb024: readable red and blue, one scrollbar in the house (2027-01-01)
+
+- **Frame (`kc-app-frame`):** inside the house, which draws the input bar, a page is lower by that bar, so the area around it no longer shows
+  a second scrollbar. Auditus alone is unchanged.
+- **Commands (through `kc-adopt.scss`):** the red buttons and the red words of a command take `--kcDangerFill`, `--kcDangerHover` and
+  `--kcDangerMark` (= `--colorInvalid`), a deleting icon command under the pointer brings the ground of a danger alert. Without a role the edge and
+  the outline form of a blue command take the link colour.
+- **Own colour themes of Auditus:** the blue of a command without a role is `#2e68ff` (pointer: `#1f5dff`) as in the library, and the own copies
+  of the dialog buttons, the dashboard error and the channel problem of the bell use the new red. `--standartRedColor` stays for
+  signs (ring, dots, bars), where it keeps 3:1 on a card. In the dark themes `--standartHoverBackground` is the hover ground of the theme. A guard (`link-contrast.guard.spec.ts`) pins both.
+- **Input bar:** in a narrow window the field takes a line of its own above the commands before it gets narrower than 160px.
+- **Public pages (`_auth-card.scss`):** inside the house they have the height of the frame's area (`:host-context(.surface-app)`), so their end can be reached.
+- **Card «About me»:** Auditus does not use it.
+- **No new text, no migration, no new route.**

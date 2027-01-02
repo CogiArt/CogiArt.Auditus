@@ -15,6 +15,16 @@
   background-size: cover;
 }
 
+// Inside the house (.surface-app is the element it gives an app) the page has the height of the frame's area, not of the window.
+:host-context(.surface-app) {
+  display: block;
+  height: 100%;
+}
+
+:host-context(.surface-app) .background {
+  height: 100%;
+}
+
 .container {
   background-color: var(--backgroundColorCard);
   margin: auto;

@@ -150,8 +150,8 @@
   --accentColor: #{colors.$standartGreenColor};
   --accentHoverColor: #{colors.$splitButtonGreenColor};
   --accentDarkColor: #{color.adjust(colors.$standartGreenColor, $lightness: -10%)};
-  --primaryActionColor: var(--standartBlueColor);
-  --primaryActionHoverColor: #{colors.$splitButtonBlueColor};
+  --primaryActionColor: #2e68ff;
+  --primaryActionHoverColor: #1f5dff;
   --primaryActionTextColor: var(--gridColorText);
   --toggleCheckedColor: #66bb6a;
   --bootstrapPrimaryColor: #0d6efd;
@@ -212,6 +212,7 @@ body {
   --inputBorderColor: #495057;
   --backgroundColorFocus: #546e7a;
   --backgroundColorHover: #546e7a;
+  --standartHoverBackground: var(--backgroundColorHover);
 
   --standartTextColor: white;
   --standartTextBackground: #212121;
@@ -792,6 +793,7 @@ body {
   --inputBorderColor: #333333;
   --backgroundColorFocus: #1a1a1a;
   --backgroundColorHover: #1a1a1a;
+  --standartHoverBackground: var(--backgroundColorHover);
 
   --standartTextColor: #e0e0e0;
   --standartTextBackground: #0a0a0a;
@@ -940,6 +942,7 @@ body {
   --inputBorderColor: #485460;
   --backgroundColorFocus: #3a4149;
   --backgroundColorHover: #3a4149;
+  --standartHoverBackground: var(--backgroundColorHover);
 
   --standartTextColor: #dcdde1;
   --standartTextBackground: #2f3640;

@@ -4,10 +4,11 @@
  * Guard: in every theme the text link and its hover colour are declared by the theme block itself, in hex and in rgb form, and keep
  * a contrast of at least 4.5:1 on the card, the page and the sub-cards. The red of errors keeps it there and on the form field, the
  * quiet grey on the card, the page and the form field, the listed small texts on the sub-cards they stand on. The arrow of a
- * select field is drawn in the text colour of the field.
+ * select field is drawn in the text colour of the field. The blue of a command outside the role carries white words, and the old red of
+ * the themes stands only for signs, never for words.
  */
 
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { THEME_OPTIONS } from '@cogiart/common/theme';
@@ -24,6 +25,9 @@ const TEXT_COLOURS: readonly (readonly [string, readonly string[]])[] = [
   ['--colorInvalid', [...PLAIN_BACKGROUNDS, SUB_CARD_BACKGROUND]],
   ['--colorInactive', PLAIN_BACKGROUNDS],
 ];
+const SIGN_MINIMUM_RATIO = 3;
+const SIGN_RED = '--standartRedColor';
+const COMMAND_BLUES: readonly string[] = ['--primaryActionColor', '--primaryActionHoverColor'];
 const WORKPLACE = 'app/presentation/workplace';
 /** Small text that stands on a sub-card, where the pale text colours are not readable. */
 const TEXT_ON_SUB_CARDS: readonly (readonly [string, string])[] = [
@@ -36,6 +40,9 @@ const TEXT_ON_SUB_CARDS: readonly (readonly [string, string])[] = [
 const channelsOf = (value: string): number[] => {
   if (value === 'white') {
     return [255, 255, 255];
+  }
+  if (value === 'red') {
+    return [255, 0, 0];
   }
   const rgb = value.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
   if (rgb) {
@@ -96,6 +103,35 @@ describe.each(TEXT_COLOURS)('%s stays readable in every theme', (colour, backgro
       .filter(({ ratio }) => ratio < TEXT_MINIMUM_RATIO)
       .map(({ background, ratio }) => `${colour} on ${background} is ${ratio.toFixed(2)}:1`);
     expect(failures).toEqual([]);
+  });
+});
+
+describe('the commands and the red', () => {
+  it.each(THEME_OPTIONS.map((option) => option.value))('the words of a blue command and the red signs on a card are visible in the theme %s', (theme) => {
+    const declarations = effectiveDeclarationsOf(theme);
+    const hovered = declarations.get('--standartHoverBackground')!.replace('var(--backgroundColorHover)', declarations.get('--backgroundColorHover')!);
+    expect(contrast(declarations.get('--standartTextColor')!, hovered), 'menu entry under the pointer').toBeGreaterThanOrEqual(TEXT_MINIMUM_RATIO);
+    for (const blue of COMMAND_BLUES) {
+      expect(contrast(declarations.get('--onAccent')!, declarations.get(blue)!), blue).toBeGreaterThanOrEqual(TEXT_MINIMUM_RATIO);
+    }
+    expect(contrast(declarations.get(SIGN_RED)!, declarations.get('--backgroundColorCard')!)).toBeGreaterThanOrEqual(SIGN_MINIMUM_RATIO);
+  });
+
+  it('writes no words in the red of the signs and none on it', () => {
+    const files = readdirSync(SOURCES, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.scss'));
+    const users = files.filter((file) => {
+      const scss = readFileSync(join(SOURCES, file), 'utf8');
+      return /(?:^|[\s;{])color:\s*var\(--(?:standartRedColor|dangerActionColor)\)/m.test(scss) || file.endsWith('modal-buttons.scss') && /standartRedColor|dangerActionColor/.test(scss);
+    });
+    expect(users).toEqual([]);
+  });
+});
+
+describe('the public pages inside the house', () => {
+  it('are as high as the area of the frame, not as the window, so their end can be reached', () => {
+    const card = readFileSync(join(SOURCES, 'app/presentation/auth/_auth-card.scss'), 'utf8');
+
+    expect(card).toMatch(/:host-context\(\.surface-app\) \{\s*display: block;\s*height: 100%;\s*\}\s*:host-context\(\.surface-app\) \.background \{\s*height: 100%;/);
   });
 });
 

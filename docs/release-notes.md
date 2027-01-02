@@ -5,6 +5,15 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-01: Rote und blaue Knöpfe besser lesbar, nur noch eine Bildlaufleiste im Haus
+
+- Für dich: das Rot von «Löschen» und «Abbrechen» ist dunkler und in jedem Farbdesign lesbar, ebenso das Blau der Knöpfe ausserhalb
+  der Auditus-Farbe. In dunklen Farbdesigns bleibt ein Menüeintrag unter dem Zeiger lesbar. Im Haus steht neben einer
+  langen Seite nur noch eine Bildlaufleiste, und Lizenz, Impressum und Datenschutz lassen sich bis ans Ende lesen. Auf dem Handy
+  bekommt das Eingabefeld eine eigene Zeile.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin c130f42c, no migration, no new route.
+
 ### 2027-01-01: Auch Mail und Chat gehen nur mit Kürzeln an ein Cloud-Modell
 
 - Für dich: schreibt ein Cloud-Modell deine Notizen oder prüft es Massenmails vor, bekommt es Kürzel statt Namen, Mail-Adressen,
