@@ -14,6 +14,14 @@ describe('the build identity of a release', () => {
     expect(written).toBeLessThan(lines.indexOf('npm run build --silent'));
   });
 
+  it('is taken back on Linux before the helper is built, whose version says whether the tree was changed', () => {
+    const lines = script('build-release.sh');
+    const back = lines.indexOf('git -C "$src" checkout -q -- CogiArt.Auditus.Ui/src/build-info.ts');
+
+    expect(back).toBeGreaterThan(lines.indexOf('npm run build --silent'));
+    expect(back).toBeLessThan(lines.indexOf('-buildvcs=true'));
+  });
+
   it('is written by the Windows build for a clean tree only, and taken back afterwards', () => {
     const lines = script('windows/build-windows-bundle.ps1');
 

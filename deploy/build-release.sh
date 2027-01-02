@@ -97,6 +97,8 @@ printf "export const BUILD_INFO_VALUE = { version: '%s', buildKey: '%s' };\n" \
 echo "== UI"
 ( cd "$src/CogiArt.Auditus.Ui" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run build --silent )
 [[ -s "$src/CogiArt.Auditus.Api/wwwroot/index.html" ]] || { echo "The UI build left no index.html." >&2; exit 1; }
+# The helper below is built with the state of the tree in it; only the web UI needs the filled file.
+git -C "$src" checkout -q -- CogiArt.Auditus.Ui/src/build-info.ts
 
 echo "== API"
 dotnet publish "$src/CogiArt.Auditus.Api/CogiArt.Auditus.Api.csproj" -c Release -r linux-x64 --self-contained false \
