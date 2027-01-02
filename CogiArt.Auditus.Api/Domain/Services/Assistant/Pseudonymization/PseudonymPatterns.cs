@@ -5,7 +5,7 @@
 /// host without a path is a file name as often as an address and is left), mail addresses (letters of any script), IBANs (checksum checked), Swiss AHV numbers
 /// (with dots, or with spaces, hyphens or nothing between the groups when the check digit is right), card numbers
 /// (Luhn checked), phone numbers (start with + or 0, at least nine digits, grouped by spaces, dots, hyphens, slashes or brackets, never
-/// a row of times or amounts, and holding what looks like a date only behind a country code; a time behind it is no part of it), long digit runs (eight digits or
+/// a row of times or amounts, and holding what looks like a date only behind a country code; a time behind it, such as 8:00, 8h30, 8.00 Uhr or 8.00-12.00, is no part of it), long digit runs (eight digits or
 /// more, never a calendar date written as yyyyMMdd) and postal addresses (<see cref="PseudonymAddressPatterns"/>). A web address is found before a mail address so an address inside a link stays
 /// part of the link. Matches never overlap; the earlier rule in this order wins and a later rule sees what is left. A candidate that
 /// turns out to be no IBAN, card or phone number uses up nothing: the search goes on with its next character. Dates, amounts, times and short numbers stay.
@@ -26,6 +26,7 @@ public static partial class PseudonymPatterns
     private const string AhvSeparator = ".";
     private const string PhoneGroupSeparators = " -/()";
     private const char Dot = '.';
+    private const int LongestTimeChars = 20;
     private const char Taken = '\uFFFC';
 
     /// <summary>Whether a text holds a value of a fixed shape that must not leave; a long number alone may be anything and does not count.</summary>
@@ -200,7 +201,8 @@ public static partial class PseudonymPatterns
 
     private static int PhoneLength(string text, Match candidate, bool mayHoldDate)
     {
-        for (var time = TimeBehindPattern().Match(text, candidate.Index); time.Success && time.Index < candidate.Index + candidate.Length; time = time.NextMatch())
+        var window = Math.Min(candidate.Length + LongestTimeChars, text.Length - candidate.Index);
+        for (var time = TimeBehindPattern().Match(text, candidate.Index, window); time.Success && time.Index < candidate.Index + candidate.Length; time = time.NextMatch())
         {
             var length = PhoneLength(text, candidate, time.Index - candidate.Index, mayHoldDate);
             if (length > 0)
@@ -309,7 +311,7 @@ public static partial class PseudonymPatterns
     [GeneratedRegex(@"(?<![\w+\-./@])(?<!\d:)(?<!::)(?![0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})[+0]\d[\d .\-()/]{6,80}", RegexOptions.CultureInvariant)]
     private static partial Regex PhoneCandidatePattern();
 
-    [GeneratedRegex(@"(?<=[ \-/(])(?:[01]?\d|2[0-4])[:.h][0-5]\d(?!\d|\.\d)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=[ \-/(])(?:[01]?\d|2[0-4])(?:[:h][0-5]\d(?!\d|\.\d)|\.[0-5]\d(?=[ ]?(?:Uhr|h|heures|ore|o['’]clock)(?![\p{L}\p{N}])|[ ]?[\-–][ ]?\d{1,2}[.:]\d{2}(?!\d)))", RegexOptions.CultureInvariant)]
     private static partial Regex TimeBehindPattern();
 
     [GeneratedRegex(@"^(?:\+|00[ ]?[1-9])", RegexOptions.CultureInvariant)]

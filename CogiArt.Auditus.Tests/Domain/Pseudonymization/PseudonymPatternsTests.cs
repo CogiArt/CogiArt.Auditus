@@ -1,5 +1,6 @@
 // Copyright (c) Heribert Gasparoli. SPDX-License-Identifier: AGPL-3.0-only
 
+using System.Diagnostics;
 using CogiArt.Auditus.Api.Domain.Services.Assistant.Pseudonymization;
 using Shouldly;
 using static CogiArt.Auditus.Tests.Domain.Pseudonymization.PseudonymTestSupport;
@@ -13,6 +14,9 @@ namespace CogiArt.Auditus.Tests.Domain.Pseudonymization;
 [TestFixture]
 public class PseudonymPatternsTests
 {
+    private const int LongTextChars = 100_000;
+    private const int LongTextMilliseconds = 5_000;
+
     private const int PieceSeed = 20270101;
     private const int PieceRounds = 20000;
     private const int PiecesPerText = 6;
@@ -154,12 +158,34 @@ public class PseudonymPatternsTests
     [TestCase("044 123 45 67 - 08:00", "TEL-0001 - 08:00")]
     [TestCase("044 123 45 67 8.00-12.00 Uhr", "TEL-0001 8.00-12.00 Uhr")]
     [TestCase("044 123 45 67 8h30", "TEL-0001 8h30")]
+    [TestCase("044 123 45 67 8.00 Uhr", "TEL-0001 8.00 Uhr")]
+    [TestCase("044 123 45 67 8.30h", "TEL-0001 8.30h")]
+    [TestCase("044 123 45 67 8.00 - 12.00", "TEL-0001 8.00 - 12.00")]
+    [TestCase("0041 79 123 12.34", "TEL-0001")]
+    [TestCase("0041 44 123 12.34", "TEL-0001")]
+    [TestCase("+49 301 2345 10.15", "TEL-0001")]
     [TestCase("+41 79 12.12.12 14:30", "TEL-0001 14:30")]
     [TestCase("044 123 45 67:30", "TEL-0001:30")]
     [TestCase("+41 44 12.30 45 67 89", "TEL-0001")]
     public void A_time_behind_a_phone_is_no_part_of_it(string text, string expected)
     {
         Forward(text).ShouldBe(expected);
+    }
+
+    [TestCase("Tel. 044 123 45 67 und ")]
+    [TestCase("044 123 45 67 08:00-12:00 ")]
+    [TestCase("08.15 09.30 ")]
+    [TestCase("08.15-09.30 ")]
+    [TestCase("01 02 03 ")]
+    [TestCase("4111 1111 1111 1112 ")]
+    public void A_long_text_full_of_numbers_stays_under_the_limit(string piece)
+    {
+        var text = string.Concat(Enumerable.Repeat(piece, LongTextChars / piece.Length));
+        var pass = Stopwatch.StartNew();
+
+        Forward(text);
+
+        pass.ElapsedMilliseconds.ShouldBeLessThan(LongTextMilliseconds);
     }
 
     [TestCase("079 123 45 67Fax", "TEL-0001Fax")]
