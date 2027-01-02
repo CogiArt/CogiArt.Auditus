@@ -90,6 +90,10 @@ if [[ ! -x "$go_root/bin/go" ]]; then
   rm -f "$work/$archive"
 fi
 
+# The web UI links to the source code of exactly this commit.
+printf "export const BUILD_INFO_VALUE = { version: '%s', buildKey: '%s' };\n" \
+  "$version" "$(git -C "$src" rev-parse "$commit")" > "$src/CogiArt.Auditus.Ui/src/build-info.ts"
+
 echo "== UI"
 ( cd "$src/CogiArt.Auditus.Ui" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run build --silent )
 [[ -s "$src/CogiArt.Auditus.Api/wwwroot/index.html" ]] || { echo "The UI build left no index.html." >&2; exit 1; }

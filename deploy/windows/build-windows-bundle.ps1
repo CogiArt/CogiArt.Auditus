@@ -143,6 +143,7 @@ function Get-RuntimeMinimums([string[]]$RuntimeConfigFiles) {
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $apiProject = Join-Path $repoRoot 'CogiArt.Auditus.Api\CogiArt.Auditus.Api.csproj'
 $uiFolder = Join-Path $repoRoot 'CogiArt.Auditus.Ui'
+$buildInfo = Join-Path $uiFolder 'src\build-info.ts'
 $extensionFolder = Join-Path $repoRoot 'CogiArt.Auditus.Extension'
 $builtUiIndex = Join-Path $repoRoot 'CogiArt.Auditus.Api\wwwroot\index.html'
 
@@ -185,7 +186,17 @@ New-Item -ItemType Directory -Force -Path $stage, $work | Out-Null
 
 try {
     Write-Host '== UI'
-    Invoke-NpmBuild $uiFolder
+    # The web UI links to the source code of exactly this commit; a modified tree is not that commit.
+    $committedBuildInfo = [IO.File]::ReadAllBytes($buildInfo)
+    try {
+        if (-not $changes) {
+            [IO.File]::WriteAllText($buildInfo, "export const BUILD_INFO_VALUE = { version: '$Version', buildKey: '$commit' };`n", $Utf8WithoutBom)
+        }
+        Invoke-NpmBuild $uiFolder
+    }
+    finally {
+        [IO.File]::WriteAllBytes($buildInfo, $committedBuildInfo)
+    }
     Assert-File $builtUiIndex 'The UI build left no index.html in CogiArt.Auditus.Api\wwwroot.'
 
     Write-Host "== API $Version $Rid"

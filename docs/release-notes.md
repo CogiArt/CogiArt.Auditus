@@ -5,6 +5,12 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-02: Der Quellcode-Link führt zum laufenden Stand
+
+- Für dich: «Quellcode» in der Fusszeile, im Impressum und auf der Lizenzseite führt zu genau dem Stand, der läuft, statt nur zum Projekt.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: both release builds fill `src/build-info.ts` with version and commit; no library pin, no migration, no new route.
+
 ### 2027-01-01: Rote und blaue Knöpfe besser lesbar, nur noch eine Bildlaufleiste im Haus
 
 - Für dich: das Rot von «Löschen» und «Abbrechen» ist dunkler und in jedem Farbdesign lesbar, ebenso das Blau der Knöpfe ausserhalb

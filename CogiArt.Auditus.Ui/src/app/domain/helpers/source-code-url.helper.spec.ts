@@ -8,7 +8,7 @@ describe('toSourceCodeUrl', () => {
     expect(toSourceCodeUrl(SOURCE_CODE_URL, { version: '0.0.0', buildKey: 'dev' })).toBe(SOURCE_CODE_URL);
   });
 
-  it('links a release build to the tag of exactly the running version', () => {
-    expect(toSourceCodeUrl(SOURCE_CODE_URL, { version: '1.2.3', buildKey: 'abc123' })).toBe(`${SOURCE_CODE_URL}/tree/v1.2.3`);
+  it('links a release build to exactly the commit it was built from', () => {
+    expect(toSourceCodeUrl(SOURCE_CODE_URL, { version: '1.2.3', buildKey: 'abc123' })).toBe(`${SOURCE_CODE_URL}/tree/abc123`);
   });
 });
