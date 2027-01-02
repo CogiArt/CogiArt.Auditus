@@ -4,6 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { ThirdPartyLicenceCatalogue } from '../../../domain/models/licences/third-party-licence-catalogue.interface';
 import { settle, textOf } from '../../../testing/dom.testing';
 import { englishTranslation, useEnglish } from '../../../testing/translation.testing';
@@ -123,5 +125,11 @@ describe('ThirdPartyLicencesComponent', () => {
     await loaded();
 
     expect(host.querySelector('#third-party-back-link')?.getAttribute('href')).toBe('/licence');
+  });
+
+  it('breaks the long name of a component a licence text applies to, so a phone does not scroll sideways', () => {
+    const styles = readFileSync(join(process.cwd(), 'src/app/presentation/legal/third-party-licences/third-party-licences.component.scss'), 'utf8');
+
+    expect(styles).toMatch(/\.used-by \{\s*overflow-wrap: anywhere;\s*\}/);
   });
 });

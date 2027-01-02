@@ -23,6 +23,10 @@ h3 {
   color: var(--colorLabel);
 }
 
+.used-by {
+  overflow-wrap: anywhere;
+}
+
 .licence-table {
   width: 100%;
   border-collapse: collapse;

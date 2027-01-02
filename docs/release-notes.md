@@ -8,6 +8,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 ### 2027-01-02: Der Quellcode-Link führt zum laufenden Stand
 
 - Für dich: «Quellcode» in der Fusszeile, im Impressum und auf der Lizenzseite führt zu genau dem Stand, der läuft, statt nur zum Projekt.
+- Für dich: die Seite mit den Lizenzen der verwendeten Bausteine rollt auf einem schmalen Handy nicht mehr seitwärts.
 - Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
 - Technical: both release builds fill `src/build-info.ts` with version and commit; library pin f1d27b45, no migration, no new route.
 
