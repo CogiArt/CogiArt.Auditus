@@ -1013,3 +1013,12 @@ The commit is the head of the library's branch `next/one-panel`. Not yet on the 
 - **Release builds:** the library's `deploy/server/build-release.sh` fills `src/build-info.ts` now; Auditus does the same in its two own scripts.
 - **Card «About me»:** Auditus does not use it.
 - **No new text, no migration, no new route.**
+
+### Pin 3774ceb3a77a3427fd0698165cda14908b992ad0: values an app gets only to replace them, what a masked answer tells the app (2027-01-02)
+
+- **Details only for replacing (`MaskKinds`, `AddCogiArtCommonHouseMaskValues`):** Auditus is no house for «About me» and takes no values from one, so
+  it has neither the new routes nor the new section. The connected apps card shows no tick for it, because no connection is listed for such details.
+- **Masking of the library:** still not switched on. Auditus keeps its own, so the new reading of streets, postcodes and codes and the new fields of the
+  answer (`UnknownPseudonyms`, `MaskedInMessage`, `ValuesUnknown`) change nothing here.
+- **Protected window `app-mask`:** not added to the steps of Auditus, for the same reason.
+- **New texts come with the library only and are not shown in Auditus. No migration, no new route.**

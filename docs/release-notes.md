@@ -5,6 +5,13 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 ## Not yet deployed
 
+### 2027-01-02: Neuer Stand der gemeinsamen Bibliothek
+
+- Für dich: in Auditus ändert sich nichts. Neu ist etwas im Haus: Dort kannst du einer verbundenen App erlauben, Angaben aus «Über mich»
+  nur dafür zu bekommen, sie vor einem Cloud-Modell durch Kürzel zu ersetzen.
+- Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
+- Technical: library pin 3774ceb3, no migration, no new route.
+
 ### 2027-01-02: Der Quellcode-Link führt zum laufenden Stand
 
 - Für dich: «Quellcode» in der Fusszeile, im Impressum und auf der Lizenzseite führt zu genau dem Stand, der läuft, statt nur zum Projekt.
