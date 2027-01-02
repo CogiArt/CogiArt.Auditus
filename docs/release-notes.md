@@ -9,7 +9,7 @@ One dated section per deploy, with a short German summary for the owner (plan
 
 - Für dich: «Quellcode» in der Fusszeile, im Impressum und auf der Lizenzseite führt zu genau dem Stand, der läuft, statt nur zum Projekt.
 - Dodi: nein, es ändert sich nichts, was der Wissenstext nennt.
-- Technical: both release builds fill `src/build-info.ts` with version and commit; library pin 2d2c5989, no migration, no new route.
+- Technical: both release builds fill `src/build-info.ts` with version and commit; library pin a20f07a6, no migration, no new route.
 
 ### 2027-01-01: Rote und blaue Knöpfe besser lesbar, nur noch eine Bildlaufleiste im Haus
 
